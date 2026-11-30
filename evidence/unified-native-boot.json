@@ -1,0 +1,18 @@
+{
+  "scope": "cold boot + calibration, native NAND/RTOS; screenshot needs visual review",
+  "card_pin": "untouched",
+  "captured_loader_fixture_injected": false,
+  "cached_board": 1,
+  "kernel_sha256": "331482fa0ac0c3fe51c9032790d2607ea5c216b89cf793b5a6708c70e09b7e56",
+  "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+  "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
+  "A_ready": 0,
+  "pc": "0x6c",
+  "state": "0000000000000000000000000000000000000000000000000000000000000000",
+  "status": {
+    "status": "running",
+    "running": true
+  },
+  "screenshot": "boot-no-card.ppm",
+  "warm_resets": []
+}

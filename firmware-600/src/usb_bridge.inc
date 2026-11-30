@@ -40,6 +40,7 @@ static void usb_select(U lun) {
 
 U usb_decode_cbw(U a,U b,U c,U d) {
     U lun=BYTE(CBW+13),length=BYTE(CBW+14),value;
+    if(!is_tsw600())return FN(0x020857ec)(a,b,c,d);
     /* Let the native invalid-CBW path handle bad LUN/length. Bound its CDB
      * copy to its 12-byte command area; all supported native CDBs fit there. */
     if(lun<=1&&length&&length<=16) {
@@ -57,12 +58,13 @@ U usb_decode_cbw(U a,U b,U c,U d) {
 
 U usb_get_max_lun(U a,U b,U c,U d) {
     U result=FN(0x02086c20)(a,b,c,d);
-    if(result==0)BYTE(0x02308c7c)=1; /* highest index: A=0, B=1 */
+    if(result==0)BYTE(0x02308c7c)=is_tsw600()?1:0;
     return result;
 }
 
 static int usb_begin_b(void) {
     U i;
+    if(!is_tsw600())return -1;
     if(S->usb_ejected||S->media_lost||!present())return -1;
     if(S->usb_active)return 0;
     /* No live file/search handles may coexist with host block ownership. */

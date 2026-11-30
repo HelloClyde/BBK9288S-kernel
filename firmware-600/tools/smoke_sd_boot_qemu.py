@@ -14,6 +14,7 @@ import subprocess
 import time
 
 import config
+from model_fixture import inject_loader
 
 from verify_backlight_qemu import Remote
 from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME
@@ -32,6 +33,9 @@ def main():
     p.add_argument('--kernel',type=Path,default=BUILD_DIR/(CANDIDATE_NAME+'.bin'))
     p.add_argument('--nand',type=Path,default=config.NAND)
     p.add_argument('--output-dir',type=Path)
+    p.add_argument('--leave-card-pin',action='store_true',help='Leave the default card GPIO untouched')
+    p.add_argument('--loader-fixture',action='store_true',help='Inject the captured loader signature for a controlled 600 branch boot')
+    p.add_argument('--resets',type=int,default=0,choices=range(0,4),help='Additional QEMU warm reset observations')
     a=p.parse_args();out=a.output_dir or a.kernel.parent;out.mkdir(parents=True,exist_ok=True)
     copy=out/'independent-test-nand.raw'
     if copy.resolve()==a.nand.resolve():raise ValueError('NAND input must not be the test copy')
@@ -63,7 +67,8 @@ def main():
                     if 'return'in response:return response['return']
                     if 'error'in response:raise RuntimeError(response)
             qmp('qmp_capabilities')
-            r.write(0x300f46,b'\x04') # Force absent card; no SD model in QEMU.
+            if a.loader_fixture:inject_loader(r)
+            if not a.leave_card_pin:r.write(0x300f46,b'\x04')
             qmp('cont');time.sleep(2)
             # Complete native first-boot three-point calibration via the
             # normal QEMU absolute-pointer input (no guest RAM injection).
@@ -91,17 +96,35 @@ def main():
             state=r.read(0x2415000,32).hex()
             ready=struct.unpack('<I',r.read(0x2391888,4))[0]
             vector=struct.unpack('<I',r.read(0x2000000,4))[0]
-            report={'scope':'cold boot + calibration, native NAND/RTOS, forced no SD; screenshot needs visual review',
+            report={'scope':'cold boot + calibration, native NAND/RTOS; screenshot needs visual review',
+                    'card_pin':'untouched' if a.leave_card_pin else 'forced absent',
+                    'captured_loader_fixture_injected':a.loader_fixture,
+                    'cached_board':struct.unpack('<I',r.read(0x2415000+668,4))[0],
                     'kernel_sha256':hashlib.sha256(a.kernel.read_bytes()).hexdigest(),
                     'qemu_sha256':hashlib.sha256(a.qemu.read_bytes()).hexdigest(),
                     'nand_input_sha256':before,'A_ready':ready,'pc':hex(regs[16]),'state':state,'status':status,
                     'screenshot':ppm.name}
             assert hashlib.sha256(a.nand.read_bytes()).hexdigest()==before,'original NAND changed'
+            assert vector==0x200468a,report
+            meta=json.loads(a.kernel.with_suffix('.json').read_text()) if a.kernel.with_suffix('.json').is_file() else {}
+            if meta.get('target') in ('tsw600','auto'):
+                assert r.read(0x2415000,4)==bytes(4),'B mounted during A-only boot'
+            (out/'boot-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n')
+            resets=[]
+            for index in range(a.resets):
+                qmp('system_reset');time.sleep(.2);qmp('cont');time.sleep(8)
+                reset_status=qmp('query-status');qmp('stop')
+                reset_vector=struct.unpack('<I',r.read(0x2000000,4))[0]
+                reset_regs=struct.unpack('<21I',bytes.fromhex(r.command('g')))
+                reset_ppm=out/f'warm-reset-{index+1}.ppm'
+                qmp('screendump',{'filename':str(reset_ppm.resolve())})
+                resets.append({'reset':index+1,'reset_vector':hex(reset_vector),
+                    'pc':hex(reset_regs[16]),'status':reset_status,'screenshot':reset_ppm.name,
+                    'acceptance':'observation only; not a physical warm-reset test. Board loader assigns initial PC during machine initialization, not QMP system_reset.'})
+            report['warm_resets']=resets
             (out/'boot-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n')
             # A init is lazy and depends on launcher/application interaction.
             # Preserve its observed value; do not call a screenshot an A I/O test.
-            assert vector==0x200468a,report
-            assert r.read(0x2415000,4)==bytes(4),'B mounted despite absent card'
             print(f'Captured cold boot A_ready={ready}; visually inspect {ppm}; no A-file I/O acceptance')
         finally:
             if r:r.sock.close()

@@ -24,12 +24,19 @@ struct State {
     B usb_sense[2][3],usb_attention[2];
     B mbr_entries[64];
     U usb_prevent;
+    U light_saved;
+    U board;
 };
+_Static_assert(__builtin_offsetof(struct State,board)==668,"board diagnostic offset changed");
 #define S ((struct State *)STATE_BASE)
+
+#include "board_model.inc"
+#include "backlight_600.inc"
 
 U noop(U a,U b,U c,U d) {(void)a;(void)b;(void)c;(void)d;return 0;}
 
 static int present(void) {
+    if(!is_tsw600())return 0;
     int available=!(BYTE(0x00300f46)&4);
     if(!available&&S->ready)S->media_lost=1;
     return available;
@@ -178,6 +185,7 @@ static U find_drive(U p) {return p?*(H *)(p+16):0;}
 U mount_b(U a,U b,U c,U d) {
     U result;
     (void)a;(void)b;(void)c;(void)d;
+    if(!is_tsw600())return ERR;
     if(!S->configured) {
         FN(0x0209331c)(2,ERR,0,0);
         FN(SD_SETUP)(0,0,0,0);S->configured=1;
@@ -257,9 +265,10 @@ U fs_19(U a,U b,U c,U d){U v=dispatch(19,S->current,a,b,c,d);return v==ERR?0:v;}
 U fs_20(U a,U b,U c,U d){return dispatch(20,S->current,a,b,c,d);}
 PATH(21)
 U fs_22(U a,U b,U c,U d) {
-    U result=FN(a_entries[22])(a,b,c,d);
-    if((int)result==0)mount_b(0,0,0,0);
-    return result;
+    /* Do not bring up the optional SD bus inside mandatory NAND startup.
+     * B is mounted on an explicit B path, file dialog or USB B request.
+     */
+    return FN(a_entries[22])(a,b,c,d);
 }
 /* Original format is for internal NAND, not an SD formatter. */
 U fs_23(U a,U b,U c,U d){return S->current?ERR:FN(a_entries[23])(a,b,c,d);}

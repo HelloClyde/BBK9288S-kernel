@@ -29,6 +29,8 @@ jobs:
         run: python tools/bootstrap.py
       - name: Build and test 1
         run: python firmware-600/tools/build_sd_candidate.py
+      - name: Build native 9288S compatibility profile
+        run: python firmware-600/tools/build_sd_candidate.py --target 9288s-reference
       - name: Build and test 2
         run: python -m unittest discover -s firmware-600/tests -v
       - name: Build and test 3
@@ -36,11 +38,13 @@ jobs:
       - name: Build and test 4
         run: python firmware-600/tools/test_usb_candidate_qemu.py
       - name: Build and test 5
-        run: python firmware-600/tools/verify_backlight_qemu.py --qemu .deps/qemu/qemu-system-s1c33.exe --kernel firmware-600/build/sd-usb-candidate/kernel-9288s-tsw600-sd-usb-experimental.bin
+        run: python firmware-600/tools/verify_model_backlight_qemu.py
+      - name: Verify both paths of the unified image
+        run: python firmware-600/tools/test_unified_model_qemu.py
       - name: Package verified build
         run: python tools/package.py
       - name: Verify final assets
-        run: python tools/verify_release.py dist
+        run: python tools/verify_release.py dist/v0.1.0-alpha.2
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
@@ -60,6 +64,8 @@ jobs:
         run: python tools/bootstrap.py
       - name: Build and test 1
         run: python firmware-600/tools/build_sd_candidate.py
+      - name: Build native 9288S compatibility profile
+        run: python firmware-600/tools/build_sd_candidate.py --target 9288s-reference
       - name: Build and test 2
         run: python -m unittest discover -s firmware-600/tests -v
       - name: Build and test 3
@@ -67,18 +73,21 @@ jobs:
       - name: Build and test 4
         run: python firmware-600/tools/test_usb_candidate_qemu.py
       - name: Build and test 5
-        run: python firmware-600/tools/verify_backlight_qemu.py --qemu .deps/qemu/qemu-system-s1c33.exe --kernel firmware-600/build/sd-usb-candidate/kernel-9288s-tsw600-sd-usb-experimental.bin
+        run: python firmware-600/tools/verify_model_backlight_qemu.py
+      - name: Verify both paths of the unified image
+        run: python firmware-600/tools/test_unified_model_qemu.py
       - name: Package verified build
         run: python tools/package.py
       - name: Verify final assets
-        run: python tools/verify_release.py dist
+        run: python tools/verify_release.py dist/v0.1.0-alpha.2
       - name: Publish this build as a prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          if ($env:RELEASE_TAG -ne 'v0.1.0-alpha.1') { throw 'Update version and release notes before tagging a new version' }
-          $releaseAssets = @(Get-ChildItem -LiteralPath dist -File | ForEach-Object { $_.FullName })
+          $expectedTag = 'v' + (Get-Content -LiteralPath VERSION -Raw).Trim()
+          if ($env:RELEASE_TAG -ne $expectedTag) { throw 'Tag does not match VERSION' }
+          $releaseAssets = @(Get-ChildItem -LiteralPath (Join-Path dist $expectedTag) -File | ForEach-Object { $_.FullName })
           gh release create $env:RELEASE_TAG @releaseAssets --verify-tag --prerelease --title $env:RELEASE_TAG --notes-file RELEASE_NOTES.md
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

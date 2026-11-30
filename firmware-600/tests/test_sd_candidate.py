@@ -28,7 +28,10 @@ class CandidateTests(unittest.TestCase):
         fw.validate_knl(self.image)
         self.assertEqual(hashlib.sha256(self.image).hexdigest(),self.meta['output_sha256'])
         entry=struct.unpack_from('<I',self.image,64)[0]
-        self.assertEqual(entry,sd.BASE+len(self.original)-64+sd.RESERVE)
+        self.assertEqual(entry,struct.unpack_from('<I',self.original,64)[0])
+        reset_off=entry-sd.BASE+64
+        stage1=sd.BASE+len(self.original)-64+sd.RESERVE
+        self.assertEqual(self.image[reset_off:reset_off+8],fw.load(4,stage1)+fw.words(0x0684))
         self.assertEqual(sd.image_part(self.image,0x2008576,0x200857c),fw.load(6,sd.EXT+sd.RESERVE-1))
         self.assertEqual(len(self.payload),sd.RESERVE)
         self.assertEqual(self.payload[sd.STATE-sd.EXT:sd.STATE-sd.EXT+556],bytes(556))

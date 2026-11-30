@@ -17,6 +17,7 @@ import time
 from verify_backlight_qemu import Remote, STACK
 from build_sd_candidate import FS_START,FS_NEW,SD_START,SD_NEW,EXT,STATE,G1_NEW,G2_NEW,BASE,BUILD_DIR,CANDIDATE_NAME
 import config
+from model_fixture import inject_loader
 
 from patch_firmware import load,words
 
@@ -109,9 +110,11 @@ def main():
                     if q.poll() is not None or time.monotonic()>until:raise
                     time.sleep(.05)
             # Run actual bootstrap; the tail is cleared before native reset.
+            inject_loader(r)
             reset=0x0200468a
             r.invoke4(int(m['bootstrap'],16),stop=reset)
             assert struct.unpack('<I',r.read(BASE,4))[0]==reset
+            assert r.read(reset,8)==bytes.fromhex(m['reset_prologue'])
             assert r.read(EXT,16)==(out/'bridge.bin').read_bytes()[:16]
             original_end=BASE+config.SOURCE.stat().st_size-64
             assert r.read(original_end,128)==bytes(128)
@@ -152,6 +155,9 @@ def main():
                 return val
             value=call('fs_22',0,0,0,0)
             assert value==0,{'mount':hex(value),'state':r.read(STATE,32).hex(),'b_globals':r.read(G1_NEW,0x400).hex()}
+            assert r.read(STATE,4)==bytes(4),'A init probed optional SD'
+            assert r.read(STATE+548,4)==bytes(4),'A init configured optional SD'
+            assert call('mount_b')==0
             assert struct.unpack('<7I',r.read(STATE,28))[:5]==(1,0,0,63,16384)
             assert call('fs_18',0,DATA+0x800)==0
             assert call('fs_18',1,DATA+0x900)==0

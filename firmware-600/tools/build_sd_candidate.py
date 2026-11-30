@@ -15,10 +15,11 @@ from collections import Counter
 
 import config
 
-from patch_firmware import patch, validate_knl, checksum, load, words
+from patch_firmware import SOURCE_SHA256, validate_knl, checksum, load, words, call, INIT, OLD_SET, GET
 
 ROOT=Path(__file__).resolve().parents[1]
-CANDIDATE_NAME='kernel-9288s-tsw600-sd-usb-experimental'
+CANDIDATE_NAME='kernel-9288s-tsw600-auto-experimental'
+NATIVE_NAME='kernel-9288s-native'
 BUILD_DIR=ROOT/'build/sd-usb-candidate'
 BASE=0x02000000
 EXT=0x02400000
@@ -30,6 +31,18 @@ G2_OLD,G2_NEW,G2_SIZE=0x02391878,EXT+0x14400,0x40
 STATE=EXT+0x15000
 BOOT2=EXT+0x1f000
 DONOR_SHA='0f0764b48d1d0302562b1f4e291825787d746e0d9bddd164f1dcbb8d553292dc'
+
+
+def validate_signature(spec):
+    vectors=[int(v,16)for v in spec['vector_words']]
+    windows=spec['code_windows']
+    if len(vectors)!=64 or len(windows)!=4:raise ValueError('loader signature dimensions changed')
+    for address in vectors:
+        if address&1 or not 0x2600100<=address<=0x263ffc0:raise ValueError('unsafe loader signature address')
+    for window in windows:
+        address=int(window['address'],16)
+        if address not in vectors or len(bytes.fromhex(window['bytes']))!=64:
+            raise ValueError('loader code window is not a validated vector target')
 
 
 def sx(v,n):return (v^(1<<(n-1)))-(1<<(n-1))
@@ -126,22 +139,42 @@ def trampoline(source,destination,end):
     return b
 
 
-def cleanup(source,end,reset):
+def cleanup(source,end,reset,prologue):
     b=load(0,source)+load(1,end)+words(0x6c04)
     b+=words(0x3d04,0x2a10,0x0cfe) # zero source region after executing from reserved copy
-    b+=load(0,BASE)+load(4,reset)+words(0x3c04,0x0684)
+    # Preserve the original reset vector. Restore the reset entry gate from
+    # its saved two words before resuming the native prologue.
+    b+=load(0,reset)
+    for value in struct.unpack('<2I',prologue):b+=load(4,value)+words(0x3d04)
+    b+=load(4,reset)+words(0x0684)
     return b
 
 
-def build(source,donor,tc,out):
-    target_file=out/(CANDIDATE_NAME+'.bin')
+def build(source,donor,tc,out,target='auto'):
+    if target not in ('9288s-reference','auto'):raise ValueError('target must be auto or 9288s-reference')
+    target_file=out/((NATIVE_NAME if target=='9288s-reference' else CANDIDATE_NAME)+'.bin')
     if target_file.resolve() in (source.resolve(),donor.resolve()):
         raise ValueError('refusing to overwrite an input firmware')
-    original=source.read_bytes();reference=donor.read_bytes()
-    patched,backlight=patch(original)
+    original=source.read_bytes()
+    validate_knl(original)
+    if hashlib.sha256(original).hexdigest()!=SOURCE_SHA256:raise ValueError('wrong 9288S source kernel')
+    out.mkdir(parents=True,exist_ok=True)
+    if target=='9288s-reference':
+        # All changes in this project adapt 600-specific hardware. Original
+        # 9288S needs none of them; preserve its known native image exactly.
+        target_file.write_bytes(original)
+        target_file.with_suffix('.json').write_text(json.dumps({
+            'target':'9288s','stage':'native-compatibility-baseline','bytes':len(original),
+            'source_sha256':SOURCE_SHA256,'output_sha256':SOURCE_SHA256,
+            'backlight_levels':2,'backlight':'unaltered original GPIO and 0/1 toggle',
+            'sd_drive_b':'disabled; no 600 hardware changes', 'usb_luns':1,
+            'note':'Byte-identical to the pinned original 9288S kernel; not a newly modified native kernel.'
+        },indent=2)+'\n')
+        print(f'Built native 9288S compatibility baseline: {target_file} (unchanged original)')
+        return
+    reference=donor.read_bytes()
     validate_knl(reference)
     if hashlib.sha256(reference).hexdigest()!=DONOR_SHA:raise ValueError('wrong 600 donor kernel')
-    out.mkdir(parents=True,exist_ok=True)
     entries=list(struct.unpack_from('<30I',original,0x2ac+64))
     b_entries=[FS_NEW+x-FS_START for x in entries]
     header=(f'#define STATE_BASE 0x{STATE:x}u\n'
@@ -155,6 +188,16 @@ def build(source,donor,tc,out):
             'static const unsigned int a_entries[30]={'+','.join(hex(x)+'u' for x in entries)+'};\n'
             'static const unsigned int b_entries[30]={'+','.join(hex(x)+'u' for x in b_entries)+'};\n')
     (out/'addresses.h').write_text(header)
+    signature=json.loads((ROOT/'research/TSW600_LOADER_SIGNATURE.json').read_text())
+    validate_signature(signature)
+    signature_header='static const U known_loader_vectors[64]={'+','.join(signature['vector_words'])+'};\n'
+    signature_header+='static const struct {U address;B bytes[64];} known_loader_code[4]={\n'
+    for window in signature['code_windows']:
+        raw=bytes.fromhex(window['bytes'])
+        if len(raw)!=64:raise ValueError('loader code window must be 64 bytes')
+        signature_header+='{'+window['address']+',{'+','.join(str(x)for x in raw)+'}},\n'
+    signature_header+='};\n'
+    (out/'board_signature.h').write_text(signature_header)
     linker=('ENTRY(gui_file_dialog) SECTIONS { . = 0x02400000; .text : { *(.text*) } '
             '.rodata : { *(.rodata*) } .data : { *(.data*) } '
             '.bss : { *(.bss*) *(COMMON) } /DISCARD/ : { *(.comment*) *(.note*) } }')
@@ -190,8 +233,10 @@ def build(source,donor,tc,out):
         if 0x2000000<=value<0x2800000 and old==new:
             raise ValueError(f'unrelocated donor reference {old}')
 
-    result=bytearray(patched);api_map=dict(zip(entries,[symbols[f'fs_{i}'] for i in range(30)]))
+    result=bytearray(original);api_map=dict(zip(entries,[symbols[f'fs_{i}'] for i in range(30)]))
     api_map[0x205b958]=symbols['gui_file_dialog']
+    api_map[0x204380e]=symbols['light_display']
+    api_map[0x2004768]=symbols['early_startup']
     usb_hooks={0x20857ec:'usb_decode_cbw',0x2086c20:'usb_get_max_lun',0x2086ee0:'usb_check',
                0x2082052:'usb_raw_read',0x208206a:'usb_raw_write',0x20841ac:'usb_detach',
                0x20878f6:'usb_read10',0x2087af6:'usb_write10',0x2087a2a:'usb_start_stop',
@@ -217,6 +262,26 @@ def build(source,donor,tc,out):
     # Fixed exported FS table is the API passed to download applications.
     struct.pack_into('<30I',result,0x2ac+64,*(api_map[x] for x in entries))
     struct.pack_into('<I',result,0x324+0x5c0+64,symbols['gui_file_dialog'])
+    struct.pack_into('<I',result,0xa54+64,symbols['light_display'])
+    # Keep the original private entry addresses and call ABI. The old 72-byte
+    # replacement folded every nonzero request into one mode; these gates
+    # dispatch to the full 600 three-state implementation in the extension.
+    light_hooks={INIT:'light_init',OLD_SET:'light_set',GET:'light_get'}
+    for address,name in light_hooks.items():
+        off=address-BASE+64
+        result[off:off+8]=load(4,symbols[name])+words(0x0684)
+    # Replace whole old boolean toggle blocks, including their stores, so
+    # a state value of 2 can never be collapsed by an XOR-with-1 operation.
+    blocks=[(0x2008832,0x200885c,'light_cycle'),
+            (0x2008924,0x2008946,'light_timeout'),
+            (0x204168e,0x20416a8,'light_cycle_notify'),
+            (0x2041878,0x2041892,'light_cycle_notify'),
+            (0x2042d7c,0x2042d96,'light_cycle_notify'),
+            (0x205fcf2,0x205fd06,'light_cycle_notify')]
+    for start,end,name in blocks:
+        replacement=call(start,symbols[name])+encode_rel(0x1e00,end-(start+6),0)
+        replacement+=bytes(end-start-len(replacement))
+        result[start-BASE+64:end-BASE+64]=replacement
     # Native callback fallback and initial path both use this root string.
     for pc in (0x205adf6,0x205bb0e):
         off=pc-BASE+64
@@ -231,16 +296,27 @@ def build(source,donor,tc,out):
     stage1=BASE+len(original)-64+RESERVE
     tail=trampoline(BASE+len(original)-64,EXT,0)
     end=stage1+len(tail)
-    boot=cleanup(BASE+len(original)-64,end,reset)
+    reset_off=reset-BASE+64
+    prologue=original[reset_off:reset_off+8]
+    boot=cleanup(BASE+len(original)-64,end,reset,prologue)
     payload[BOOT2-EXT:BOOT2-EXT+len(boot)]=boot
     result+=payload+tail
-    struct.pack_into('<I',result,64,stage1)
+    result[reset_off:reset_off+8]=load(4,stage1)+words(0x0684)
     struct.pack_into('<I',result,20,len(result)-64)
     struct.pack_into('<Q',result,24,checksum(result[64:]))
     validate_knl(result)
     target_file.write_bytes(result)
     metadata={'stage':'experimental-fat16-b-usb','hardware_validation':'pending',
-              'source_sha256':backlight['source_sha256'],'donor_sha256':DONOR_SHA,
+              'target':'auto','backlight_levels':{'native_fallback':2,'known_tsw600_loader':3},
+              'board_detection':signature['id'],'signature_source_sha256':signature['source_report_sha256'],
+              'signature_spec_sha256':hashlib.sha256((ROOT/'research/TSW600_LOADER_SIGNATURE.json').read_bytes()).hexdigest(),
+              'state_offsets':{'board':668},
+              'sd_probe':'only matched 600, lazy; not during A fs_init',
+              'light_hooks':{hex(k):v for k,v in light_hooks.items()},
+              'light_cycle_blocks':[[hex(a),hex(b),n]for a,b,n in blocks],
+              'reset_strategy':'unchanged reset vector; reset entry gate restored before native startup',
+              'reset_entry':hex(reset),'reset_prologue':prologue.hex(),
+              'source_sha256':SOURCE_SHA256,'donor_sha256':DONOR_SHA,
               'output_sha256':hashlib.sha256(result).hexdigest(),'bytes':len(result),
               'extension':hex(EXT),'reserved_bytes':RESERVE,'state':hex(STATE),
               'supported_media':'SDSC byte addressing, FAT16, 512-byte sectors, <=2 GiB',
@@ -258,11 +334,13 @@ def build(source,donor,tc,out):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--target',choices=('auto','9288s-reference'),default='auto',help='auto is the single release image; reference is for regression only')
     p.add_argument('--source',type=Path,default=config.SOURCE)
     p.add_argument('--donor',type=Path,default=config.DONOR)
     p.add_argument('--toolchain',type=Path,default=config.TOOLCHAIN)
-    p.add_argument('--output-dir',type=Path,default=BUILD_DIR)
-    a=p.parse_args();build(a.source,a.donor,a.toolchain,a.output_dir.resolve())
+    p.add_argument('--output-dir',type=Path)
+    a=p.parse_args();out=a.output_dir or (ROOT/'build/native-9288s' if a.target=='9288s-reference' else BUILD_DIR)
+    build(a.source,a.donor,a.toolchain,out.resolve(),a.target)
 
 
 if __name__=='__main__':main()

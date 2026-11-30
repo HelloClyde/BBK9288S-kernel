@@ -1,54 +1,60 @@
-# BBK9288S 新内核：听说王 600 适配
+# BBK9288S / 听说王 600 统一实验内核
 
-**v0.1.0-alpha.1 / 实验版 / 私有发布**。基于 9288S `0100200608021118`，参考听说王 600 `0100200701202201`，接入背光、SDSC/FAT16 B 盘与 USB 双 LUN。内核输出与先前已测试的 SD+USB 实验版逐字节一致。
+**v0.1.0-alpha.2 · 私有预发布**。同一个 `kernel-9288s-tsw600-auto-experimental.bin` 在启动时选择硬件路径：匹配已采集的听说王 600 引导器时启用原厂三态背光、SD B 盘及 USB 双 LUN；未匹配则保留 9288S 两态背光、NAND 及单 LUN USB。
+
+识别依据是一个已知引导版本的向量表及固定代码，提前读取并缓存；不是运行时 GPIO 值，也不是统一内核自身的版本字符串。用户两次采集的 16 页摘要一致，v2 同时提供了结构完整且相互重叠一致的代码样本。**尚未证明此指纹是跨全部产品版本唯一的硬件 ID，9288S 真机和其他 600 引导版本仍待验证。** 详细边界见 [MODEL_SELECTION.md](MODEL_SELECTION.md)。
 
 ## 快速开始
 
-从本仓库 [Releases](../../releases) 下载 `kernel-9288s-tsw600-sd-usb-experimental.bin`、安装说明与校验清单。该文件是 **KNL 内核，非整机刷机包**。按你已使用的内核替换/恢复流程，将它命名为 `kernel.bin` 并替换系统原内核；保留原机内核和系统备份。这里没有已验证的通用刷机工具或一键刷机流程。
+从本仓库 [Releases](../../releases) 下载唯一的 BIN 和 `SHA256SUMS.txt`。核对 SHA-256 后，按现有替换/恢复流程将它命名为 `kernel.bin`。这是 KNL 内核，不是整机刷机包；保留原机内核和已有恢复途径。没有手工选择机型的步骤。
 
-背光支持开关；B 盘限普通 SDSC、字节寻址、512 字节扇区、FAT16、最大 2 GiB，支持第一 FAT16 MBR 分区或 superfloppy。**SDHC、SDXC、FAT32 不支持**。USB LUN0 保留 NAND，LUN1 导出整张 SD（含 MBR）。USB 占用时阻止设备端 B 文件访问，弹出/断开后刷新缓存；检测到拔卡或分区布局变化会锁住 B 直到重启。单个 USB READ/WRITE(10) 限 128 扇区/64 KiB。
+匹配 600 时，实体按键、菜单和状态栏背光入口循环 `0 → 1 → 2 → 0`；模式对应原厂代码中的关闭及两种亮度状态。超时关闭/旧 GUI 布尔开灯请求可恢复最近的非零模式。状态栏仍使用原有开/关图标，没有伪造新的亮度图标。未匹配时这些入口只循环 0/1，且不操作 600 专用背光寄存器。
 
-Windows 干净检出重建需要 Python 3.11+、GitHub CLI 与本私有仓库读取权限：
+匹配 600 时，B 盘要求普通 SDSC、512 字节扇区、FAT16、最大 2 GiB；支持第一 FAT16 MBR 分区或 superfloppy，不支持 SDHC/SDXC/FAT32。SD 只在 B 路径、文件选择器或 USB B 请求时挂载，不在 A 盘必经初始化阶段探测。USB 占用时机内 B 文件访问暂停，结束时刷新缓存；拔卡/分区布局变化会停用 B 到重启。单次 USB READ/WRITE(10) 最大 64 KiB。
+
+Windows 构建需要 Python 3.11+、Git、GitHub CLI，以及本私有仓库读取权限：
 
 ```powershell
 git clone https://github.com/HelloClyde/BBK9288S-kernel.git
 cd BBK9288S-kernel
 python tools/bootstrap.py
 python firmware-600/tools/build_sd_candidate.py
+python firmware-600/tools/build_sd_candidate.py --target 9288s-reference
 python -m unittest discover -s firmware-600/tests -v
 python firmware-600/tools/test_sd_candidate_qemu.py
 python firmware-600/tools/test_usb_candidate_qemu.py
-python firmware-600/tools/verify_backlight_qemu.py --qemu .deps/qemu/qemu-system-s1c33.exe --kernel firmware-600/build/sd-usb-candidate/kernel-9288s-tsw600-sd-usb-experimental.bin
+python firmware-600/tools/verify_model_backlight_qemu.py
+python firmware-600/tools/test_unified_model_qemu.py
 python tools/package.py
+python tools/verify_release.py dist/v0.1.0-alpha.2
 ```
 
-产物在 `firmware-600/build/sd-usb-candidate` 和 `dist`。构建器可传 `--source`、`--donor`、`--toolchain`（此参数指向 bin 目录）；环境变量入口见 `firmware-600/tools/config.py`。全机启动需自行提供 NAND 副本，设置 `BBK9288S_NAND` 后运行 `smoke_sd_boot_qemu.py`，脚本只使用独立副本。本仓库和附件不包含 NAND。
+`9288s-reference` 只生成未修改的原厂对照供回归，不是第二份发布固件。发布输出只有一个 BIN；原始固件输入、NAND、工具链不进入源码包。构建器的 source/donor/toolchain 可通过参数或 `firmware-600/tools/config.py` 环境变量配置。
 
 ## 截图与验证
 
-![实验内核无卡冷启动，模拟器截图](evidence/sd-usb-boot.png)
+![统一镜像的未识别/原机兼容路径，QEMU](evidence/unified-native-boot.png)
+![同一镜像注入已采集引导片段后的 600 路径，QEMU](evidence/unified-600-boot.png)
 
-上图来自发布内核的真实 QEMU 无卡冷启动和三点校准后界面；原版对照图在 `evidence/stock-boot-no-card.png`。两者该流程均 `A_ready=0`，因此不据此认定 A 盘文件读写已验收。
+两个截图来自**同一哈希镜像**和独立 NAND 副本冷启动。600 分支的引导器片段是受控注入夹具，不是完整 600 硬件模拟；两流程 `A_ready=0`，截图不证明 A 盘文件 I/O。原始 NAND 未修改或上传。
 
-已完成：11 项静态/单元测试、49 项文件系统组件操作、108 项 USB 组件操作、23 项背光指令/MMIO 测试。SD 初始化/CSD/扇区、NAND 扇区、信号量及 USB setup/payload 使用测试夹具；组件测试不包含物理 SD 总线、USB 枚举、端点 DMA 或主机驱动。**尚未进行听说王 600 真机 SD/USB/背光验收。** `evidence/` 保存先前相同内核哈希的验证材料；CI 会重新执行组件测试并将当次报告放入 Release 包。
+已完成：15 项单元/静态检查、50 条 FAT 文件系统组件操作、108 条 USB 组件操作、100 条分机型背光操作、50 条统一镜像选择/兼容操作。新验证覆盖早期识别缓存、向量和每个代码窗口不匹配时拒绝、后期 RAM 变化不改变结果、同一镜像的原厂 9288S GPIO 等价行为、两态界面、A 文件读取成功/B 拒绝、单/双 LUN 分派。SD/NAND 扇区、ROS 信号量和 GUI 通知使用夹具，不能代替物理 SD、USB 枚举/DMA、真实亮度或整机验收。
 
-发布内核 SHA-256：
-`078c62b8e1cef83e6582ad726d8c7133b36c5c59c2106853cc1e1acd5f445dc1`
+用户旧实验版在 600 上生成的 v1/v2 探测报告证明普通下载应用运行并写出报告；它们不是新统一镜像的真机验收。首次黑屏原因尚未确定。QEMU system_reset 没有完整经过真实引导链，旧复位观察不算通过；本次也不声称修复了真机首次启动或完整软复位。
 
-## 依赖
+## 依赖及来源
 
-- 9288S 输入 SHA-256：`767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`。
-- 600 输入 SHA-256：`0f0764b48d1d0302562b1f4e291825787d746e0d9bddd164f1dcbb8d553292dc`。
-- 原生 ABI LLVM：`autch/llvm-s1c33@f6e7f2d31f56b80e74f116f96f6fac5ffb126cf7` 加 `toolchain/9288-gnu33-abi.patch`，R6–R9 参数、R4 返回，R15 保留。
-- 原始固件输入、固定工具链与支持 F46/F47 寄存器窗口的 QEMU 仅置于**本仓库私有** `build-deps-20261130` Release，`dependencies.lock.json` 锁定 ZIP 哈希。`bootstrap.py` 支持 `--from-dir` 离线读取同名资产并校验。
-- 关联应用 SDK：[BBK9288S-sdk](https://github.com/HelloClyde/BBK9288S-sdk)。本工程是二进制补丁构建，不是完整原厂内核源码，不需要把应用 SDK 作为构建子模块。两仓库各用自身私有附件，无跨仓库 PAT 或 CI 密钥。
-
-技术证据及历史分阶段研究见 `firmware-600/`；其中早期报告不是新发布版的独立功能承诺。以本 README、当次构建和 Release 校验清单为准。
+- 原厂 9288S：KNL `0100200608021118`，SHA-256 `767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`。
+- 原厂 600：KNL `0100200701202201`，SHA-256 `0f0764b48d1d0302562b1f4e291825787d746e0d9bddd164f1dcbb8d553292dc`。
+- 匹配表：`firmware-600/research/TSW600_LOADER_SIGNATURE.json`，来自用户 v2 真机只读报告，原始报告 SHA-256 保留于文件；不含用户完整 RAM 或 NAND 转储。
+- LLVM：`autch/llvm-s1c33@f6e7f2d31f56b80e74f116f96f6fac5ffb126cf7` 加 `toolchain/9288-gnu33-abi.patch`，原生 ABI 为 R6–R9 参数、R4 返回、R15 保留。
+- 原始 KNL、工具链及 QEMU 从本仓库私有 `build-deps-20261130` Release 获取，ZIP 哈希在 `dependencies.lock.json`。支持 `bootstrap.py --from-dir` 离线校验。外部工具链源码逐字节可复现性尚未建立。
+- 应用 SDK：[BBK9288S-sdk](https://github.com/HelloClyde/BBK9288S-sdk)。本工程为二进制补丁构建，不把应用 SDK 作为内核链接依赖，也不使用跨私有仓库 PAT。
 
 ## 感谢与权利
 
-感谢用户提供 9288S/听说王 600 固件与问题反馈，BBK、EPSON 原版系统作者，autch 的 LLVM S1C33 后端、QEMU 与 HelloClyde 的模拟器及 ABI 研究。自有补丁源码使用 Apache-2.0；原厂固件、移植二进制片段、商标及外部工具链不因此获得同一许可，见 [NOTICE.md](NOTICE.md)。
+感谢用户提供原厂固件、600 真机探测和启动/背光反馈，BBK/EPSON 系统作者、autch、QEMU 项目及 HelloClyde 的模拟器和原生 ABI 工作。自有补丁源码使用 Apache-2.0；原厂固件/引导代码片段和外部工具链保留各自权利，详见 [NOTICE.md](NOTICE.md)。仓库保持私有。
 
-## CI 发布方式
+## CI 发布
 
-main/PR 运行只读构建与组件验证；版本标签在同一 runner 中构建、测试、打包并直接上传本次 Release。账号 Actions 临时产物存储已满，因此不使用 upload-artifact，也不删除其他项目的产物。Release 发布权限仅授予标签任务，普通构建保持只读。
+main/PR 使用只读权限构建并运行组件验证。标签在同一 runner 中构建、校验、打包并上传本次 Release，写权限只授予标签任务。账号 Actions 临时产物存储已满，故不使用 upload-artifact，不删除其他项目产物。历史 `firmware-600/` 分阶段文档和旧 evidence 仅描述对应旧版本。

@@ -1,0 +1,51 @@
+"""Package one automatically selected kernel, its source and exact-build evidence."""
+import hashlib,json,subprocess,sys,zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'firmware-600/tools'))
+from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME
+from patch_firmware import validate_knl
+
+def main():
+    version=(ROOT/'VERSION').read_text().strip()
+    out=ROOT/'dist'/('v'+version);out.mkdir(parents=True,exist_ok=True)
+    archive=f'BBK9288S-kernel-v{version}.zip'
+    binary=BUILD_DIR/(CANDIDATE_NAME+'.bin')
+    expected={archive,binary.name,'SHA256SUMS.txt'}
+    stale={p.name for p in out.iterdir()if p.is_file()}-expected
+    if stale:raise ValueError(f'release folder contains unrelated or old board-specific files: {stale}')
+    validate_knl(binary.read_bytes());digest=hashlib.sha256(binary.read_bytes()).hexdigest()
+    meta=json.loads(binary.with_suffix('.json').read_text())
+    assert meta['target']=='auto' and meta['output_sha256']==digest
+    assert meta['backlight_levels']=={'native_fallback':2,'known_tsw600_loader':3}
+    spec=(ROOT/'firmware-600/research/TSW600_LOADER_SIGNATURE.json').read_bytes()
+    assert hashlib.sha256(spec).hexdigest()==meta['signature_spec_sha256']
+    sources=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode('utf-8').split('\0')
+    files={f'source/{name}':(ROOT/name).read_bytes()for name in sources if name}
+    reports=[CANDIDATE_NAME+'.json','sd-qemu-validation.json','usb-qemu-validation.json',
+        'model-backlight-validation.json','unified-model-validation.json']
+    for name in reports:
+        raw=(BUILD_DIR/name).read_bytes();report=json.loads(raw)
+        assert report.get('kernel_sha256',report.get('output_sha256'))==digest,name
+        files['reports/'+name]=raw
+    for name in ('unified-native-boot.json','unified-600-boot.json'):
+        raw=(ROOT/'evidence'/name).read_bytes()
+        assert json.loads(raw)['kernel_sha256']==digest,name
+        files['local-boot-evidence/'+name]=raw
+    for name in ('unified-native-boot.png','unified-600-boot.png'):
+        files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
+    files['INSTRUCTIONS.md']=(ROOT/'MODEL_SELECTION.md').read_bytes()
+    files[binary.name]=binary.read_bytes();(out/binary.name).write_bytes(binary.read_bytes())
+    with zipfile.ZipFile(out/archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9)as z:
+        for name,raw in sorted(files.items()):
+            info=zipfile.ZipInfo(name,(2026,11,30,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+            z.writestr(info,raw,compresslevel=9)
+    with zipfile.ZipFile(out/archive)as z:
+        assert z.testzip()is None
+        firmware=[n for n in z.namelist()if n.endswith('.bin')]
+        assert firmware==[binary.name],firmware
+    sums=''.join(f'{hashlib.sha256((out/name).read_bytes()).hexdigest()}  {name}\n'for name in (archive,binary.name))
+    (out/'SHA256SUMS.txt').write_text(sums,encoding='utf-8',newline='\n')
+    print(sums)
+
+if __name__=='__main__':main()

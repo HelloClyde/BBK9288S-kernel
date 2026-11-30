@@ -15,6 +15,7 @@ import time
 
 from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME,SD_NEW,SD_START,EXT,STATE,G1_NEW,G2_NEW
 import config
+from model_fixture import inject_loader
 
 from patch_firmware import load,words
 from test_sd_candidate_qemu import TestRemote,fat16_fixture,RET,DATA
@@ -44,6 +45,7 @@ def main():
                 except ConnectionRefusedError:
                     if q.poll()is not None or time.monotonic()>deadline:raise
                     time.sleep(.05)
+            inject_loader(r)
             r.invoke4(int(m['bootstrap'],16),stop=0x200468a)
             r.write(RET,words(0x0640))
             for addr in (0x209331c,0x2093274):r.write(addr,words(0x6c04,0x0640))
