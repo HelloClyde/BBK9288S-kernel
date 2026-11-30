@@ -44,7 +44,7 @@ jobs:
       - name: Package verified build
         run: python tools/package.py
       - name: Verify final assets
-        run: python tools/verify_release.py dist/v0.1.0-alpha.2
+        run: python tools/verify_release.py dist/v0.1.0-alpha.3
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
@@ -79,7 +79,7 @@ jobs:
       - name: Package verified build
         run: python tools/package.py
       - name: Verify final assets
-        run: python tools/verify_release.py dist/v0.1.0-alpha.2
+        run: python tools/verify_release.py dist/v0.1.0-alpha.3
       - name: Publish this build as a prerelease
         env:
           GH_TOKEN: ${{ github.token }}

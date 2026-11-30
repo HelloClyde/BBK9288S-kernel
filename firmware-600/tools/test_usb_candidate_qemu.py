@@ -57,9 +57,10 @@ def main():
             for addr in (SD_NEW+0x208ec20-SD_START,SD_NEW+0x208ed1e-SD_START,0x2081e62,0x2081ec0):
                 assert r.command(f'Z0,{addr:x},2')=='OK'
             r.write(0x300f46,b'\0')
-            def call(name,*args,handlers=None):
+            def call(name,*args,handlers=None,stop=None):
                 entry=syms[name]if isinstance(name,str)else name
-                value,io=r.invoke4(entry,args,disk=disk,handlers=handlers)
+                kw={}if stop is None else {'stop':stop}
+                value,io=r.invoke4(entry,args,disk=disk,handlers=handlers,**kw)
                 records.append({'call':name if isinstance(name,str)else hex(name),'return':hex(value),'io':io})
                 (out/'usb-qemu-progress.json').write_text(json.dumps(records,indent=2)+'\n')
                 return value
@@ -181,6 +182,43 @@ def main():
             assert call('fs_2',DATA+0x100,1,len(new_data),fd)==len(new_data)
             assert r.read(DATA+0x100,len(new_data))==new_data
             assert call('fs_1',fd)==0
+            # The menu's actual USB_Init call must start a new bridge session
+            # even if no cable-detach callback happened. Only FIFO hardware
+            # setup is intercepted; native control/BOT state resets execute.
+            fifo_setup=0x2083a5e
+            assert r.command(f'Z0,{fifo_setup:x},2')=='OK'
+            def menu_reenter():
+                call(0x2042946,stop=0x204294c,handlers={fifo_setup:lambda _:0})
+                assert u32(STATE+560)==0,'new USB session retained old LUN'
+                assert u32(STATE+564)==0,'new USB session retained B ownership'
+                assert u32(STATE+568)==0,'new USB session retained dirty B cache'
+                assert u32(STATE+572)==0,'new USB session retained sense initialization'
+                assert u32(STATE+576)==0,'new USB session retained host eject'
+                assert u32(STATE+660)==0,'new USB session retained prevent-removal'
+                assert r.read(STATE+588,6)==bytes(6),'old per-LUN errors survived USB_Init'
+                assert u32(STATE+668)==2,'USB_Init changed the cached model'
+                assert r.read(0x2268201)==b'\0' and u32(0x2308c08)==0 and u32(0x2308c50)==0
+                assert sense()==bytes(3)
+            menu_reenter();ready()
+            for session in range(3):
+                # Include failed commands, nonzero LUN, prevent-removal and
+                # dirty host writes in successive menu entries without reboot.
+                host_write(224,data_sector)
+                cbw(1,0x1e,length=6,direction=0,extra={4:1})
+                assert call('usb_prevent_allow')==1
+                cbw(1,0x28,size=512,lba=0xfffffffe,count=1);call('usb_read10')
+                menu_reenter();ready(0);ready(1)
+                cbw(1,0x28,size=512,lba=224,count=1);assert call('usb_read10')==1
+                assert r.read(BUFFER,12)==b'HOST USB OK!'
+            # Real BOT reset caller resets per-LUN errors/selection but keeps
+            # host ownership and dirty writes: it is not a menu exit/eject.
+            host_write(224,data_sector)
+            assert u32(STATE+564)==1 and u32(STATE+568)==1
+            call(0x2083ee4)
+            assert u32(STATE+560)==0 and u32(STATE+572)==0
+            assert u32(STATE+564)==1 and u32(STATE+568)==1
+            assert r.read(STATE+588,6)==bytes(6)
+            ready()
             call('usb_detach');ready()
             # Transfer errors produce sense/failed CSW and clear the read buffer.
             read=SD_NEW+0x208ec20-SD_START
@@ -218,11 +256,14 @@ def main():
             host_write(63,changed)
             assert call('usb_end_b')==0xffffffff
             assert u32(STATE+552)==1
+            menu_reenter()
+            assert u32(STATE+552)==1,'new USB session cleared the layout safety latch'
             r.write(DATA,b'B:\\TEST.TXT\0rb\0');assert call('fs_0',DATA,DATA+12)==0
             assert bytes(r.a_disk)==a_before
+            assert r.command(f'z0,{fifo_setup:x},2')=='OK'
             report={'scope':__doc__,'kernel_sha256':m['output_sha256'],
                     'qemu_sha256':hashlib.sha256(a.qemu.read_bytes()).hexdigest(),
-                    'fixtures':'SD init/CSD, A NAND sectors and RTOS semaphores; injected USB setup/payload memory',
+                    'fixtures':'SD init/CSD, A NAND sectors, RTOS semaphores and USB FIFO hardware setup; injected USB setup/payload memory',
                     'cases':records}
             (out/'usb-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n')
             print(f'PASS {len(records)} USB component operations; {out}/usb-qemu-validation.json')

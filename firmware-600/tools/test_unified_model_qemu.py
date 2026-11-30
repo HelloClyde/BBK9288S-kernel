@@ -77,6 +77,23 @@ def main():
                 records.append({'known_600_fixture':False,'B_mount':'rejected without SD setup despite card GPIO low'})
             # Real native BOT class-request dispatch chooses LUN count from
             # the cached model. USB setup memory is a controlled fixture.
+            fifo=0x2083a5e
+            assert r.command(f'Z0,{fifo:x},2')=='OK'
+            if not matched:
+                # New lifecycle hooks must leave native-fallback bridge state
+                # alone, and reproduce the original controller initialization.
+                sentinel=bytes([0xa5])*40
+                r.write(STATE+560,sentinel)
+                assert ref.r.command(f'Z0,{fifo:x},2')=='OK'
+                ref.call(0x2042946,stop=0x204294c,handlers={fifo:lambda _:0})
+            g.call(0x2042946,stop=0x204294c,handlers={fifo:lambda _:0})
+            if not matched:
+                assert r.read(STATE+560,40)==sentinel
+                for address,size in ((0x2268200,16),(0x2308c08,4),(0x2308c31,8),(0x2308dc8,3)):
+                    assert r.read(address,size)==ref.r.read(address,size)
+                r.write(STATE+560,bytes(40))
+            assert r.command(f'z0,{fifo:x},2')=='OK'
+            records.append({'known_600_fixture':matched,'USB_menu_entry':'actual native call; fallback compared with original'})
             g.call(0x2085992)
             r.write(0x1000030,b'\xa1\xfe');r.write(0x1000032,bytes(4))
             r.write(0x1000036,b'\1\0');r.write(0x2308c54,b'\2');r.write(0x2308c69,b'\0')

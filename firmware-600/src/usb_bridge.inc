@@ -38,6 +38,38 @@ static void usb_select(U lun) {
     WORD(USB_BLOCK)=512;
 }
 
+/* The menu calls USB_Init again, even when the cable has not been removed.
+ * Its native reset only knows about LUN 0. Never carry bridge state across
+ * that new session, or save the old LUN's sense over the native reset state.
+ * A BOT/class reset is different: keep host ownership and dirty caches until
+ * an actual session end; resetting transport must not flush guest FAT caches.
+ */
+static void usb_reset_transport(void) {
+    U i;
+    S->usb_lun=0;S->usb_initialized=0;
+    for(i=0;i<6;i++)((B *)S->usb_sense)[i]=0;
+    S->usb_attention[0]=0;S->usb_attention[1]=1;
+    WORD(USB_LAST_LBA)=WORD(0x02308c00);
+}
+U usb_bot_init(U a,U b,U c,U d) {
+    U result=FN(0x02085992)(a,b,c,d);
+    if(is_tsw600())usb_reset_transport();
+    return result;
+}
+
+/* Defined below: returns B to guest ownership with layout/cache checks. */
+U usb_end_b(U a,U b,U c,U d);
+U usb_init(U a,U b,U c,U d) {
+    if(is_tsw600()) {
+        /* Stop the old endpoint session before reading/reloading B caches. */
+        if(S->usb_active)FN(0x020841ac)(0,0,0,0);
+        usb_end_b(0,0,0,0);
+        S->usb_ejected=0;S->usb_prevent=0;
+        usb_reset_transport();
+    }
+    return FN(0x020838be)(a,b,c,d);
+}
+
 U usb_decode_cbw(U a,U b,U c,U d) {
     U lun=BYTE(CBW+13),length=BYTE(CBW+14),value;
     if(!is_tsw600())return FN(0x020857ec)(a,b,c,d);
@@ -121,8 +153,10 @@ U usb_end_b(U a,U b,U c,U d) {
 }
 U usb_detach(U a,U b,U c,U d) {
     U result=FN(0x020841ac)(a,b,c,d);
-    usb_end_b(0,0,0,0);
-    S->usb_lun=0;S->usb_initialized=0;S->usb_ejected=0;S->usb_prevent=0;
+    if(is_tsw600()) {
+        usb_end_b(0,0,0,0);
+        usb_reset_transport();S->usb_ejected=0;S->usb_prevent=0;
+    }
     return result;
 }
 

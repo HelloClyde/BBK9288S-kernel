@@ -241,7 +241,7 @@ def build(source,donor,tc,out,target='auto'):
                0x2082052:'usb_raw_read',0x208206a:'usb_raw_write',0x20841ac:'usb_detach',
                0x20878f6:'usb_read10',0x2087af6:'usb_write10',0x2087a2a:'usb_start_stop',
                0x20878c8:'usb_unknown',0x208778c:'usb_prevent_allow',0x2087262:'usb_inquiry',
-               0x2087180:'usb_test_ready'}
+               0x2087180:'usb_test_ready',0x20838be:'usb_init',0x2085992:'usb_bot_init'}
     api_map.update({address:symbols[name]for address,name in usb_hooks.items()})
     # Retarget all direct call sites outside the original FAT engine.
     calls=[]

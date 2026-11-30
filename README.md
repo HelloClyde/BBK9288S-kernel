@@ -1,6 +1,6 @@
 # BBK9288S / 听说王 600 统一实验内核
 
-**v0.1.0-alpha.2 · 私有预发布**。同一个 `kernel-9288s-tsw600-auto-experimental.bin` 在启动时选择硬件路径：匹配已采集的听说王 600 引导器时启用原厂三态背光、SD B 盘及 USB 双 LUN；未匹配则保留 9288S 两态背光、NAND 及单 LUN USB。
+**v0.1.0-alpha.3 · 私有预发布**。同一个 `kernel-9288s-tsw600-auto-experimental.bin` 在启动时选择硬件路径：匹配已采集的听说王 600 引导器时启用原厂三态背光、SD B 盘及 USB 双 LUN；未匹配则保留 9288S 两态背光、NAND 及单 LUN USB。
 
 识别依据是一个已知引导版本的向量表及固定代码，提前读取并缓存；不是运行时 GPIO 值，也不是统一内核自身的版本字符串。用户两次采集的 16 页摘要一致，v2 同时提供了结构完整且相互重叠一致的代码样本。**尚未证明此指纹是跨全部产品版本唯一的硬件 ID，9288S 真机和其他 600 引导版本仍待验证。** 详细边界见 [MODEL_SELECTION.md](MODEL_SELECTION.md)。
 
@@ -26,10 +26,12 @@ python firmware-600/tools/test_usb_candidate_qemu.py
 python firmware-600/tools/verify_model_backlight_qemu.py
 python firmware-600/tools/test_unified_model_qemu.py
 python tools/package.py
-python tools/verify_release.py dist/v0.1.0-alpha.2
+python tools/verify_release.py dist/v0.1.0-alpha.3
 ```
 
 `9288s-reference` 只生成未修改的原厂对照供回归，不是第二份发布固件。发布输出只有一个 BIN；原始固件输入、NAND、工具链不进入源码包。构建器的 source/donor/toolchain 可通过参数或 `firmware-600/tools/config.py` 环境变量配置。
+
+本版补充 USB 菜单重新进入时的 B 盘会话清理，以及 BOT 重置时的双 LUN 状态同步。旧版在组件测试中会保留前次 LUN/弹出等状态；新版增加连续三轮菜单重新进入和读写验证。用户反馈的“按退出后再次连接失败”仍需真机复测，不能仅凭状态回归宣称物理重连已修好。见 [排查记录](firmware-600/research/USB_RECONNECT.md)。
 
 ## 截图与验证
 
@@ -38,7 +40,7 @@ python tools/verify_release.py dist/v0.1.0-alpha.2
 
 两个截图来自**同一哈希镜像**和独立 NAND 副本冷启动。600 分支的引导器片段是受控注入夹具，不是完整 600 硬件模拟；两流程 `A_ready=0`，截图不证明 A 盘文件 I/O。原始 NAND 未修改或上传。
 
-已完成：15 项单元/静态检查、50 条 FAT 文件系统组件操作、108 条 USB 组件操作、100 条分机型背光操作、50 条统一镜像选择/兼容操作。新验证覆盖早期识别缓存、向量和每个代码窗口不匹配时拒绝、后期 RAM 变化不改变结果、同一镜像的原厂 9288S GPIO 等价行为、两态界面、A 文件读取成功/B 拒绝、单/双 LUN 分派。SD/NAND 扇区、ROS 信号量和 GUI 通知使用夹具，不能代替物理 SD、USB 枚举/DMA、真实亮度或整机验收。
+已完成：15 项单元/静态检查、50 条 FAT 文件系统组件操作、176 条 USB 组件操作、100 条分机型背光操作、52 条统一镜像选择/兼容操作。新验证覆盖早期识别缓存、向量和每个代码窗口不匹配时拒绝、后期 RAM 变化不改变结果、同一镜像的原厂 9288S GPIO 等价行为、两态界面、A 文件读取成功/B 拒绝、单/双 LUN 分派。SD/NAND 扇区、ROS 信号量和 GUI 通知使用夹具，不能代替物理 SD、USB 枚举/DMA、真实亮度或整机验收。
 
 用户旧实验版在 600 上生成的 v1/v2 探测报告证明普通下载应用运行并写出报告；它们不是新统一镜像的真机验收。首次黑屏原因尚未确定。QEMU system_reset 没有完整经过真实引导链，旧复位观察不算通过；本次也不声称修复了真机首次启动或完整软复位。
 
