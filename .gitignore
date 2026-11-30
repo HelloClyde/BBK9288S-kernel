@@ -1,0 +1,9 @@
+.deps/
+build/
+dist/
+__pycache__/
+*.pyc
+*.raw
+*.img
+*.log
+inputs/

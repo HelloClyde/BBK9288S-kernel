@@ -1,0 +1,1181 @@
+{
+  "scope": "native FAT16 with sector-boundary SD fixture, no physical SD acceptance",
+  "fixtures": {
+    "A": "separate synthetic FAT16 sectors; original NAND init stubbed",
+    "B": "donor init/CSD fixture; read/write intercepted at sector entry",
+    "RTOS": "semaphore wait/signal stubbed; no scheduler test",
+    "GUI": "popup/dialog entries mocked; argument/result routing only"
+  },
+  "qemu": "C:\\Users\\ASUS\\Documents\\9288\\bbk9288-poweroff-test\\qemu-system-s1c33.exe",
+  "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+  "cases": [
+    {
+      "bootstrap": "copied extension, restored vector, cleared BSS staging"
+    },
+    {
+      "donor_no_card": "init/read/write reject; PIO no-card exit; buffer intact"
+    },
+    {
+      "function": "fs_22",
+      "args": [
+        "0x0",
+        "0x0",
+        "0x0",
+        "0x0"
+      ],
+      "return": "0x0",
+      "io": [
+        [
+          "A read",
+          32
+        ],
+        [
+          "A read",
+          32
+        ],
+        [
+          "A read",
+          33
+        ],
+        [
+          "A read",
+          34
+        ],
+        [
+          "A read",
+          35
+        ],
+        [
+          "A read",
+          36
+        ],
+        [
+          "A read",
+          37
+        ],
+        [
+          "A read",
+          38
+        ],
+        [
+          "A read",
+          39
+        ],
+        [
+          "A read",
+          40
+        ],
+        [
+          "B read",
+          0
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          64
+        ],
+        [
+          "B read",
+          65
+        ],
+        [
+          "B read",
+          66
+        ],
+        [
+          "B read",
+          67
+        ],
+        [
+          "B read",
+          68
+        ],
+        [
+          "B read",
+          69
+        ],
+        [
+          "B read",
+          70
+        ],
+        [
+          "B read",
+          71
+        ]
+      ]
+    },
+    {
+      "function": "fs_18",
+      "args": [
+        "0x0",
+        "0x27e0800"
+      ],
+      "return": "0x0",
+      "io": [
+        [
+          "A read",
+          41
+        ],
+        [
+          "A read",
+          42
+        ],
+        [
+          "A read",
+          43
+        ],
+        [
+          "A read",
+          44
+        ],
+        [
+          "A read",
+          45
+        ],
+        [
+          "A read",
+          46
+        ],
+        [
+          "A read",
+          47
+        ],
+        [
+          "A read",
+          48
+        ],
+        [
+          "A read",
+          49
+        ],
+        [
+          "A read",
+          50
+        ],
+        [
+          "A read",
+          51
+        ],
+        [
+          "A read",
+          52
+        ],
+        [
+          "A read",
+          53
+        ],
+        [
+          "A read",
+          54
+        ],
+        [
+          "A read",
+          55
+        ],
+        [
+          "A read",
+          56
+        ],
+        [
+          "A read",
+          57
+        ],
+        [
+          "A read",
+          58
+        ],
+        [
+          "A read",
+          59
+        ],
+        [
+          "A read",
+          60
+        ],
+        [
+          "A read",
+          61
+        ],
+        [
+          "A read",
+          62
+        ],
+        [
+          "A read",
+          63
+        ],
+        [
+          "A read",
+          64
+        ],
+        [
+          "A read",
+          65
+        ],
+        [
+          "A read",
+          66
+        ],
+        [
+          "A read",
+          67
+        ],
+        [
+          "A read",
+          68
+        ],
+        [
+          "A read",
+          69
+        ],
+        [
+          "A read",
+          70
+        ],
+        [
+          "A read",
+          71
+        ],
+        [
+          "A read",
+          72
+        ],
+        [
+          "A read",
+          73
+        ],
+        [
+          "A read",
+          74
+        ],
+        [
+          "A read",
+          75
+        ],
+        [
+          "A read",
+          76
+        ],
+        [
+          "A read",
+          77
+        ],
+        [
+          "A read",
+          78
+        ],
+        [
+          "A read",
+          79
+        ],
+        [
+          "A read",
+          80
+        ],
+        [
+          "A read",
+          81
+        ],
+        [
+          "A read",
+          82
+        ],
+        [
+          "A read",
+          83
+        ],
+        [
+          "A read",
+          84
+        ],
+        [
+          "A read",
+          85
+        ],
+        [
+          "A read",
+          86
+        ],
+        [
+          "A read",
+          87
+        ],
+        [
+          "A read",
+          88
+        ],
+        [
+          "A read",
+          89
+        ],
+        [
+          "A read",
+          90
+        ],
+        [
+          "A read",
+          91
+        ],
+        [
+          "A read",
+          92
+        ],
+        [
+          "A read",
+          93
+        ],
+        [
+          "A read",
+          94
+        ],
+        [
+          "A read",
+          95
+        ],
+        [
+          "A read",
+          96
+        ]
+      ]
+    },
+    {
+      "function": "fs_18",
+      "args": [
+        "0x1",
+        "0x27e0900"
+      ],
+      "return": "0x0",
+      "io": [
+        [
+          "B read",
+          72
+        ],
+        [
+          "B read",
+          73
+        ],
+        [
+          "B read",
+          74
+        ],
+        [
+          "B read",
+          75
+        ],
+        [
+          "B read",
+          76
+        ],
+        [
+          "B read",
+          77
+        ],
+        [
+          "B read",
+          78
+        ],
+        [
+          "B read",
+          79
+        ],
+        [
+          "B read",
+          80
+        ],
+        [
+          "B read",
+          81
+        ],
+        [
+          "B read",
+          82
+        ],
+        [
+          "B read",
+          83
+        ],
+        [
+          "B read",
+          84
+        ],
+        [
+          "B read",
+          85
+        ],
+        [
+          "B read",
+          86
+        ],
+        [
+          "B read",
+          87
+        ],
+        [
+          "B read",
+          88
+        ],
+        [
+          "B read",
+          89
+        ],
+        [
+          "B read",
+          90
+        ],
+        [
+          "B read",
+          91
+        ],
+        [
+          "B read",
+          92
+        ],
+        [
+          "B read",
+          93
+        ],
+        [
+          "B read",
+          94
+        ],
+        [
+          "B read",
+          95
+        ],
+        [
+          "B read",
+          96
+        ],
+        [
+          "B read",
+          97
+        ],
+        [
+          "B read",
+          98
+        ],
+        [
+          "B read",
+          99
+        ],
+        [
+          "B read",
+          100
+        ],
+        [
+          "B read",
+          101
+        ],
+        [
+          "B read",
+          102
+        ],
+        [
+          "B read",
+          103
+        ],
+        [
+          "B read",
+          104
+        ],
+        [
+          "B read",
+          105
+        ],
+        [
+          "B read",
+          106
+        ],
+        [
+          "B read",
+          107
+        ],
+        [
+          "B read",
+          108
+        ],
+        [
+          "B read",
+          109
+        ],
+        [
+          "B read",
+          110
+        ],
+        [
+          "B read",
+          111
+        ],
+        [
+          "B read",
+          112
+        ],
+        [
+          "B read",
+          113
+        ],
+        [
+          "B read",
+          114
+        ],
+        [
+          "B read",
+          115
+        ],
+        [
+          "B read",
+          116
+        ],
+        [
+          "B read",
+          117
+        ],
+        [
+          "B read",
+          118
+        ],
+        [
+          "B read",
+          119
+        ],
+        [
+          "B read",
+          120
+        ],
+        [
+          "B read",
+          121
+        ],
+        [
+          "B read",
+          122
+        ],
+        [
+          "B read",
+          123
+        ],
+        [
+          "B read",
+          124
+        ],
+        [
+          "B read",
+          125
+        ],
+        [
+          "B read",
+          126
+        ],
+        [
+          "B read",
+          127
+        ]
+      ]
+    },
+    {
+      "function": "fs_0",
+      "args": [
+        "0x27e0000",
+        "0x27e000c"
+      ],
+      "return": "0x2426050",
+      "io": [
+        [
+          "B read",
+          192
+        ]
+      ]
+    },
+    {
+      "function": "fs_2",
+      "args": [
+        "0x27e0100",
+        "0x1",
+        "0xc",
+        "0x2426050"
+      ],
+      "return": "0xc",
+      "io": [
+        [
+          "B read",
+          224
+        ]
+      ]
+    },
+    {
+      "function": "fs_5",
+      "args": [
+        "0x2426050"
+      ],
+      "return": "0xc",
+      "io": []
+    },
+    {
+      "function": "fs_1",
+      "args": [
+        "0x2426050"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "fs_15",
+      "args": [
+        "0x27e0000",
+        "0x0",
+        "0x27e0400"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "fs_17",
+      "args": [
+        "0x27e0400"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "fs_0",
+      "args": [
+        "0x27e0000",
+        "0x27e000b"
+      ],
+      "return": "0x2426050",
+      "io": []
+    },
+    {
+      "function": "fs_3",
+      "args": [
+        "0x27e0100",
+        "0x1",
+        "0x23",
+        "0x2426050"
+      ],
+      "return": "0x23",
+      "io": [
+        [
+          "B read",
+          64
+        ],
+        [
+          "B read",
+          225
+        ]
+      ]
+    },
+    {
+      "function": "fs_1",
+      "args": [
+        "0x2426050"
+      ],
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          225
+        ],
+        [
+          "B write",
+          64
+        ],
+        [
+          "B write",
+          128
+        ],
+        [
+          "B write",
+          192
+        ]
+      ]
+    },
+    {
+      "function": "fs_0",
+      "args": [
+        "0x27e0000",
+        "0x27e000b"
+      ],
+      "return": "0x2426050",
+      "io": []
+    },
+    {
+      "function": "fs_2",
+      "args": [
+        "0x27e0200",
+        "0x1",
+        "0x23",
+        "0x2426050"
+      ],
+      "return": "0x23",
+      "io": []
+    },
+    {
+      "function": "fs_1",
+      "args": [
+        "0x2426050"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "fs_9",
+      "args": [
+        "0x27e0000"
+      ],
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          192
+        ]
+      ]
+    },
+    {
+      "function": "fs_29",
+      "args": [],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "fs_12",
+      "args": [
+        "0x27e0000"
+      ],
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          226
+        ],
+        [
+          "B write",
+          64
+        ],
+        [
+          "B write",
+          128
+        ],
+        [
+          "B write",
+          192
+        ]
+      ]
+    },
+    {
+      "function": "fs_11",
+      "args": [
+        "0x27e0000"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "fs_19",
+      "args": [
+        "0x27e0500",
+        "0x80"
+      ],
+      "return": "0x27e0500",
+      "io": []
+    },
+    {
+      "function": "fs_0",
+      "args": [
+        "0x27e0000",
+        "0x27e000a"
+      ],
+      "return": "0x2426050",
+      "io": []
+    },
+    {
+      "function": "fs_3",
+      "args": [
+        "0x27e1000",
+        "0x1",
+        "0x708",
+        "0x2426050"
+      ],
+      "return": "0x708",
+      "io": [
+        [
+          "B read",
+          227
+        ],
+        [
+          "B read",
+          228
+        ],
+        [
+          "B read",
+          229
+        ],
+        [
+          "B write",
+          227
+        ],
+        [
+          "B read",
+          230
+        ],
+        [
+          "B write",
+          228
+        ]
+      ]
+    },
+    {
+      "function": "fs_1",
+      "args": [
+        "0x2426050"
+      ],
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          230
+        ],
+        [
+          "B write",
+          226
+        ],
+        [
+          "B write",
+          229
+        ],
+        [
+          "B write",
+          64
+        ],
+        [
+          "B write",
+          128
+        ]
+      ]
+    },
+    {
+      "function": "fs_10",
+      "args": [
+        "0x27e0000",
+        "0x27e000a"
+      ],
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          226
+        ],
+        [
+          "B write",
+          226
+        ]
+      ]
+    },
+    {
+      "function": "fs_0",
+      "args": [
+        "0x27e0000",
+        "0x27e000c"
+      ],
+      "return": "0x2426050",
+      "io": []
+    },
+    {
+      "function": "fs_4",
+      "args": [
+        "0x2426050",
+        "0x1fd",
+        "0x0"
+      ],
+      "return": "0x1fd",
+      "io": []
+    },
+    {
+      "function": "fs_2",
+      "args": [
+        "0x27e2000",
+        "0x1",
+        "0x44c",
+        "0x2426050"
+      ],
+      "return": "0x44c",
+      "io": [
+        [
+          "B read",
+          227
+        ],
+        [
+          "B read",
+          228
+        ],
+        [
+          "B read",
+          229
+        ],
+        [
+          "B read",
+          230
+        ]
+      ]
+    },
+    {
+      "function": "fs_1",
+      "args": [
+        "0x2426050"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "fs_10",
+      "args": [
+        "0x27e0000",
+        "0x27e0013"
+      ],
+      "return": "0xffffffff",
+      "io": []
+    },
+    {
+      "function": "fs_29",
+      "args": [],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "mount_b",
+      "args": [],
+      "return": "0x0",
+      "io": [
+        [
+          "B read",
+          0
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          64
+        ],
+        [
+          "B read",
+          65
+        ],
+        [
+          "B read",
+          66
+        ],
+        [
+          "B read",
+          67
+        ],
+        [
+          "B read",
+          68
+        ],
+        [
+          "B read",
+          69
+        ],
+        [
+          "B read",
+          70
+        ],
+        [
+          "B read",
+          71
+        ]
+      ]
+    },
+    {
+      "function": "fs_0",
+      "args": [
+        "0x27e0000",
+        "0x27e0013"
+      ],
+      "return": "0x2429078",
+      "io": [
+        [
+          "B read",
+          192
+        ],
+        [
+          "B read",
+          226
+        ]
+      ]
+    },
+    {
+      "function": "fs_2",
+      "args": [
+        "0x27e2000",
+        "0x1",
+        "0x708",
+        "0x2429078"
+      ],
+      "return": "0x708",
+      "io": [
+        [
+          "B read",
+          227
+        ],
+        [
+          "B read",
+          228
+        ],
+        [
+          "B read",
+          229
+        ],
+        [
+          "B read",
+          230
+        ]
+      ]
+    },
+    {
+      "function": "fs_1",
+      "args": [
+        "0x2429078"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "gui_selection": "0x1",
+      "calls": [
+        "menu",
+        "dialog"
+      ]
+    },
+    {
+      "gui_selection": "0x0",
+      "calls": [
+        "menu",
+        "dialog"
+      ]
+    },
+    {
+      "gui_selection": "0xffffffff",
+      "calls": [
+        "menu"
+      ]
+    },
+    {
+      "function": "fs_0",
+      "args": [
+        "0x27e0000",
+        "0x27e000c"
+      ],
+      "return": "0x2429078",
+      "io": []
+    },
+    {
+      "function": "fs_2",
+      "args": [
+        "0x27e0100",
+        "0x1",
+        "0xc",
+        "0x2429078"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "fs_0",
+      "args": [
+        "0x27e0000",
+        "0x27e000c"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "function": "b_raw_write",
+      "args": [
+        "0x1",
+        "0x20",
+        "0x1",
+        "0x27e0000"
+      ],
+      "return": "0xffffffff",
+      "io": []
+    },
+    {
+      "function": "fs_1",
+      "args": [
+        "0x2429078"
+      ],
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "gui_unavailable_b": "A fallback, no volume menu"
+    },
+    {
+      "partition_case": "superfloppy",
+      "return": "0x0",
+      "io": [
+        [
+          "B read",
+          0
+        ]
+      ]
+    },
+    {
+      "partition_case": "bad MBR signature",
+      "return": "0xffffffff",
+      "io": [
+        [
+          "B read",
+          0
+        ]
+      ]
+    },
+    {
+      "partition_case": "FAT32 BPB",
+      "return": "0xffffffff",
+      "io": [
+        [
+          "B read",
+          0
+        ],
+        [
+          "B read",
+          63
+        ]
+      ]
+    },
+    {
+      "partition_case": "FAT32 partition type",
+      "return": "0xffffffff",
+      "io": [
+        [
+          "B read",
+          0
+        ]
+      ]
+    }
+  ],
+  "kernel_sha256": "078c62b8e1cef83e6582ad726d8c7133b36c5c59c2106853cc1e1acd5f445dc1"
+}

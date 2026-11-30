@@ -1,0 +1,103 @@
+"""Check executable relocation and reserved-memory/KNL invariants."""
+import hashlib
+import json
+from pathlib import Path
+import struct
+import sys
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tools'))
+import build_sd_candidate as sd
+import patch_firmware as fw
+import config
+
+
+class CandidateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.path=sd.BUILD_DIR/(sd.CANDIDATE_NAME+'.bin')
+        if not cls.path.is_file():raise unittest.SkipTest('build SD candidate first')
+        cls.image=cls.path.read_bytes()
+        cls.original=(config.SOURCE).read_bytes()
+        cls.meta=json.loads(cls.path.with_suffix('.json').read_text())
+        cls.syms={k:int(v,16)for k,v in cls.meta['symbols'].items()}
+        cls.payload=cls.image[len(cls.original):len(cls.original)+sd.RESERVE]
+
+    def test_knl_bootstrap_and_heap_boundary(self):
+        fw.validate_knl(self.image)
+        self.assertEqual(hashlib.sha256(self.image).hexdigest(),self.meta['output_sha256'])
+        entry=struct.unpack_from('<I',self.image,64)[0]
+        self.assertEqual(entry,sd.BASE+len(self.original)-64+sd.RESERVE)
+        self.assertEqual(sd.image_part(self.image,0x2008576,0x200857c),fw.load(6,sd.EXT+sd.RESERVE-1))
+        self.assertEqual(len(self.payload),sd.RESERVE)
+        self.assertEqual(self.payload[sd.STATE-sd.EXT:sd.STATE-sd.EXT+556],bytes(556))
+        bridge=(self.path.parent/'bridge.bin').read_bytes()
+        self.assertLess(len(bridge),sd.FS_NEW-sd.EXT)
+        self.assertEqual(self.payload[:len(bridge)],bridge)
+
+    def test_all_exported_file_slots_and_gui(self):
+        actual=struct.unpack_from('<30I',self.image,0x2ac+64)
+        self.assertEqual(actual,tuple(self.syms[f'fs_{i}']for i in range(30)))
+        self.assertEqual(struct.unpack_from('<I',self.image,0x324+0x5c0+64)[0],self.syms['gui_file_dialog'])
+        # Original A engine stays byte-for-byte intact.
+        self.assertEqual(sd.image_part(self.original,sd.FS_START,sd.FS_END),
+                         sd.image_part(self.image,sd.FS_START,sd.FS_END))
+
+    def test_cloned_fat_external_dependencies(self):
+        redirects={0x20803f6:self.syms['b_raw_init'],0x2081e62:self.syms['b_raw_read'],
+                   0x2081ec0:self.syms['b_raw_write']}
+        count=0
+        raw=sd.image_part(self.original,sd.FS_START,sd.FS_END)
+        cloned=self.payload[sd.FS_NEW-sd.EXT:sd.FS_NEW-sd.EXT+len(raw)]
+        parsed={off:(w,ext)for _,off,w,ext in sd.instructions(cloned)}
+        for _,off,w,ext in sd.instructions(raw):
+            if not sd.is_relative(w):continue
+            old=sd.FS_START+off+sd.relative(w,ext)
+            cw,ce=parsed[off];actual=sd.FS_NEW+off+sd.relative(cw,ce)
+            expected=sd.FS_NEW+old-sd.FS_START if sd.FS_START<=old<sd.FS_END else redirects.get(old,old)
+            self.assertEqual(actual,expected,hex(sd.FS_START+off))
+            count+=old in redirects
+        self.assertGreater(count,20)
+
+    def test_sd_has_no_donor_ram_or_dma_dependencies(self):
+        audit=self.meta['sd_relocations']
+        self.assertTrue(any(int(old,16)==0x208f330 and int(new,16)==self.syms['pio_read']for _,old,new in audit))
+        self.assertTrue(any(int(old,16)==0x208f29c and int(new,16)==self.syms['pio_write']for _,old,new in audit))
+        donor=config.DONOR
+        if not donor.is_file():self.skipTest('local donor unavailable')
+        raw=sd.image_part(donor.read_bytes(),sd.SD_START,sd.SD_END)
+        clone=self.payload[sd.SD_NEW-sd.EXT:sd.SD_NEW-sd.EXT+len(raw)]
+        for _,off,w,ext in sd.instructions(clone):
+            if sd.is_relative(w):
+                dest=sd.SD_NEW+off+sd.relative(w,ext)
+                self.assertTrue(sd.SD_NEW<=dest<sd.SD_NEW+len(raw) or
+                                dest in (self.syms['pio_read'],self.syms['pio_write'],0x2093e74),hex(dest))
+            immediate=sd.immediate(w,ext)
+            if immediate:
+                value,_=immediate
+                self.assertFalse(0x2000000<=value<0x2400000,hex(value))
+
+    def test_builder_refuses_input_overwrite_before_writing(self):
+        p=Path('somewhere')/(sd.CANDIDATE_NAME+'.bin')
+        with self.assertRaisesRegex(ValueError,'overwrite an input'):
+            sd.build(p,Path('missing-donor.bin'),Path('missing-tools'),p.parent)
+
+    def test_usb_hooks_and_native_endpoint_dma(self):
+        hooks={int(k,16):v for k,v in self.meta['usb_hooks'].items()}
+        seen=set()
+        for start,off,w,ext in sd.instructions(self.original[64:0x9a000+64]):
+            if not 0x1c00<=w<=0x1dff:continue
+            target=sd.BASE+off+sd.relative(w,ext)
+            if target not in hooks:continue
+            raw=self.image[64+start:64+off+2]
+            _,final,cw,ce=list(sd.instructions(raw))[0]
+            actual=sd.BASE+start+final+sd.relative(cw,ce)
+            self.assertEqual(actual,self.syms[hooks[target]],hex(sd.BASE+off))
+            seen.add(target)
+        self.assertEqual(seen,set(hooks))
+        self.assertEqual(sd.image_part(self.image,0x2085a68,0x2085bee),
+                         sd.image_part(self.original,0x2085a68,0x2085bee))
+
+
+if __name__=='__main__':unittest.main()

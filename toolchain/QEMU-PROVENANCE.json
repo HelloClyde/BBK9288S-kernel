@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/HelloClyde/bbk9288s-qemu",
+  "source_revision": "1bc4054ec2dfd263bbe593978ebcd320fc0d75b7",
+  "binary_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+  "note": "Existing local Windows binary used for component execution; source build bit-for-bit reproducibility has not been established. See COPYING, COPYING.LIB and upstream sources for code and library licensing."
+}

@@ -1,0 +1,14 @@
+{
+  "scope": "cold boot + calibration, native NAND/RTOS, forced no SD; screenshot needs visual review",
+  "kernel_sha256": "078c62b8e1cef83e6582ad726d8c7133b36c5c59c2106853cc1e1acd5f445dc1",
+  "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+  "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
+  "A_ready": 0,
+  "pc": "0x6c",
+  "state": "0000000000000000000000000000000000000000000000000000000000000000",
+  "status": {
+    "status": "running",
+    "running": true
+  },
+  "screenshot": "boot-no-card.ppm"
+}

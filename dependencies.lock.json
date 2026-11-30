@@ -1,0 +1,21 @@
+{
+  "repository": "HelloClyde/BBK9288S-kernel",
+  "release": "build-deps-20261130",
+  "assets": {
+    "toolchain": {
+      "asset": "s1c33-9288-native-windows-x64.zip",
+      "sha256": "f878214b4c968e82a4a7228720e8a6c33132bc98cf055c55797e2696ec300d78",
+      "bytes": 53737263
+    },
+    "qemu": {
+      "asset": "qemu-9288s-component-windows-x64.zip",
+      "sha256": "1b14fb3e3d22e63661241dc42809547412904d890e035efed4011c99cfd8b8b6",
+      "bytes": 14899491
+    },
+    "inputs": {
+      "asset": "original-kernel-inputs.zip",
+      "sha256": "68e32b0acdc7281620549578f7a41144e6ed2bb9c367cc535230af65fc39f99c",
+      "bytes": 2746906
+    }
+  }
+}

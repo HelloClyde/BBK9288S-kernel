@@ -1,0 +1,145 @@
+{
+  "scope": "native instructions + MMIO; no physical 600 validation",
+  "qemu": "C:\\Users\\ASUS\\Documents\\9288\\bbk9288-poweroff-test\\qemu-system-s1c33.exe",
+  "machine": "bbk9288s",
+  "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+  "kernel_sha256": "078c62b8e1cef83e6582ad726d8c7133b36c5c59c2106853cc1e1acd5f445dc1",
+  "patched": [
+    {
+      "seed": 0,
+      "init": {
+        "00300f46": 16,
+        "00300f47": 16,
+        "00300021": 32,
+        "00300049": 4,
+        "000402d9": 255,
+        "000402da": 8
+      }
+    },
+    {
+      "seed": 0,
+      "set": 1,
+      "control": 0
+    },
+    {
+      "seed": 0,
+      "set": 0,
+      "control": 16
+    },
+    {
+      "seed": 0,
+      "set": 255,
+      "control": 0
+    },
+    {
+      "seed": 0,
+      "set": 0,
+      "control": 16
+    },
+    {
+      "seed": 255,
+      "init": {
+        "00300f46": 255,
+        "00300f47": 255,
+        "00300021": 255,
+        "00300049": 247,
+        "000402d9": 255,
+        "000402da": 255
+      }
+    },
+    {
+      "seed": 255,
+      "set": 1,
+      "control": 239
+    },
+    {
+      "seed": 255,
+      "set": 0,
+      "control": 255
+    },
+    {
+      "seed": 255,
+      "set": 255,
+      "control": 239
+    },
+    {
+      "seed": 255,
+      "set": 0,
+      "control": 255
+    },
+    {
+      "seed": 85,
+      "init": {
+        "00300f46": 85,
+        "00300f47": 85,
+        "00300021": 117,
+        "00300049": 85,
+        "000402d9": 255,
+        "000402da": 93
+      }
+    },
+    {
+      "seed": 85,
+      "set": 1,
+      "control": 69
+    },
+    {
+      "seed": 85,
+      "set": 0,
+      "control": 85
+    },
+    {
+      "seed": 85,
+      "set": 255,
+      "control": 69
+    },
+    {
+      "seed": 85,
+      "set": 0,
+      "control": 85
+    },
+    {
+      "seed": 170,
+      "init": {
+        "00300f46": 186,
+        "00300f47": 186,
+        "00300021": 170,
+        "00300049": 166,
+        "000402d9": 255,
+        "000402da": 170
+      }
+    },
+    {
+      "seed": 170,
+      "set": 1,
+      "control": 170
+    },
+    {
+      "seed": 170,
+      "set": 0,
+      "control": 186
+    },
+    {
+      "seed": 170,
+      "set": 255,
+      "control": 170
+    },
+    {
+      "seed": 170,
+      "set": 0,
+      "control": 186
+    },
+    {
+      "direct_call": "0x2008840",
+      "result": "returned; light on"
+    },
+    {
+      "direct_call": "0x2008940",
+      "result": "returned; light on"
+    },
+    {
+      "direct_call": "0x204381a",
+      "result": "returned; light on"
+    }
+  ]
+}

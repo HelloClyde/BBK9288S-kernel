@@ -1,0 +1,7 @@
+{
+  "scope": "manual screenshot review: both kernels reached the same launcher after calibration",
+  "A_file_io": "not accepted: A_ready=0 in both captured flows",
+  "SD_and_USB_hardware": "not tested",
+  "candidate_sha256": "078c62b8e1cef83e6582ad726d8c7133b36c5c59c2106853cc1e1acd5f445dc1",
+  "stock_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b"
+}
