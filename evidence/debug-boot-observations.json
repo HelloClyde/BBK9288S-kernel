@@ -1,0 +1,12 @@
+{
+  "kernel_sha256": "598b7c6f72d7cf3d0d0e7f788708ce7eb8bda35cd6630b6b94ab732cc4344e2c",
+  "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+  "scope": "Supplemental boot observations; not a boot stability acceptance test",
+  "failure": {
+    "test": "unmodified native RTOS cold boot, no Debug selected",
+    "qemu_message": "unimplemented opcode 0x00dc at pc=0x00003f38",
+    "result": "QEMU guest shutdown; calibration could not continue"
+  },
+  "retry": "Same BIN reached the native desktop; native and injected-600 branches captured separately",
+  "diagnosis": "Unresolved; PC is in native internal SRAM, not added Debug code. No attribution to emulator or firmware is established."
+}

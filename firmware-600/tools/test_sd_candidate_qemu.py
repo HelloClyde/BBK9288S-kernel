@@ -57,9 +57,9 @@ class TestRemote(Remote):
     def regs(self):return list(struct.unpack('<21I',bytes.fromhex(self.command('g'))))
     def setregs(self,values):assert self.command('G'+struct.pack('<21I',*values).hex())=='OK'
 
-    def invoke4(self,entry,args=(),stop=STOP,disk=None,handlers=None):
+    def invoke4(self,entry,args=(),stop=STOP,disk=None,handlers=None,psr=0):
         values=[0]*21;values[6:6+len(args)]=args
-        values[16]=entry;values[18]=STACK
+        values[16]=entry;values[17]=psr;values[18]=STACK
         self.write(STACK,struct.pack('<I',stop));self.setregs(values)
         assert self.command(f'Z0,{stop:x},2')=='OK'
         io=[]
@@ -69,7 +69,8 @@ class TestRemote(Remote):
             values=self.regs();pc=values[16]
             if pc==stop:break
             if handlers and pc in handlers:
-                values[4]=handlers[pc](values)&0xffffffff
+                handled=handlers[pc](values)
+                values[4]=handled&0xffffffff
                 values[16]=RET;self.setregs(values);continue
             if disk is None:raise AssertionError(f'unexpected PC {pc:#x}')
             read=SD_NEW+0x208ec20-SD_START;write=SD_NEW+0x208ed1e-SD_START

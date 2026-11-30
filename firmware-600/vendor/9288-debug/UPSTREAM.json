@@ -1,0 +1,33 @@
+{
+  "repository": "https://github.com/HelloClyde/BBK9288-debug",
+  "commit": "d8a1ee4cf8c1dde65b85481bd3deedb22cdb7f78",
+  "license": "GPL-3.0-only",
+  "original_sha256": {
+    "device/usb_cdc.c": "8ebf53fa7aed17958da1f37c837e680288fea5835483de61c3f81e29f75d8abe",
+    "device/usb_cdc.h": "f83c971955d27f5de88b41b14a47e5022b886dfb4f4dfb0f27127fe67d157e07",
+    "device/debug_core.c": "2c366593fa25f0fca66749f39e40943a3a431b7cb49ebdeac3bf02be81a4162a",
+    "device/debug_core.h": "8a3bbcab3d83db4a83ed1278c024614ef8e55c8d4ecf720553ea4da3d8d100e3",
+    "LICENSE": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+    "tests/usb_cdc_model.c": "ea2562bf90866adc59b9f683c8f39782812c48761d5617c94351e3b753f8788c",
+    "device/usb_platform.c": "687bcd0f3efec12c568bf62dc71ffc979926f91b233c2c7aa4fcbe695735e938",
+    "device/usb_platform.h": "7637fd6a066344cc689c5fc1659457432d9765c17b4652fb55ea22e7e9f759da",
+    "device/usb_delay.h": "d9eea6cdb8c124a1ed2e90af7226850d4f2e4275164df3b97ac5705fe1ce9a9f",
+    "device/usb_timer_guard.S": "3f0efd981b87df9d52a279975b4bea42dcadbd676d3e02705b6e77612a10b070",
+    "device/input_jobs.c": "49f5bab4c7b94cd06c183e193a03fe3fb34dedb1a3b8890c0e9facde4aab0c49",
+    "device/input_jobs.h": "2bd00feba751cf6277fe4e45a414c48603954e513ba98bd7b82777b4592be035",
+    "tests/usb_platform_model.c": "a29f356e71d2838a0d2ed329a9ddfd3ee2f0301179ffa9bf8fa8f99bb9e846b4",
+    "tests/usb_delay_model.c": "d62bb120f110fffc9c3443b978b43a0686743f87bc1d25b260df55c8861a7efa",
+    "device/usb_delay.c": "39ca42462e1f121456f17c87016c6f3c410ad72c0c229f539cfad1e137a5f2f5",
+    "host/client.py": "361021aff6b055235e9dd3b465dbcaa7681a4467098738181cbce235450e8d79",
+    "host/gui.py": "50cc66b14d89a59d2693f42c74e7d6458b3dc54424195ffb7388bbe14a794ea3",
+    "host/__init__.py": "71a2ecff0c20711fcc17b49306e5571473598f8d853db29e2e369fbe970d9918",
+    "scripts/client_entry.py": "4e0405bbb0896f962ab317aac4a3e128aa6756349e30d265b0c6908797ed79d9",
+    "scripts/build_release.py": "c5d8c2b220309e4e58297d670692645ebdbbe0e84c3cf685dd28fa9b04651ad5"
+  },
+  "local_changes": [
+    "9288S product/serial and protocol identity",
+    "Port USB ownership and input jobs to the pinned 9288S kernel; accept already-suspended native USB task; use kernel mode-switch normalization",
+    "Native keyboard Timer3B is preserved; USB menu uses the full desktop; task8 runs above the native idle priority",
+    "Client identity and supported UI restricted to the kernel service"
+  ]
+}

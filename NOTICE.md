@@ -2,7 +2,10 @@
 
 Copyright 2026 HelloClyde. 本项目独立于原设备厂商。
 
-本仓库新增构建、测试、封装和补丁源码使用根目录 Apache-2.0 LICENSE。该许可仅覆盖有权许可的自有材料。
+除下列 Debug 移植文件外，本仓库新增构建、测试、封装和补丁源码使用根目录 Apache-2.0 LICENSE。该许可仅覆盖有权许可的自有材料。
+
+- `firmware-600/vendor/9288-debug/`、`firmware-600/src/debug/`、`firmware-600/tests/debug_models/`、`debugger/` 以及派生的 `tools/debug_client_licenses.py`：参考 HelloClyde/BBK9288-debug，固定提交 `d8a1ee4cf8c1dde65b85481bd3deedb22cdb7f78`，GPL-3.0-only。保留该项目的完整 LICENSE、来源及原文件哈希。修改包括 9288S 地址/时钟绑定、保留键盘定时器、后台任务与系统菜单整合、不同服务身份和客户端界面。此声明不把原厂二进制重新许可为 GPL，也不宣称其公开发行授权已经成立。
+- 电脑客户端包含 CPython、Tcl/Tk、Pillow、pyserial；PyInstaller 是构建依赖。随 ZIP 和 EXE 保留实际版本及第三方许可清单。
 
 - BBK/SEIKO EPSON 原版固件与 SDK 的原始版权归其权利人。SDK 头文件中存在允许复制、修改、分发且要求保留声明的 EPSON 授权，逐文件保留原文；不能把该授权扩展为整个原厂包的统一许可。
 - 原版 Apmk 打包器、未附明确许可的原始例程/头文件，以及原始/衍生固件，不宣称采用 Apache-2.0。它们目前仅在用户要求的私有仓库和私有附件中保存，后续公开前需分别核实授权。

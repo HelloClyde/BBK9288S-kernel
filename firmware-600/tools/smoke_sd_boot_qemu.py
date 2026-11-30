@@ -36,6 +36,7 @@ def main():
     p.add_argument('--leave-card-pin',action='store_true',help='Leave the default card GPIO untouched')
     p.add_argument('--loader-fixture',action='store_true',help='Inject the captured loader signature for a controlled 600 branch boot')
     p.add_argument('--resets',type=int,default=0,choices=range(0,4),help='Additional QEMU warm reset observations')
+    p.add_argument('--debug-ui',action='store_true',help='Exercise mode popup and native background scheduling with controller-only stubs')
     a=p.parse_args();out=a.output_dir or a.kernel.parent;out.mkdir(parents=True,exist_ok=True)
     copy=out/'independent-test-nand.raw'
     if copy.resolve()==a.nand.resolve():raise ValueError('NAND input must not be the test copy')
@@ -92,10 +93,31 @@ def main():
             if q.poll() is not None:raise RuntimeError(f'QEMU exited {q.returncode}; see {out}/boot-qemu.log')
             status=qmp('query-status');qmp('stop')
             ppm=out/'boot-no-card.ppm';qmp('screendump',{'filename':str(ppm.resolve())})
+            debug_ui=None
+            if a.debug_ui:
+                from test_debug_runtime_ui_qemu import exercise
+                debug_ui=exercise(r,qmp,out,a.kernel)
             regs=struct.unpack('<21I',bytes.fromhex(r.command('g')))
             state=r.read(0x2415000,32).hex()
             ready=struct.unpack('<I',r.read(0x2391888,4))[0]
             vector=struct.unpack('<I',r.read(0x2000000,4))[0]
+            def word(address):return struct.unpack('<I',r.read(address,4))[0]
+            task_base=word(0x22523f8)
+            native_debug_profile={
+                'task_base':hex(task_base),
+                'task_aliases':[hex(word(addr))for addr in (0x2252428,0x2252430,0x225243c,0x2252440)],
+                'current_task':hex(word(0x2319df8)),
+                'task3':r.read(task_base+3*72,72).hex(),
+                'task8':r.read(task_base+8*72,72).hex(),
+                'tick_factor':word(0x22523f4),'tick_low':word(0x2319e08),
+                'keyboard_vector':hex(word(0x20000a8)),'clock_vector':hex(word(0x2000098)),
+                'timer_config':{hex(addr):r.read(addr,size).hex()for addr,size in (
+                    (0x40149,1),(0x48192,2),(0x48196,1),(0x40273,1),(0x40278,1),
+                    (0x40180,2),(0x40190,1),(0x300f20,1),(0x300f35,1),
+                    (0x48133,1),(0x48132,1),(0x48124,1),(0x4812e,1))},
+                'native_usb_ui':[hex(word(addr))for addr in (0x238f168,0x23807a4)],
+                'native_usb_connected':r.read(0x238086c,1).hex(),
+            }
             report={'scope':'cold boot + calibration, native NAND/RTOS; screenshot needs visual review',
                     'card_pin':'untouched' if a.leave_card_pin else 'forced absent',
                     'captured_loader_fixture_injected':a.loader_fixture,
@@ -103,7 +125,7 @@ def main():
                     'kernel_sha256':hashlib.sha256(a.kernel.read_bytes()).hexdigest(),
                     'qemu_sha256':hashlib.sha256(a.qemu.read_bytes()).hexdigest(),
                     'nand_input_sha256':before,'A_ready':ready,'pc':hex(regs[16]),'state':state,'status':status,
-                    'screenshot':ppm.name}
+                    'screenshot':ppm.name,'native_debug_profile':native_debug_profile,'debug_ui':debug_ui}
             assert hashlib.sha256(a.nand.read_bytes()).hexdigest()==before,'original NAND changed'
             assert vector==0x200468a,report
             meta=json.loads(a.kernel.with_suffix('.json').read_text()) if a.kernel.with_suffix('.json').is_file() else {}

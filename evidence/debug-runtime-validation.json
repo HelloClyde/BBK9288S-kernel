@@ -1,0 +1,64 @@
+{
+  "scope": "Local-only native GUI/task acceptance with USB wire/controller calls stubbed.\n\nUse smoke_sd_boot_qemu.py --debug-ui --nand <local NAND copy/source>.\nNo native ROS, GUI, heap, input queue, clock or task scheduling is replaced.\nThis is deliberately separate from the production controller/ownership models.\n",
+  "controller_only_stubs": [
+    "usb_platform_claim",
+    "usb_platform_check",
+    "usb_platform_get_state",
+    "usb_platform_release",
+    "usb_start",
+    "usb_attach",
+    "usb_poll",
+    "usb_get_dtr",
+    "usb_get_session",
+    "usb_stop",
+    "usb_receive"
+  ],
+  "other_fixture": "GUI call injected at GetMessage return; native disk dialog replaced by return-zero after Debug stop",
+  "cases": [
+    {
+      "cycle": 1,
+      "start": "RUNNING",
+      "polls": 64,
+      "task8_priority": 7,
+      "context": "0x2444ca0"
+    },
+    {
+      "cycle": 1,
+      "disk_choice": "STOPPED",
+      "task8": "native dormant",
+      "keyboard_vector_unchanged": true
+    },
+    {
+      "cycle": 2,
+      "start": "RUNNING",
+      "polls": 200,
+      "task8_priority": 7,
+      "context": "0x2444ca0"
+    },
+    {
+      "cycle": 2,
+      "disk_choice": "STOPPED",
+      "task8": "native dormant",
+      "keyboard_vector_unchanged": true
+    },
+    {
+      "cycle": 3,
+      "start": "RUNNING",
+      "polls": 336,
+      "task8_priority": 7,
+      "context": "0x2444ca0"
+    },
+    {
+      "cycle": 3,
+      "disk_choice": "STOPPED",
+      "task8": "native dormant",
+      "keyboard_vector_unchanged": true
+    }
+  ],
+  "screenshot": "usb-mode-menu.png",
+  "task8": "08a5310208a5310210a5310210a5310250094502800945025c9541020000000000000000000000000000000000000000000000003e03000000000000060600130000000012070000",
+  "kernel_sha256": "598b7c6f72d7cf3d0d0e7f788708ce7eb8bda35cd6630b6b94ab732cc4344e2c",
+  "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+  "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
+  "cached_board": 1
+}

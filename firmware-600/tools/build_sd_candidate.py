@@ -30,6 +30,7 @@ G1_OLD,G1_NEW,G1_SIZE=0x02308840,EXT+0x14000,0x400
 G2_OLD,G2_NEW,G2_SIZE=0x02391878,EXT+0x14400,0x40
 STATE=EXT+0x15000
 BOOT2=EXT+0x1f000
+DEBUG_BASE=EXT+0x16000
 DONOR_SHA='0f0764b48d1d0302562b1f4e291825787d746e0d9bddd164f1dcbb8d553292dc'
 
 
@@ -203,20 +204,39 @@ def build(source,donor,tc,out,target='auto'):
         signature_header+='{'+window['address']+',{'+','.join(str(x)for x in raw)+'}},\n'
     signature_header+='};\n'
     (out/'board_signature.h').write_text(signature_header)
-    linker=('ENTRY(gui_file_dialog) SECTIONS { . = 0x02400000; .text : { *(.text*) } '
-            '.rodata : { *(.rodata*) } .data : { *(.data*) } '
-            '.bss : { *(.bss*) *(COMMON) } /DISCARD/ : { *(.comment*) *(.note*) } }')
+    debug_sources=[ROOT/'vendor/9288-debug/device/usb_cdc.c',ROOT/'vendor/9288-debug/device/debug_core.c',
+                   ROOT/'src/debug/usb_platform.c',ROOT/'src/debug/usb_delay.c',
+                   ROOT/'src/debug/input_jobs.c',ROOT/'src/debug/debug_runtime.c']
+    debug_image_id=int(hashlib.sha256(b''.join(p.read_bytes()for p in debug_sources)).hexdigest()[:8],16)
+    (out/'debug_config.h').write_text(f'#define DEBUG_IMAGE_ID 0x{debug_image_id:08x}u\n')
+    linker=('ENTRY(gui_file_dialog) SECTIONS { . = 0x02400000; .bridge : { '
+            '*bridge.o(.text* .rodata* .data* .bss*) } '
+            '. = 0x02416000; .debug_code : { *(.text*) *(.rodata*) *(.data*) } '
+            '.debug_bss : { *(.bss*) *(COMMON) } debug_end = .; '
+            '/DISCARD/ : { *(.comment*) *(.note*) } }')
     (out/'bridge.ld').write_text(linker)
     subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-O2','-ffreestanding',
                     '-fno-builtin','-fno-stack-protector','-nostdlib','-I',str(out),
                     '-c',str(ROOT/'src/sd_bridge.c'),'-o',str(out/'bridge.o')],check=True)
-    subprocess.run([str(tc/'ld.lld.exe'),'-T',str(out/'bridge.ld'),str(out/'bridge.o'),
-                    '-o',str(out/'bridge.elf')],check=True)
+    objects=[out/'bridge.o']
+    for index,path in enumerate(debug_sources):
+        obj=out/f'debug-{index}.o';objects.append(obj)
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Os','-ffreestanding',
+                        '-fno-builtin','-fno-stack-protector','-nostdlib',
+                        '-DD9288_USB_PLATFORM_VERIFIED=1','-DD9288S_TIMER_IS_KEYBOARD=1',
+                        '-I',str(out),'-I',str(ROOT/'vendor/9288-debug/device'),'-I',str(ROOT/'src/debug'),
+                        '-c',str(path),'-o',str(obj)],check=True)
+    subprocess.run([str(tc/'ld.lld.exe'),'-T',str(out/'bridge.ld'),*(str(p)for p in objects),
+                    '-o',str(out/'bridge.elf')],check=True,cwd=out)
     symbols=elf_symbols(out/'bridge.elf',tc/'llvm-readelf.exe')
-    subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary',str(out/'bridge.elf'),str(out/'bridge.bin')],check=True)
+    subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.bridge',str(out/'bridge.elf'),str(out/'bridge.bin')],check=True)
+    subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.debug_code',str(out/'bridge.elf'),str(out/'debug.bin')],check=True)
     bridge=(out/'bridge.bin').read_bytes()
-    if len(bridge)>FS_NEW-EXT:raise ValueError('bridge overlaps FAT clone')
+    if not bridge or len(bridge)>FS_NEW-EXT:raise ValueError('bridge missing or overlaps FAT clone')
     payload=bytearray(RESERVE);payload[:len(bridge)]=bridge
+    if symbols['debug_end']>BOOT2:raise ValueError('debug module overlaps bootstrap')
+    debug=(out/'debug.bin').read_bytes()
+    payload[DEBUG_BASE-EXT:DEBUG_BASE-EXT+len(debug)]=debug
 
     redirects={0x20803f6:symbols['b_raw_init'],0x2081e62:symbols['b_raw_read'],0x2081ec0:symbols['b_raw_write']}
     def fs_map(value):
@@ -268,6 +288,9 @@ def build(source,donor,tc,out,target='auto'):
     struct.pack_into('<30I',result,0x2ac+64,*(api_map[x] for x in entries))
     struct.pack_into('<I',result,0x324+0x5c0+64,symbols['gui_file_dialog'])
     struct.pack_into('<I',result,0xa54+64,symbols['light_display'])
+    if struct.unpack_from('<I',original,0x1e8cbc+64)[0]!=0x02043408:
+        raise ValueError('native USB built-in entry signature changed')
+    struct.pack_into('<I',result,0x1e8cbc+64,symbols['usb_mode_menu'])
     # Keep the original private entry addresses and call ABI. The old 72-byte
     # replacement folded every nonzero request into one mode; these gates
     # dispatch to the full 600 three-state implementation in the extension.
@@ -329,6 +352,11 @@ def build(source,donor,tc,out,target='auto'):
               'gui':'native volume popup before FileDialog',
               'usb':'BOT LUN 0 native NAND, LUN 1 whole SDSC card; hardware pending',
               'usb_hooks':{hex(k):v for k,v in usb_hooks.items()},
+              'usb_modes':{'entry_slot':'0x021e8cbc','native_disk_entry':'0x02043408',
+                           'debug_base':hex(DEBUG_BASE),'debug_end':hex(symbols['debug_end']),
+                           'debug_image_id':hex(debug_image_id),'protocol':'BBK9288SDEBUG/1 KERNEL-20060802 EXPERIMENTAL',
+                           'capabilities':['status','screenshot','GUI keys','RAM read','private scratch','stop'],
+                           'native_keyboard_timer':'unchanged 0x0200947a; USB worker task3 is paused'},
               'removal':'observed removal latches B off until reboot',
               'clone_fs':hex(FS_NEW),'clone_sd':hex(SD_NEW),'bootstrap':hex(stage1),
               'symbols':{k:hex(v)for k,v in symbols.items()},'a_entries':[hex(x)for x in entries],

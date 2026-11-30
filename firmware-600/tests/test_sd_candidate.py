@@ -1,6 +1,7 @@
 """Check executable relocation and reserved-memory/KNL invariants."""
 import hashlib
 import json
+import re
 from pathlib import Path
 import struct
 import sys
@@ -39,6 +40,25 @@ class CandidateTests(unittest.TestCase):
         bridge=(self.path.parent/'bridge.bin').read_bytes()
         self.assertLess(len(bridge),sd.FS_NEW-sd.EXT)
         self.assertEqual(self.payload[:len(bridge)],bridge)
+
+    def test_debug_module_extent_and_builtin_entry(self):
+        self.assertEqual(struct.unpack_from('<I',self.original,0x1e8cbc+64)[0],0x2043408)
+        self.assertEqual(struct.unpack_from('<I',self.image,0x1e8cbc+64)[0],self.syms['usb_mode_menu'])
+        self.assertGreaterEqual(self.syms['usb_mode_menu'],sd.DEBUG_BASE)
+        self.assertLessEqual(self.syms['debug_end'],sd.BOOT2)
+        self.assertEqual(sd.image_part(self.image,0x20000a8,0x20000ac),struct.pack('<I',0x200947a))
+
+    def test_debug_guards_match_pinned_native_instructions(self):
+        profile=(ROOT/'src/debug/debug_profile.h').read_text()
+        for address,size,raw in re.findall(r'\{(0x[0-9a-f]+)u,(\d+)u,\{([^}]+)\}\}',profile):
+            actual=bytes(int(x,16)for x in raw.split(','))
+            self.assertEqual(len(actual),int(size))
+            self.assertEqual(sd.image_part(self.original,int(address,16),int(address,16)+len(actual)),actual)
+        delay=(ROOT/'src/debug/usb_delay.c').read_text()
+        for name,address in (('delay_signature',0x20934be),('clock_signature',0x20950ec),('irq_signature',0x203f780)):
+            raw=re.search(name+r'\[\d+\]=\{([^}]+)\}',delay).group(1)
+            actual=bytes(int(x,16)for x in raw.split(','))
+            self.assertEqual(sd.image_part(self.original,address,address+len(actual)),actual)
 
     def test_all_exported_file_slots_and_gui(self):
         actual=struct.unpack_from('<30I',self.image,0x2ac+64)

@@ -3,7 +3,7 @@
   "card_pin": "untouched",
   "captured_loader_fixture_injected": false,
   "cached_board": 1,
-  "kernel_sha256": "f937cd6bedbd75de0813085567553185912e84dcfd13506802cf095d39a48159",
+  "kernel_sha256": "598b7c6f72d7cf3d0d0e7f788708ce7eb8bda35cd6630b6b94ab732cc4344e2c",
   "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
   "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
   "A_ready": 0,
@@ -14,5 +14,42 @@
     "running": true
   },
   "screenshot": "boot-no-card.ppm",
+  "native_debug_profile": {
+    "task_base": "0x231a2c8",
+    "task_aliases": [
+      "0x231a2c8",
+      "0x231a2c8",
+      "0x231a2c8",
+      "0x231a2c8"
+    ],
+    "current_task": "0x231a478",
+    "task3": "489e3102489e3102a8a33102a8a331023022290280222902bc32080200000000000000000000000000000000000000000000000000000000000000000606010b0000000000070000",
+    "task8": "08a5310208a5310210a5310210a531020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tick_factor": 1,
+    "tick_low": 396,
+    "keyboard_vector": "0x200947a",
+    "clock_vector": "0x203f780",
+    "timer_config": {
+      "0x40149": "0f",
+      "0x48192": "2401",
+      "0x48196": "01",
+      "0x40273": "44",
+      "0x40278": "00",
+      "0x40180": "2000",
+      "0x40190": "08",
+      "0x300f20": "27",
+      "0x300f35": "00",
+      "0x48133": "00",
+      "0x48132": "00",
+      "0x48124": "00",
+      "0x4812e": "00"
+    },
+    "native_usb_ui": [
+      "0x0",
+      "0x0"
+    ],
+    "native_usb_connected": "00"
+  },
+  "debug_ui": null,
   "warm_resets": []
 }

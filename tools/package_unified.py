@@ -23,7 +23,8 @@ def main():
     sources=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode('utf-8').split('\0')
     files={f'source/{name}':(ROOT/name).read_bytes()for name in sources if name}
     reports=[CANDIDATE_NAME+'.json','sd-qemu-validation.json','usb-qemu-validation.json',
-        'model-backlight-validation.json','unified-model-validation.json','bootstrap-alignment-validation.json']
+        'model-backlight-validation.json','unified-model-validation.json','bootstrap-alignment-validation.json',
+        'debug-qemu-validation.json']
     for name in reports:
         raw=(BUILD_DIR/name).read_bytes();report=json.loads(raw)
         assert report.get('kernel_sha256',report.get('output_sha256'))==digest,name
@@ -34,6 +35,26 @@ def main():
         files['local-boot-evidence/'+name]=raw
     for name in ('unified-native-boot.png','unified-600-boot.png'):
         files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
+    raw=(ROOT/'evidence/debug-runtime-validation.json').read_bytes()
+    assert json.loads(raw)['kernel_sha256']==digest
+    assert len(json.loads(raw)['cases'])==6
+    files['local-boot-evidence/debug-runtime-validation.json']=raw
+    files['local-boot-evidence/usb-mode-menu.png']=(ROOT/'evidence/usb-mode-menu.png').read_bytes()
+    client_dir=ROOT/'firmware-600/build/debug-client'
+    client=(client_dir/'9288SDebug-PC.exe').read_bytes()
+    report=json.loads((client_dir/'client-validation.json').read_text())
+    assert report['result']=='PASS' and report['serial_opened']is False
+    assert report['client_sha256']==hashlib.sha256(client).hexdigest()
+    files['pc/9288SDebug-PC.exe']=client
+    files['reports/client-validation.json']=(client_dir/'client-validation.json').read_bytes()
+    for name in ('LICENSE','requirements.txt','requirements-build.txt'):
+        files['pc/'+name]=(ROOT/'debugger'/name).read_bytes()
+    for record in report['components']['files']:
+        path=record['path'];raw=(client_dir/'licenses'/path).read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==record['sha256'],path
+        files['pc/licenses/'+path]=raw
+    files['pc/licenses/BUILD-COMPONENTS.json']=(client_dir/'licenses/BUILD-COMPONENTS.json').read_bytes()
+    files['USB_DEBUG.md']=(ROOT/'USB_DEBUG.md').read_bytes()
     files['INSTRUCTIONS.md']=(ROOT/'MODEL_SELECTION.md').read_bytes()
     files[binary.name]=binary.read_bytes();(out/binary.name).write_bytes(binary.read_bytes())
     with zipfile.ZipFile(out/archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9)as z:
