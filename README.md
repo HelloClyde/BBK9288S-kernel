@@ -48,3 +48,7 @@ python tools/package.py
 ## 感谢与权利
 
 感谢用户提供 9288S/听说王 600 固件与问题反馈，BBK、EPSON 原版系统作者，autch 的 LLVM S1C33 后端、QEMU 与 HelloClyde 的模拟器及 ABI 研究。自有补丁源码使用 Apache-2.0；原厂固件、移植二进制片段、商标及外部工具链不因此获得同一许可，见 [NOTICE.md](NOTICE.md)。
+
+## CI 发布方式
+
+main/PR 运行只读构建与组件验证；版本标签在同一 runner 中构建、测试、打包并直接上传本次 Release。账号 Actions 临时产物存储已满，因此不使用 upload-artifact，也不删除其他项目的产物。Release 发布权限仅授予标签任务，普通构建保持只读。
