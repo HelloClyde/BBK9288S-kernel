@@ -23,7 +23,7 @@ def main():
     sources=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode('utf-8').split('\0')
     files={f'source/{name}':(ROOT/name).read_bytes()for name in sources if name}
     reports=[CANDIDATE_NAME+'.json','sd-qemu-validation.json','usb-qemu-validation.json',
-        'model-backlight-validation.json','unified-model-validation.json']
+        'model-backlight-validation.json','unified-model-validation.json','bootstrap-alignment-validation.json']
     for name in reports:
         raw=(BUILD_DIR/name).read_bytes();report=json.loads(raw)
         assert report.get('kernel_sha256',report.get('output_sha256'))==digest,name

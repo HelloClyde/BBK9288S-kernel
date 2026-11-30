@@ -1,0 +1,14 @@
+{
+  "kernel_sha256": "4bf4947c4d602e6d083cc3f307ac11b80596f22f6a9eb8961273ab1d932336bd",
+  "result": "alignment fault",
+  "pc": "0x241f020",
+  "address": "0x200468a",
+  "width": 4,
+  "source": "Independent strict-alignment runner on the original alpha.3 Release BIN",
+  "reported_photo": {
+    "psr": "0x0",
+    "pc": "0x0241f020",
+    "sp": "0x00003ef8",
+    "error": "bus error"
+  }
+}

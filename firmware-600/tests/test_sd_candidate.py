@@ -11,6 +11,7 @@ sys.path.insert(0,str(ROOT/'tools'))
 import build_sd_candidate as sd
 import patch_firmware as fw
 import config
+from verify_bootstrap_alignment import check_bootstrap,AlignmentFault
 
 
 class CandidateTests(unittest.TestCase):
@@ -46,6 +47,23 @@ class CandidateTests(unittest.TestCase):
         # Original A engine stays byte-for-byte intact.
         self.assertEqual(sd.image_part(self.original,sd.FS_START,sd.FS_END),
                          sd.image_part(self.image,sd.FS_START,sd.FS_END))
+
+    def test_bootstrap_memory_access_alignment_and_extent(self):
+        report=check_bootstrap(self.image,self.original)
+        self.assertEqual(report['result'],'pass')
+        self.assertEqual(report['reset_alignment_mod4'],2)
+
+    def test_bootstrap_checker_catches_reported_fault(self):
+        # Reintroduce the old 32-bit restore instruction at the address shown
+        # on the physical device; QEMU alone did not reject this instruction.
+        corrupted=bytearray(self.image)
+        offset=len(self.original)+sd.BOOT2-sd.EXT+0x20
+        self.assertEqual(corrupted[offset:offset+2],fw.words(0x3904))
+        corrupted[offset:offset+2]=fw.words(0x3d04)
+        with self.assertRaises(AlignmentFault)as caught:
+            check_bootstrap(corrupted,self.original)
+        self.assertEqual(caught.exception.pc,0x0241f020)
+        self.assertEqual(caught.exception.address,0x0200468a)
 
     def test_cloned_fat_external_dependencies(self):
         redirects={0x20803f6:self.syms['b_raw_init'],0x2081e62:self.syms['b_raw_read'],

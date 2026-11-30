@@ -133,6 +133,7 @@ def elf_symbols(path,tool):
 
 def trampoline(source,destination,end):
     # r0 source, r1 destination, r2 end; copy then jump without using stack.
+    if (source|destination|RESERVE)&3:raise ValueError('word copy requires aligned payload')
     b=load(0,source)+load(1,destination)+load(2,destination+RESERVE)
     b+=words(0x3104,0x3d14,0x2a21,0x0cfd) # load/store postincrement; cmp; jrlt -6
     b+=load(4,BOOT2)+words(0x0684)
@@ -140,12 +141,16 @@ def trampoline(source,destination,end):
 
 
 def cleanup(source,end,reset,prologue):
+    if (source|end|reset)&1 or end<source or len(prologue)!=8:
+        raise ValueError('invalid halfword cleanup/reset range')
     b=load(0,source)+load(1,end)+words(0x6c04)
-    b+=words(0x3d04,0x2a10,0x0cfe) # zero source region after executing from reserved copy
+    b+=words(0x3904,0x2a10,0x0cfe) # halfword clear, including the two-byte tail
     # Preserve the original reset vector. Restore the reset entry gate from
-    # its saved two words before resuming the native prologue.
+    # its saved halfwords before resuming the native prologue. The original
+    # reset entry 0200468a is only halfword-aligned: a 32-bit store faults on
+    # hardware at BOOT2+20, even though the current QEMU accepts it.
     b+=load(0,reset)
-    for value in struct.unpack('<2I',prologue):b+=load(4,value)+words(0x3d04)
+    for value in struct.unpack('<4H',prologue):b+=load(4,value)+words(0x3904)
     b+=load(4,reset)+words(0x0684)
     return b
 
@@ -314,7 +319,8 @@ def build(source,donor,tc,out,target='auto'):
               'sd_probe':'only matched 600, lazy; not during A fs_init',
               'light_hooks':{hex(k):v for k,v in light_hooks.items()},
               'light_cycle_blocks':[[hex(a),hex(b),n]for a,b,n in blocks],
-              'reset_strategy':'unchanged reset vector; reset entry gate restored before native startup',
+              'reset_strategy':'unchanged reset vector; halfword-aligned reset gate restore before native startup',
+              'bootstrap_store_widths':{'reset_restore':2,'staging_clear':2,'payload_copy':4},
               'reset_entry':hex(reset),'reset_prologue':prologue.hex(),
               'source_sha256':SOURCE_SHA256,'donor_sha256':DONOR_SHA,
               'output_sha256':hashlib.sha256(result).hexdigest(),'bytes':len(result),
