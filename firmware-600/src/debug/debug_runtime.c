@@ -8,6 +8,8 @@
 #include "usb_delay.h"
 #include "input_jobs.h"
 #include "debug_config.h"
+#include "file_runtime.h"
+#include "gui_jobs.h"
 
 typedef unsigned U;
 typedef unsigned char B;
@@ -30,6 +32,7 @@ enum {E_CONTEXT=-401,E_TASK=-402,E_MEMORY=-403,E_STOP=-404};
 struct DebugContext {
     dbg_state core;
     B snapshot[SNAPSHOT_BYTES],input[64],stack[STACK_BYTES];
+    B file_buffer[16384];
     U input_count,input_offset,tx_offset,session;
 };
 struct DebugContext *debug_context;
@@ -37,6 +40,7 @@ const U debug_core_layout[]={sizeof(dbg_state),__builtin_offsetof(dbg_state,stop
     __builtin_offsetof(dbg_state,stop_requested),sizeof(struct DebugContext)};
 volatile U debug_state,debug_stop_requested,debug_task_created,debug_polls;
 volatile int debug_error;
+void *debug_file_buffer(void) {return debug_context?debug_context->file_buffer:0;}
 extern U usb_detach(U,U,U,U);
 extern U usb_init(U,U,U,U);
 
@@ -53,6 +57,7 @@ void *memcpy(void *dst,const void *src,U bytes) {
     for(i=0;i<bytes;i++)out[i]=in[i];
     return dst;
 }
+void *memset(void *dst,int value,U bytes) {B *out=dst;while(bytes--)*out++=(B)value;return dst;}
 static int read_ram(void *unused,U address,B *out,U size) {
     U i;(void)unused;
     if(!ram(address,size))return -(int)DBG_INVALID;
@@ -91,6 +96,9 @@ void debug_protocol_init(void) {
     p.scratch_address=(U)debug_context->core.scratch;
     p.snapshot=debug_context->snapshot;p.snapshot_capacity=SNAPSHOT_BYTES;
     p.read=read_ram;p.capture=capture;
+    if(files_diagnostic.enabled) {
+        p.caps|=DBG_CAP_FILES;p.file_rpc=d88_files_rpc;p.file_reset=d88_files_reset;
+    }
     d88_input_reset();
     if(d88_input_available()) {p.key=key;p.caps|=DBG_CAP_KEY;}
     dbg_init(&debug_context->core,&p);
@@ -145,16 +153,27 @@ void debug_worker(void) {
     if(!result)result=d88_usb_detach_delay();
     if(!result)result=usb_platform_check();
     if(!result&&!debug_stop_requested)result=usb_attach(D88_USB_DETACH_MS);
+    if(!result&&!debug_stop_requested)result=d88_files_start();
     if(!result&&!debug_stop_requested) {
         debug_protocol_init();debug_state=D_RUNNING;
         while(!debug_stop_requested) {
             result=usb_platform_check();if(result)break;
+            result=d88_files_poll();if(result)break;
             for(budget=0;budget<8&&!debug_stop_requested;budget++)debug_service_poll();
             if(DELAY(1)) {result=E_CONTEXT;break;}
         }
     }
     if(result)debug_error=result;
     debug_state=D_STOPPING;d88_input_cancel();
+    do {
+        cleanup=d88_files_shutdown_poll();
+        if(cleanup<0) {
+            debug_error=cleanup;debug_state=D_FAILED;
+            /* Preserve owned handles/image until reboot or verified cleanup. */
+            for(;;)(void)DELAY(1000);
+        }
+        if(cleanup) {usb_poll();(void)DELAY(1);}
+    } while(cleanup);
     for(budget=0;d88_input_pending()&&budget<64;budget++) {
         if(d88_input_poll()==-3)break;
         (void)DELAY(1);
@@ -211,6 +230,10 @@ int debug_stop(void) {
     for(i=0;i<512;i++) {
         if(debug_state!=D_STARTING&&debug_state!=D_RUNNING&&debug_state!=D_STOPPING)
             return usb_platform_get_state()==USB_PLATFORM_IDLE?0:E_STOP;
+        if(files_diagnostic.enabled) {
+            int progress=d88_files_gui_progress();
+            if(progress&&progress!=D88_GUI_JOBS_BUSY)return E_STOP;
+        }
         if(DELAY(1))return E_CONTEXT;
     }
     return E_STOP;

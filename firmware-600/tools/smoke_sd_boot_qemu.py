@@ -37,6 +37,7 @@ def main():
     p.add_argument('--loader-fixture',action='store_true',help='Inject the captured loader signature for a controlled 600 branch boot')
     p.add_argument('--resets',type=int,default=0,choices=range(0,4),help='Additional QEMU warm reset observations')
     p.add_argument('--debug-ui',action='store_true',help='Exercise mode popup and native background scheduling with controller-only stubs')
+    p.add_argument('--skip-calibration-input',action='store_true',help='Observe cold startup without sending calibration taps')
     a=p.parse_args();out=a.output_dir or a.kernel.parent;out.mkdir(parents=True,exist_ok=True)
     copy=out/'independent-test-nand.raw'
     if copy.resolve()==a.nand.resolve():raise ValueError('NAND input must not be the test copy')
@@ -73,7 +74,7 @@ def main():
             qmp('cont');time.sleep(2)
             # Complete native first-boot three-point calibration via the
             # normal QEMU absolute-pointer input (no guest RAM injection).
-            for x,y in ((16,24),(144,216),(80,120)):
+            for x,y in (() if a.skip_calibration_input else ((16,24),(144,216),(80,120))):
                 events=[{'type':'abs','data':{'axis':'x','value':x*32767//159}},
                         {'type':'abs','data':{'axis':'y','value':y*32767//239}},
                         {'type':'btn','data':{'button':'left','down':True}}]
@@ -124,8 +125,14 @@ def main():
                     'cached_board':struct.unpack('<I',r.read(0x2415000+668,4))[0],
                     'kernel_sha256':hashlib.sha256(a.kernel.read_bytes()).hexdigest(),
                     'qemu_sha256':hashlib.sha256(a.qemu.read_bytes()).hexdigest(),
-                    'nand_input_sha256':before,'A_ready':ready,'pc':hex(regs[16]),'state':state,'status':status,
+                    'nand_input_sha256':before,'A_ready':ready,'A_errno':word(0x2308aa0),'pc':hex(regs[16]),'state':state,'status':status,
                     'screenshot':ppm.name,'native_debug_profile':native_debug_profile,'debug_ui':debug_ui}
+            metadata=json.loads(a.kernel.with_suffix('.json').read_text())if a.kernel.with_suffix('.json').is_file()else{}
+            if 'calibration_diagnostic'in metadata.get('symbols',{}):
+                address=int(metadata['symbols']['calibration_diagnostic'],16)
+                report['calibration_diagnostic']=list(struct.unpack('<11I',r.read(address,44)))
+                report['calibration_sram']=r.read(0x3fcc,12).hex()
+                report['calibration_input_sent']=not a.skip_calibration_input
             assert hashlib.sha256(a.nand.read_bytes()).hexdigest()==before,'original NAND changed'
             assert vector==0x200468a,report
             meta=json.loads(a.kernel.with_suffix('.json').read_text()) if a.kernel.with_suffix('.json').is_file() else {}

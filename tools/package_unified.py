@@ -20,11 +20,13 @@ def main():
     assert meta['backlight_levels']=={'native_fallback':2,'known_tsw600_loader':3}
     spec=(ROOT/'firmware-600/research/TSW600_LOADER_SIGNATURE.json').read_bytes()
     assert hashlib.sha256(spec).hexdigest()==meta['signature_spec_sha256']
-    sources=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode('utf-8').split('\0')
+    sources=subprocess.check_output(['git','-c',f'safe.directory={ROOT.as_posix()}',
+                                     'ls-files','-z'],cwd=ROOT).decode('utf-8').split('\0')
     files={f'source/{name}':(ROOT/name).read_bytes()for name in sources if name}
     reports=[CANDIDATE_NAME+'.json','sd-qemu-validation.json','usb-qemu-validation.json',
         'model-backlight-validation.json','unified-model-validation.json','bootstrap-alignment-validation.json',
-        'debug-qemu-validation.json']
+        'debug-qemu-validation.json','debug-idle-qemu-validation.json','debug-files-qemu-validation.json',
+        'shutdown-qemu-validation.json','calibration-qemu-validation.json']
     for name in reports:
         raw=(BUILD_DIR/name).read_bytes();report=json.loads(raw)
         assert report.get('kernel_sha256',report.get('output_sha256'))==digest,name

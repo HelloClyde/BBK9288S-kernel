@@ -65,6 +65,7 @@ def exercise(r,qmp,out,kernel):
         click(45,83);time.sleep(3);qmp('stop')
         state,error=word(s['debug_state']),word(s['debug_error'])
         assert state==2 and error==0,(cycle,state,hex(error),r.read(task,72).hex())
+        assert word(0x22932e4)!=0,'file service did not acquire the native desktop hook'
         current=word(s['debug_context'])
         if context is None:context=current
         assert current==context,'restarting Debug leaked/replaced its context'
@@ -77,6 +78,7 @@ def exercise(r,qmp,out,kernel):
         saved,stack=begin_menu();click(45,67);time.sleep(1);qmp('stop')
         state,error=word(s['debug_state']),word(s['debug_error'])
         assert state==4 and error==0,(cycle,state,hex(error),r.read(task,72).hex())
+        assert word(0x22932e4)==0,'file service left its native desktop hook installed'
         assert r.read(task+63,1)[0]&16,'native ext_tsk did not leave task8 dormant'
         end_menu(saved,stack)
         assert r.read(0x20000a8,4)==initial_keyboard

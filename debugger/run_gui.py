@@ -20,6 +20,22 @@ def smoke_test(report: Path) -> None:
     root.update()
     if window.connected or window.busy:
         raise AssertionError("Frozen GUI did not open in the disconnected state")
+    from tkinter import ttk
+    def descendants(widget):
+        for child in widget.winfo_children():
+            yield child
+            yield from descendants(child)
+    notebook = next(w for w in descendants(root) if isinstance(w, ttk.Notebook))
+    tabs = [notebook.tab(tab, "text") for tab in notebook.tabs()]
+    assert tabs == ["画面与按键", "文件传输"], tabs
+    assert len(window.file_widgets) == 2 and not window.auto_refresh.get()
+    for connected, files in ((False, False), (True, False), (True, True)):
+        window.connected, window.file_supported = connected, files
+        window._set_controls()
+        assert all(w.instate(["!disabled"] if connected and files else ["disabled"])
+                   for w in window.file_widgets)
+    window.connected = window.file_supported = False
+    window._set_controls()
     versions = {"tcl": str(root.tk.call("info", "patchlevel")),
                 "tk": str(root.tk.call("package", "require", "Tk"))}
     root.after(200, window._quit)
@@ -30,6 +46,7 @@ def smoke_test(report: Path) -> None:
         raise AssertionError("GUI worker did not shut down")
     report.write_text(json.dumps({"result": "PASS", "gui_constructed": True,
                                  "serial_opened": False, "worker_stopped": True,
+                                 "tabs": tabs, "file_capability_gates": "PASS",
                                  "versions": versions}, indent=2) + "\n", encoding="utf-8")
 
 

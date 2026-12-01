@@ -1,0 +1,24 @@
+{
+  "scope": "Original pinned kernel versus exact new image on independent copies of the same NAND; no successful full NAND persistence acceptance",
+  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
+  "stock_kernel_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
+  "stock_A_ready": 0,
+  "stock_A_errno": 16,
+  "new_A_ready": 0,
+  "new_A_errno": 16,
+  "new_calibration_diagnostic": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    16,
+    36807440,
+    36807368,
+    1073741824,
+    4294967292,
+    193
+  ],
+  "original_nand_unchanged": true
+}

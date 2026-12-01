@@ -26,6 +26,7 @@ struct State {
     U usb_prevent;
     U light_saved;
     U board;
+    U shutdown_prepared;
 };
 _Static_assert(__builtin_offsetof(struct State,board)==668,"board diagnostic offset changed");
 #define S ((struct State *)STATE_BASE)

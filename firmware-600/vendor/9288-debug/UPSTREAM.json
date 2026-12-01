@@ -22,12 +22,30 @@
     "host/gui.py": "50cc66b14d89a59d2693f42c74e7d6458b3dc54424195ffb7388bbe14a794ea3",
     "host/__init__.py": "71a2ecff0c20711fcc17b49306e5571473598f8d853db29e2e369fbe970d9918",
     "scripts/client_entry.py": "4e0405bbb0896f962ab317aac4a3e128aa6756349e30d265b0c6908797ed79d9",
-    "scripts/build_release.py": "c5d8c2b220309e4e58297d670692645ebdbbe0e84c3cf685dd28fa9b04651ad5"
+    "scripts/build_release.py": "c5d8c2b220309e4e58297d670692645ebdbbe0e84c3cf685dd28fa9b04651ad5",
+    "device/file_native.c": "aada97674039895f3b72f47439cc5aac7dd8b4ef44b239af690b08383a5b47c6",
+    "device/file_native.h": "adc54706d9e4c9a566b88bfaf1254dd958b4a6d4d28e101ae987fe0a74f2f783",
+    "device/file_protocol.h": "05b5bfc48d522f38a0d68f662a3e89ae1c685f76144bf0c07ad889d51b978671",
+    "device/file_service.c": "add9ec7a2a3d9455db29f85a0240690effd6a9fc5980e1379e6cec4f9f15b44c",
+    "device/file_service.h": "3f4ff4f677f21ebc4e22b18a434e1326c60b06041bbaf15fc7d86f705220bf5f",
+    "device/file_runtime.c": "c894d400fd9c703f5fb344dcabb68dbc3bfc3db1ebdec6e8e574177c976e2739",
+    "device/file_runtime.h": "b92373e709755907cdfffe63551ed006fe08811a41c8f6c4d133b6fb8505f412",
+    "device/gui_jobs.c": "ec3e3eaad5abc9d6fb756f9f9dac229bc8870355346455660c04d77580c1a7ba",
+    "device/gui_jobs.h": "4b478f19441f2510f3775af8beea4426e92ccedb3a66cde3b24a2aabdc7ce223",
+    "device/app_refresh.h": "3f365218edc7d54d08b402842eae169720f436cb009fb88928d585f4bedf6832",
+    "tests/file_service_model.c": "9adbcb3997751a1922b04de569d8096eb066e51a4c7051cb0aade9ea9f186b21",
+    "tests/test_file_service.py": "50d5f2a32db99195c9050fc73ef39236f7caea4fd999a19c41a000dc045a4a30",
+    "tests/file_runtime_model.c": "43d2f8a8aa8d5f891ab0ae35f8adc400d21df1753e2586ba4284f2567040d1ed",
+    "tests/test_file_runtime.py": "d382e0d746055dc78287a6cfe77863ed568743a3db237f00ada04f7f81a1a277",
+    "tests/test_host.py": "0ef8ea985e0643d91f733bc77f1d36eba6f98edac608188c45b216bca359292f",
+    "tests/test_host_files.py": "2f542788f5ddd517870de6d241bad13e536aff56696875a1310bb69392b09178"
   },
   "local_changes": [
     "9288S product/serial and protocol identity",
     "Port USB ownership and input jobs to the pinned 9288S kernel; accept already-suspended native USB task; use kernel mode-switch normalization",
     "Native keyboard Timer3B is preserved; USB menu uses the full desktop; task8 runs above the native idle priority",
-    "Client identity and supported UI restricted to the kernel service"
+    "Client identity and supported UI restricted to the kernel service",
+    "GUI-owned A-volume upload/download FSM and native 9288S filesystem adapters; buffer retained in Debug heap context",
+    "USB VBUS power inhibits native idle RTC and seven pending-event consumers; native load gates preserve registers; unplug restores timers independently of Debug service state"
   ]
 }

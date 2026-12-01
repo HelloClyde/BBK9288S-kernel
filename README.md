@@ -1,14 +1,14 @@
 # BBK9288S / 听说王 600 统一实验内核
 
-**v0.2.0-alpha.1 · 私有预发布**。同一个 `kernel-9288s-tsw600-auto-experimental.bin` 在启动时选择硬件路径：匹配已采集的听说王 600 引导器时启用原厂三态背光、SD B 盘及 USB 双 LUN；未匹配则保留 9288S 两态背光、NAND 及单 LUN USB。
+**v0.2.0-alpha.5 · 私有开发测试版**。同一个 `kernel-9288s-tsw600-auto-experimental.bin` 在启动时选择硬件路径：匹配已采集的听说王 600 引导器时启用原厂三态背光、SD B 盘及 USB 双 LUN；未匹配则保留 9288S 两态背光、NAND 及单 LUN USB。
 
-系统原有 USB 入口增加“普通磁盘模式 / Debug 调试模式”。Debug 使用后台 CDC 串口，支持截图、GUI 按键、RAM 读取及停止服务；ZIP 附电脑客户端。切回磁盘模式会先停止调试并恢复原驱动。使用步骤和验证边界见 [USB_DEBUG.md](USB_DEBUG.md)。
+系统原有 USB 入口增加“普通磁盘模式 / Debug 调试模式”。Debug 使用后台 CDC 串口，支持截图、GUI 按键、RAM 读取、A 盘文件上传/下载及停止服务；检测到 USB 供电时暂停自动待机/关机和背光超时，拔线后恢复原设置；ZIP 附电脑客户端。切回磁盘模式会先停止调试并恢复原驱动。修复 600 关机后背光残亮：按早期机型识别选择独立的内部 SRAM 关机代码，最后端口复位阶段按 600 原厂写入 `F46=0x10`，9288S 仍用原关机代码。新增掉电校准记录：校准成功后保存原生三点数据到 A 盘双份校验文件，冷启动时恢复；首次使用需要校准一次，手动重校准会更新记录。记录缺失、损坏或 A 盘不可用时保留原校准流程。使用步骤和验证边界见 [USB_DEBUG.md](USB_DEBUG.md)。
 
 识别依据是一个已知引导版本的向量表及固定代码，提前读取并缓存；不是运行时 GPIO 值，也不是统一内核自身的版本字符串。用户两次采集的 16 页摘要一致，v2 同时提供了结构完整且相互重叠一致的代码样本。**尚未证明此指纹是跨全部产品版本唯一的硬件 ID，9288S 真机和其他 600 引导版本仍待验证。** 详细边界见 [MODEL_SELECTION.md](MODEL_SELECTION.md)。
 
 ## 快速开始
 
-从本仓库 [Releases](../../releases) 下载唯一的 BIN 和 `SHA256SUMS.txt`。核对 SHA-256 后，按现有替换/恢复流程将它命名为 `kernel.bin`。这是 KNL 内核，不是整机刷机包；保留原机内核和已有恢复途径。没有手工选择机型的步骤。
+当前 v0.2.0-alpha.5 源码通过私有仓库的 `main` 分支提供，构建输出在 `dist/v0.2.0-alpha.5/`；本版成品尚未作为 Release 发布，上一版可从本仓库 [Releases](../../releases) 获取。使用本版唯一的 BIN 和 `SHA256SUMS.txt`。核对 SHA-256 后，按现有替换/恢复流程将它命名为 `kernel.bin`。这是 KNL 内核，不是整机刷机包；保留原机内核和已有恢复途径。没有手工选择机型的步骤。
 
 匹配 600 时，实体按键、菜单和状态栏背光入口循环 `0 → 1 → 2 → 0`；模式对应原厂代码中的关闭及两种亮度状态。超时关闭/旧 GUI 布尔开灯请求可恢复最近的非零模式。状态栏仍使用原有开/关图标，没有伪造新的亮度图标。未匹配时这些入口只循环 0/1，且不操作 600 专用背光寄存器。
 
@@ -30,16 +30,20 @@ python firmware-600/tools/test_usb_candidate_qemu.py
 python firmware-600/tools/verify_model_backlight_qemu.py
 python firmware-600/tools/test_unified_model_qemu.py
 python firmware-600/tools/test_debug_candidate_qemu.py
+python firmware-600/tools/test_debug_idle_qemu.py
+python firmware-600/tools/test_debug_files_qemu.py
+python firmware-600/tools/test_shutdown_qemu.py
+python firmware-600/tools/test_calibration_qemu.py
 python tools/build_debug_client.py
 python tools/package.py
-python tools/verify_release.py dist/v0.2.0-alpha.1
+python tools/verify_release.py dist/v0.2.0-alpha.5
 ```
 
 `9288s-reference` 只生成未修改的原厂对照供回归，不是第二份发布固件。发布输出只有一个 BIN；原始固件输入、NAND、工具链不进入源码包。构建器的 source/donor/toolchain 可通过参数或 `firmware-600/tools/config.py` 环境变量配置。
 
-本版修正真机 `bus error / PC=0241F020` 对应的启动入口恢复指令：对仅 2 字节对齐的入口改用 16 位写入；清理加载尾部也按 16 位精确结束。新增独立于 QEMU 的严格对齐检查，可在原 alpha.3 BIN 上报出与照片一致的地址。alpha.2/alpha.3 的这段启动代码均存在缺陷，不建议继续使用。详见 [启动排查记录](firmware-600/research/BOOT_ALIGNMENT.md)。
+本版修正真机 `bus error / PC=0241F020` 对应的启动入口恢复指令：对仅 2 字节对齐的入口改用 16 位写入；清理加载尾部也按 16 位精确结束。新增独立于 QEMU 的严格对齐检查，可在原 v0.1.0-alpha.3 BIN 上报出与照片一致的地址。v0.1.0-alpha.2 / v0.1.0-alpha.3 的这段启动代码均存在缺陷，不建议继续使用。详见 [启动排查记录](firmware-600/research/BOOT_ALIGNMENT.md)。
 
-保留 alpha.3 的 USB 会话清理修正与连续三轮重入/读写回归；真机重连效果仍待确认。见 [USB 排查记录](firmware-600/research/USB_RECONNECT.md)。
+保留 v0.1.0-alpha.3 的 USB 会话清理修正与连续三轮重入/读写回归；真机重连效果仍待确认。见 [USB 排查记录](firmware-600/research/USB_RECONNECT.md)。
 
 ## 截图与验证
 
@@ -50,7 +54,7 @@ python tools/verify_release.py dist/v0.2.0-alpha.1
 
 两个截图来自**同一哈希镜像**和独立 NAND 副本冷启动。600 分支的引导器片段是受控注入夹具，不是完整 600 硬件模拟；两流程 `A_ready=0`，截图不证明 A 盘文件 I/O。原始 NAND 未修改或上传。
 
-已完成：31 项单元/静态及控制器模型检查、50 条 FAT 文件系统组件操作、176 条 USB 组件操作、100 条分机型背光操作、52 条统一镜像选择/兼容操作。新增 79 条 Debug C33/客户端协议操作，以及真实 GUI/ROS 调度下的三轮后台启动→切回磁盘（USB 控制器及最终磁盘窗口为夹具）；配套 EXE 完成无设备界面启停检查。另有 327752 条自定义启动指令的严格对齐执行检查，仅覆盖新增引导片段。新验证覆盖早期识别缓存、向量和每个代码窗口不匹配时拒绝、后期 RAM 变化不改变结果、同一镜像的原厂 9288S GPIO 等价行为、两态界面、A 文件读取成功/B 拒绝、单/双 LUN 分派。SD/NAND 扇区、ROS 信号量和 GUI 通知使用夹具，不能代替物理 SD、USB 枚举/DMA、真实亮度或整机验收。
+已完成：125 项单元/静态、文件事务故障及客户端模型检查、50 条 FAT 文件系统组件操作、176 条 USB 组件操作、100 条分机型背光操作、52 条统一镜像选择/兼容操作。新增 79 条 Debug C33/客户端协议操作，以及真实 GUI/ROS 调度下的三轮后台启动→切回磁盘（USB 控制器及最终磁盘窗口为夹具）；配套 EXE 完成无设备界面启停检查。新增实际 C33 文件协议 → GUI 钩子 → 原生 A FAT 的中文上传/覆盖/下载验证（264 次扇区操作，NAND 扇区/任务调度使用夹具），以及原生 RTC/七处消费入口的 USB 供电空闲抑制和拔线恢复检查。新增 41 个原生 SRAM 关机场景：复现旧 600 代码在最后端口复位时重新开灯，验证不同亮度、USB 有无供电下在 SLP 指令前背光均关闭；使用内部 SRAM 代码执行、GUI 通知夹具，不等于真机断电或完整唤醒验收。新增 22 个校准组件场景：原生 FAT/校准算法、全新 QEMU 进程清空 RAM 后恢复、手动更新、校验/版本/机型/屏幕不匹配回退、原生非法点拒绝和 I/O 失败保护。NAND 扇区及信号量使用夹具。完整 NAND 副本在原厂对照和新版中均 `A_ready=0`，故没有整机 NAND 保存/掉电验收结论。另有 327752 条自定义启动指令的严格对齐执行检查，仅覆盖新增引导片段。新验证覆盖早期识别缓存、向量和每个代码窗口不匹配时拒绝、后期 RAM 变化不改变结果、同一镜像的原厂 9288S GPIO 等价行为、两态界面、A 文件读取成功/B 拒绝、单/双 LUN 分派。SD/NAND 扇区、ROS 信号量和 GUI 通知使用夹具，不能代替物理 SD、USB 枚举/DMA、真实亮度或整机验收。
 
 用户旧实验版在 600 上生成的 v1/v2 探测报告证明普通下载应用运行并写出报告；它们不是新统一镜像的真机验收。首次黑屏原因尚未确定。QEMU system_reset 没有完整经过真实引导链，旧复位观察不算通过；本次也不声称修复了真机首次启动或完整软复位。
 

@@ -17,6 +17,19 @@ U board_kind(U a,U b,U c,U d) {
 }
 static int is_tsw600(void) {return board_kind(0,0,0,0)==2;}
 U early_startup(U a,U b,U c,U d) {
-    board_kind(0,0,0,0);
+    U kind=board_kind(0,0,0,0),i;
+    if(!S->shutdown_prepared) {
+        if(kind==2) {
+            /* Choose the 600 SRAM power image before any shutdown. These
+             * native instructions are 2-byte aligned, never word-store them.
+             * Once powerdown begins, the SRAM code calls no external helper.
+             */
+            for(i=0;i<3;i++) {
+                HALF(0x02008726+2*i)=power_copy_source[i];
+                HALF(0x0200872c+2*i)=power_copy_end[i];
+            }
+        }
+        S->shutdown_prepared=1;
+    }
     return FN(0x02004768)(a,b,c,d); /* original initial IRAM data copy */
 }

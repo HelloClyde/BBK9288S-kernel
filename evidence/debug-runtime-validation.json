@@ -18,7 +18,7 @@
     {
       "cycle": 1,
       "start": "RUNNING",
-      "polls": 64,
+      "polls": 56,
       "task8_priority": 7,
       "context": "0x2444ca0"
     },
@@ -31,7 +31,7 @@
     {
       "cycle": 2,
       "start": "RUNNING",
-      "polls": 200,
+      "polls": 192,
       "task8_priority": 7,
       "context": "0x2444ca0"
     },
@@ -44,7 +44,7 @@
     {
       "cycle": 3,
       "start": "RUNNING",
-      "polls": 336,
+      "polls": 328,
       "task8_priority": 7,
       "context": "0x2444ca0"
     },
@@ -56,9 +56,7 @@
     }
   ],
   "screenshot": "usb-mode-menu.png",
-  "task8": "08a5310208a5310210a5310210a5310250094502800945025c9541020000000000000000000000000000000000000000000000003e03000000000000060600130000000012070000",
-  "kernel_sha256": "598b7c6f72d7cf3d0d0e7f788708ce7eb8bda35cd6630b6b94ab732cc4344e2c",
-  "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
-  "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
-  "cached_board": 1
+  "task8": "08a5310208a5310210a5310210a531025009450280094502a49541020000000000000000000000000000000000000000000000003903000000000000060600130000000012070000",
+  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
+  "idle_policy_validation": "Separate VBUS fixture report; controller calls stubbed in native GUI/ROS test."
 }

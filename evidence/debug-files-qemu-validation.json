@@ -1,0 +1,46 @@
+{
+  "scope": "Python client -> actual C33 protocol/FSM/GUI hook/native A FAT operations.\n\nOnly NAND sector transport and ROS scheduling/CPU locks are fixtures. Native\nPostMessage and desktop procedure run; this component test dequeues messages\nand switches synthetic GUI/worker TCBs explicitly. USB wire is a Python adapter.\n",
+  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
+  "caps": 127,
+  "cases": [
+    {
+      "bytes": 11,
+      "replace": false,
+      "put": {
+        "remote": "A:\\\u4e2d\u6587\u6587\u4ef6.bin",
+        "size": 11,
+        "crc32": "f4db30df",
+        "replace": false,
+        "committed": true
+      },
+      "get": {
+        "remote": "A:\\\u4e2d\u6587\u6587\u4ef6.bin",
+        "output": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\tmpn78_t1hj\\download.bin",
+        "size": 11,
+        "crc32": "f4db30df"
+      }
+    },
+    {
+      "bytes": 20331,
+      "replace": true,
+      "put": {
+        "remote": "A:\\\u4e2d\u6587\u6587\u4ef6.bin",
+        "size": 20331,
+        "crc32": "af9a6fb4",
+        "replace": true,
+        "committed": true
+      },
+      "get": {
+        "remote": "A:\\\u4e2d\u6587\u6587\u4ef6.bin",
+        "output": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\tmpn78_t1hj\\download.bin",
+        "size": 20331,
+        "crc32": "af9a6fb4"
+      }
+    }
+  ],
+  "sector_operations": 264,
+  "native_context_checked": true,
+  "existing_file_refused_without_change": true,
+  "missing_file_notfound": true,
+  "hook_released": true
+}

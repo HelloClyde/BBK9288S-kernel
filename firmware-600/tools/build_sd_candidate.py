@@ -31,6 +31,11 @@ G2_OLD,G2_NEW,G2_SIZE=0x02391878,EXT+0x14400,0x40
 STATE=EXT+0x15000
 BOOT2=EXT+0x1f000
 DEBUG_BASE=EXT+0x16000
+POWER_IRAM_NEW=EXT+0xd000
+POWER_IRAM_SOURCE=0x02000e54
+POWER_IRAM_BYTES=0x2144-0x1400
+POWER_IRAM_STUB=0x21c0
+POWER_IRAM_END=POWER_IRAM_STUB+12
 DONOR_SHA='0f0764b48d1d0302562b1f4e291825787d746e0d9bddd164f1dcbb8d553292dc'
 
 
@@ -191,6 +196,8 @@ def build(source,donor,tc,out,target='auto'):
             f'#define SD_CSD 0x{SD_NEW+0x208eafc-SD_START:x}u\n'
             f'#define B_FS_INIT 0x{b_entries[22]:x}u\n'
             f'#define B_CURRENT_DRIVE 0x{G1_NEW:x}u\n'
+            'static const unsigned short power_copy_source[3]={'+','.join(hex(w)for w in struct.unpack('<3H',load(6,POWER_IRAM_NEW)))+'};\n'
+            'static const unsigned short power_copy_end[3]={'+','.join(hex(w)for w in struct.unpack('<3H',load(7,POWER_IRAM_END)))+'};\n'
             'static const unsigned int a_entries[30]={'+','.join(hex(x)+'u' for x in entries)+'};\n'
             'static const unsigned int b_entries[30]={'+','.join(hex(x)+'u' for x in b_entries)+'};\n')
     (out/'addresses.h').write_text(header)
@@ -207,7 +214,11 @@ def build(source,donor,tc,out,target='auto'):
     debug_sources=[ROOT/'vendor/9288-debug/device/usb_cdc.c',ROOT/'vendor/9288-debug/device/debug_core.c',
                    ROOT/'src/debug/usb_platform.c',ROOT/'src/debug/usb_delay.c',
                    ROOT/'src/debug/input_jobs.c',ROOT/'src/debug/debug_runtime.c']
-    debug_image_id=int(hashlib.sha256(b''.join(p.read_bytes()for p in debug_sources)).hexdigest()[:8],16)
+    debug_sources += [ROOT/'src/debug'/name for name in (
+        'file_native.c','file_service.c','file_runtime.c','gui_jobs.c','app_refresh.c','usb_power.c','touch_calibration.c')]
+    image_inputs=debug_sources+[ROOT/'src'/name for name in
+        ('sd_bridge.c','board_model.inc','backlight_600.inc','usb_bridge.inc')]+[Path(__file__).resolve()]
+    debug_image_id=int(hashlib.sha256(b''.join(p.read_bytes()for p in image_inputs)).hexdigest()[:8],16)
     (out/'debug_config.h').write_text(f'#define DEBUG_IMAGE_ID 0x{debug_image_id:08x}u\n')
     linker=('ENTRY(gui_file_dialog) SECTIONS { . = 0x02400000; .bridge : { '
             '*bridge.o(.text* .rodata* .data* .bss*) } '
@@ -234,6 +245,16 @@ def build(source,donor,tc,out,target='auto'):
     bridge=(out/'bridge.bin').read_bytes()
     if not bridge or len(bridge)>FS_NEW-EXT:raise ValueError('bridge missing or overlaps FAT clone')
     payload=bytearray(RESERVE);payload[:len(bridge)]=bridge
+    # Mid-function hooks replace a single load, not a native C call. Preserve
+    # every general register except its R4 result, including the IRQ locals.
+    power_gates={}
+    gate_base=EXT+0x3c00
+    if len(bridge)>gate_base-EXT:raise ValueError('bridge overlaps idle gates')
+    for index,name in enumerate(('usb_idle_active','usb_idle_standby','usb_idle_sleep','usb_idle_backlight')):
+        address=gate_base+index*16
+        raw=words(0x020e)+call(address+2,symbols[name])+words(0x5c44,0x024e,0x0640)
+        payload[address-EXT:address-EXT+len(raw)]=raw
+        symbols[name+'_gate']=address;power_gates[name]=address
     if symbols['debug_end']>BOOT2:raise ValueError('debug module overlaps bootstrap')
     debug=(out/'debug.bin').read_bytes()
     payload[DEBUG_BASE-EXT:DEBUG_BASE-EXT+len(debug)]=debug
@@ -246,6 +267,25 @@ def build(source,donor,tc,out,target='auto'):
         return value
     fs,fs_audit=relocate(image_part(original,FS_START,FS_END),FS_START,FS_NEW,fs_map)
     payload[FS_NEW-EXT:FS_NEW-EXT+len(fs)]=fs
+
+    # A 600-only clone of the native SRAM power image. All routines retain
+    # their original SRAM addresses. The extra SRAM stub writes the donor's
+    # exact F46=0x10 shutdown value, then reproduces the replaced R5 load.
+    if FS_NEW+len(fs)>POWER_IRAM_NEW or POWER_IRAM_NEW+(POWER_IRAM_END-0x1400)>SD_NEW:
+        raise ValueError('shutdown SRAM template overlaps filesystem or SD code')
+    power=bytearray(POWER_IRAM_END-0x1400)
+    power[:POWER_IRAM_BYTES]=image_part(original,POWER_IRAM_SOURCE,POWER_IRAM_SOURCE+POWER_IRAM_BYTES)
+    power_site=0x1400+0x02001592-POWER_IRAM_SOURCE
+    expected=words(0x3441)+load(5,0x402df)
+    if image_part(original,0x02001592,0x0200159a)!=expected:
+        raise ValueError('native SRAM shutdown store signature changed')
+    if image_part(reference,0x020015f4,0x020015f8)!=words(0x6d04,0x3454):
+        raise ValueError('600 donor SRAM shutdown store signature changed')
+    for address,raw in ((0x02008726,load(6,POWER_IRAM_SOURCE)),(0x0200872c,load(7,0x2144))):
+        if image_part(original,address,address+6)!=raw:raise ValueError('native power copy setup changed')
+    power[power_site-0x1400:power_site-0x1400+8]=call(power_site,POWER_IRAM_STUB)+words(0)
+    power[POWER_IRAM_STUB-0x1400:]=words(0x6d05,0x3445)+load(5,0x402df)+words(0x0640)
+    payload[POWER_IRAM_NEW-EXT:POWER_IRAM_NEW-EXT+len(power)]=power
 
     sd_redirect={0x208f330:symbols['pio_read'],0x208f29c:symbols['pio_write'],0x20a2230:0x2093e74,
                  0x2393970:G2_NEW+0x10}
@@ -291,6 +331,27 @@ def build(source,donor,tc,out,target='auto'):
     if struct.unpack_from('<I',original,0x1e8cbc+64)[0]!=0x02043408:
         raise ValueError('native USB built-in entry signature changed')
     struct.pack_into('<I',result,0x1e8cbc+64,symbols['usb_mode_menu'])
+    calibration_hooks={0x02009004:(0x02008950,'calibration_boot'),
+                       0x02008b80:(0x02008bb4,'calibration_commit'),
+                       0x0205fd76:(0x02008bb4,'calibration_commit')}
+    for address,(old,name) in calibration_hooks.items():
+        if image_part(original,address,address+6)!=call(address,old):
+            raise ValueError(f'native calibration call signature changed: {address:#x}')
+        result[address-BASE+64:address-BASE+64+6]=call(address,symbols[name])
+    # Native VBUS is independent of USB enumeration, MSC and Debug activity.
+    if image_part(original,0x02004a9c,0x02004aa2)!=bytes.fromhex('84d108ccf430'):
+        raise ValueError('native RTC idle gate signature changed')
+    result[0x4a9c+64:0x4aa2+64]=call(0x02004a9c,power_gates['usb_idle_active'])
+    idle_consumers={4:(0x02007c08,0x02008886,0x0206823e),
+                    6:(0x02007c24,0x0206824a),8:(0x02007c48,0x02008912)}
+    for flag,addresses in idle_consumers.items():
+        name={4:'usb_idle_standby',6:'usb_idle_sleep',8:'usb_idle_backlight'}[flag]
+        for address in addresses:
+            expected=words(0xd1c0,0xc000+flag,0x24f4)
+            if image_part(original,address,address+6)!=expected:
+                raise ValueError(f'native idle consumer signature changed: {address:#x}')
+            offset=address-BASE+64
+            result[offset:offset+6]=call(address,power_gates[name])
     # Keep the original private entry addresses and call ABI. The old 72-byte
     # replacement folded every nonzero request into one mode; these gates
     # dispatch to the full 600 three-state implementation in the extension.
@@ -339,6 +400,18 @@ def build(source,donor,tc,out,target='auto'):
               'board_detection':signature['id'],'signature_source_sha256':signature['source_report_sha256'],
               'signature_spec_sha256':hashlib.sha256((ROOT/'research/TSW600_LOADER_SIGNATURE.json').read_bytes()).hexdigest(),
               'state_offsets':{'board':668},
+              'touch_calibration':{'files':['A:\\9288CAL0.DAT','A:\\9288CAL1.DAT'],
+                  'format':'36 bytes; native three raw points, model, geometry, generation and CRC32',
+                  'restore':'GUI1 before startup calibration; native validator computes coefficients',
+                  'save':'GUI1 after native success; alternating slots, close and readback',
+                  'invalid_record':'original calibration dialog',
+                  'hooks':{hex(a):name for a,(_,name)in calibration_hooks.items()}},
+              'shutdown':{'native_source':hex(POWER_IRAM_SOURCE),'600_source':hex(POWER_IRAM_NEW),
+                          'destination':'0x1400','native_end':'0x2144','600_end':hex(POWER_IRAM_END),
+                          'sram_hook':hex(power_site),'sram_stub':hex(POWER_IRAM_STUB),
+                          'source_selection':'early cached model; halfword patch of native power-copy setup',
+                          '600_backlight_off':'F46=0x10, as donor; P2.3 native high',
+                          'native_fallback':'original copy source, length and SRAM code unchanged'},
               'sd_probe':'only matched 600, lazy; not during A fs_init',
               'light_hooks':{hex(k):v for k,v in light_hooks.items()},
               'light_cycle_blocks':[[hex(a),hex(b),n]for a,b,n in blocks],
@@ -355,7 +428,14 @@ def build(source,donor,tc,out,target='auto'):
               'usb_modes':{'entry_slot':'0x021e8cbc','native_disk_entry':'0x02043408',
                            'debug_base':hex(DEBUG_BASE),'debug_end':hex(symbols['debug_end']),
                            'debug_image_id':hex(debug_image_id),'protocol':'BBK9288SDEBUG/1 KERNEL-20060802 EXPERIMENTAL',
-                           'capabilities':['status','screenshot','GUI keys','RAM read','private scratch','stop'],
+                            'capabilities':['status','screenshot','GUI keys','RAM read','private scratch','stop','A file upload/download'],
+                            'files':{'drive':'A:', 'encoding':'GBK', 'max_bytes':16777216,
+                                     'native_task':1,'transaction':'temporary write, CRC readback, backup rename, final readback',
+                                     'directory_listing':False,'application_refresh':False},
+                            'idle_inhibition':{'gate':'0x02004a9c','native_msc_state':'0x02308c08',
+                                               'vbus':'0x01000022 bit7; native detector 0x02067826',
+                                               'consumers':{str(k):[hex(a)for a in v]for k,v in idle_consumers.items()},
+                                               'settings_modified':False,'restore':'VBUS absent and native MSC idle'},
                            'native_keyboard_timer':'unchanged 0x0200947a; USB worker task3 is paused'},
               'removal':'observed removal latches B off until reboot',
               'clone_fs':hex(FS_NEW),'clone_sd':hex(SD_NEW),'bootstrap':hex(stage1),

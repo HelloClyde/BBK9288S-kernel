@@ -3,10 +3,11 @@
   "card_pin": "untouched",
   "captured_loader_fixture_injected": true,
   "cached_board": 2,
-  "kernel_sha256": "598b7c6f72d7cf3d0d0e7f788708ce7eb8bda35cd6630b6b94ab732cc4344e2c",
+  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
   "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
   "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
   "A_ready": 0,
+  "A_errno": 16,
   "pc": "0x6c",
   "state": "0000000000000000000000000000000000000000000000000000000000000000",
   "status": {
@@ -22,11 +23,11 @@
       "0x231a2c8",
       "0x231a2c8"
     ],
-    "current_task": "0x231a310",
+    "current_task": "0x231a478",
     "task3": "489e3102489e3102a8a33102a8a331023022290280222902bc32080200000000000000000000000000000000000000000000000000000000000000000606010b0000000000070000",
     "task8": "08a5310208a5310210a5310210a531020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
     "tick_factor": 1,
-    "tick_low": 398,
+    "tick_low": 397,
     "keyboard_vector": "0x200947a",
     "clock_vector": "0x203f780",
     "timer_config": {
@@ -51,5 +52,20 @@
     "native_usb_connected": "00"
   },
   "debug_ui": null,
+  "calibration_diagnostic": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    16,
+    36807440,
+    36807368,
+    1073741824,
+    4294967292,
+    193
+  ],
+  "calibration_sram": "e00f101000c04d4200000942",
+  "calibration_input_sent": true,
   "warm_resets": []
 }

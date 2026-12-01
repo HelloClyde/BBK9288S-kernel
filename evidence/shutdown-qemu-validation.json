@@ -1,0 +1,611 @@
+{
+  "scope": "Run native SRAM powerdown up to SLP, including the late GPIO reset.\n\nNo physical power rail, LCD optics or charger acceptance is simulated.\nPeripheral software state starts idle; native SRAM/MMIO code runs.\n",
+  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
+  "cases": [
+    {
+      "model": "9288S",
+      "seed": 0,
+      "usb": 0,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 0,
+      "usb": 0,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 0,
+      "usb": 128,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 0,
+      "usb": 128,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 85,
+      "usb": 0,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 85,
+      "usb": 0,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 85,
+      "usb": 128,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 85,
+      "usb": 128,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 170,
+      "usb": 0,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 170,
+      "usb": 0,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 170,
+      "usb": 128,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 170,
+      "usb": 128,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 255,
+      "usb": 0,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 255,
+      "usb": 0,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 255,
+      "usb": 128,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "9288S",
+      "seed": 255,
+      "usb": 128,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 0,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 0,
+      "usb": 0,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "old_600_shutdown": "F46=0; level1 remains on at native SLP"
+    },
+    {
+      "model": "600",
+      "seed": 0,
+      "usb": 0,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 0,
+      "usb": 0,
+      "start_level": 2,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 0,
+      "usb": 128,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 0,
+      "usb": 128,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 0,
+      "usb": 128,
+      "start_level": 2,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 85,
+      "usb": 0,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 85,
+      "usb": 0,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 85,
+      "usb": 0,
+      "start_level": 2,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 85,
+      "usb": 128,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 85,
+      "usb": 128,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 85,
+      "usb": 128,
+      "start_level": 2,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 170,
+      "usb": 0,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 170,
+      "usb": 0,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 170,
+      "usb": 0,
+      "start_level": 2,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 170,
+      "usb": 128,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 170,
+      "usb": 128,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 170,
+      "usb": 128,
+      "start_level": 2,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 255,
+      "usb": 0,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 255,
+      "usb": 0,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 255,
+      "usb": 0,
+      "start_level": 2,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 255,
+      "usb": 128,
+      "start_level": 0,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 255,
+      "usb": 128,
+      "start_level": 1,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    },
+    {
+      "model": "600",
+      "seed": 255,
+      "usb": 128,
+      "start_level": 2,
+      "at_native_SLP": "backlight off",
+      "pins": {
+        "0x300f46": 16,
+        "0x300f47": 255,
+        "0x300021": 255,
+        "0x300049": 85,
+        "0x402d9": 72,
+        "0x402da": 191
+      }
+    }
+  ],
+  "physical_device": false,
+  "fixtures": "GUI notifications return 0; native peripheral state starts idle; no real SLP/wake or USB wire"
+}

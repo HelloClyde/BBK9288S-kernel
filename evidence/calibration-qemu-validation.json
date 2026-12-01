@@ -1,0 +1,115 @@
+{
+  "scope": "Production C33 calibration hooks + native validator and A FAT across cold guests.\n\nNAND sectors and ROS semaphores are fixtures; no physical touch/NAND acceptance.\n",
+  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
+  "cases": [
+    {
+      "model": false,
+      "initial_save_and_readback": true,
+      "unchanged_and_invalid_no_writes": true
+    },
+    {
+      "model": false,
+      "read_IO_failure": "existing slots untouched"
+    },
+    {
+      "model": false,
+      "cold_restore": true,
+      "manual_recalibration": true,
+      "truncated_new_slot_falls_back": true,
+      "failed_write_preserves_previous": true
+    },
+    {
+      "model": false,
+      "invalid_record": "CRC",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": false,
+      "invalid_record": "short",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": false,
+      "invalid_record": "extra",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": false,
+      "invalid_record": "version",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": false,
+      "invalid_record": "model",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": false,
+      "invalid_record": "geometry",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": false,
+      "valid_CRC_invalid_points": "native validator rejects"
+    },
+    {
+      "model": false,
+      "worker_context": "no storage operations"
+    },
+    {
+      "model": true,
+      "initial_save_and_readback": true,
+      "unchanged_and_invalid_no_writes": true
+    },
+    {
+      "model": true,
+      "read_IO_failure": "existing slots untouched"
+    },
+    {
+      "model": true,
+      "cold_restore": true,
+      "manual_recalibration": true,
+      "truncated_new_slot_falls_back": true,
+      "failed_write_preserves_previous": true
+    },
+    {
+      "model": true,
+      "invalid_record": "CRC",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": true,
+      "invalid_record": "short",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": true,
+      "invalid_record": "extra",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": true,
+      "invalid_record": "version",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": true,
+      "invalid_record": "model",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": true,
+      "invalid_record": "geometry",
+      "native_dialog_fallback": true
+    },
+    {
+      "model": true,
+      "valid_CRC_invalid_points": "native validator rejects"
+    },
+    {
+      "model": true,
+      "worker_context": "no storage operations"
+    }
+  ],
+  "physical_device": false
+}

@@ -59,12 +59,20 @@ jobs:
         run: python firmware-600/tools/test_unified_model_qemu.py
       - name: Verify Debug protocol, native ABI and mode menu
         run: python firmware-600/tools/test_debug_candidate_qemu.py
+      - name: Verify Debug native idle inhibition
+        run: python firmware-600/tools/test_debug_idle_qemu.py
+      - name: Verify Debug file protocol and native A filesystem
+        run: python firmware-600/tools/test_debug_files_qemu.py
+      - name: Verify native SRAM shutdown and model compatibility
+        run: python firmware-600/tools/test_shutdown_qemu.py
+      - name: Verify native calibration persistence across cold guests
+        run: python firmware-600/tools/test_calibration_qemu.py
       - name: Build and test independent Windows Debug client
         run: python tools/build_debug_client.py
       - name: Package verified build
         run: python tools/package.py
       - name: Verify final assets
-        run: python tools/verify_release.py dist/v0.2.0-alpha.1
+        run: python tools/verify_release.py dist/v0.2.0-alpha.5
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
@@ -114,12 +122,20 @@ jobs:
         run: python firmware-600/tools/test_unified_model_qemu.py
       - name: Verify Debug protocol, native ABI and mode menu
         run: python firmware-600/tools/test_debug_candidate_qemu.py
+      - name: Verify Debug native idle inhibition
+        run: python firmware-600/tools/test_debug_idle_qemu.py
+      - name: Verify Debug file protocol and native A filesystem
+        run: python firmware-600/tools/test_debug_files_qemu.py
+      - name: Verify native SRAM shutdown and model compatibility
+        run: python firmware-600/tools/test_shutdown_qemu.py
+      - name: Verify native calibration persistence across cold guests
+        run: python firmware-600/tools/test_calibration_qemu.py
       - name: Build and test independent Windows Debug client
         run: python tools/build_debug_client.py
       - name: Package verified build
         run: python tools/package.py
       - name: Verify final assets
-        run: python tools/verify_release.py dist/v0.2.0-alpha.1
+        run: python tools/verify_release.py dist/v0.2.0-alpha.5
       - name: Publish this build as a prerelease
         env:
           GH_TOKEN: ${{ github.token }}

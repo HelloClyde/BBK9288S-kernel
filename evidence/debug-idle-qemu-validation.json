@@ -1,0 +1,541 @@
+{
+  "scope": "C33 native RTC and all seven automatic idle consumers, with VBUS fixture.\n\nQEMU's USB status byte is seeded to model cable power; no real USB wire or\nphysical charger is simulated. Native countdown/consumer instructions run.\n",
+  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
+  "cases": [
+    {
+      "debug_state": 0,
+      "usb_status": 0,
+      "msc": 0,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 0,
+      "msc": 2,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 127,
+      "msc": 0,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 127,
+      "msc": 2,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 128,
+      "msc": 0,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 128,
+      "msc": 2,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 255,
+      "msc": 0,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 255,
+      "msc": 2,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 0,
+      "msc": 0,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 0,
+      "msc": 2,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 127,
+      "msc": 0,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 127,
+      "msc": 2,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 128,
+      "msc": 0,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 128,
+      "msc": 2,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 255,
+      "msc": 0,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 255,
+      "msc": 2,
+      "settings": [
+        3,
+        5,
+        7
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 0,
+      "msc": 0,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 0,
+      "msc": 2,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 127,
+      "msc": 0,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 127,
+      "msc": 2,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 128,
+      "msc": 0,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 128,
+      "msc": 2,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 255,
+      "msc": 0,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 255,
+      "msc": 2,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 0,
+      "msc": 0,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 0,
+      "msc": 2,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 127,
+      "msc": 0,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 127,
+      "msc": 2,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 128,
+      "msc": 0,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 128,
+      "msc": 2,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 255,
+      "msc": 0,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 255,
+      "msc": 2,
+      "settings": [
+        0,
+        0,
+        0
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 0,
+      "msc": 0,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 0,
+      "msc": 2,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 127,
+      "msc": 0,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 127,
+      "msc": 2,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 128,
+      "msc": 0,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 128,
+      "msc": 2,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 255,
+      "msc": 0,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 0,
+      "usb_status": 255,
+      "msc": 2,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 0,
+      "msc": 0,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 0,
+      "msc": 2,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 127,
+      "msc": 0,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": false
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 127,
+      "msc": 2,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 128,
+      "msc": 0,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 128,
+      "msc": 2,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 255,
+      "msc": 0,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    },
+    {
+      "debug_state": 2,
+      "usb_status": 255,
+      "msc": 2,
+      "settings": [
+        255,
+        1,
+        60
+      ],
+      "idle_paused": true
+    }
+  ],
+  "native_RTC_ticks": 796,
+  "consumer_cases": 14,
+  "live_registers_preserved": true,
+  "unplug_while_debug_running_restores_timers": true,
+  "battery_flag_preserved_at_consumers": true,
+  "settings_unchanged": true,
+  "physical_device": false
+}
