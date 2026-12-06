@@ -37,6 +37,11 @@ def main():
     p.add_argument('--loader-fixture',action='store_true',help='Inject the captured loader signature for a controlled 600 branch boot')
     p.add_argument('--resets',type=int,default=0,choices=range(0,4),help='Additional QEMU warm reset observations')
     p.add_argument('--debug-ui',action='store_true',help='Exercise mode popup and native background scheduling with controller-only stubs')
+    p.add_argument('--manager-ui',action='store_true',help='Exercise the new builtin resource manager GUI and native input dialogs')
+    p.add_argument('--debug-touch-first',action='store_true',help='Diagnostic: reproduce unresolved QMP pen/menu reentry after remote stop in cycle1; requires --debug-ui')
+    p.add_argument('--disk-task',action='store_true',help='Exercise real USB task wait/suspend/event reentry after boot')
+    p.add_argument('--expect-disk-stall',action='store_true',help='Record the old resume-without-event stall')
+    p.add_argument('--expect-suspend-stall',action='store_true',help='Record the alpha.8 bus-suspend-loop stall')
     p.add_argument('--skip-calibration-input',action='store_true',help='Observe cold startup without sending calibration taps')
     a=p.parse_args();out=a.output_dir or a.kernel.parent;out.mkdir(parents=True,exist_ok=True)
     copy=out/'independent-test-nand.raw'
@@ -94,10 +99,18 @@ def main():
             if q.poll() is not None:raise RuntimeError(f'QEMU exited {q.returncode}; see {out}/boot-qemu.log')
             status=qmp('query-status');qmp('stop')
             ppm=out/'boot-no-card.ppm';qmp('screendump',{'filename':str(ppm.resolve())})
+            disk_task=None
+            if a.disk_task:
+                from test_disk_task_runtime_qemu import exercise
+                disk_task=exercise(r,qmp,out,a.kernel,a.expect_disk_stall,a.expect_suspend_stall)
             debug_ui=None
+            manager_ui=None
+            if a.manager_ui:
+                from test_manager_runtime_qemu import exercise
+                manager_ui=exercise(r,qmp,out,a.kernel)
             if a.debug_ui:
                 from test_debug_runtime_ui_qemu import exercise
-                debug_ui=exercise(r,qmp,out,a.kernel)
+                debug_ui=exercise(r,qmp,out,a.kernel,touch_first=a.debug_touch_first)
             regs=struct.unpack('<21I',bytes.fromhex(r.command('g')))
             state=r.read(0x2415000,32).hex()
             ready=struct.unpack('<I',r.read(0x2391888,4))[0]
@@ -126,8 +139,13 @@ def main():
                     'kernel_sha256':hashlib.sha256(a.kernel.read_bytes()).hexdigest(),
                     'qemu_sha256':hashlib.sha256(a.qemu.read_bytes()).hexdigest(),
                     'nand_input_sha256':before,'A_ready':ready,'A_errno':word(0x2308aa0),'pc':hex(regs[16]),'state':state,'status':status,
-                    'screenshot':ppm.name,'native_debug_profile':native_debug_profile,'debug_ui':debug_ui}
+                    'screenshot':ppm.name,'native_debug_profile':native_debug_profile,'debug_ui':debug_ui,'disk_task':disk_task,'manager_ui':manager_ui}
             metadata=json.loads(a.kernel.with_suffix('.json').read_text())if a.kernel.with_suffix('.json').is_file()else{}
+            symbols=metadata.get('symbols',{})
+            report['usb_startup_state']={name:word(int(symbols[name],16))for name in
+                ('debug_state','debug_error','debug_stop_requested','usb_disk_error','usb_disk_prepares','owner')if name in symbols}
+            if 'owner'in symbols:
+                report['usb_startup_state']['owner_error']=word(int(symbols['owner'],16)+4)
             if 'calibration_diagnostic'in metadata.get('symbols',{}):
                 address=int(metadata['symbols']['calibration_diagnostic'],16)
                 report['calibration_diagnostic']=list(struct.unpack('<11I',r.read(address,44)))

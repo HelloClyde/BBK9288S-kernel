@@ -1,0 +1,167 @@
+{
+  "scope": "Exercise the actual built-in disk entry, including its delayed readiness call.\n\nThe controller ownership/time boundary is a native-reset trampoline here; the\nproduction ownership/detach ordering is covered by test_debug_models.py. Native\nMSC/BOT reset executes; FIFO setup, ROS locks/resume and storage readiness use\nfixtures. No USB host enumeration or physical reconnect is claimed.\n",
+  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
+  "expect_old": true,
+  "cases": [
+    {
+      "model": "9288s",
+      "cycle": 1,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 2,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 3,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 4,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 5,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 6,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 7,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 8,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 9,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "9288s",
+      "cycle": 10,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 1,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 2,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 3,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 4,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 5,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 6,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 7,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 8,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 9,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    },
+    {
+      "model": "tsw600",
+      "cycle": 10,
+      "msc_at_resume": [
+        1,
+        1
+      ]
+    }
+  ]
+}

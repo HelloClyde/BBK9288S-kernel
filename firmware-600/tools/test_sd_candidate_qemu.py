@@ -15,7 +15,7 @@ import subprocess
 import time
 
 from verify_backlight_qemu import Remote, STACK
-from build_sd_candidate import FS_START,FS_NEW,SD_START,SD_NEW,EXT,STATE,G1_NEW,G2_NEW,BASE,BUILD_DIR,CANDIDATE_NAME
+from build_sd_candidate import FS_START,FS_NEW,SD_START,SD_NEW,EXT,STATE,G1_NEW,G2_NEW,BASE,BUILD_DIR,CANDIDATE_NAME,RESERVE
 import config
 from model_fixture import inject_loader
 
@@ -58,9 +58,9 @@ class TestRemote(Remote):
     def setregs(self,values):assert self.command('G'+struct.pack('<21I',*values).hex())=='OK'
 
     def invoke4(self,entry,args=(),stop=STOP,disk=None,handlers=None,psr=0):
-        values=[0]*21;values[6:6+len(args)]=args
+        values=[0]*21;values[6:6+min(len(args),4)]=args[:4]
         values[16]=entry;values[17]=psr;values[18]=STACK
-        self.write(STACK,struct.pack('<I',stop));self.setregs(values)
+        self.write(STACK,struct.pack('<I',stop)+struct.pack('<'+'I'*len(args[4:]),*args[4:]));self.setregs(values)
         assert self.command(f'Z0,{stop:x},2')=='OK'
         io=[]
         while True:
@@ -125,7 +125,7 @@ def main():
             # are stubbed because no scheduler is started in this component test.
             for address in (0x209331c,0x2093274):r.write(address,bytes.fromhex('046c4006'))
             r.invoke4(0x2004772)
-            r.invoke4(0x209727a,(EXT+0x20000-1,0x26fffff))
+            r.invoke4(0x209727a,(EXT+RESERVE-1,0x26fffff))
             # Exercise the actual relocated donor's no-card branches before
             # replacing transport with the fixture; do not claim a card model.
             r.write(0x300f46,b'\x04');r.write(DATA,bytes([0x5a])*512)

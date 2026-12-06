@@ -11,11 +11,10 @@ from pathlib import Path
 import struct
 
 import config
-from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME
+from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME,RESERVE
 
 BASE=0x02000000
 EXT=0x02400000
-RESERVE=0x20000
 
 
 class AlignmentFault(ValueError):

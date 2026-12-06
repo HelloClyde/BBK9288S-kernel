@@ -13,7 +13,7 @@ import struct
 import subprocess
 import time
 
-from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME,SD_NEW,SD_START,EXT,STATE,G1_NEW,G2_NEW
+from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME,SD_NEW,SD_START,EXT,STATE,G1_NEW,G2_NEW,RESERVE
 import config
 from model_fixture import inject_loader
 
@@ -49,7 +49,7 @@ def main():
             r.invoke4(int(m['bootstrap'],16),stop=0x200468a)
             r.write(RET,words(0x0640))
             for addr in (0x209331c,0x2093274):r.write(addr,words(0x6c04,0x0640))
-            r.invoke4(0x2004772);r.invoke4(0x209727a,(EXT+0x20000-1,0x26fffff))
+            r.invoke4(0x2004772);r.invoke4(0x209727a,(EXT+RESERVE-1,0x26fffff))
             r.invoke4(0x2085992) # Native BOT buffers, CSW signature and reset attention.
             for addr in (SD_NEW+0x208e3a4-SD_START,0x20803f6):r.write(addr,words(0x6c04,0x0640))
             r.write(SD_NEW+0x208eafc-SD_START,load(4,len(disk)//512)+words(0xc018,0x3c64,0x6c04,0x0640))

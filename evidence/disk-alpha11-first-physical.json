@@ -1,0 +1,82 @@
+{
+  "scope": "Actual alpha.11 first ordinary-disk connection on the user TSW600; PC observation and read-only kernel hash",
+  "kernel_sha256": "9d6591040e8d4425770e292dc0957ac5818810e2ba9b4f34d707e3e4925f996c",
+  "usb": {
+    "observed_at": "2026-12-02T17:10:30.578771+08:00",
+    "hub": "USB\\ROOT_HUB30\\4&1C1E67E3&0&0",
+    "port": 5,
+    "scope": "Query the known learning-machine USB hub port, without resets/driver changes.\n\n--request-descriptor additionally requests the standard device descriptor once.\nIt sends no vendor, storage, file, firmware-write or configuration requests.\n",
+    "connection": {
+      "success": true,
+      "winerror": 0,
+      "error": "",
+      "seconds": 0.0,
+      "returned": 57,
+      "hex": "050000001201000200000040b804070500010102030101010010000200000001000000070581024000ff00000000070502024000ff00000000",
+      "device_descriptor": "1201000200000040b8040705000101020301",
+      "configuration": 1,
+      "speed": 1,
+      "address": 16,
+      "open_pipes": 2,
+      "status": 1
+    },
+    "descriptor_request": {
+      "success": true,
+      "winerror": 0,
+      "error": "",
+      "seconds": 0.0,
+      "returned": 30,
+      "hex": "0500000080060001000012001201000200000040b8040705000101020301",
+      "descriptor_hex": "1201000200000040b8040705000101020301",
+      "valid_device_descriptor": true
+    }
+  },
+  "devices": [
+    {
+      "Status": "OK",
+      "Problem": 0,
+      "Class": "DiskDrive",
+      "FriendlyName": "BBKDI TSW600 SD Card USB Device",
+      "InstanceId": "USBSTOR\\DISK&VEN_BBKDI&PROD_TSW600_SD_CARD&REV_V0.1\\REV.0.20&1"
+    },
+    {
+      "Status": "OK",
+      "Problem": 0,
+      "Class": "USB",
+      "FriendlyName": "USB \u5927\u5bb9\u91cf\u5b58\u50a8\u8bbe\u5907",
+      "InstanceId": "USB\\VID_04B8&PID_0507\\REV.0.20"
+    },
+    {
+      "Status": "OK",
+      "Problem": 0,
+      "Class": "DiskDrive",
+      "FriendlyName": "BBKDI CT USB Device",
+      "InstanceId": "USBSTOR\\DISK&VEN_BBKDI&PROD_CT&REV_V0.1\\REV.0.20&0"
+    }
+  ],
+  "disks": [
+    {
+      "Model": "BBKDI CT USB Device",
+      "Status": "OK",
+      "PNPDeviceID": "USBSTOR\\DISK&VEN_BBKDI&PROD_CT&REV_V0.1\\REV.0.20&0",
+      "Size": 254983680
+    },
+    {
+      "Model": "BBKDI TSW600 SD Card USB Device",
+      "Status": "OK",
+      "PNPDeviceID": "USBSTOR\\DISK&VEN_BBKDI&PROD_TSW600_SD_CARD&REV_V0.1\\REV.0.20&1",
+      "Size": null
+    }
+  ],
+  "A_volume": {
+    "DriveLetter": "H",
+    "FileSystemLabel": "\u542c\u8bf4\u738b600",
+    "FileSystem": "FAT",
+    "HealthStatus": "Healthy",
+    "Size": 257540096
+  },
+  "A_file_read": "H:\\\u7cfb\u7edf\\kernel.bin hash matches alpha.11 artifact; no target write",
+  "SD_limit": "SD LUN enumerated with status OK but no capacity; no SD media I/O acceptance",
+  "conclusion": "First connection completed descriptor/configuration and created the NAND disk. Reentry, Debug-to-disk switching and full write acceptance remain pending.",
+  "comparison": "alpha.10 first entry failed; preserving original cold USB setup in alpha.11 restored this first entry. Specific harmful reinitialization operation still unconfirmed."
+}

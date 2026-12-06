@@ -131,6 +131,42 @@ class OwnershipTests(SharedModel):
         self.assertEqual(l.usb_platform_get_state(),5)
 
 
+    def disk_paused(self):
+        self.lib.model_write8(self.TASK+63,15)
+        self.lib.model_write8(0x402a6,8)
+    def test_disk_clock_settles_before_leaving_snooze_without_cdc_ownership(self):
+        l=self.lib;self.disk_paused()
+        self.assertEqual(l.usb_platform_disk_clock(),0)
+        self.assertEqual(l.model_powerup_calls(),1)
+        self.assertEqual(l.model_powerup_violations(),0)
+        self.assertEqual(l.model_powerup_usb_reads(),0)
+        self.assertEqual(l.model_usb_writes(),0)
+        self.assertEqual(l.model_read8(0x300f20),0x17)
+        self.assertEqual(l.usb_platform_get_state(),0)
+        self.assertEqual(l.model_read8(self.TASK+63),15)
+        self.assertEqual(l.model_read8(0x402a6),8)
+        self.assertEqual(l.model_read8(0x40273),0x44)
+        self.assertEqual(l.usb_platform_disk_clock(),0)
+        self.assertEqual(l.model_powerup_calls(),2)
+    def test_disk_clock_requires_exclusive_native_pause(self):
+        l=self.lib
+        self.assertEqual(l.usb_platform_disk_clock(),-31)
+        self.assertEqual(l.model_writes(),0)
+        self.disk_paused();l.model_write8(0x48124,0)
+        self.assertEqual(l.usb_platform_disk_clock(),-34)
+        self.assertEqual(l.model_writes(),0)
+    def test_disk_clock_retry_repeats_full_wait_after_interruption(self):
+        l=self.lib;self.disk_paused();l.model_powerup_failure(-204)
+        self.assertEqual(l.usb_platform_disk_clock(),-204)
+        self.assertEqual(l.model_read8(0x300f20),0x37)
+        self.assertEqual(l.usb_platform_get_state(),0)
+        self.assertEqual(l.model_usb_writes(),0)
+        l.model_powerup_failure(0)
+        self.assertEqual(l.usb_platform_disk_clock(),0)
+        self.assertEqual(l.model_powerup_calls(),2)
+        self.assertEqual(l.model_read8(0x300f20),0x17)
+
+
 class DelayTests(SharedModel):
     model='usb_delay_model'
     def test_proven_delay_and_native_tick_advance(self):

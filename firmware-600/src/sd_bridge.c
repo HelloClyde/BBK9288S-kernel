@@ -42,6 +42,10 @@ static int present(void) {
     if(!available&&S->ready)S->media_lost=1;
     return available;
 }
+/* Resource manager runs on GUI1 and shares the ordinary storage dispatcher. */
+U manager_storage_busy(void) {return S->usb_active||WORD(0x02308c08);}
+U manager_sd_present(void) {return present()&&!S->media_lost;}
+U manager_fs_error(U drive) {return WORD((drive?B_CURRENT_DRIVE:0x02308840u)+0x264u);}
 static int wait_status(U mask,U value) {
     U count=200000;
     while (count--) {

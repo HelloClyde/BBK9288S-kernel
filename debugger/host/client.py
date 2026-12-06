@@ -27,6 +27,8 @@ MAX_PAYLOAD = 512
 CAP_READ, CAP_WRITE, CAP_KEY, CAP_SCREEN, CAP_STOP, CAP_SCRATCH = (1 << bit for bit in range(6))
 CAP_FILES = 1 << 6
 CAP_APP_REFRESH = 1 << 7
+CAP_TOUCH = 1 << 8
+TOUCH = 22
 APP_REFRESH = 21
 REFRESH_PARTIAL_WARNING = ("Application records may already be partially refreshed; inspect the device desktop. "
                            "Do not automatically replay refresh or re-upload the program.")
@@ -208,6 +210,8 @@ class Client:
         self._broken = False
         self._lock = threading.RLock()
         self._scratch = None
+        self._caps = None
+        self._touch_position = None
         self._file_transaction_owned = False
         self._file_recovery = False
         if transport is None:
@@ -244,8 +248,16 @@ class Client:
 
     def close(self) -> None:
         with self._lock:
-            self._broken = True
-            self.serial.close()
+            try:
+                if self._touch_position is not None and not self._broken:
+                    self.touch("up", *self._touch_position)
+            except Exception:
+                # Close/DTR reset is the firmware cleanup fallback. Preserve
+                # an original RPC failure rather than masking it on __exit__.
+                pass
+            finally:
+                self._broken = True
+                self.serial.close()
 
     def _fail(self, message: str):
         self._broken = True
@@ -309,7 +321,9 @@ class Client:
         return identity.decode("ascii")
 
     def status(self) -> dict:
-        return self._words(2, STATUS_FIELDS)
+        result = self._words(2, STATUS_FIELDS)
+        self._caps = result["caps"]
+        return result
 
     @staticmethod
     def _range(address: int, count: int) -> None:
@@ -353,6 +367,26 @@ class Client:
         bounded(scan, 1, 127, "scan code")
         self._empty(4, U32.pack(scan))
 
+    def touch(self, action: str, x: int, y: int) -> None:
+        """Queue a native GUI pen event in 160x240 screen coordinates.
+
+        An ACK means queued. No replay after an ambiguous transport failure.
+        Normal close releases an acknowledged DOWN; USB reset also releases
+        it in firmware, including when a DOWN acknowledgement was lost.
+        """
+        actions = {"down": 1, "move": 2, "up": 3}
+        if action not in actions:
+            raise ValueError("Touch action must be down, move or up")
+        bounded(x, 0, 159, "touch x")
+        bounded(y, 0, 239, "touch y")
+        with self._lock:
+            if self._caps is None:
+                self.status()
+            if not self._caps & CAP_TOUCH:
+                raise RuntimeError("Firmware does not support touch; update the kernel")
+            self._empty(TOUCH, struct.pack("<III", actions[action], x, y))
+            self._touch_position = None if action == "up" else (x, y)
+
     def refresh_apps(self, *, cancel_event=None) -> dict:
         """Ask GUI1 to scan program records once while the native desktop is idle."""
         with self._lock:
@@ -365,7 +399,7 @@ class Client:
             values = self._file_words(APP_REFRESH, b"", len(APP_REFRESH_FIELDS), cancel_event)
             result = dict(zip(APP_REFRESH_FIELDS, values))
             if (result["version"] != 1 or result["post_result"] != 0 or
-                    any(result[name] > 128 for name in APP_REFRESH_FIELDS[1:5]) or
+                    any(result[name] > 320 for name in APP_REFRESH_FIELDS[1:5]) or
                     result["before_games"] > result["before_total"] or
                     result["after_games"] > result["after_total"]):
                 self._fail("Invalid application refresh report")
@@ -628,7 +662,10 @@ class Client:
                 "raw_sha256": hashlib.sha256(data).hexdigest()}
 
     def stop(self) -> None:
-        self._empty(8)
+        with self._lock:
+            if self._touch_position is not None:
+                self.touch("up", *self._touch_position)
+            self._empty(8)
 
 
 def is_program_path(remote: str) -> bool:
@@ -713,6 +750,10 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument("--hex", dest="hex_data")
     press = commands.add_parser("press", help="Queue one complete key DOWN+UP")
     press.add_argument("scan", type=scan_code, help="Name (ENTER/ESC/A/UP) or numeric scan code, e.g. 0x1c")
+    touch = commands.add_parser("touch", help="Tap a screen pixel (native GUI touch)")
+    touch.add_argument("x", type=integer)
+    touch.add_argument("y", type=integer)
+    touch.add_argument("--hold-ms", type=integer, default=80)
     screenshot = commands.add_parser("screenshot")
     screenshot.add_argument("output", type=Path)
     listing = commands.add_parser("file-list", help="List a GBK directory on A:\\")
@@ -745,6 +786,12 @@ def execute(args: argparse.Namespace) -> dict:
         if args.command == "press":
             client.press(args.scan)
             return {"scan": args.scan, "queued": True}
+        if args.command == "touch":
+            bounded(args.hold_ms, 20, 5000, "hold milliseconds")
+            client.touch("down", args.x, args.y)
+            time.sleep(args.hold_ms / 1000)
+            client.touch("up", args.x, args.y)
+            return {"x": args.x, "y": args.y, "queued": True}
         if args.command == "screenshot":
             return client.screenshot(args.output)
         if args.command == "refresh-apps":

@@ -2,7 +2,7 @@
 import argparse,hashlib,re
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('directory',type=Path,nargs='?',default=Path('dist'));a=p.parse_args()
-lines=(a.directory/'SHA256SUMS.txt').read_text().splitlines()
+lines=(a.directory/'SHA256SUMS.txt').read_text(encoding='utf-8').splitlines()
 assert lines,'empty checksum list'
 for line in lines:
     digest,name=line.split('  ',1)

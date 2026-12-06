@@ -176,6 +176,27 @@ static int quiesce_usb(void)
     if((R8(USB+0x21u)&1u) || (R8(USB+0x23u)&0x80u)) return USB_PLATFORM_E_BUS;
     return 0;
 }
+int usb_platform_disk_clock(void)
+{
+    int result;
+    if(owner.state!=USB_PLATFORM_IDLE) return USB_PLATFORM_E_BUSY;
+    if(!profile_valid() || !task_identity()) return USB_PLATFORM_E_PROFILE;
+    if(!(R8(owner.tcb+3u*72u+0x3fu)&8u) || (R8(USB_ENABLE)&IRQ_BIT))
+        return USB_PLATFORM_E_BUSY;
+    if(!bus_valid() || (R8(MISC)&7u)!=7u) return USB_PLATFORM_E_BUS;
+    result=write_usb_mode(0x30u,0);
+    if(result) return result;
+    /* A prior disk attempt may have returned early with CLK already on.
+     * Always prove a new full interval, rather than trusting that state. */
+    result=POWERUP_DELAY();
+    if(result) return result;
+    if((R8(MISC)&0x37u)!=0x37u || !bus_valid()) return USB_PLATFORM_E_BUS;
+    delay_bus_sync();
+    result=write_usb_mode(0x10u,0);
+    if(result) return result;
+    delay_bus_sync();
+    return R8(USB+0x20u)==0x12u?0:USB_PLATFORM_E_BUS;
+}
 static int native_cold_snooze(void)
 {
     int result=clocked_snooze();

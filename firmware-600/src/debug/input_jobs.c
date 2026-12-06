@@ -15,14 +15,14 @@ extern int d88_input_test_post(u32 window,u32 message,u32 scan,u32 extra);
 #define R32(a) d88_input_test_read32(a)
 #define LOCK() d88_input_test_lock()
 #define UNLOCK() d88_input_test_unlock()
-#define POST(w,m,s) d88_input_test_post((w),(m),(s),0)
+#define POST(w,m,s,e) d88_input_test_post((w),(m),(s),(e))
 #else
 #define R8(a) (*(volatile u8*)(a))
 #define R16(a) (*(volatile unsigned short*)(a))
 #define R32(a) (*(volatile u32*)(a))
 #define LOCK() ((int(*)(void))0x020927deu)()
 #define UNLOCK() ((int(*)(void))0x02092808u)()
-#define POST(w,m,s) ((int(*)(u32,u32,u32,u32))0x02037f76u)((w),(m),(s),0)
+#define POST(w,m,s,e) ((int(*)(u32,u32,u32,u32))0x02037f76u)((w),(m),(s),(e))
 #endif
 
 static const u8 active_signature[10]={0x49,0xd1,0xdc,0xd1,0xf4,0x30,0x00,0xc0,0xcd,0x1e};
@@ -36,6 +36,8 @@ static const u8 remainder_signature[38]={0x62,0xa0,0x70,0x8b,0x48,0x6c,0x09,0xa4
 static unsigned stage,scan_code,target_set;
 static u32 target,target_owner,target_queue,target_kind;
 static int last_error;
+static unsigned touch_stage,touch_down;
+static u32 touch_xy,touch_last;
 
 static int ram(u32 address,u32 size)
 {
@@ -81,12 +83,16 @@ static int queue_valid(u32 queue)
     read_index=R32(queue+0x18u);write_index=R32(queue+0x1cu);
     return count>=2u && count<=1024u && read_index<count && write_index<count && ram(ring,count*28u);
 }
-static int choose_target(u32 *window)
+static int choose_target(u32 *window,unsigned scan)
 {
     u32 active=R32(0x022931dcu),focus,owner;
     if(!active) {*window=0;return 1;}
     if(!main_window(active)) return 0;
-    *window=active;focus=R32(active+0xc4u);
+    *window=active;
+    /* Native dialogs handle Escape at their main window, not at the focused
+     * list/edit control. Keep all other keys on the existing focus route. */
+    if(scan==1u) return 1;
+    focus=R32(active+0xc4u);
     if(focus) {
         if(!ram(focus,0xbcu) || R16(focus)!=1u) return 0;
         owner=R16(focus+2u)==0x11u?focus:R32(focus+0xb8u);
@@ -96,28 +102,57 @@ static int choose_target(u32 *window)
     return 1;
 }
 void d88_input_reset(void)
-{stage=scan_code=target_set=0;target=target_owner=target_queue=target_kind=0;last_error=0;}
+{
+    stage=scan_code=target_set=0;target=target_owner=target_queue=target_kind=0;last_error=0;
+    touch_stage=touch_down=0;touch_xy=touch_last=0;
+}
 void d88_input_cancel(void)
 {
     if(stage==1u) {stage=scan_code=target_set=0;target=0;}
+    /* Drop an unposted DOWN/MOVE; release only a DOWN the GUI accepted. */
+    touch_stage=touch_down?3u:0u;touch_xy=touch_last;
 }
 int d88_input_queue(unsigned scan)
 {
     if(!scan || scan>127u || !d88_input_available()) return -1;
-    if(stage) return -2;
+    if(d88_input_pending()) return -2;
     stage=1;scan_code=scan;target_set=0;last_error=0;return 0;
+}
+int d88_input_touch(unsigned action,unsigned x,unsigned y)
+{
+    if(action<1u || action>3u || x>=160u || y>=240u) return -1;
+    if(!d88_input_available()) return -3;
+    if(stage || touch_stage) return -2;
+    if((action==1u && touch_down) || (action==2u && !touch_down)) return -1;
+    if(action==3u && !touch_down) return 0;
+    touch_xy=x|(y<<16);touch_stage=action;last_error=0;return 0;
 }
 int d88_input_poll(void)
 {
     int result,unlock;
     u32 owner,queue,kind;
-    if(!stage) return 0;
+    if(!stage && !touch_stage) return 0;
     if(!d88_input_available()) {last_error=-3;return -3;}
     if(LOCK()!=0) {last_error=-3;return -3;}
     /* A GUI task could patch native code between the first check and LOCK. */
     if(!d88_input_available()) {last_error=-3;(void)UNLOCK();return -3;}
+    if(touch_stage) {
+        if(!queue_valid(0x02293138u)) {
+            last_error=-3;(void)UNLOCK();return -3;
+        }
+        /* Native desktop consumes screen coordinates and handles child-window
+         * hit testing, capture and client coordinates on GUI1. KS_LEFTBUTTON
+         * is set for DOWN/MOVE, clear for UP, matching the native pen driver. */
+        result=POST(0,touch_stage==1u?1u:touch_stage==2u?4u:2u,
+                    touch_stage==3u?0u:0x1000u,touch_xy);
+        if(!result) {
+            touch_down=touch_stage!=3u;touch_last=touch_xy;touch_stage=0;
+        } else if(result!=-2) {last_error=-3;(void)UNLOCK();return -3;}
+        if(UNLOCK()!=0) {last_error=-3;return -3;}
+        return result;
+    }
     if(!target_set) {
-        if(!choose_target(&target)) {
+        if(!choose_target(&target,scan_code)) {
             stage=0;last_error=UNLOCK()!=0?-3:-1;return last_error;
         }
     }
@@ -130,7 +165,7 @@ int d88_input_poll(void)
         stage=0;last_error=UNLOCK()!=0?-3:-1;return last_error;
     }
     target_owner=owner;target_queue=queue;target_kind=kind;target_set=1;
-    result=POST(target,stage==1u?0x10u:0x12u,scan_code);
+    result=POST(target,stage==1u?0x10u:0x12u,scan_code,0);
     if(result==0) {
         if(stage==1u) stage=2;
         else {stage=0;scan_code=target_set=0;}
@@ -139,5 +174,5 @@ int d88_input_poll(void)
     if(unlock!=0) {last_error=-3;return -3;}
     return result;
 }
-int d88_input_pending(void) {return stage!=0;}
+int d88_input_pending(void) {return stage!=0 || touch_stage!=0 || touch_down!=0;}
 int d88_input_last_error(void) {return last_error;}

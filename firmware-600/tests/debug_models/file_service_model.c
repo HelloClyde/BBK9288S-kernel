@@ -5,6 +5,9 @@
 #include "../../src/debug/file_service.c"
 static unsigned char verify_buffer[16384];
 void *debug_file_buffer(void) {return verify_buffer;}
+static unsigned manager_busy;
+unsigned resource_manager_busy(void) {return manager_busy;}
+void model_manager_busy(unsigned busy) {manager_busy=busy;}
 #define FILES 32u
 #define HANDLES 16u
 #define CAPACITY 32768u
@@ -150,7 +153,7 @@ void model_reset(void)
  active=cancelled=0;fatal_error=cleanup_error=0;phase=P_START;next_job=next_token=1;
  buffer=verify_buffer;profile_ok=1;in_gui=lock_depth=fs_calls=bad_calls=close_calls=rename_calls=remove_calls=0;
  fail_op=fail_nth=fail_mode=fail_seen=last_errno=cancel_remove=fail2_nth=fail2_mode=0;
- max_read=refresh_calls=refresh_cancel=0;refresh_result=0;
+ max_read=refresh_calls=refresh_cancel=manager_busy=0;refresh_result=0;
  cancel_call_op=cancel_call_nth=cancel_call_seen=cancel_call_injections=0;
 }
 void model_step(void) {assert(!in_gui && !lock_depth);in_gui=1;d88_file_gui_step();in_gui=0;assert(!lock_depth);}

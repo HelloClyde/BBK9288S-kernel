@@ -21,11 +21,13 @@ typedef char dbg_u16_must_be_16_bits[(sizeof(dbg_u16) == 2) ? 1 : -1];
 #define DBG_CAP_SCRATCH  (1u << 5)
 #define DBG_CAP_FILES    (1u << 6)
 #define DBG_CAP_APP_REFRESH (1u << 7)
-#define DBG_CAP_ALL      0xffu
+#define DBG_CAP_TOUCH    (1u << 8)
+#define DBG_CAP_ALL      0x1ffu
 #define DBG_FLAG_FOREGROUND (1u << 0)
 #define DBG_FLAG_HARDWARE_UNVERIFIED (1u << 1)
 #define DBG_FLAG_UPTIME_UNAVAILABLE (1u << 2)
 #define DBG_FLAG_GUI_KEYS_ONLY (1u << 3)
+#define DBG_FLAG_GUI_TOUCH_ONLY (1u << 4)
 
 #define DBG_OK 0u
 #define DBG_INVALID 1u
@@ -47,6 +49,8 @@ typedef struct dbg_platform {
     int (*read)(void *context, dbg_u32 address, dbg_u8 *output, dbg_u32 length);
     /* key accepts one complete DOWN+UP job; 0 means accepted, not drawn. */
     int (*key)(void *context, dbg_u32 scan);
+    /* One queued native GUI pen event: 1 DOWN, 2 MOVE, 3 UP; screen pixels. */
+    int (*touch)(void *context,dbg_u32 action,dbg_u32 x,dbg_u32 y);
     /* capture returns byte count >0, or a negative error, and fills metadata. */
     int (*capture)(void *context, dbg_u8 *output, dbg_u32 capacity, dbg_screen *screen);
     /* File requests are asynchronous; callback itself may only queue/poll.

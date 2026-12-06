@@ -1,9 +1,9 @@
 {
   "scope": "Local-only native GUI/task acceptance with USB wire/controller calls stubbed.\n\nUse smoke_sd_boot_qemu.py --debug-ui --nand <local NAND copy/source>.\nNo native ROS, GUI, heap, input queue, clock or task scheduling is replaced.\nThis is deliberately separate from the production controller/ownership models.\n",
+  "kernel_sha256": "c4878a46cc569b55c9b9e69235319f3f36a8f3f095f07e15fa0d712f1cd20c48",
   "controller_only_stubs": [
     "usb_platform_claim",
     "usb_platform_check",
-    "usb_platform_get_state",
     "usb_platform_release",
     "usb_start",
     "usb_attach",
@@ -13,14 +13,19 @@
     "usb_stop",
     "usb_receive"
   ],
+  "first_disk_selection": {
+    "Debug_started": false,
+    "CDC_owner": 0,
+    "native_disk_boundary": "return-zero fixture"
+  },
   "other_fixture": "GUI call injected at GetMessage return; native disk dialog replaced by return-zero after Debug stop",
   "cases": [
     {
       "cycle": 1,
       "start": "RUNNING",
-      "polls": 56,
+      "polls": 64,
       "task8_priority": 7,
-      "context": "0x2444ca0"
+      "context": "0x2454ca0"
     },
     {
       "cycle": 1,
@@ -31,9 +36,9 @@
     {
       "cycle": 2,
       "start": "RUNNING",
-      "polls": 192,
+      "polls": 200,
       "task8_priority": 7,
-      "context": "0x2444ca0"
+      "context": "0x2454ca0"
     },
     {
       "cycle": 2,
@@ -44,9 +49,9 @@
     {
       "cycle": 3,
       "start": "RUNNING",
-      "polls": 328,
+      "polls": 336,
       "task8_priority": 7,
-      "context": "0x2444ca0"
+      "context": "0x2454ca0"
     },
     {
       "cycle": 3,
@@ -55,8 +60,85 @@
       "keyboard_vector_unchanged": true
     }
   ],
+  "touch": [
+    {
+      "action": 1,
+      "x": 70,
+      "y": 150,
+      "accepted": true,
+      "native_desktop_delivery": true
+    },
+    {
+      "action": 2,
+      "x": 80,
+      "y": 151,
+      "accepted": true,
+      "native_desktop_delivery": true
+    },
+    {
+      "action": 3,
+      "x": 80,
+      "y": 151,
+      "accepted": true,
+      "native_desktop_delivery": true
+    },
+    {
+      "action": 1,
+      "x": 45,
+      "y": 67,
+      "accepted": true,
+      "native_desktop_delivery": true
+    }
+  ],
+  "touch_cycle": 3,
+  "escape_file_dialogs": [
+    {
+      "filter": "*.gb|*.gbc||",
+      "scenario": "GB",
+      "old_focus_route": "DOWN+UP completed; dialog stayed open",
+      "fixed_route": "validated active main; native IDCANCEL=2",
+      "dialog": "0x246499c",
+      "focus": "0x2466d14",
+      "last_error": 0
+    },
+    {
+      "filter": "*.wav||",
+      "scenario": "recorder",
+      "old_focus_route": "DOWN+UP completed; dialog stayed open",
+      "fixed_route": "validated active main; native IDCANCEL=2",
+      "dialog": "0x246499c",
+      "focus": "0x2466d14",
+      "last_error": 0
+    },
+    {
+      "filter": "*.txt||",
+      "scenario": "translation",
+      "old_focus_route": "DOWN+UP completed; dialog stayed open",
+      "fixed_route": "validated active main; native IDCANCEL=2",
+      "dialog": "0x246499c",
+      "focus": "0x2466d14",
+      "last_error": 0
+    }
+  ],
+  "file_dialog_touch": [
+    {
+      "filter": "*.gb|*.gbc||",
+      "point": [
+        120,
+        210
+      ],
+      "native_return": 2,
+      "touch_released": true,
+      "method": "DOWN/UP to desktop; native Cancel hit testing"
+    }
+  ],
+  "touch_acceptance": "remote desktop DOWN/MOVE/UP delivered by task8/GUI1; remote DOWN selected native popup item, original handler stopped Debug and cleanup released held pen",
+  "touch_reentry_limit": {
+    "status": "not accepted; physical device pending",
+    "observation": "Historical alpha.12 attempt injecting remote stop in cycle1 left the next QMP physical-pen menu click unaccepted, with STOPPED/error0 and touch_down=touch_stage=0; the menu stayed open. Not reaccepted in this release.",
+    "fixture": "Native menu is injected at GetMessage; the producer is injected at the worker poll boundary. The accepted three-cycle run performs remote touch in the last cycle only.",
+    "conclusion": "GUI delivery and queued release are covered; mixed physical-pen input after remote-triggered stop remains unresolved and is not covered by this PASS."
+  },
   "screenshot": "usb-mode-menu.png",
-  "task8": "08a5310208a5310210a5310210a531025009450280094502a49541020000000000000000000000000000000000000000000000003903000000000000060600130000000012070000",
-  "kernel_sha256": "9b3c00e370c46e0aa647e4e832d7f0e6bfff0dfcf5db00eac42b1afa9ffd5dde",
-  "idle_policy_validation": "Separate VBUS fixture report; controller calls stubbed in native GUI/ROS test."
+  "task8": "08a5310208a5310210a5310210a53102500946028009460234934102000000000000000000000000000000000000000000000000f907000000000000060600130000000012070000"
 }

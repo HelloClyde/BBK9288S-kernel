@@ -76,7 +76,7 @@ def main():
             def flush(self):pass
             def close(self):pass
         with tempfile.TemporaryDirectory()as tmp,Client(transport=Wire(),timeout=30)as client:
-            assert client.status()['caps']==0x7f
+            assert client.status()['caps']==0x1ff
             path='A:\\中文文件.bin';source=Path(tmp)/'upload.bin';dest=Path(tmp)/'download.bin'
             for payload,replace in ((b'first file\n',False),(bytes(range(251))*81,True)):
                 source.write_bytes(payload)
@@ -92,6 +92,56 @@ def main():
             try:client.get_file('A:\\missing.bin',dest)
             except FileError as e:assert e.result==-704
             else:raise AssertionError('missing file did not report NOT_FOUND')
+            # Refresh rejects a running application instead of rescanning under it.
+            before=bytes(disk)
+            try:client.refresh_apps()
+            except FileError as e:assert e.result==-702
+            else:raise AssertionError('refresh outside the native home accepted')
+            assert bytes(disk)==before
+            home,hq,hr=0x27d4000,DATA+0x6000,DATA+0x8000
+            r.write(home,bytes(0x100));put(home,0x00110001);put(home+0x74,0x2040102);put(home+0xdc,hq)
+            r.write(hq,bytes(32));put(hq+16,hr);put(hq+20,32)
+            put(0x238066c,home);put(0x22931dc,home)
+            # Missing program directory is a recoverable error and does not erase records.
+            put(0x22e2ed8+9*4,2)
+            try:client.refresh_apps()
+            except FileError as e:assert e.result==-704
+            else:raise AssertionError('missing program directory accepted')
+            assert get(0x22e2ed8+9*4)==2
+            for p in ('A:\\系统','A:\\系统\\程序'):
+                r.write(DATA+0x2000,p.encode('gbk')+b'\0')
+                assert call('fs_12',DATA+0x2000,task=gui)==0
+            # A real EXE directory entry/header/icon traverses the native FAT/scanner.
+            # This fixture is never executed as application code.
+            exe=bytearray(2048);exe[:4]=b'D300';exe[12:16]='工具'.encode('gbk')
+            struct.pack_into('<II',exe,0x88,0x100,0x210)
+            exe[0x100:0x310]=b'\x55'*0x210
+            source.write_bytes(exe)
+            app='A:\\系统\\程序\\刷新测试.exe'
+            client.put_file(source,app)
+            refresh=client.refresh_apps()
+            assert refresh['before_total']==2 and refresh['after_total']==1,refresh
+            assert get(0x22e2ed8+9*4)==1
+            record=0x22a6e08+9*24600
+            registered=r.read(record,260).split(b'\0')[0].decode('gbk')
+            assert registered==app,registered
+            assert r.read(record+0x104,0x210)==b'\x55'*0x210
+            # Delete then refresh proves records are rebuilt, not only appended.
+            r.write(DATA+0x2000,app.encode('gbk')+b'\0')
+            assert call('fs_9',DATA+0x2000,task=gui)==0
+            removed=client.refresh_apps()
+            assert removed['before_total']==1 and removed['after_total']==0,removed
+            messages=[]
+            while get(hq+24)!=get(hq+28):
+                rd=get(hq+24);messages.append(struct.unpack('<4I',r.read(hr+rd*28,16)))
+                put(hq+24,(rd+1)%32)
+            # Native PostMessage coalesces duplicate desktop notifications;
+            # WM_PAINT is represented by the native queue/window paint flag.
+            assert any(x[:2]==(home,0x83a)for x in messages),messages
+            assert refresh['post_result']==removed['post_result']==0
+            refresh_cases={'added':refresh,'removed':removed,'registered_path':registered,
+                'registered_icon_verified':True,'native_desktop_messages':messages,
+                'outside_home_busy':True,'missing_directory_preserves_records':True}
         # Drain cancellation and detach ownership before exit.
         call('d88_files_reset',0)
         for _ in range(64):
@@ -100,7 +150,7 @@ def main():
         else:raise AssertionError('file shutdown did not finish')
         assert get(0x22932e4)==0 and call('d88_file_pending')==0
         report={'scope':__doc__,'kernel_sha256':hashlib.sha256(image.read_bytes()).hexdigest(),
-            'caps':127,'cases':records,'sector_operations':len(sectors),'native_context_checked':True,
+            'caps':511,'cases':records,'app_refresh':refresh_cases,'sector_operations':len(sectors),'native_context_checked':True,
             'existing_file_refused_without_change':True,'missing_file_notfound':True,'hook_released':True}
         (BUILD_DIR/'debug-files-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n')
         print(f'PASS C33 file upload/replace/download, GBK, readback, errors and GUI hook cleanup; {len(sectors)} native sector operations')

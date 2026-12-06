@@ -11,7 +11,7 @@ def main():
     out=ROOT/'dist'/('v'+version);out.mkdir(parents=True,exist_ok=True)
     archive=f'BBK9288S-kernel-v{version}.zip'
     binary=BUILD_DIR/(CANDIDATE_NAME+'.bin')
-    expected={archive,binary.name,'SHA256SUMS.txt'}
+    expected={archive,binary.name,'9288SDebug-PC.exe','SHA256SUMS.txt'}
     stale={p.name for p in out.iterdir()if p.is_file()}-expected
     if stale:raise ValueError(f'release folder contains unrelated or old board-specific files: {stale}')
     validate_knl(binary.read_bytes());digest=hashlib.sha256(binary.read_bytes()).hexdigest()
@@ -26,28 +26,58 @@ def main():
     reports=[CANDIDATE_NAME+'.json','sd-qemu-validation.json','usb-qemu-validation.json',
         'model-backlight-validation.json','unified-model-validation.json','bootstrap-alignment-validation.json',
         'debug-qemu-validation.json','debug-idle-qemu-validation.json','debug-files-qemu-validation.json',
-        'shutdown-qemu-validation.json','calibration-qemu-validation.json']
+        'shutdown-qemu-validation.json','calibration-qemu-validation.json','disk-reconnect-qemu-validation.json',
+        'manager-qemu-validation.json']
     for name in reports:
         raw=(BUILD_DIR/name).read_bytes();report=json.loads(raw)
         assert report.get('kernel_sha256',report.get('output_sha256'))==digest,name
+        if name=='debug-files-qemu-validation.json':
+            assert report['caps']==511 and report['app_refresh']['registered_icon_verified']
+            assert report['app_refresh']['added']['after_total']==1
+            assert report['app_refresh']['removed']['after_total']==0
         files['reports/'+name]=raw
+    for board in ('native','600'):
+        name=f'manager-{board}-validation.json'
+        raw=(ROOT/'evidence'/name).read_bytes();report=json.loads(raw)
+        assert report['kernel_sha256']==digest and len(report['cases'])==6,name
+        files['local-boot-evidence/'+name]=raw
+    for name in ('manager-main.png','manager-actions.png','manager-name-dialog.png'):
+        files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
     for name in ('unified-native-boot.json','unified-600-boot.json'):
         raw=(ROOT/'evidence'/name).read_bytes()
         assert json.loads(raw)['kernel_sha256']==digest,name
         files['local-boot-evidence/'+name]=raw
     for name in ('unified-native-boot.png','unified-600-boot.png'):
         files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
+    for name in ('disk-task-native-validation.json','disk-task-600-validation.json'):
+        raw=(ROOT/'evidence'/name).read_bytes();report=json.loads(raw)
+        assert report['kernel_sha256']==digest and report['expect_stall'] is False,name
+        assert report.get('expect_suspend_stall') is False,name
+        assert len(report['cases'])==7 and all(c['resume_alone_reached_detector'] for c in report['cases']),name
+        assert report['cases'][-1]['fresh_attach_entries']==1,name
+        assert report['cold_first_entry']['native_controller_reinitialized'] is False,name
+        assert report['cold_first_entry']['clock_and_irq_preserved'] is True,name
+        files['local-boot-evidence/'+name]=raw
     raw=(ROOT/'evidence/debug-runtime-validation.json').read_bytes()
     assert json.loads(raw)['kernel_sha256']==digest
     assert len(json.loads(raw)['cases'])==6
+    assert len(json.loads(raw)['touch'])==4
+    assert len(json.loads(raw)['escape_file_dialogs'])==3
+    assert all(c['fixed_route']=='validated active main; native IDCANCEL=2' for c in json.loads(raw)['escape_file_dialogs'])
+    assert len(json.loads(raw)['file_dialog_touch'])==1
+    assert json.loads(raw)['file_dialog_touch'][0]['native_return']==2
+    assert json.loads(raw)['touch_reentry_limit']['status']=='not accepted; physical device pending'
     files['local-boot-evidence/debug-runtime-validation.json']=raw
     files['local-boot-evidence/usb-mode-menu.png']=(ROOT/'evidence/usb-mode-menu.png').read_bytes()
     client_dir=ROOT/'firmware-600/build/debug-client'
     client=(client_dir/'9288SDebug-PC.exe').read_bytes()
     report=json.loads((client_dir/'client-validation.json').read_text())
     assert report['result']=='PASS' and report['serial_opened']is False
+    assert report['touch_bindings_queue_mapping_focus_release']=='PASS'
+    assert report['app_refresh_capability_gates']=='PASS'
     assert report['client_sha256']==hashlib.sha256(client).hexdigest()
     files['pc/9288SDebug-PC.exe']=client
+    (out/'9288SDebug-PC.exe').write_bytes(client)
     files['reports/client-validation.json']=(client_dir/'client-validation.json').read_bytes()
     for name in ('LICENSE','requirements.txt','requirements-build.txt'):
         files['pc/'+name]=(ROOT/'debugger'/name).read_bytes()
@@ -57,6 +87,7 @@ def main():
         files['pc/licenses/'+path]=raw
     files['pc/licenses/BUILD-COMPONENTS.json']=(client_dir/'licenses/BUILD-COMPONENTS.json').read_bytes()
     files['USB_DEBUG.md']=(ROOT/'USB_DEBUG.md').read_bytes()
+    files['FILE_MANAGER.md']=(ROOT/'FILE_MANAGER.md').read_bytes()
     files['INSTRUCTIONS.md']=(ROOT/'MODEL_SELECTION.md').read_bytes()
     files[binary.name]=binary.read_bytes();(out/binary.name).write_bytes(binary.read_bytes())
     with zipfile.ZipFile(out/archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9)as z:
@@ -67,7 +98,7 @@ def main():
         assert z.testzip()is None
         firmware=[n for n in z.namelist()if n.endswith('.bin')]
         assert firmware==[binary.name],firmware
-    sums=''.join(f'{hashlib.sha256((out/name).read_bytes()).hexdigest()}  {name}\n'for name in (archive,binary.name))
+    sums=''.join(f'{hashlib.sha256((out/name).read_bytes()).hexdigest()}  {name}\n'for name in (archive,binary.name,'9288SDebug-PC.exe'))
     (out/'SHA256SUMS.txt').write_text(sums,encoding='utf-8',newline='\n')
     print(sums)
 

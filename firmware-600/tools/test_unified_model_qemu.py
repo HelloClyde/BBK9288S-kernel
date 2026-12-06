@@ -5,7 +5,7 @@ tested. Captured loader bytes are injected; storage, RTOS and GUI are fixtures.
 """
 import hashlib,json,struct
 import config
-from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME,STATE,EXT,SD_NEW,SD_START
+from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME,STATE,EXT,SD_NEW,SD_START,RESERVE
 from model_fixture import inject_loader,signature
 from verify_model_backlight_qemu import Guest
 from test_sd_candidate_qemu import fat16_fixture,RET,DATA
@@ -110,7 +110,7 @@ def main():
                 # wrappers; only sector I/O and semaphores are substituted.
                 r.write(RET,words(0x0640))
                 for addr in (0x209331c,0x2093274,0x20803f6):r.write(addr,words(0x6c04,0x0640))
-                g.call(0x2004772);g.call(0x209727a,(EXT+0x20000-1,0x26fffff))
+                g.call(0x2004772);g.call(0x209727a,(EXT+RESERVE-1,0x26fffff))
                 r.a_disk=fat16_fixture();r.a_disk[224*512:224*512+12]=b'native A OK!'
                 disk=fat16_fixture()
                 for addr in (0x2081e62,0x2081ec0):assert r.command(f'Z0,{addr:x},2')=='OK'

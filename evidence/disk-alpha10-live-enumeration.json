@@ -1,0 +1,46 @@
+{
+  "source": "actual Windows USBHUB3 ETW during user-confirmed unplug/replug; alpha.10 ordinary disk mode",
+  "user_cold_entry_result": "first selection after reboot already fails",
+  "root_hub_port": 5,
+  "event_count": 321,
+  "device_descriptor_failures": [
+    {
+      "event_id": 160,
+      "time_as_recorded": "2026-12-02T15:15:15.329535700+07:59",
+      "usbd_status": "0xC0000011",
+      "nt_status": "0xC0000001"
+    },
+    {
+      "event_id": 160,
+      "time_as_recorded": "2026-12-02T15:15:15.986546000+07:59",
+      "usbd_status": "0xC0000011",
+      "nt_status": "0xC0000001"
+    },
+    {
+      "event_id": 160,
+      "time_as_recorded": "2026-12-02T15:15:16.642779500+07:59",
+      "usbd_status": "0xC0000011",
+      "nt_status": "0xC0000001"
+    },
+    {
+      "event_id": 160,
+      "time_as_recorded": "2026-12-02T15:15:17.299187100+07:59",
+      "usbd_status": "0xC0000011",
+      "nt_status": "0xC0000001"
+    }
+  ],
+  "usbd_status_name": "USBD_STATUS_XACT_ERROR",
+  "status_mapping_source": "local Windows SDK 10.0.19041.0 shared/usb.h line303",
+  "enumeration_retry_events": 3,
+  "maximum_retries_reached": true,
+  "enumeration_failed": true,
+  "valid_descriptor_obtained": false,
+  "limitations": [
+    "A USB transaction error does not identify CRC vs missing reply vs signaling/endpoint failure.",
+    "No valid descriptor payload was received; no evidence that the device sent an all-zero descriptor.",
+    "Raw ETW timestamps include an unusual tracerpt offset; preserve as recorded rather than treating them as wall-clock schedule data."
+  ],
+  "temporary_capture_stopped": true,
+  "driver_changes": false,
+  "firmware_written_by_agent": false
+}

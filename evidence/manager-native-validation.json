@@ -1,0 +1,15 @@
+{
+  "scope": "Full native GUI/ROS manager window, menus and text dialog; no storage-write acceptance.",
+  "kernel_sha256": "c4878a46cc569b55c9b9e69235319f3f36a8f3f095f07e15fa0d712f1cd20c48",
+  "window": "0x24819f0",
+  "cases": [
+    "native window and path",
+    "touch action menu",
+    "native new-folder submenu/name edit dialog",
+    "Escape closes name dialog",
+    "touch multi-select",
+    "root Escape closes and releases window"
+  ],
+  "storage": "full-boot A_ready may remain 0; actual A/B metadata and file transactions are covered by manager-qemu-validation.json",
+  "fixture": "manager entry injected at native GUI1 GetMessage epilogue; all UI, timer, heap and ROS code execute"
+}

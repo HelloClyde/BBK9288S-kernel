@@ -144,6 +144,13 @@ static dbg_u32 dispatch(dbg_state *s, dbg_u32 op, const dbg_u8 *body,
         put32(output + 24, s->screen.format);
         put32(output + 28, s->screen.flags);
         return 32u;
+    case 22u:
+        if(length!=12u || !(s->caps&DBG_CAP_TOUCH)) break;
+        address=get32(body);offset=get32(body+4);count=get32(body+8);
+        if(address<1u || address>3u || offset>=160u || count>=240u) break;
+        result=s->platform.touch(s->platform.context,address,offset,count);
+        if(result) *status=callback_error(result);
+        return 0;
     case 6u:
         if (length != 12u || !(s->caps & DBG_CAP_SCREEN)) break;
         offset = get32(body + 4); count = get32(body + 8);
@@ -234,6 +241,7 @@ void dbg_init(dbg_state *s, const dbg_platform *platform)
     if (!scratch_valid(s)) s->caps &= ~(DBG_CAP_WRITE | DBG_CAP_SCRATCH);
     if (!platform->read && !scratch_valid(s)) s->caps &= ~DBG_CAP_READ;
     if (!platform->key) s->caps &= ~DBG_CAP_KEY;
+    if (!platform->touch) s->caps &= ~DBG_CAP_TOUCH;
     if (!platform->capture || !platform->snapshot || !platform->snapshot_capacity)
         s->caps &= ~DBG_CAP_SCREEN;
     if (!platform->file_rpc || !platform->file_reset) s->caps &= ~(DBG_CAP_FILES|DBG_CAP_APP_REFRESH);

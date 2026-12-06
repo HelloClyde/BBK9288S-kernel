@@ -46,6 +46,11 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I',self.image,0x1e8cbc+64)[0],self.syms['usb_mode_menu'])
         self.assertGreaterEqual(self.syms['usb_mode_menu'],sd.DEBUG_BASE)
         self.assertLessEqual(self.syms['debug_end'],sd.BOOT2)
+        self.assertGreaterEqual(self.syms['d88_input_touch'],sd.INPUT_BASE)
+        self.assertLessEqual(self.syms['input_end'],sd.SD_NEW)
+        raw=(self.path.parent/'input.bin').read_bytes()
+        self.assertEqual(self.payload[sd.INPUT_BASE-sd.EXT:sd.INPUT_BASE-sd.EXT+len(raw)],raw)
+        self.assertLessEqual(sd.POWER_IRAM_NEW+sd.POWER_IRAM_END-0x1400,sd.INPUT_BASE)
         self.assertEqual(sd.image_part(self.image,0x20000a8,0x20000ac),struct.pack('<I',0x200947a))
 
     def test_debug_guards_match_pinned_native_instructions(self):

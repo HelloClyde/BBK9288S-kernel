@@ -1,0 +1,83 @@
+{
+  "scope": "Actual alpha.11 ordinary-disk reentry on user TSW600 after PC safe eject, unplug, device exit and reentry; user instructed not to reboot",
+  "kernel_sha256": "9d6591040e8d4425770e292dc0957ac5818810e2ba9b4f34d707e3e4925f996c",
+  "usb": {
+    "observed_at": "2026-12-02T17:15:53.192461+08:00",
+    "hub": "USB\\ROOT_HUB30\\4&1C1E67E3&0&0",
+    "port": 5,
+    "scope": "Query the known learning-machine USB hub port, without resets/driver changes.\n\n--request-descriptor additionally requests the standard device descriptor once.\nIt sends no vendor, storage, file, firmware-write or configuration requests.\n",
+    "connection": {
+      "success": true,
+      "winerror": 0,
+      "error": "",
+      "seconds": 0.0,
+      "returned": 57,
+      "hex": "050000001201000200000040b804070500010102030101010011000200000001000000070581024000ff00000000070502024000ff00000000",
+      "device_descriptor": "1201000200000040b8040705000101020301",
+      "configuration": 1,
+      "speed": 1,
+      "address": 17,
+      "open_pipes": 2,
+      "status": 1
+    },
+    "descriptor_request": {
+      "success": true,
+      "winerror": 0,
+      "error": "",
+      "seconds": 0.0,
+      "returned": 30,
+      "hex": "0500000080060001000012001201000200000040b8040705000101020301",
+      "descriptor_hex": "1201000200000040b8040705000101020301",
+      "valid_device_descriptor": true
+    }
+  },
+  "devices": [
+    {
+      "Status": "OK",
+      "Problem": 0,
+      "Class": "DiskDrive",
+      "FriendlyName": "BBKDI TSW600 SD Card USB Device",
+      "InstanceId": "USBSTOR\\DISK&VEN_BBKDI&PROD_TSW600_SD_CARD&REV_V0.1\\REV.0.20&1"
+    },
+    {
+      "Status": "OK",
+      "Problem": 0,
+      "Class": "USB",
+      "FriendlyName": "USB \u5927\u5bb9\u91cf\u5b58\u50a8\u8bbe\u5907",
+      "InstanceId": "USB\\VID_04B8&PID_0507\\REV.0.20"
+    },
+    {
+      "Status": "OK",
+      "Problem": 0,
+      "Class": "DiskDrive",
+      "FriendlyName": "BBKDI CT USB Device",
+      "InstanceId": "USBSTOR\\DISK&VEN_BBKDI&PROD_CT&REV_V0.1\\REV.0.20&0"
+    }
+  ],
+  "A_volume": {
+    "DriveLetter": "H",
+    "FileSystemLabel": "\u542c\u8bf4\u738b600",
+    "FileSystem": "FAT",
+    "HealthStatus": "Healthy",
+    "Size": 257540096
+  },
+  "A_file_read": "H:\\\u7cfb\u7edf\\kernel.bin SHA256 matches alpha.11; no target writes",
+  "ETW": {
+    "events": 655,
+    "enumeration_start_events": 1,
+    "port5_completion_events": 1,
+    "completion_nt_status": "0x0",
+    "descriptor_failure_events": 0,
+    "enumeration_retry_events": 0,
+    "enumeration_failure_events": 0,
+    "capture_stopped": true
+  },
+  "result": "PASS for this second-entry sequence: H mounted, valid descriptor/configuration, readable kernel file",
+  "limits": [
+    "No physical 9288S test",
+    "No SD medium capacity or B media I/O acceptance",
+    "No write transaction or extended endurance acceptance",
+    "Debug-to-disk and fresh-boot Debug-first switching not retested in this observation"
+  ],
+  "comparison": "First address16, second address17 with a recorded unplug/re-enumeration; same exact kernel SHA256"
+}

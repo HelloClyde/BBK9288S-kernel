@@ -52,6 +52,13 @@ class FileServiceTests(unittest.TestCase):
             del cls.lib
         cls.tmp.cleanup()
     def setUp(self):self.lib.model_reset()
+    def test_resource_manager_excludes_debug_file_jobs(self):
+        self.lib.model_manager_busy(1)
+        job=C.c_uint()
+        self.assertEqual(self.lib.d88_file_submit(21,None,0,C.byref(job)),BUSY)
+        self.assertEqual(job.value,0)
+        self.lib.model_manager_busy(0)
+        self.assertEqual(self.lib.d88_file_submit(21,None,0,C.byref(job)),0)
     def tearDown(self):self.assertEqual(self.lib.model_bad_calls(),0)
     def seed(self,p,data):self.lib.model_seed(p,data,len(data))
     def content(self,p):
@@ -87,6 +94,13 @@ class FileServiceTests(unittest.TestCase):
         self.assertEqual(self.poll(i).state,1);self.assertEqual(self.lib.model_fs_calls(),0)
         j=C.c_uint();self.assertEqual(self.lib.d88_file_submit(13,b'x',1,C.byref(j)),BUSY)
         self.lib.d88_file_cancel();r=self.drain(i);self.assertEqual(r.result,CANCELLED);self.assertEqual(self.lib.model_fs_calls(),0);self.assert_closed()
+    def test_manager_opened_after_submit_blocks_before_any_fs_call(self):
+        i=self.submit(13,words(len(DEFAULT))+DEFAULT)
+        self.lib.model_manager_busy(1)
+        r=self.drain(i)
+        self.assertEqual(r.result,BUSY)
+        self.assertEqual(self.lib.model_fs_calls(),0)
+        self.assert_closed()
     def test_refresh_is_gui_only_and_returns_versioned_counts(self):
         i=self.submit(21,b'');self.assertEqual(self.lib.model_refresh_calls(),0)
         self.assertEqual(self.lib.model_fs_calls(),0);self.assertEqual(self.poll(i).state,1)

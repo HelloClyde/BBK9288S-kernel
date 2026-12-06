@@ -1,0 +1,46 @@
+{
+  "observed_at": "2026-12-02T13:59:25.975721+08:00",
+  "firmware_reported_by_user": "alpha.9 ordinary disk mode; device shows connected; cannot exit to Debug",
+  "windows_pnp": {
+    "port": "Port_#0005.Hub_#0001",
+    "problem_code": 43,
+    "hardware_id": "USB\\DEVICE_DESCRIPTOR_FAILURE",
+    "friendly_name": "Unknown USB Device (Device Descriptor Request Failed)"
+  },
+  "hub_query": {
+    "api": "IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX",
+    "sdk_header": "Windows SDK 10.0.19041.0 shared/usbioctl.h; packed size 35",
+    "connection_index": 5,
+    "connection_status": 2,
+    "connection_status_name": "DeviceFailedEnumeration",
+    "speed": 1,
+    "speed_name": "FullSpeed",
+    "device_descriptor_hex": "000000000000000000000000000000000000",
+    "valid_device_descriptor_obtained": false,
+    "current_configuration": 0,
+    "device_address": 0,
+    "open_pipes": 0,
+    "device_is_hub": false
+  },
+  "native_code_findings": {
+    "early_connection_notice": "02083518 posts native connection at line-state J before descriptors/configuration complete",
+    "gui_connected_flag": "MSG 0831 sets 0238086C=1 and displays connection successful",
+    "exit_guard": "KEYUP 0012 wParam=1 rejected while 0238086C != 0 (0204332A..0204332E)"
+  },
+  "restart_attempt": {
+    "tool": "pnputil /restart-device targeted failed instance only",
+    "result": "Access is denied; restart did not succeed"
+  },
+  "temporary_trace": {
+    "provider": "Microsoft-Windows-USB-USBHUB3",
+    "stopped": true,
+    "new_enumeration_events_obtained": false
+  },
+  "conclusion": "PC has not obtained a valid device descriptor; no configured disk transport exists. Machine success indication is earlier than host enumeration.",
+  "limitations": [
+    "Cached all-zero descriptor does not prove the device sent zeros; Windows did not obtain a usable descriptor.",
+    "Cannot distinguish timeout, malformed response, endpoint state or clock timing from these cached PC fields.",
+    "No identified Debug CDC port; no device RAM/register snapshot was read during this failure."
+  ],
+  "next_code_audit": "Native MSC path switches clock off at end of init then enables clock/leaves snooze together at attach. Manual VI-2-24 requires a powered-clock settling interval; this is a candidate defect, not proven physical cause."
+}

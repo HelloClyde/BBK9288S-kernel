@@ -58,6 +58,61 @@ class Transport:
 
 
 class HostTests(unittest.TestCase):
+    def test_touch_capability_payload_and_close_release(self):
+        def handler(op, body):
+            if op == 2:
+                return 0, struct.pack('<8I', 0, client.CAP_TOUCH, *([0]*6))
+            return 0, b''
+        c, t = self.connect(handler)
+        c.touch('down', 0, 0)
+        c.touch('move', 159, 239)
+        c.close()
+        self.assertEqual(t.operations(), [1, 2, 22, 22, 22])
+        self.assertEqual([struct.unpack('<III', p[12:-4]) for p in t.writes if p[5] == 22],
+                         [(1, 0, 0), (2, 159, 239), (3, 159, 239)])
+
+    def test_touch_rejects_old_firmware_and_bad_coordinates(self):
+        c, t = self.connect(lambda op, body: (0, struct.pack('<8I', *([0]*8))))
+        for action, x, y in [('down', -1, 0), ('down', 160, 0), ('up', 0, 240),
+                             ('move', True, 5), ('invalid', 0, 0)]:
+            with self.assertRaises(ValueError):
+                c.touch(action, x, y)
+        with self.assertRaisesRegex(RuntimeError, 'update the kernel'):
+            c.touch('down', 10, 20)
+        self.assertNotIn(22, t.operations())
+
+    def test_touch_lost_ack_is_never_replayed_on_close(self):
+        c, t = self.connect()
+        c._caps = client.CAP_TOUCH
+        c.touch('down', 10, 20)
+        t.transform = lambda p: p[:-1] + bytes([p[-1]^1])
+        with self.assertRaises(client.ProtocolError):
+            c.touch('move', 11, 21)
+        c.close()
+        self.assertEqual(t.operations(), [1, 22, 22])
+
+    def test_touch_queue_bounds_and_scaled_canvas(self):
+        sys.path.insert(0, str(SOURCE.parents[1]))
+        from host.gui import TouchQueue, screen_point
+        for scale in (1, 2):
+            rect = (13, 19, 160, 240, scale)
+            self.assertEqual(screen_point(rect, 13+159*scale, 19+239*scale), (159, 239))
+            self.assertIsNone(screen_point(rect, 12, 20))
+            self.assertIsNone(screen_point(rect, 13+160*scale, 20))
+            self.assertEqual(screen_point(rect, -100, 10000, clamp=True), (0, 239))
+        q = TouchQueue()
+        self.assertTrue(q.begin((0, 0)))
+        for n in range(10000):
+            q.move((n%160, n%240))
+        self.assertLessEqual(len(q.items), 2)
+        q.end((159, 239))
+        self.assertLessEqual(len(q.items), 3)
+        self.assertFalse(q.begin((20, 30)))
+        self.assertEqual(q.pop(), ('down', 0, 0))
+        self.assertEqual(q.pop()[0], 'move')
+        self.assertEqual(q.pop(), ('up', 159, 239))
+        self.assertIsNone(q.pop())
+
     def connect(self, handler=None, **kwargs):
         transport = Transport(handler, **kwargs)
         connection = client.Client(transport=transport, timeout=0.1)

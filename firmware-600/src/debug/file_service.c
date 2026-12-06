@@ -19,6 +19,7 @@ static d88_file_reply reply;
 #define VERIFY_BYTES 16384u
 static byte request[512];
 extern void *debug_file_buffer(void);
+extern unsigned resource_manager_busy(void);
 static byte *buffer;
 static unsigned request_bytes,request_opcode,next_job=1u,next_token=1u;
 static volatile unsigned cancelled,active,phase;
@@ -168,6 +169,9 @@ static void moved(void)
 static void parse_job(void)
 {
  unsigned op=request_opcode,n=request_bytes,token;
+ /* GUI may open the manager after worker-side submit but before dispatch.
+  * Recheck here before opening any new native FS transaction. */
+ if(!active && resource_manager_busy()) {set_done(D88_FILE_E_BUSY,0);return;}
  if(op==D88_APP_REFRESH) {
   d88_app_refresh_result refreshed;int r;
   if(n) {set_done(D88_FILE_E_ARGUMENT,0);return;}
@@ -443,6 +447,7 @@ int d88_file_submit(unsigned op,const byte *payload,unsigned bytes,unsigned *id)
     (op==D88_APP_REFRESH && bytes)) return D88_FILE_E_ARGUMENT;
  if(fatal_error) return fatal_error;
  if(cleanup_error) return cleanup_error;
+ if(resource_manager_busy())return D88_FILE_E_BUSY;
  if(!d88_file_available()) {if(active) fatal_error=D88_FILE_E_PROFILE;return D88_FILE_E_PROFILE;}
  if(d88_file_native_lock()!=0) {if(active) fatal_error=D88_FILE_E_PROFILE;return D88_FILE_E_PROFILE;}
  if(reply.state==D88_FILE_QUEUED || reply.state==D88_FILE_RUNNING || cancelled ||

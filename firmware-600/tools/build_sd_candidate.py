@@ -23,7 +23,8 @@ NATIVE_NAME='kernel-9288s-native'
 BUILD_DIR=ROOT/'build/sd-usb-candidate'
 BASE=0x02000000
 EXT=0x02400000
-RESERVE=0x20000
+RESERVE=0x30000
+MANAGER_BASE=EXT+0x20000
 FS_START,FS_END,FS_NEW=0x02078180,0x020803f6,EXT+0x4000
 SD_START,SD_END,SD_NEW=0x0208db4e,0x0208f198,EXT+0x10000
 G1_OLD,G1_NEW,G1_SIZE=0x02308840,EXT+0x14000,0x400
@@ -31,6 +32,7 @@ G2_OLD,G2_NEW,G2_SIZE=0x02391878,EXT+0x14400,0x40
 STATE=EXT+0x15000
 BOOT2=EXT+0x1f000
 DEBUG_BASE=EXT+0x16000
+INPUT_BASE=EXT+0xe000
 POWER_IRAM_NEW=EXT+0xd000
 POWER_IRAM_SOURCE=0x02000e54
 POWER_IRAM_BYTES=0x2144-0x1400
@@ -216,12 +218,18 @@ def build(source,donor,tc,out,target='auto'):
                    ROOT/'src/debug/input_jobs.c',ROOT/'src/debug/debug_runtime.c']
     debug_sources += [ROOT/'src/debug'/name for name in (
         'file_native.c','file_service.c','file_runtime.c','gui_jobs.c','app_refresh.c','usb_power.c','touch_calibration.c')]
-    image_inputs=debug_sources+[ROOT/'src'/name for name in
+    manager_sources=[ROOT/'src/manager'/name for name in ('fm_core.c','fm_native.c','fm_ui.c')]
+    image_inputs=debug_sources+manager_sources+sorted((ROOT/'src/manager').glob('*.h'))+sorted((ROOT/'src/debug').glob('*.h'))+[
+        ROOT/'vendor/9288-debug/device/debug_core.h',ROOT/'vendor/9288-debug/device/usb_cdc.h']+[ROOT/'src'/name for name in
         ('sd_bridge.c','board_model.inc','backlight_600.inc','usb_bridge.inc')]+[Path(__file__).resolve()]
     debug_image_id=int(hashlib.sha256(b''.join(p.read_bytes()for p in image_inputs)).hexdigest()[:8],16)
     (out/'debug_config.h').write_text(f'#define DEBUG_IMAGE_ID 0x{debug_image_id:08x}u\n')
     linker=('ENTRY(gui_file_dialog) SECTIONS { . = 0x02400000; .bridge : { '
             '*bridge.o(.text* .rodata* .data* .bss*) } '
+            '. = 0x0240e000; .input_code : { *debug-4.o(.text* .rodata* .data*) } '
+            '.input_bss : { *debug-4.o(.bss*) } input_end = .; '
+            '. = 0x02420000; .manager_code : { *manager-*.o(.text* .rodata* .data*) *debug-10.o(.text* .rodata* .data*) } '
+            '.manager_bss : { *manager-*.o(.bss*) *debug-10.o(.bss*) } manager_end = .; '
             '. = 0x02416000; .debug_code : { *(.text*) *(.rodata*) *(.data*) } '
             '.debug_bss : { *(.bss*) *(COMMON) } debug_end = .; '
             '/DISCARD/ : { *(.comment*) *(.note*) } }')
@@ -237,11 +245,26 @@ def build(source,donor,tc,out,target='auto'):
                         '-DD9288_USB_PLATFORM_VERIFIED=1','-DD9288S_TIMER_IS_KEYBOARD=1',
                         '-I',str(out),'-I',str(ROOT/'vendor/9288-debug/device'),'-I',str(ROOT/'src/debug'),
                         '-c',str(path),'-o',str(obj)],check=True)
+    import ast,re
+    for index,path in enumerate(manager_sources):
+        text=path.read_text(encoding='utf-8')
+        def native_string(match):
+            token=match.group(0)
+            if all(ord(c)<128 for c in token):return token
+            return '"'+''.join('\\x%02x'%b for b in ast.literal_eval(token).encode('gbk'))+'"'
+        text=re.sub(r'"(?:[^"\\]|\\.)*"',native_string,text)
+        generated=out/f'manager-{index}.c';generated.write_text(text,encoding='utf-8',newline='\n')
+        obj=out/f'manager-{index}.o';objects.append(obj)
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Os','-ffreestanding',
+                        '-fno-builtin','-fno-stack-protector','-nostdlib','-I',str(ROOT/'src/manager'),
+                        '-c',str(generated),'-o',str(obj)],check=True)
     subprocess.run([str(tc/'ld.lld.exe'),'-T',str(out/'bridge.ld'),*(str(p)for p in objects),
                     '-o',str(out/'bridge.elf')],check=True,cwd=out)
     symbols=elf_symbols(out/'bridge.elf',tc/'llvm-readelf.exe')
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.bridge',str(out/'bridge.elf'),str(out/'bridge.bin')],check=True)
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.debug_code',str(out/'bridge.elf'),str(out/'debug.bin')],check=True)
+    subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.input_code',str(out/'bridge.elf'),str(out/'input.bin')],check=True)
+    subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.manager_code',str(out/'bridge.elf'),str(out/'manager.bin')],check=True)
     bridge=(out/'bridge.bin').read_bytes()
     if not bridge or len(bridge)>FS_NEW-EXT:raise ValueError('bridge missing or overlaps FAT clone')
     payload=bytearray(RESERVE);payload[:len(bridge)]=bridge
@@ -258,6 +281,13 @@ def build(source,donor,tc,out,target='auto'):
     if symbols['debug_end']>BOOT2:raise ValueError('debug module overlaps bootstrap')
     debug=(out/'debug.bin').read_bytes()
     payload[DEBUG_BASE-EXT:DEBUG_BASE-EXT+len(debug)]=debug
+    if POWER_IRAM_NEW+(POWER_IRAM_END-0x1400)>INPUT_BASE or symbols['input_end']>SD_NEW:
+        raise ValueError('native input module overlaps power template or SD code')
+    input_code=(out/'input.bin').read_bytes()
+    payload[INPUT_BASE-EXT:INPUT_BASE-EXT+len(input_code)]=input_code
+    if symbols['manager_end']>EXT+RESERVE:raise ValueError('resource manager exceeds reserved region')
+    manager=(out/'manager.bin').read_bytes()
+    payload[MANAGER_BASE-EXT:MANAGER_BASE-EXT+len(manager)]=manager
 
     redirects={0x20803f6:symbols['b_raw_init'],0x2081e62:symbols['b_raw_read'],0x2081ec0:symbols['b_raw_write']}
     def fs_map(value):
@@ -302,6 +332,7 @@ def build(source,donor,tc,out,target='auto'):
     api_map[0x205b958]=symbols['gui_file_dialog']
     api_map[0x204380e]=symbols['light_display']
     api_map[0x2004768]=symbols['early_startup']
+    api_map[0x206b0fa]=symbols['resource_manager']
     usb_hooks={0x20857ec:'usb_decode_cbw',0x2086c20:'usb_get_max_lun',0x2086ee0:'usb_check',
                0x2082052:'usb_raw_read',0x208206a:'usb_raw_write',0x20841ac:'usb_detach',
                0x20878f6:'usb_read10',0x2087af6:'usb_write10',0x2087a2a:'usb_start_stop',
@@ -331,6 +362,42 @@ def build(source,donor,tc,out,target='auto'):
     if struct.unpack_from('<I',original,0x1e8cbc+64)[0]!=0x02043408:
         raise ValueError('native USB built-in entry signature changed')
     struct.pack_into('<I',result,0x1e8cbc+64,symbols['usb_mode_menu'])
+    if struct.unpack_from('<I',original,0x1e8b64+64)[0]!=0x206b0fa:raise ValueError('resource manager entry changed')
+    struct.pack_into('<I',result,0x1e8b64+64,symbols['resource_manager'])
+    # Replace only the original NUL-terminated manager help, with a size guard.
+    help_at=0x2230fb0-BASE+64
+    help_end=original.index(0,help_at)
+    if not original[help_at:help_end].startswith('资源管理\r\n'.encode('gbk')):
+        raise ValueError('resource manager help signature changed')
+    help_text=('    资源管理\n'
+        '菜单：新建文件夹/空文件、复制、剪切、粘贴、重命名、删除、搜索、排序、属性。\n'
+        'A/B切换磁盘；多选或全选后批量操作。双击或确定进入目录，空格切换选择。\n'
+        '跨盘移动先复制并读回校验，再删除源。覆盖需确认；退出键取消。\n'
+        '系统目录可操作；磁盘根目录不可删除或改名。').encode('gbk')+b'\0'
+    if len(help_text)>help_end-help_at+1:raise ValueError('resource manager help overflow')
+    result[help_at:help_end+1]=help_text+bytes(help_end-help_at+1-len(help_text))
+    # Native disk window checks storage, then resumes task3 without USB_Init.
+    # Patch that single readiness call; its delayed R1 assignment stays native.
+    disk_ready_site=0x0204341a
+    expected=bytearray(call(disk_ready_site,0x02067f9a));expected[-1]|=1
+    if image_part(original,disk_ready_site,disk_ready_site+6)!=expected:
+        raise ValueError('native disk readiness call signature changed')
+    replacement=bytearray(call(disk_ready_site,symbols['usb_disk_ready']));replacement[-1]|=1
+    result[disk_ready_site-BASE+64:disk_ready_site-BASE+64+6]=replacement
+    disk_notice_site=0x02043440
+    if image_part(original,disk_notice_site,disk_notice_site+6)!=call(disk_notice_site,0x0202a60a):
+        raise ValueError('native disk storage notice signature changed')
+    result[disk_notice_site-BASE+64:disk_notice_site-BASE+64+6]=call(disk_notice_site,symbols['usb_disk_notice'])
+    disk_window_site=0x020433ca
+    expected=words(0xd021,0xd1ae,0x22f4)
+    if image_part(original,disk_window_site,disk_window_site+6)!=expected:
+        raise ValueError('native disk window procedure pointer signature changed')
+    result[disk_window_site-BASE+64:disk_window_site-BASE+64+6]=encode_imm(0x22f4,symbols['usb_disk_window'],13)
+    connected_label=0x021e5ad4
+    expected='9288S连接成功'.encode('gbk')
+    if image_part(original,connected_label,connected_label+len(expected))!=expected:
+        raise ValueError('native early-connection text signature changed')
+    result[connected_label-BASE+64:connected_label-BASE+64+len(expected)]='9288S线路接入'.encode('gbk')
     calibration_hooks={0x02009004:(0x02008950,'calibration_boot'),
                        0x02008b80:(0x02008bb4,'calibration_commit'),
                        0x0205fd76:(0x02008bb4,'calibration_commit')}
@@ -378,7 +445,7 @@ def build(source,donor,tc,out,target='auto'):
         imm=immediate(old[2],[old[0]&0x1fff,old[1]&0x1fff])
         if not imm or imm[0]!=0x220fdec:raise ValueError('dialog root signature changed')
         result[off-4:off+2]=encode_imm(old[2],STATE+544,imm[1])
-    # Reserve 128KiB below the original malloc pool, preserving upper bound.
+    # Reserve 192KiB below the original malloc pool, preserving upper bound.
     if image_part(original,0x2008576,0x200857c)!=load(6,0x23fffff):raise ValueError('heap start signature changed')
     result[0x8576+64:0x857c+64]=load(6,EXT+RESERVE-1)
     reset=struct.unpack_from('<I',result,64)[0]
@@ -423,15 +490,45 @@ def build(source,donor,tc,out,target='auto'):
               'extension':hex(EXT),'reserved_bytes':RESERVE,'state':hex(STATE),
               'supported_media':'SDSC byte addressing, FAT16, 512-byte sectors, <=2 GiB',
               'gui':'native volume popup before FileDialog',
+              'resource_manager':{'entry_slot':'0x021e8b64','entry':hex(symbols['resource_manager']),
+                  'base':hex(MANAGER_BASE),'end':hex(symbols['manager_end']),
+                  'operations':['browse A/B','new folder/empty file','copy/cut/paste','recursive delete',
+                    'rename','multi-select','search','sort','properties'],
+                  'system_directory_restriction':False,'root_mutation':False,
+                  'copy':'temporary, CRC32 readback, guarded backup/rename; source removed only after commit',
+                  'limits':{'path_bytes':259,'batch':256,'depth':32,'display_entries':8192},
+                  'debug_file_interlock':'manager and Debug file transactions exclude each other',
+                  'hardware_verified':False},
               'usb':'BOT LUN 0 native NAND, LUN 1 whole SDSC card; hardware pending',
               'usb_hooks':{hex(k):v for k,v in usb_hooks.items()},
               'usb_modes':{'entry_slot':'0x021e8cbc','native_disk_entry':'0x02043408',
+                           'disk_reentry':{'readiness_hook':hex(disk_ready_site),
+                                           'native_readiness':'0x02067f9a',
+                              'cold_first_entry':'preserve boot-initialized controller for untouched ready+suspended task3 before first native resume',
+                              'window_procedure':hex(symbols['usb_disk_window']),
+                              'unplugged_exit':'clear stale early-connected GUI latch only when VBUS is physically absent; native close/suspend path',
+                                           'reset':'native MSC task/IRQ pause, detach/init, restore before task3 resume; no CDC ownership/SRAM snapshot',
+                                           'soft_detach':'verified >=250ms; powered-clock snooze settling before and after native init; warm clock retained for attach',
+                              'task_wake':'native VBUS status 0x02308c14 bit7 plus set_flg(2,1); reset recovery latch; enable MSC USB IRQ',
+                              'trace':'v2: four RAM records; 16 status words, 12 saved-stack words, 4 passive USB/EP0/SETUP register words; window events, unplugged exit and a retained last-wired slot',
+                                           'hardware_verified':False},
                            'debug_base':hex(DEBUG_BASE),'debug_end':hex(symbols['debug_end']),
+                           'input_base':hex(INPUT_BASE),'input_end':hex(symbols['input_end']),
                            'debug_image_id':hex(debug_image_id),'protocol':'BBK9288SDEBUG/1 KERNEL-20060802 EXPERIMENTAL',
-                            'capabilities':['status','screenshot','GUI keys','RAM read','private scratch','stop','A file upload/download'],
+                            'capabilities':['status','screenshot','GUI keys','GUI touch DOWN/MOVE/UP','RAM read','private scratch','stop','A file upload/download','online application refresh'],
+                            'touch':{'opcode':22,'capability_bit':8,'screen':[160,240],
+                                     'actions':{'1':'DOWN','2':'MOVE','3':'UP'},
+                                     'dispatch':'native desktop hit testing and capture on GUI1',
+                                     'disconnect':'cancel unposted DOWN or queue UP after accepted DOWN',
+                                     'raw_touch_polling':False,'hardware_verified':False},
                             'files':{'drive':'A:', 'encoding':'GBK', 'max_bytes':16777216,
                                      'native_task':1,'transaction':'temporary write, CRC readback, backup rename, final readback',
-                                     'directory_listing':False,'application_refresh':False},
+                                     'directory_listing':False,'application_refresh':True},
+                            'application_refresh':{'opcode':21,'capability_bit':7,'task':'unlocked GUI1',
+                                'directory':'A:\\系统\\程序\\','scanner':'0x0203fb08',
+                                'idle_native_home_required':True,'native_categories_unchanged':True,
+                                'report':['before_total','after_total','before_games','after_games','post_result'],
+                                'hardware_verified':False},
                             'idle_inhibition':{'gate':'0x02004a9c','native_msc_state':'0x02308c08',
                                                'vbus':'0x01000022 bit7; native detector 0x02067826',
                                                'consumers':{str(k):[hex(a)for a in v]for k,v in idle_consumers.items()},

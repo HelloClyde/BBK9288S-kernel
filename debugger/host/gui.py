@@ -19,10 +19,57 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Any, Callable
 
-from .client import CAP_APP_REFRESH, CAP_FILES, Client, FileError, remote_path, scan_code, upload_with_refresh
+from .client import CAP_APP_REFRESH, CAP_FILES, CAP_TOUCH, Client, FileError, remote_path, scan_code, upload_with_refresh
 
 
 ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
+
+
+def screen_point(rect, x, y, *, clamp=False):
+    """Map the actual centered image, excluding canvas margins."""
+    if rect is None:
+        return None
+    left, top, width, height, scale = rect
+    x, y = (x-left)//scale, (y-top)//scale
+    if clamp:
+        return max(0, min(width-1, x)), max(0, min(height-1, y))
+    return (x, y) if 0 <= x < width and 0 <= y < height else None
+
+
+class TouchQueue:
+    """Keep DOWN/UP ordered; collapse unsent motion to the newest point."""
+    def __init__(self):
+        self.clear()
+
+    def clear(self):
+        self.held = False
+        self.last = None
+        self.items = deque()
+
+    def begin(self, point):
+        if self.held or self.items:
+            return False
+        self.held = True
+        self.last = point
+        self.items.append(("down", *point))
+        return True
+
+    def move(self, point):
+        if not self.held or point == self.last:
+            return
+        self.last = point
+        if self.items and self.items[-1][0] == "move":
+            self.items.pop()
+        self.items.append(("move", *point))
+
+    def end(self, point=None):
+        if self.held:
+            self.held = False
+            self.last = point or self.last
+            self.items.append(("up", *self.last))
+
+    def pop(self):
+        return self.items.popleft() if self.items else None
 
 
 class KeyQueue:
@@ -58,6 +105,9 @@ class DebugWindow:
         self.busy = False
         self.busy_operation = ""
         self.key_queue = KeyQueue()
+        self.touch_queue = TouchQueue()
+        self.touch_supported = False
+        self.screen_rect = None
         self.file_supported = False
         self.refresh_supported = False
         self.cancel_event = threading.Event()
@@ -126,7 +176,10 @@ class DebugWindow:
         self.canvas.pack(fill="both", expand=True)
         self.canvas.create_text(320, 240, text="等待原尺寸截图", fill="#63705c", font=("Microsoft YaHei UI", 16), tags="placeholder")
         self.canvas.bind("<Configure>", self._redraw)
-        self.canvas.bind("<Button-1>", lambda _event: self.canvas.focus_set())
+        self.canvas.bind("<ButtonPress-1>", self._touch_down)
+        self.canvas.bind("<B1-Motion>", self._touch_move)
+        self.canvas.bind("<ButtonRelease-1>", self._touch_up)
+        self.canvas.bind("<FocusOut>", self._touch_up)
         self.canvas.bind("<KeyPress>", self._key_event)
         ttk.Label(screen, textvariable=self.image_caption).pack(anchor="w", pady=(5, 0))
         display_controls = ttk.Frame(screen)
@@ -151,7 +204,7 @@ class DebugWindow:
             self.key_widgets.append(button)
             button.pack(fill="x", pady=2)
         ttk.Checkbutton(controls, text="电脑键盘输入", variable=self.keyboard, command=self._keyboard_focus).pack(anchor="w", pady=(8, 1))
-        ttk.Label(controls, text="勾选后点击画面\n支持字母、数字及方向键", foreground="#666666").pack(anchor="w")
+        ttk.Label(controls, text="点击截图可触摸，按住可拖动\n键盘支持字母、数字及方向键", foreground="#666666").pack(anchor="w")
         self._button(controls, "查询状态", lambda: self._submit("status")).pack(fill="x", pady=(13, 3))
         refresh = self._button(controls, "刷新程序列表", lambda: self._submit("refresh-apps"))
         self.refresh_widgets.append(refresh)
@@ -204,11 +257,12 @@ class DebugWindow:
         self.log.configure(state="disabled")
 
     def _set_controls(self) -> None:
-        available = self.connected and not self.busy and not self.closing
+        touching = self.touch_queue.held or bool(self.touch_queue.items)
+        available = self.connected and not self.busy and not self.closing and not touching
         for widget in self.action_widgets:
             widget.configure(state="normal" if available else "disabled")
         for widget in self.key_widgets:
-            allowed = self.connected and not self.closing and (not self.busy or self.busy_operation == "press")
+            allowed = self.connected and not self.closing and not touching and (not self.busy or self.busy_operation == "press")
             widget.configure(state="normal" if allowed else "disabled")
         for widget in self.file_widgets:
             widget.configure(state="normal" if available and self.file_supported else "disabled")
@@ -216,7 +270,7 @@ class DebugWindow:
             widget.configure(state="normal" if available and self.refresh_supported else "disabled")
         self.cancel_button.configure(state="normal" if self.busy_operation in ("file-list", "file-get", "file-put") and self.busy else "disabled")
         self.connect_button.configure(state="normal" if not self.connected and not self.busy and not self.closing else "disabled")
-        self.disconnect_button.configure(state="normal" if self.connected and not self.busy and not self.closing else "disabled")
+        self.disconnect_button.configure(state="normal" if available else "disabled")
 
     def _ports(self) -> None:
         try:
@@ -246,6 +300,8 @@ class DebugWindow:
             return
         if operation != "connect" and not self.connected:
             return
+        if operation != "touch" and (self.touch_queue.held or self.touch_queue.items):
+            return
         if operation != "press":
             self.key_queue.clear()
         self.busy = True
@@ -258,6 +314,38 @@ class DebugWindow:
         self.state.set("处理中…")
         self._set_controls()
         self.requests.put_nowait((operation, args))
+
+    def _pump_touch(self):
+        if self.connected and not self.busy and not self.closing:
+            event = self.touch_queue.pop()
+            if event:
+                self._submit("touch", *event)
+
+    def _touch_down(self, event):
+        self.canvas.focus_set()
+        if not self.connected or self.busy or self.closing:
+            return
+        if not self.touch_supported:
+            self._log("当前固件未开放触摸，请更新支持触摸的内核。")
+            return
+        point = screen_point(self.screen_rect, event.x, event.y)
+        if point is not None and self.touch_queue.begin(point):
+            self._pump_touch()
+
+    def _touch_move(self, event):
+        if self.touch_queue.held:
+            point = screen_point(self.screen_rect, event.x, event.y, clamp=True)
+            if point is not None:
+                self.touch_queue.move(point)
+                self._pump_touch()
+
+    def _touch_up(self, event=None):
+        if self.touch_queue.held:
+            point = None
+            if event is not None and getattr(event, "num", None) == 1:
+                point = screen_point(self.screen_rect, event.x, event.y, clamp=True)
+            self.touch_queue.end(point)
+            self._pump_touch()
 
     def _press(self, key: str) -> None:
         if self.busy:
@@ -338,14 +426,19 @@ class DebugWindow:
                 messagebox.showerror("保存失败", str(error), parent=self.root)
 
     def _redraw(self, _event: tk.Event | None = None) -> None:
+        self._touch_up()  # Resizing/zooming ends a gesture in its old coordinates.
         if self.last_image is None:
             return
         from PIL import Image, ImageTk
         with Image.open(self.last_image) as original:
+            factor = self.scale.get()
+            left = (self.canvas.winfo_width()-original.width*factor)//2
+            top = (self.canvas.winfo_height()-original.height*factor)//2
+            self.screen_rect = (left, top, original.width, original.height, factor)
             resized = original.resize((original.width * self.scale.get(), original.height * self.scale.get()), Image.Resampling.NEAREST)
             self.photo = ImageTk.PhotoImage(resized)
         self.canvas.delete("all")
-        self.canvas.create_image(self.canvas.winfo_width() // 2, self.canvas.winfo_height() // 2, image=self.photo, anchor="center")
+        self.canvas.create_image(left, top, image=self.photo, anchor="nw")
 
     def _worker(self) -> None:
         client: Client | None = None
@@ -377,6 +470,9 @@ class DebugWindow:
                         raise RuntimeError("设备尚未连接")
                     if operation == "press":
                         result = client.press(scan_code(args[0]))
+                    elif operation == "touch":
+                        client.touch(*args)
+                        result = args[0]
                     elif operation == "status":
                         result = client.status()
                     elif operation == "refresh-apps":
@@ -459,6 +555,9 @@ class DebugWindow:
                     return
                 if kind == "error":
                     self.connected = False
+                    self.touch_queue.clear()
+                    self.touch_supported = False
+                    self.screen_rect = None
                     self.key_queue.clear()
                     operation, detail = payload
                     self._log(f"{operation} 失败：{detail}。已断开；未自动重试。")
@@ -488,7 +587,7 @@ class DebugWindow:
                     elif error.result == -715:
                         if operation == "refresh-apps":
                             self.refresh_supported = False
-                            self.refresh_state.set("当前机端不支持刷新列表，请更新 D88DEBUG。")
+                            self.refresh_state.set("当前机端不支持刷新列表，请更新学习机固件。")
                         else:
                             self.transfer.set("此机端服务尚不支持该文件操作；上传/下载需要新版服务。")
                 else:
@@ -500,15 +599,19 @@ class DebugWindow:
                                           "当前机端不支持文件传输，请先更新至 CAP_FILES 新版服务。")
                     elif operation in ("disconnect", "stop"):
                         self.connected = False
+                        self.touch_queue.clear()
+                        self.touch_supported = False
+                        self.screen_rect = None
                         self.file_supported = False
                         self.refresh_supported = False
                         self.refresh_state.set("未连接")
                         self.key_queue.clear()
                     if operation in ("connect", "status"):
                         status = result["status"] if operation == "connect" else result
+                        self.touch_supported = bool(status["caps"] & CAP_TOUCH)
                         self.refresh_supported = bool(status["caps"] & CAP_APP_REFRESH)
                         self.refresh_state.set("可刷新程序列表；请先返回原生桌面。" if self.refresh_supported else
-                                               "当前机端不支持刷新列表，请更新 D88DEBUG。")
+                                               "当前机端不支持刷新列表，请更新学习机固件。")
                     if operation == "screenshot":
                         self.last_image = Path(result)
                         try:
@@ -521,6 +624,9 @@ class DebugWindow:
                         self._log(f"截图：{result}")
                     elif operation == "press":
                         self._log("按键已接受；刷新截图核对设备画面。")
+                    elif operation == "touch":
+                        if result == "up" and not self.closing:
+                            self._submit("screenshot")
                     elif operation == "refresh-apps":
                         self.refresh_state.set(f"已刷新：程序记录 {result['before_total']} → {result['after_total']}")
                         self._log(json.dumps(result, ensure_ascii=False))
@@ -531,7 +637,7 @@ class DebugWindow:
                         if refreshed.get("ok"):
                             detail += "；程序列表已刷新"
                         elif refreshed.get("reason") == "unsupported":
-                            detail += "；机端不支持刷新，请更新 D88DEBUG"
+                            detail += "；机端不支持刷新，请更新学习机固件"
                         elif refreshed.get("ok") is False:
                             detail += "；列表刷新未完成，文件已提交，请勿重复上传"
                             if refreshed.get("partial_refresh_possible"):
@@ -545,6 +651,10 @@ class DebugWindow:
                         self._log(json.dumps(result, ensure_ascii=False, default=str) if not isinstance(result, str) else result)
                 self.state.set("已连接" if self.connected else "未连接")
                 if self.connected and not self.busy and not self.closing:
+                    if kind == "ok" and operation == "connect":
+                        self._submit("screenshot")
+                    self._pump_touch()
+                if self.connected and not self.busy and not self.closing and not self.touch_queue.held:
                     queued = self.key_queue.pop()
                     if queued is not None:
                         self._submit("press", queued)
@@ -562,6 +672,7 @@ class DebugWindow:
         if self.closing:
             return
         self.closing = True
+        self.touch_queue.clear()  # Client.close releases an acknowledged DOWN.
         self.key_queue.clear()
         self.cancel_event.set()
         self.state.set("正在关闭连接…")

@@ -1,0 +1,40 @@
+{
+  "kind": "read-only RAM after Debug claim; controller state already reset",
+  "identity": "BBK9288SDEBUG/1 KERNEL-20060802 EXPERIMENTAL",
+  "status": {
+    "image_id": 809979677,
+    "caps": 127,
+    "requests": 2,
+    "errors": 0,
+    "uptime_ms": 0,
+    "snapshot_token": 0,
+    "snapshot_bytes": 0,
+    "flags": 14
+  },
+  "runtime": {
+    "debug_state": 2,
+    "debug_error": 0,
+    "debug_polls": 34293,
+    "usb_disk_error": 0,
+    "usb_disk_prepares": 2
+  },
+  "menu": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "usb_tcb": {
+    "address": "0x231a3a0",
+    "hex": "449f3102449f3102a8a33102a8a331021c22290280222902bc32080248222902ead7fafdd766eeff57bff76bee6aef7975b3fff700000000000000000606000f10007fdf10070000"
+  },
+  "saved_stack": {
+    "address": "0x229221c",
+    "hex": "21000001ffffffff210000011100000100000000120700007827090201000000100000005a440802ffffffff00000000010000000000000000000000ff000000",
+    "native_wait_return": "0x0208445a",
+    "return_word_offset": 36
+  },
+  "limitations": "Read after Debug claim resets native controller/global state; USB task stack retained. Not a snapshot of failed hardware registers."
+}

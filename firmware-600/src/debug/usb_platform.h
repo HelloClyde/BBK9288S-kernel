@@ -46,6 +46,10 @@ int usb_platform_finish_release(unsigned detached_ms);
 int usb_platform_check(void);
 int usb_platform_get_state(void);
 int usb_platform_get_last_error(void);
+/* GUI disk prepare only, with native task3 suspended and USB IRQ masked.
+ * Does not claim CDC ownership or touch FIFO/SRAM. Always waits a complete
+ * clock-powerup interval in snooze, including retry after an interrupted wait. */
+int usb_platform_disk_clock(void);
 /* First failed protected MISC write in this claim: expected<<8 | actual.
  * Cleared at claim entry and retained through rollback/restoration. */
 extern volatile unsigned usb_platform_misc_failure;
