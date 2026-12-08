@@ -1,0 +1,10 @@
+{
+  "kernel_sha256": "c4878a46cc569b55c9b9e69235319f3f36a8f3f095f07e15fa0d712f1cd20c48",
+  "builtin_entry_slot": "0x021e8a0c",
+  "resolved_entry": "0x206e018",
+  "time_setup_builtin": "0x24222e6",
+  "time_setup_export": "0x206b0fa",
+  "expected_entry": "0x24222e6",
+  "active_window": "0x2454ca0",
+  "manager_window": "0x0"
+}

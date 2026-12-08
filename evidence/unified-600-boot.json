@@ -3,7 +3,7 @@
   "card_pin": "forced absent",
   "captured_loader_fixture_injected": true,
   "cached_board": 2,
-  "kernel_sha256": "c4878a46cc569b55c9b9e69235319f3f36a8f3f095f07e15fa0d712f1cd20c48",
+  "kernel_sha256": "48c38b76325249ad38c67c11b1fef36dc92ba731d4f8383cb0a321afaf8953b2",
   "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
   "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
   "A_ready": 0,
@@ -27,7 +27,7 @@
     "task3": "449f3102449f3102a8a33102a8a331023c22290280222902bc3208026c22290200000000000000000000000000000000000000000000000000000000060600071000000010070000",
     "task8": "08a5310208a5310210a5310210a531020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
     "tick_factor": 1,
-    "tick_low": 1293,
+    "tick_low": 1343,
     "keyboard_vector": "0x200947a",
     "clock_vector": "0x203f780",
     "timer_config": {
@@ -54,7 +54,7 @@
   "debug_ui": null,
   "disk_task": {
     "scope": "Native ROS task3 wait/suspend/reentry regression after a full NAND boot.\n\nVBUS detection and USB FIFO setup use fixtures. The final held-cable case\ncounts fresh native attach entry and returns, without host enumeration.\nDisk clock hardware guard is a return-zero fixture (BCU is incomplete).\nNative task3, event flags, suspend/resume, GUI, ROS clocks and disk preparation run.\n",
-    "kernel_sha256": "c4878a46cc569b55c9b9e69235319f3f36a8f3f095f07e15fa0d712f1cd20c48",
+    "kernel_sha256": "48c38b76325249ad38c67c11b1fef36dc92ba731d4f8383cb0a321afaf8953b2",
     "expect_stall": false,
     "expect_suspend_stall": false,
     "cached_board": 2,
@@ -156,7 +156,7 @@
   },
   "manager_ui": {
     "scope": "Full native GUI/ROS manager window, menus and text dialog; no storage-write acceptance.",
-    "kernel_sha256": "c4878a46cc569b55c9b9e69235319f3f36a8f3f095f07e15fa0d712f1cd20c48",
+    "kernel_sha256": "48c38b76325249ad38c67c11b1fef36dc92ba731d4f8383cb0a321afaf8953b2",
     "window": "0x24819f0",
     "cases": [
       "native window and path",
@@ -167,7 +167,14 @@
       "root Escape closes and releases window"
     ],
     "storage": "full-boot A_ready may remain 0; actual A/B metadata and file transactions are covered by manager-qemu-validation.json",
-    "fixture": "manager entry injected at native GUI1 GetMessage epilogue; all UI, timer, heap and ROS code execute"
+    "entry": "system launcher resource-manager builtin record at 0x021e8a0c; time setup record/export remain native",
+    "time_setup": {
+      "entry": "0x0206b0fa",
+      "window_proc": "0x0206aca8",
+      "window": "0x2454ca0",
+      "native_returned": true
+    },
+    "fixture": "builtin record entry called at native GUI1 GetMessage epilogue; all UI, timer, heap and ROS code execute"
   },
   "usb_startup_state": {
     "debug_state": 0,

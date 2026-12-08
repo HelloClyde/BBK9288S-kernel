@@ -1,6 +1,6 @@
 {
   "scope": "Full native GUI/ROS manager window, menus and text dialog; no storage-write acceptance.",
-  "kernel_sha256": "c4878a46cc569b55c9b9e69235319f3f36a8f3f095f07e15fa0d712f1cd20c48",
+  "kernel_sha256": "48c38b76325249ad38c67c11b1fef36dc92ba731d4f8383cb0a321afaf8953b2",
   "window": "0x24819f0",
   "cases": [
     "native window and path",
@@ -11,5 +11,12 @@
     "root Escape closes and releases window"
   ],
   "storage": "full-boot A_ready may remain 0; actual A/B metadata and file transactions are covered by manager-qemu-validation.json",
-  "fixture": "manager entry injected at native GUI1 GetMessage epilogue; all UI, timer, heap and ROS code execute"
+  "entry": "system launcher resource-manager builtin record at 0x021e8a0c; time setup record/export remain native",
+  "time_setup": {
+    "entry": "0x0206b0fa",
+    "window_proc": "0x0206aca8",
+    "window": "0x2454ca0",
+    "native_returned": true
+  },
+  "fixture": "builtin record entry called at native GUI1 GetMessage epilogue; all UI, timer, heap and ROS code execute"
 }

@@ -1,4 +1,4 @@
-"""Download and SHA-256 verify the same repository's private build dependencies."""
+"""Download and SHA-256 verify the same repository's pinned build dependencies."""
 import argparse, hashlib, json, subprocess, tempfile, zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]

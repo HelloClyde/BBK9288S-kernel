@@ -1,6 +1,6 @@
 # 构建与发布
 
-本工程直接补丁修改已固定SHA-256的9288S与600原厂KNL，使用固定原生ABI LLVM编译新增代码，不链接BDA应用SDK。`dependencies.lock.json`固定三个私有附件；源码和同一仓库读取权限足以取得依赖，不需要跨私有仓库PAT。
+本工程直接补丁修改已固定SHA-256的9288S与600原厂KNL，使用固定原生ABI LLVM编译新增代码，不链接BDA应用SDK。`dependencies.lock.json`固定三个构建依赖附件；通过同一仓库的Release取得依赖，不需要跨仓库PAT。
 
 Windows准备Python 3.11+、Git、GitHub CLI及MinGW GCC。`gh auth login`后执行：
 
@@ -24,7 +24,7 @@ python firmware-600/tools/test_shutdown_qemu.py
 python firmware-600/tools/test_calibration_qemu.py
 python tools/build_debug_client.py
 python tools/package.py
-python tools/verify_release.py dist/v0.2.0-alpha.14
+python tools/verify_release.py dist/v0.2.0-alpha.15
 ```
 
 若GCC不在PATH，可设置 `BBK_NATIVE_GCC` 为它的完整路径。`bootstrap.py --from-dir <目录>`支持离线校验依赖ZIP。原厂输入、工具链、QEMU和NAND路径可通过 `firmware-600/tools/config.py` 中的环境变量或构建参数覆盖。

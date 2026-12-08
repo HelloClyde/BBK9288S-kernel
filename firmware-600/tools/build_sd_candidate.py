@@ -332,7 +332,7 @@ def build(source,donor,tc,out,target='auto'):
     api_map[0x205b958]=symbols['gui_file_dialog']
     api_map[0x204380e]=symbols['light_display']
     api_map[0x2004768]=symbols['early_startup']
-    api_map[0x206b0fa]=symbols['resource_manager']
+    api_map[0x206e018]=symbols['resource_manager']
     usb_hooks={0x20857ec:'usb_decode_cbw',0x2086c20:'usb_get_max_lun',0x2086ee0:'usb_check',
                0x2082052:'usb_raw_read',0x208206a:'usb_raw_write',0x20841ac:'usb_detach',
                0x20878f6:'usb_read10',0x2087af6:'usb_write10',0x2087a2a:'usb_start_stop',
@@ -362,8 +362,18 @@ def build(source,donor,tc,out,target='auto'):
     if struct.unpack_from('<I',original,0x1e8cbc+64)[0]!=0x02043408:
         raise ValueError('native USB built-in entry signature changed')
     struct.pack_into('<I',result,0x1e8cbc+64,symbols['usb_mode_menu'])
-    if struct.unpack_from('<I',original,0x1e8b64+64)[0]!=0x206b0fa:raise ValueError('resource manager entry changed')
-    struct.pack_into('<I',result,0x1e8b64+64,symbols['resource_manager'])
+    # Native builtin records are 0x158 bytes: entry at +4, label at +0x134.
+    # The resource label is at 021e8b3c, but its entry is in record 15 at
+    # 021e8a0c. 021e8b64 belongs to the following time-setup record.
+    manager_slot=0x21e75e0+15*0x158+4
+    if struct.unpack_from('<I',original,manager_slot-BASE+64)[0]!=0x206e018:
+        raise ValueError('resource manager entry changed')
+    if image_part(original,0x21e8b3c,0x21e8b3c+9)!='资源管理'.encode('gbk')+b'\0':
+        raise ValueError('resource manager label changed')
+    for time_slot in (0x2000a5c,0x21e8b64):
+        if struct.unpack_from('<I',result,time_slot-BASE+64)[0]!=0x206b0fa:
+            raise ValueError('resource manager patch modified native time setup')
+    struct.pack_into('<I',result,manager_slot-BASE+64,symbols['resource_manager'])
     # Replace only the original NUL-terminated manager help, with a size guard.
     help_at=0x2230fb0-BASE+64
     help_end=original.index(0,help_at)
@@ -490,7 +500,10 @@ def build(source,donor,tc,out,target='auto'):
               'extension':hex(EXT),'reserved_bytes':RESERVE,'state':hex(STATE),
               'supported_media':'SDSC byte addressing, FAT16, 512-byte sectors, <=2 GiB',
               'gui':'native volume popup before FileDialog',
-              'resource_manager':{'entry_slot':'0x021e8b64','entry':hex(symbols['resource_manager']),
+              'resource_manager':{'entry_slot':hex(manager_slot),'native_entry':'0x0206e018',
+                  'entry':hex(symbols['resource_manager']),
+                  'builtin_record':{'base':'0x021e75e0','index':15,'stride':344,'label_offset':308},
+                  'time_setup_preserved':{'builtin_slot':'0x021e8b64','gui_export':'0x02000a5c','entry':'0x0206b0fa'},
                   'base':hex(MANAGER_BASE),'end':hex(symbols['manager_end']),
                   'operations':['browse A/B','new folder/empty file','copy/cut/paste','recursive delete',
                     'rename','multi-select','search','sort','properties'],

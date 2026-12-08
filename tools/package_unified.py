@@ -40,6 +40,8 @@ def main():
         name=f'manager-{board}-validation.json'
         raw=(ROOT/'evidence'/name).read_bytes();report=json.loads(raw)
         assert report['kernel_sha256']==digest and len(report['cases'])==6,name
+        assert report['entry'].startswith('system launcher resource-manager builtin record at 0x021e8a0c'),name
+        assert report['time_setup']['native_returned'] is True,name
         files['local-boot-evidence/'+name]=raw
     for name in ('manager-main.png','manager-actions.png','manager-name-dialog.png'):
         files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()

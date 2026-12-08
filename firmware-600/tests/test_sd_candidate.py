@@ -65,6 +65,18 @@ class CandidateTests(unittest.TestCase):
             actual=bytes(int(x,16)for x in raw.split(','))
             self.assertEqual(sd.image_part(self.original,address,address+len(actual)),actual)
 
+    def test_builtin_launch_records_match_their_labels_and_keep_time_setup(self):
+        for index,title,old,new in (
+            (15,'资源管理',0x206e018,self.syms['resource_manager']),
+            (16,'时间设置',0x206b0fa,0x206b0fa),
+            (17,'USB',0x2043408,self.syms['usb_mode_menu'])):
+            record=0x21e75e0+index*0x158
+            self.assertEqual(sd.image_part(self.original,record+0x134,record+0x158).split(b'\0')[0],title.encode('gbk'))
+            self.assertEqual(struct.unpack('<I',sd.image_part(self.original,record+4,record+8))[0],old)
+            self.assertEqual(struct.unpack('<I',sd.image_part(self.image,record+4,record+8))[0],new)
+        self.assertEqual(sd.image_part(self.image,0x2000a5c,0x2000a60),struct.pack('<I',0x206b0fa))
+        self.assertFalse(any(int(old,16)==0x206b0fa for _,old,_ in self.meta['api_calls']))
+
     def test_all_exported_file_slots_and_gui(self):
         actual=struct.unpack_from('<30I',self.image,0x2ac+64)
         self.assertEqual(actual,tuple(self.syms[f'fs_{i}']for i in range(30)))

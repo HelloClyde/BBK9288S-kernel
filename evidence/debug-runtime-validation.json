@@ -1,6 +1,6 @@
 {
   "scope": "Local-only native GUI/task acceptance with USB wire/controller calls stubbed.\n\nUse smoke_sd_boot_qemu.py --debug-ui --nand <local NAND copy/source>.\nNo native ROS, GUI, heap, input queue, clock or task scheduling is replaced.\nThis is deliberately separate from the production controller/ownership models.\n",
-  "kernel_sha256": "c4878a46cc569b55c9b9e69235319f3f36a8f3f095f07e15fa0d712f1cd20c48",
+  "kernel_sha256": "48c38b76325249ad38c67c11b1fef36dc92ba731d4f8383cb0a321afaf8953b2",
   "controller_only_stubs": [
     "usb_platform_claim",
     "usb_platform_check",
@@ -49,7 +49,7 @@
     {
       "cycle": 3,
       "start": "RUNNING",
-      "polls": 336,
+      "polls": 328,
       "task8_priority": 7,
       "context": "0x2454ca0"
     },
@@ -140,5 +140,5 @@
     "conclusion": "GUI delivery and queued release are covered; mixed physical-pen input after remote-triggered stop remains unresolved and is not covered by this PASS."
   },
   "screenshot": "usb-mode-menu.png",
-  "task8": "08a5310208a5310210a5310210a53102500946028009460234934102000000000000000000000000000000000000000000000000f907000000000000060600130000000012070000"
+  "task8": "08a5310208a5310210a5310210a5310250094602800946023c9341020000000000000000000000000000000000000000000000002a08000000000000060600130000000012070000"
 }
