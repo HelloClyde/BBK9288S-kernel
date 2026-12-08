@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0; builtin 160x240 resource manager.
  * The builder encodes non-ASCII string literals as GBK for the native GUI. */
 #include "fm_native.h"
+#include "runtime_settings.h"
 #include "fm_gui_offsets.h"
 typedef unsigned U;typedef int I;typedef unsigned char B;
 typedef U(*F4)(U,U,U,U);typedef U(*F5)(U,U,U,U,U);
@@ -25,7 +26,7 @@ typedef struct {
 } Manager;
 static Manager *m;
 static U input_window,input_edit_proc;
-volatile U resource_manager_diagnostic[20]={1};
+volatile U resource_manager_diagnostic[22]={1};
 static U window_proc(U,U,U,U);
 static void zero(void*p,U n){B*b=p;while(n--)*b++=0;}
 static U len(const char*s){U n=0;while(s[n])n++;return n;}
@@ -43,7 +44,7 @@ static void diag(void){U i,n=0;for(i=0;i<m->count;i++)n+=m->items[i].selected!=0
  resource_manager_diagnostic[9]=m->job.state;resource_manager_diagnostic[10]=m->job.op;
  resource_manager_diagnostic[11]=(U)m->job.error;resource_manager_diagnostic[12]=m->job.files;
  resource_manager_diagnostic[13]=m->job.bytes;resource_manager_diagnostic[14]=(U)m->status;
- resource_manager_diagnostic[15]=m->scanning;
+ resource_manager_diagnostic[15]=m->scanning;resource_manager_diagnostic[20]=m->sort;resource_manager_diagnostic[21]=m->reverse;
 }
 static U dialog_message(const char*message,U style){return G4(MessageBox,m?m->window:0,message,"资源管理",style);}
 static void error_message(I e){char s[100];text_copy(s,"操作未完成（",sizeof(s));number(s,(U)(e<0?-e:e),sizeof(s));append(s,"）",sizeof(s));
@@ -245,10 +246,15 @@ static U window_proc(U hwnd,U message,U wp,U lp){U scan=wp&0xffff;I x=(I)(short)
 }
 extern int d88_file_pending(void);
 unsigned resource_manager_busy(void){return m!=0;}
-unsigned resource_manager(U a,U b,U c,U d){Create create;Message msg;U window;(void)a;(void)b;(void)c;(void)d;
+unsigned resource_manager(U a,U b,U c,U d){Create create;Message msg;U window,sort,reverse;char last[FM_PATH];(void)a;(void)b;(void)c;(void)d;
  if(m)return 0;if(d88_file_pending()){G4(MessageBox,0,"Debug 文件传输正在进行，请完成或取消后再打开资源管理。","资源管理",0);return ~0u;}if(!fm_native_ready())return ~0u;
+ (void)runtime_settings_load();
  m=(Manager*)((F4)0x20972b4)(sizeof(*m),0,0,0);if(!m){G4(MessageBox,0,"可用内存不足。","资源管理",0);return ~0u;}
- zero(m,sizeof(*m));fm_job_init(&m->job,&fm_native_fs);text_copy(m->path,"A:\\",FM_PATH);zero(&create,sizeof(create));
+ zero(m,sizeof(*m));fm_job_init(&m->job,&fm_native_fs);text_copy(m->path,"A:\\",FM_PATH);
+ if(runtime_settings.flags&RS_DIRECTORY){fm_info info;const char*p=runtime_settings.directory;
+  if(fm_native_drive(p[0]=='B')&&fm_native_fs.stat(0,p,&info)==1&&(info.attr&FM_DIR))text_copy(m->path,p,FM_PATH);}
+ if(runtime_settings.flags&RS_SORT){m->sort=runtime_settings.sort;m->reverse=runtime_settings.reverse;}
+ zero(&create,sizeof(create));
  create.style=0x38c00000;create.caption="资源管理";create.proc=window_proc;create.r=160;create.b=220;
  window=G4(CreateMainWindow,&create,0,0,0);if(!window||window==~0u){((F4)W(W(0x2000210)+4))((U)m,0,0,0);m=0;return ~0u;}
  m->window=window;G4(SetActiveWindow,window,0,0,0);G4(SetTimer,window,91,1,0);browse();diag();
@@ -256,6 +262,7 @@ unsigned resource_manager(U a,U b,U c,U d){Create create;Message msg;U window;(v
  resource_manager_diagnostic[19]=m->quit;
  G4(KillTimer,window,91,0,0);stop_scan();if(m->job_active){fm_job_cancel(&m->job);fm_job_step(&m->job);}
  G4(DestroyMainWindow,window,0,0,0);G4(MainWindowCleanup,window,0,0,0);
+ text_copy(last,m->path,FM_PATH);sort=m->sort;reverse=m->reverse;
  if(m->items)((F4)W(W(0x2000210)+4))((U)m->items,0,0,0);((F4)W(W(0x2000210)+4))((U)m,0,0,0);m=0;
- resource_manager_diagnostic[1]=0;return 0;
+ resource_manager_diagnostic[1]=0;runtime_remember(last,sort,reverse);return 0;
 }

@@ -5,9 +5,10 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'firmware-600/tools'))
 from build_sd_candidate import BUILD_DIR,CANDIDATE_NAME
 from patch_firmware import validate_knl
+from firmware_version import resolve_version
 
 def main():
-    version=(ROOT/'VERSION').read_text().strip()
+    version_info=resolve_version(ROOT);version=version_info['version']
     out=ROOT/'dist'/('v'+version);out.mkdir(parents=True,exist_ok=True)
     archive=f'BBK9288S-kernel-v{version}.zip'
     binary=BUILD_DIR/(CANDIDATE_NAME+'.bin')
@@ -17,17 +18,21 @@ def main():
     validate_knl(binary.read_bytes());digest=hashlib.sha256(binary.read_bytes()).hexdigest()
     meta=json.loads(binary.with_suffix('.json').read_text())
     assert meta['target']=='auto' and meta['output_sha256']==digest
+    assert meta['release_tag']==version_info['tag'],'rebuild firmware for this tag before packaging'
     assert meta['backlight_levels']=={'native_fallback':2,'known_tsw600_loader':3}
     spec=(ROOT/'firmware-600/research/TSW600_LOADER_SIGNATURE.json').read_bytes()
     assert hashlib.sha256(spec).hexdigest()==meta['signature_spec_sha256']
     sources=subprocess.check_output(['git','-c',f'safe.directory={ROOT.as_posix()}',
                                      'ls-files','-z'],cwd=ROOT).decode('utf-8').split('\0')
     files={f'source/{name}':(ROOT/name).read_bytes()for name in sources if name}
+    # A tagged CI build takes its version from GitHub. Pin that effective
+    # version in the source archive so an offline rebuild needs no CI env/Git.
+    files['source/VERSION']=(version+'\n').encode('ascii')
     reports=[CANDIDATE_NAME+'.json','sd-qemu-validation.json','usb-qemu-validation.json',
         'model-backlight-validation.json','unified-model-validation.json','bootstrap-alignment-validation.json',
         'debug-qemu-validation.json','debug-idle-qemu-validation.json','debug-files-qemu-validation.json',
         'shutdown-qemu-validation.json','calibration-qemu-validation.json','disk-reconnect-qemu-validation.json',
-        'manager-qemu-validation.json']
+        'manager-qemu-validation.json','task-manager-qemu-validation.json','runtime-settings-qemu-validation.json']
     for name in reports:
         raw=(BUILD_DIR/name).read_bytes();report=json.loads(raw)
         assert report.get('kernel_sha256',report.get('output_sha256'))==digest,name
@@ -37,13 +42,40 @@ def main():
             assert report['app_refresh']['removed']['after_total']==0
         files['reports/'+name]=raw
     for board in ('native','600'):
+        name=f'runtime-settings-{board}-validation.json'
+        raw=(ROOT/'evidence'/name).read_bytes();report=json.loads(raw)
+        assert report['kernel_sha256']==digest and len(report['cases'])==9,name
+        assert report['model']==('BBK 9288S' if board=='native' else 'BBK V600'),name
+        metrics=report['button_text_metrics'];assert len(metrics)==8,name
+        assert all(m['font_height']==12 and m['text'][0]+12<=m['client'][0] and m['text'][1]+10<=m['client'][1] for m in metrics),name
+        assert report['caption_and_speaker_DC_pool_restored'] and report['fixed_music_seconds']==3,name
+        assert report['display_header_art']['native_painted'] and report['display_mode_dropdown_and_preview_icon'],name
+        assert report['music_header_art']['native_painted'] and report['music_header_art']['decorative'],name
+        assert report['caption_glyph_y']=={'display':[4,15],'music':[4,15]} and report['filename_and_speaker_center_aligned'],name
+        assert report['speaker_icon_touch_preview_calls'][0]=='0x2087cd8' and report['speaker_icon_touch_preview_calls'][-1]=='0x208815e',name
+        files['local-boot-evidence/'+name]=raw
+        for name in (f'settings-{board}.png',f'music-{board}.png',f'boot-picture-{board}.png',f'boot-gif-first-{board}.png',f'boot-gif-next-{board}.png'):
+            files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
+        name=f'task-manager-{board}-validation.json'
+        raw=(ROOT/'evidence'/name).read_bytes();report=json.loads(raw)
+        assert report['kernel_sha256']==digest and len(report['cases'])==7,name
+        assert 'ordinary native time-setup application handles WM_CLOSE and returns after cleanup' in report['cases'],name
+        files['local-boot-evidence/'+name]=raw
+        name=f'system-info-{board}-validation.json'
+        raw=(ROOT/'evidence'/name).read_bytes();report=json.loads(raw)
+        assert report['kernel_sha256']==digest and report['release_tag']==version_info['tag'],name
+        assert report['model']==('BBK 9288S' if board=='native' else 'BBK V600'),name
+        files['local-boot-evidence/'+name]=raw
+        name=f'system-info-{board}.png'
+        files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
         name=f'manager-{board}-validation.json'
         raw=(ROOT/'evidence'/name).read_bytes();report=json.loads(raw)
         assert report['kernel_sha256']==digest and len(report['cases'])==6,name
-        assert report['entry'].startswith('system launcher resource-manager builtin record at 0x021e8a0c'),name
+        assert report['entry'].startswith('system launcher resource-manager builtin record at '),name
+        assert report['entry_slot']==meta['task_manager']['resource_manager_slot'],name
         assert report['time_setup']['native_returned'] is True,name
         files['local-boot-evidence/'+name]=raw
-    for name in ('manager-main.png','manager-actions.png','manager-name-dialog.png'):
+    for name in ('task-manager-tools.png','task-manager-background.png','task-manager-system.png','task-manager-applications.png','task-manager-after-stop.png','manager-main.png','manager-actions.png','manager-name-dialog.png'):
         files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
     for name in ('unified-native-boot.json','unified-600-boot.json'):
         raw=(ROOT/'evidence'/name).read_bytes()
@@ -90,6 +122,8 @@ def main():
     files['pc/licenses/BUILD-COMPONENTS.json']=(client_dir/'licenses/BUILD-COMPONENTS.json').read_bytes()
     files['USB_DEBUG.md']=(ROOT/'USB_DEBUG.md').read_bytes()
     files['FILE_MANAGER.md']=(ROOT/'FILE_MANAGER.md').read_bytes()
+    files['TASK_MANAGER.md']=(ROOT/'TASK_MANAGER.md').read_bytes()
+    files['SETTINGS.md']=(ROOT/'SETTINGS.md').read_bytes()
     files['INSTRUCTIONS.md']=(ROOT/'MODEL_SELECTION.md').read_bytes()
     files[binary.name]=binary.read_bytes();(out/binary.name).write_bytes(binary.read_bytes())
     with zipfile.ZipFile(out/archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9)as z:

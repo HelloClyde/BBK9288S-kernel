@@ -1,0 +1,39 @@
+{
+  "release_tag": "v0.2.0-alpha.23",
+  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+  "status": "UNRESOLVED early cold-guest entry observation; no startup fix claimed",
+  "failures": [
+    {
+      "model": "BBK V600",
+      "dictionary_probe": true,
+      "occurrences": 1,
+      "stage": "before task-manager/Debug injection; native GetMessage breakpoint not reached",
+      "pc": "0x6c"
+    }
+  ],
+  "passing_task_GUI_runs": [
+    {
+      "model": "BBK 9288S",
+      "dictionary_probe": false,
+      "cases": 7,
+      "directory": "alpha23-release-task-ui-native"
+    },
+    {
+      "model": "BBK V600",
+      "dictionary_probe": false,
+      "cases": 7,
+      "directory": "alpha23-release-task-ui-600"
+    }
+  ],
+  "settings_GUI": {
+    "models": [
+      "BBK 9288S",
+      "BBK V600"
+    ],
+    "cases_per_model": 9,
+    "display_mode_menu_cancel_default_GIF": true,
+    "BMP_and_GIF_pixel_preview": true
+  },
+  "inference_limit": "The early-entry observation has recurred from alpha.22. Root cause remains undetermined. The passing GUI scenes do not establish cold-boot stability or cover failed early-entry paths.",
+  "hardware_verified": false
+}

@@ -22,14 +22,15 @@ def exercise(r,qmp,out,kernel):
  assert r.command(f'z0,{entry:x},2')=='OK'
  # Resolve the resource-manager record used by the system launcher. Calling
  # the symbol directly hid alpha.14's incorrect builtin-record offset.
- launched=word(0x21e8a0c)
+ manager_slot=int(meta.get('task_manager',{}).get('resource_manager_slot','0x21e8a0c'),16)
+ launched=word(manager_slot)
  stack=r.read(saved[18]-4,4);v=list(saved);v[16]=launched;v[18]-=4;v[6:10]=[0]*4
  r.write(v[18],struct.pack('<I',done));assert r.command('G'+struct.pack('<21I',*v).hex())=='OK'
  qmp('cont');time.sleep(2);qmp('stop')
  diag=s['resource_manager_diagnostic'];window=word(diag+4)
  shot('manager-through-system-launcher')
  (out/'manager-launch-route.json').write_text(json.dumps({'kernel_sha256':meta['output_sha256'],
-  'builtin_entry_slot':'0x021e8a0c','resolved_entry':hex(launched),
+  'builtin_entry_slot':hex(manager_slot),'resolved_entry':hex(launched),
   'time_setup_builtin':hex(word(0x21e8b64)),'time_setup_export':hex(word(0x2000a5c)),
   'expected_entry':hex(s['resource_manager']),'active_window':hex(word(0x22931dc)),
   'manager_window':hex(window)},indent=2)+'\n',encoding='utf-8',newline='\n')
@@ -76,7 +77,8 @@ def exercise(r,qmp,out,kernel):
  report={'scope':__doc__,'kernel_sha256':meta['output_sha256'],'window':hex(window),
   'cases':['native window and path','touch action menu','native new-folder submenu/name edit dialog','Escape closes name dialog','touch multi-select','root Escape closes and releases window'],
   'storage':'full-boot A_ready may remain 0; actual A/B metadata and file transactions are covered by manager-qemu-validation.json',
-  'entry':'system launcher resource-manager builtin record at 0x021e8a0c; time setup record/export remain native',
+  'entry':'system launcher resource-manager builtin record at '+hex(manager_slot)+'; time setup record/export remain native',
+  'entry_slot':hex(manager_slot),
   'time_setup':{'entry':'0x0206b0fa','window_proc':'0x0206aca8','window':hex(time_window),'native_returned':True},
   'fixture':'builtin record entry called at native GUI1 GetMessage epilogue; all UI, timer, heap and ROS code execute'}
  (out/'manager-runtime-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n')

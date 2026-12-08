@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import struct
 import subprocess
+import sys
 from collections import Counter
 
 import config
@@ -18,6 +19,8 @@ import config
 from patch_firmware import SOURCE_SHA256, validate_knl, checksum, load, words, call, INIT, OLD_SET, GET
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT.parent/'tools'))
+from firmware_version import resolve_version
 CANDIDATE_NAME='kernel-9288s-tsw600-auto-experimental'
 NATIVE_NAME='kernel-9288s-native'
 BUILD_DIR=ROOT/'build/sd-usb-candidate'
@@ -185,6 +188,7 @@ def build(source,donor,tc,out,target='auto'):
         },indent=2)+'\n')
         print(f'Built native 9288S compatibility baseline: {target_file} (unchanged original)')
         return
+    version=resolve_version(ROOT.parent)
     reference=donor.read_bytes()
     validate_knl(reference)
     if hashlib.sha256(reference).hexdigest()!=DONOR_SHA:raise ValueError('wrong 600 donor kernel')
@@ -213,16 +217,29 @@ def build(source,donor,tc,out,target='auto'):
         signature_header+='{'+window['address']+',{'+','.join(str(x)for x in raw)+'}},\n'
     signature_header+='};\n'
     (out/'board_signature.h').write_text(signature_header)
+    info_native=0x2216d68
+    info_at=info_native-BASE+64
+    info_body=original[info_at:original.index(0,info_at)]
+    if len(info_body)!=2893 or not info_body.startswith('   本产品具有'.encode('gbk')):
+        raise ValueError('native version information body changed')
+    # Space for the longest model, GBK labels, separators and NUL, with the
+    # native body extent verified above. No heap or runtime formatter needed.
+    info_size=len(info_body)+len(version['tag'])+64
+    (out/'system_info_config.h').write_text(
+        f'#define FIRMWARE_RELEASE_TAG "{version["tag"]}"\n'
+        f'#define SYSTEM_INFO_NATIVE_TEXT 0x{info_native:x}u\n'
+        f'#define SYSTEM_INFO_TEXT_BYTES {info_size}u\n',encoding='ascii')
     debug_sources=[ROOT/'vendor/9288-debug/device/usb_cdc.c',ROOT/'vendor/9288-debug/device/debug_core.c',
                    ROOT/'src/debug/usb_platform.c',ROOT/'src/debug/usb_delay.c',
                    ROOT/'src/debug/input_jobs.c',ROOT/'src/debug/debug_runtime.c']
     debug_sources += [ROOT/'src/debug'/name for name in (
         'file_native.c','file_service.c','file_runtime.c','gui_jobs.c','app_refresh.c','usb_power.c','touch_calibration.c')]
-    manager_sources=[ROOT/'src/manager'/name for name in ('fm_core.c','fm_native.c','fm_ui.c')]
-    image_inputs=debug_sources+manager_sources+sorted((ROOT/'src/manager').glob('*.h'))+sorted((ROOT/'src/debug').glob('*.h'))+[
+    manager_sources=[ROOT/'src/manager'/name for name in ('fm_core.c','fm_native.c','fm_ui.c','settings_store.c','settings_native.c','settings_ui.c','media_formats.c','gif_anim.c','boot_media.c')]+[ROOT/'src/system_info.c']+[
+        ROOT/'src/task_manager'/name for name in ('tm_native.c','tm_ui.c')]
+    image_inputs=debug_sources+manager_sources+sorted((ROOT/'src/task_manager').glob('*.h'))+sorted((ROOT/'src/manager').glob('*.h'))+sorted((ROOT/'src/debug').glob('*.h'))+[
         ROOT/'vendor/9288-debug/device/debug_core.h',ROOT/'vendor/9288-debug/device/usb_cdc.h']+[ROOT/'src'/name for name in
         ('sd_bridge.c','board_model.inc','backlight_600.inc','usb_bridge.inc')]+[Path(__file__).resolve()]
-    debug_image_id=int(hashlib.sha256(b''.join(p.read_bytes()for p in image_inputs)).hexdigest()[:8],16)
+    debug_image_id=int(hashlib.sha256(b''.join(p.read_bytes()for p in image_inputs)+version['tag'].encode('ascii')).hexdigest()[:8],16)
     (out/'debug_config.h').write_text(f'#define DEBUG_IMAGE_ID 0x{debug_image_id:08x}u\n')
     linker=('ENTRY(gui_file_dialog) SECTIONS { . = 0x02400000; .bridge : { '
             '*bridge.o(.text* .rodata* .data* .bss*) } '
@@ -255,8 +272,13 @@ def build(source,donor,tc,out,target='auto'):
         text=re.sub(r'"(?:[^"\\]|\\.)*"',native_string,text)
         generated=out/f'manager-{index}.c';generated.write_text(text,encoding='utf-8',newline='\n')
         obj=out/f'manager-{index}.o';objects.append(obj)
-        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Os','-ffreestanding',
-                        '-fno-builtin','-fno-stack-protector','-nostdlib','-I',str(ROOT/'src/manager'),
+        # This pinned C33 optimizer can move flag-setting address arithmetic
+        # between CMP and its conditional branch in the large settings form.
+        # Keep this UI translation unit unoptimized; native regression covers
+        # the actual entry/dispatch, not just its C model.
+        optimization='-O0' if path.name in ('settings_ui.c','gif_anim.c','boot_media.c') else '-Os'
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf',optimization,'-ffreestanding',
+                        '-fno-builtin','-fno-stack-protector','-nostdlib','-I',str(ROOT/'src/manager'),'-I',str(ROOT/'src/task_manager'),'-I',str(out),
                         '-c',str(generated),'-o',str(obj)],check=True)
     subprocess.run([str(tc/'ld.lld.exe'),'-T',str(out/'bridge.ld'),*(str(p)for p in objects),
                     '-o',str(out/'bridge.elf')],check=True,cwd=out)
@@ -273,7 +295,7 @@ def build(source,donor,tc,out,target='auto'):
     power_gates={}
     gate_base=EXT+0x3c00
     if len(bridge)>gate_base-EXT:raise ValueError('bridge overlaps idle gates')
-    for index,name in enumerate(('usb_idle_active','usb_idle_standby','usb_idle_sleep','usb_idle_backlight')):
+    for index,name in enumerate(('usb_idle_timer_gate','usb_idle_standby','usb_idle_sleep','usb_idle_backlight')):
         address=gate_base+index*16
         raw=words(0x020e)+call(address+2,symbols[name])+words(0x5c44,0x024e,0x0640)
         payload[address-EXT:address-EXT+len(raw)]=raw
@@ -333,6 +355,7 @@ def build(source,donor,tc,out,target='auto'):
     api_map[0x204380e]=symbols['light_display']
     api_map[0x2004768]=symbols['early_startup']
     api_map[0x206e018]=symbols['resource_manager']
+    api_map[0x203f9b0]=symbols['task_tools_menu']
     usb_hooks={0x20857ec:'usb_decode_cbw',0x2086c20:'usb_get_max_lun',0x2086ee0:'usb_check',
                0x2082052:'usb_raw_read',0x208206a:'usb_raw_write',0x20841ac:'usb_detach',
                0x20878f6:'usb_read10',0x2087af6:'usb_write10',0x2087a2a:'usb_start_stop',
@@ -374,6 +397,49 @@ def build(source,donor,tc,out,target='auto'):
         if struct.unpack_from('<I',result,time_slot-BASE+64)[0]!=0x206b0fa:
             raise ValueError('resource manager patch modified native time setup')
     struct.pack_into('<I',result,manager_slot-BASE+64,symbols['resource_manager'])
+    # Expand only the native tools category; never overwrite the data after
+    # the original 19 builtin records. Preserve all six existing tools/icons.
+    tools_table=symbols['task_tools_records']
+    tool_records=bytearray(image_part(result,0x21e8758,0x21e8758+6*344))
+    new_record=bytearray(tool_records[:344])
+    struct.pack_into('<I',new_record,4,symbols['task_manager'])
+    title='任务管理'.encode('gbk')+b'\0'
+    new_record[308:344]=title+bytes(36-len(title));tool_records+=new_record
+    payload[tools_table-EXT:tools_table-EXT+len(tool_records)]=tool_records
+    tools_site=0x203fa2c
+    if image_part(original,tools_site,tools_site+6)!=encode_imm(0x22f3,0x21e8758,13):
+        raise ValueError('native tools category pointer changed')
+    result[tools_site-BASE+64:tools_site-BASE+64+6]=encode_imm(0x22f3,tools_table,13)
+    # Rendering and launching use separate pointers. Updating the icon list
+    # alone leaves the seventh icon looking up the old six-record table.
+    tools_launch_slot=0x2252fdc
+    if struct.unpack('<I',image_part(original,tools_launch_slot,tools_launch_slot+4))[0]!=0x21e8758:
+        raise ValueError('native tools launch-table pointer changed')
+    struct.pack_into('<I',result,tools_launch_slot-BASE+64,tools_table)
+    # Extend the original System Settings icon list, keeping its native
+    # listbox layout, navigation and all eleven original settings entries.
+    site=0x205faa4
+    expected=encode_imm(0x22f4,0x205f73a,13)
+    if image_part(original,site,site+6)!=expected:raise ValueError('native settings window callback changed')
+    result[site-BASE+64:site-BASE+64+6]=encode_imm(0x22f4,symbols['system_settings_proc'],13)
+    site=0x205fa1e
+    expected=call(site,0x2061b6c)
+    expected=expected[:4]+words(struct.unpack_from('<H',expected,4)[0]|0x100)
+    if image_part(original,site,site+6)!=expected:raise ValueError('native settings dispatch changed')
+    replacement=call(site,symbols['system_settings_dispatch'])
+    result[site-BASE+64:site-BASE+64+6]=replacement[:4]+words(struct.unpack_from('<H',replacement,4)[0]|0x100)
+    # The native version page used sprintf into a 32-byte title buffer. Keep
+    # its short "version information" title, and place the tag/model in its
+    # existing scrollable body instead. The surrounding native UI is intact.
+    info_patches=[]
+    for site,old,new,register in (
+        (0x20600a8,0x221797c,0x221793c,4),
+        (0x2060240,info_native,symbols['system_info_text'],9)):
+        expected=encode_imm(0x22f0|register,old,13)
+        if image_part(original,site,site+6)!=expected:
+            raise ValueError(f'native version page instruction changed at {site:#x}')
+        result[site-BASE+64:site-BASE+64+6]=encode_imm(0x22f0|register,new,13)
+        info_patches.append({'site':hex(site),'old':hex(old),'new':hex(new)})
     # Replace only the original NUL-terminated manager help, with a size guard.
     help_at=0x2230fb0-BASE+64
     help_end=original.index(0,help_at)
@@ -418,7 +484,7 @@ def build(source,donor,tc,out,target='auto'):
     # Native VBUS is independent of USB enumeration, MSC and Debug activity.
     if image_part(original,0x02004a9c,0x02004aa2)!=bytes.fromhex('84d108ccf430'):
         raise ValueError('native RTC idle gate signature changed')
-    result[0x4a9c+64:0x4aa2+64]=call(0x02004a9c,power_gates['usb_idle_active'])
+    result[0x4a9c+64:0x4aa2+64]=call(0x02004a9c,power_gates['usb_idle_timer_gate'])
     idle_consumers={4:(0x02007c08,0x02008886,0x0206823e),
                     6:(0x02007c24,0x0206824a),8:(0x02007c48,0x02008912)}
     for flag,addresses in idle_consumers.items():
@@ -473,6 +539,24 @@ def build(source,donor,tc,out,target='auto'):
     validate_knl(result)
     target_file.write_bytes(result)
     metadata={'stage':'experimental-fat16-b-usb','hardware_validation':'pending',
+              'firmware_version':version['version'],'release_tag':version['tag'],'version_source':version['source'],
+              'runtime_settings':{'entry_slot':hex(tools_table+4),'page_entry':hex(symbols['runtime_settings_ui']),
+                  'settings_indices':[11,12,13,14],'native_settings_count':15,'native_controls':True,'control_font':'owned 12-dot LOGFONT, private client DCs','paths':['A:\\9288CFG0.DAT','A:\\9288CFG1.DAT'],
+                  'record_version':2,'record_bytes':1076,'migrates_record_version':1,'usb_power_standby':'always inhibited',
+                  'usb_backlight':'independent option, default on','remember':['directory','sort','reverse'],
+                  'boot_media':{'hook':'startup calibration succeeded','picture':'24-bit BI_RGB BMP <=160x240',
+                      'visual_modes':['original default','BMP','GIF'],'animation':'GIF87a/89a <=160x240, <=1MiB, <=256 frames',
+                      'music':['MP3','PCM WAV'],'drive':'A:','duration_seconds':[1,3,5,10],'music_fixed_seconds':3,'music_header':'native monochrome notes illustration','visual_header':'native picture and play illustration','visual_controls':'mode and duration popup, file picker, preview icon',
+                      'skip':'key or touch','hardware_verified':False}},
+              'task_manager':{'tools_table':hex(tools_table),'tools_count':7,'tools_category':9,
+                  'tools_launch_table_slot':hex(tools_launch_slot),
+                  'entry_slot':hex(tools_table+6*344+4),'entry':hex(symbols['task_manager']),
+                  'resource_manager_slot':hex(tools_table+2*344+4),
+                  'native_tasks':8,'actions':['application WM_CLOSE','native AudioStop','Debug cleanup'],
+                  'force_terminate':False,'hardware_verified':False},
+              'system_info':{'settings_entry_slot':hex(tools_table+4),'title':'版本信息',
+                  'models':{'native_fallback':'BBK 9288S','known_tsw600_loader':'BBK V600'},
+                  'text':hex(symbols['system_info_text']),'text_capacity':info_size,'patches':info_patches},
               'target':'auto','backlight_levels':{'native_fallback':2,'known_tsw600_loader':3},
               'board_detection':signature['id'],'signature_source_sha256':signature['source_report_sha256'],
               'signature_spec_sha256':hashlib.sha256((ROOT/'research/TSW600_LOADER_SIGNATURE.json').read_bytes()).hexdigest(),
@@ -545,7 +629,7 @@ def build(source,donor,tc,out,target='auto'):
                             'idle_inhibition':{'gate':'0x02004a9c','native_msc_state':'0x02308c08',
                                                'vbus':'0x01000022 bit7; native detector 0x02067826',
                                                'consumers':{str(k):[hex(a)for a in v]for k,v in idle_consumers.items()},
-                                               'settings_modified':False,'restore':'VBUS absent and native MSC idle'},
+                                               'settings_modified':False,'USB_backlight_option':'independent persisted flag; default on','restore':'VBUS absent and native MSC idle'},
                            'native_keyboard_timer':'unchanged 0x0200947a; USB worker task3 is paused'},
               'removal':'observed removal latches B off until reboot',
               'clone_fs':hex(FS_NEW),'clone_sd':hex(SD_NEW),'bootstrap':hex(stage1),

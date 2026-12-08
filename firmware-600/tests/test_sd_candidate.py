@@ -85,6 +85,47 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(sd.image_part(self.original,sd.FS_START,sd.FS_END),
                          sd.image_part(self.image,sd.FS_START,sd.FS_END))
 
+    def test_system_info_uses_short_title_and_relocated_version_body(self):
+        for site,target,register in ((0x20600a8,0x221793c,4),
+                                     (0x2060240,self.syms['system_info_text'],9)):
+            self.assertEqual(sd.image_part(self.image,site,site+6),
+                             sd.encode_imm(0x22f0|register,target,13))
+        tag=self.meta['release_tag'].encode('ascii')+b'\0'
+        start=self.syms['system_info_tag']-sd.EXT
+        self.assertEqual(self.payload[start:start+len(tag)],tag)
+        self.assertEqual(self.meta['firmware_version'],self.meta['release_tag'][1:])
+        # Only the version subpage changes: the settings launcher and native
+        # formatting routine remain intact, and the buffer fits the reserve.
+        self.assertEqual(sd.image_part(self.image,0x21e875c,0x21e8760),sd.image_part(self.original,0x21e875c,0x21e8760))
+        self.assertLessEqual(self.syms['system_info_text']+self.meta['system_info']['text_capacity'],sd.EXT+sd.RESERVE)
+
+    def test_tools_add_task_manager_and_preserve_every_existing_tool(self):
+        table=self.syms['task_tools_records']
+        records=self.payload[table-sd.EXT:table-sd.EXT+7*344]
+        self.assertEqual(records[:6*344],
+                         sd.image_part(self.image,0x21e8758,0x21e8758+6*344))
+        self.assertEqual(struct.unpack_from('<I',records,6*344+4)[0],self.syms['task_manager'])
+        self.assertEqual(records[6*344+308:7*344].split(b'\0')[0],'任务管理'.encode('gbk'))
+        self.assertEqual(self.meta['task_manager']['tools_count'],7)
+        self.assertEqual(sd.image_part(self.image,0x203fa2c,0x203fa32),sd.encode_imm(0x22f3,table,13))
+        self.assertEqual(sd.image_part(self.image,0x2252fdc,0x2252fe0),struct.pack('<I',table))
+        self.assertEqual(sd.image_part(self.image,0x21e8f68,0x21e8f68+64),sd.image_part(self.original,0x21e8f68,0x21e8f68+64))
+
+    def test_original_system_settings_extend_native_controls(self):
+        self.assertTrue(self.meta['runtime_settings']['native_controls'])
+        self.assertEqual(self.meta['runtime_settings']['settings_indices'],[11,12,13,14])
+        self.assertEqual(self.meta['runtime_settings']['native_settings_count'],15)
+        self.assertEqual(sd.image_part(self.image,0x205faa4,0x205faaa),
+                         sd.encode_imm(0x22f4,self.syms['system_settings_proc'],13))
+        expected=sd.call(0x205fa1e,self.syms['system_settings_dispatch'])
+        expected=expected[:4]+sd.words(struct.unpack_from('<H',expected,4)[0]|0x100)
+        self.assertEqual(sd.image_part(self.image,0x205fa1e,0x205fa24),expected)
+        # Preserve the delayed argument setup and original settings entry.
+        self.assertEqual(sd.image_part(self.image,0x205fa24,0x205fa26),
+                         sd.image_part(self.original,0x205fa24,0x205fa26))
+        self.assertEqual(sd.image_part(self.image,0x205fae6,0x205fb48),
+                         sd.image_part(self.original,0x205fae6,0x205fb48))
+
     def test_bootstrap_memory_access_alignment_and_extent(self):
         report=check_bootstrap(self.image,self.original)
         self.assertEqual(report['result'],'pass')

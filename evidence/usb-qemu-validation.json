@@ -1,8 +1,8 @@
 {
   "scope": "Run real C33 BOT/SCSI hooks with synthetic sectors and USB payloads.\n\nControl request registers and bulk payload memory are injected by GDB.\nNo physical USB enumeration, endpoint DMA, host driver or SD wire is tested.\n",
-  "kernel_sha256": "078c62b8e1cef83e6582ad726d8c7133b36c5c59c2106853cc1e1acd5f445dc1",
+  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
   "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
-  "fixtures": "SD init/CSD, A NAND sectors and RTOS semaphores; injected USB setup/payload memory",
+  "fixtures": "SD init/CSD, A NAND sectors, RTOS semaphores and USB FIFO hardware setup; injected USB setup/payload memory",
   "cases": [
     {
       "call": "0x2085db8",
@@ -57,7 +57,13 @@
         [
           "A read",
           40
-        ],
+        ]
+      ]
+    },
+    {
+      "call": "fs_0",
+      "return": "0x2436050",
+      "io": [
         [
           "B read",
           0
@@ -105,13 +111,7 @@
         [
           "B read",
           71
-        ]
-      ]
-    },
-    {
-      "call": "fs_0",
-      "return": "0x2426050",
-      "io": [
+        ],
         [
           "B read",
           192
@@ -1087,7 +1087,7 @@
     },
     {
       "call": "fs_0",
-      "return": "0x2426050",
+      "return": "0x2436050",
       "io": [
         [
           "B read",
@@ -1112,7 +1112,7 @@
     },
     {
       "call": "fs_0",
-      "return": "0x2426050",
+      "return": "0x2436050",
       "io": []
     },
     {
@@ -1135,9 +1135,543 @@
       "io": []
     },
     {
-      "call": "usb_detach",
+      "call": "0x2042946",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
       "return": "0x1",
       "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_write10",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "0x2085bee",
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          224
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_prevent_allow",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_read10",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "0x2042946",
+      "return": "0x0",
+      "io": [
+        [
+          "B read",
+          0
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          64
+        ],
+        [
+          "B read",
+          65
+        ],
+        [
+          "B read",
+          66
+        ],
+        [
+          "B read",
+          67
+        ],
+        [
+          "B read",
+          68
+        ],
+        [
+          "B read",
+          69
+        ],
+        [
+          "B read",
+          70
+        ],
+        [
+          "B read",
+          71
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_read10",
+      "return": "0x1",
+      "io": [
+        [
+          "B read",
+          224
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_write10",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "0x2085bee",
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          224
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_prevent_allow",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_read10",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "0x2042946",
+      "return": "0x0",
+      "io": [
+        [
+          "B read",
+          0
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          64
+        ],
+        [
+          "B read",
+          65
+        ],
+        [
+          "B read",
+          66
+        ],
+        [
+          "B read",
+          67
+        ],
+        [
+          "B read",
+          68
+        ],
+        [
+          "B read",
+          69
+        ],
+        [
+          "B read",
+          70
+        ],
+        [
+          "B read",
+          71
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_read10",
+      "return": "0x1",
+      "io": [
+        [
+          "B read",
+          224
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_write10",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "0x2085bee",
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          224
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_prevent_allow",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_read10",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "0x2042946",
+      "return": "0x0",
+      "io": [
+        [
+          "B read",
+          0
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          64
+        ],
+        [
+          "B read",
+          65
+        ],
+        [
+          "B read",
+          66
+        ],
+        [
+          "B read",
+          67
+        ],
+        [
+          "B read",
+          68
+        ],
+        [
+          "B read",
+          69
+        ],
+        [
+          "B read",
+          70
+        ],
+        [
+          "B read",
+          71
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_read10",
+      "return": "0x1",
+      "io": [
+        [
+          "B read",
+          224
+        ]
+      ]
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc5",
+      "io": []
+    },
+    {
+      "call": "usb_write10",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "0x2085bee",
+      "return": "0x0",
+      "io": [
+        [
+          "B write",
+          224
+        ]
+      ]
+    },
+    {
+      "call": "0x2083ee4",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x0",
+      "io": []
+    },
+    {
+      "call": "usb_decode_cbw",
+      "return": "0x2308dc1",
+      "io": []
+    },
+    {
+      "call": "usb_test_ready",
+      "return": "0x1",
+      "io": []
+    },
+    {
+      "call": "usb_detach",
+      "return": "0x1",
+      "io": [
+        [
+          "B read",
+          0
+        ],
+        [
+          "B read",
+          63
+        ],
+        [
+          "B read",
+          64
+        ],
+        [
+          "B read",
+          65
+        ],
+        [
+          "B read",
+          66
+        ],
+        [
+          "B read",
+          67
+        ],
+        [
+          "B read",
+          68
+        ],
+        [
+          "B read",
+          69
+        ],
+        [
+          "B read",
+          70
+        ],
+        [
+          "B read",
+          71
+        ]
+      ]
     },
     {
       "call": "usb_decode_cbw",
@@ -1321,6 +1855,11 @@
           63
         ]
       ]
+    },
+    {
+      "call": "0x2042946",
+      "return": "0x0",
+      "io": []
     },
     {
       "call": "fs_0",

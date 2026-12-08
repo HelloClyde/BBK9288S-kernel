@@ -37,13 +37,22 @@ def main():
     p.add_argument('--loader-fixture',action='store_true',help='Inject the captured loader signature for a controlled 600 branch boot')
     p.add_argument('--resets',type=int,default=0,choices=range(0,4),help='Additional QEMU warm reset observations')
     p.add_argument('--debug-ui',action='store_true',help='Exercise mode popup and native background scheduling with controller-only stubs')
+    p.add_argument('--system-info-ui',action='store_true',help='Exercise the native system version page')
+    p.add_argument('--runtime-settings-ui',action='store_true',help='Exercise extended settings and native boot media with a sector fixture')
+    p.add_argument('--task-manager-ui',action='store_true',help='Exercise the native tools icon and task manager with Debug cleanup')
     p.add_argument('--manager-ui',action='store_true',help='Exercise the new builtin resource manager GUI and native input dialogs')
     p.add_argument('--debug-touch-first',action='store_true',help='Diagnostic: reproduce unresolved QMP pen/menu reentry after remote stop in cycle1; requires --debug-ui')
     p.add_argument('--disk-task',action='store_true',help='Exercise real USB task wait/suspend/event reentry after boot')
     p.add_argument('--expect-disk-stall',action='store_true',help='Record the old resume-without-event stall')
     p.add_argument('--expect-suspend-stall',action='store_true',help='Record the alpha.8 bus-suspend-loop stall')
     p.add_argument('--skip-calibration-input',action='store_true',help='Observe cold startup without sending calibration taps')
-    a=p.parse_args();out=a.output_dir or a.kernel.parent;out.mkdir(parents=True,exist_ok=True)
+    p.add_argument('--skip-launcher-probe',action='store_true',help='Keep an independent GUI guest on home; omit the unrelated Dictionary/A-volume launch probe')
+    a=p.parse_args()
+    if a.runtime_settings_ui and (a.task_manager_ui or a.debug_ui or a.manager_ui or a.system_info_ui or a.disk_task):
+        p.error('Use an independent cold guest for --runtime-settings-ui')
+    if a.task_manager_ui and (a.debug_ui or a.manager_ui or a.system_info_ui or a.disk_task):
+        p.error('Use an independent cold guest for --task-manager-ui: the other UI/USB fixtures alter native connection/input state')
+    out=a.output_dir or a.kernel.parent;out.mkdir(parents=True,exist_ok=True)
     copy=out/'independent-test-nand.raw'
     if copy.resolve()==a.nand.resolve():raise ValueError('NAND input must not be the test copy')
     before=hashlib.sha256(a.nand.read_bytes()).hexdigest()
@@ -89,12 +98,13 @@ def main():
             time.sleep(2)
             # Open Dictionary from the native launcher to exercise lazy
             # A-volume initialization/application loading after calibration.
-            qmp('input-send-event',{'events':[
-                {'type':'abs','data':{'axis':'x','value':16*32767//159}},
-                {'type':'abs','data':{'axis':'y','value':36*32767//239}},
-                {'type':'btn','data':{'button':'left','down':True}}]})
-            time.sleep(.4)
-            qmp('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':False}}]})
+            if not a.skip_launcher_probe:
+                qmp('input-send-event',{'events':[
+                    {'type':'abs','data':{'axis':'x','value':16*32767//159}},
+                    {'type':'abs','data':{'axis':'y','value':36*32767//239}},
+                    {'type':'btn','data':{'button':'left','down':True}}]})
+                time.sleep(.4)
+                qmp('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':False}}]})
             time.sleep(3)
             if q.poll() is not None:raise RuntimeError(f'QEMU exited {q.returncode}; see {out}/boot-qemu.log')
             status=qmp('query-status');qmp('stop')
@@ -105,12 +115,23 @@ def main():
                 disk_task=exercise(r,qmp,out,a.kernel,a.expect_disk_stall,a.expect_suspend_stall)
             debug_ui=None
             manager_ui=None
+            system_info_ui=None
+            if a.system_info_ui:
+                from test_system_info_runtime_qemu import exercise
+                system_info_ui=exercise(r,qmp,out,a.kernel)
             if a.manager_ui:
                 from test_manager_runtime_qemu import exercise
                 manager_ui=exercise(r,qmp,out,a.kernel)
             if a.debug_ui:
                 from test_debug_runtime_ui_qemu import exercise
                 debug_ui=exercise(r,qmp,out,a.kernel,touch_first=a.debug_touch_first)
+            if a.runtime_settings_ui:
+                from test_runtime_settings_ui_qemu import exercise
+                exercise(r,qmp,out,a.kernel)
+            task_manager_ui=None
+            if a.task_manager_ui:
+                from test_task_manager_runtime_qemu import exercise
+                task_manager_ui=exercise(r,qmp,out,a.kernel,launcher_probe_skipped=a.skip_launcher_probe)
             regs=struct.unpack('<21I',bytes.fromhex(r.command('g')))
             state=r.read(0x2415000,32).hex()
             ready=struct.unpack('<I',r.read(0x2391888,4))[0]
@@ -132,14 +153,14 @@ def main():
                 'native_usb_ui':[hex(word(addr))for addr in (0x238f168,0x23807a4)],
                 'native_usb_connected':r.read(0x238086c,1).hex(),
             }
-            report={'scope':'cold boot + calibration, native NAND/RTOS; screenshot needs visual review',
+            report={'scope':'cold boot + calibration, native NAND/RTOS; screenshot needs visual review','launcher_probe_skipped':a.skip_launcher_probe,
                     'card_pin':'untouched' if a.leave_card_pin else 'forced absent',
                     'captured_loader_fixture_injected':a.loader_fixture,
                     'cached_board':struct.unpack('<I',r.read(0x2415000+668,4))[0],
                     'kernel_sha256':hashlib.sha256(a.kernel.read_bytes()).hexdigest(),
                     'qemu_sha256':hashlib.sha256(a.qemu.read_bytes()).hexdigest(),
-                    'nand_input_sha256':before,'A_ready':ready,'A_errno':word(0x2308aa0),'pc':hex(regs[16]),'state':state,'status':status,
-                    'screenshot':ppm.name,'native_debug_profile':native_debug_profile,'debug_ui':debug_ui,'disk_task':disk_task,'manager_ui':manager_ui}
+                    'nand_input_sha256':before,'A_ready':ready,'A_errno':word(0x2308aa0),'pc':hex(regs[16]),'state':state,'status':status,'task_manager_ui':task_manager_ui,
+                    'screenshot':ppm.name,'native_debug_profile':native_debug_profile,'debug_ui':debug_ui,'disk_task':disk_task,'manager_ui':manager_ui,'system_info_ui':system_info_ui}
             metadata=json.loads(a.kernel.with_suffix('.json').read_text())if a.kernel.with_suffix('.json').is_file()else{}
             symbols=metadata.get('symbols',{})
             report['usb_startup_state']={name:word(int(symbols[name],16))for name in
@@ -156,7 +177,7 @@ def main():
             meta=json.loads(a.kernel.with_suffix('.json').read_text()) if a.kernel.with_suffix('.json').is_file() else {}
             if meta.get('target') in ('tsw600','auto'):
                 assert r.read(0x2415000,4)==bytes(4),'B mounted during A-only boot'
-            (out/'boot-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n')
+            (out/'boot-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n')
             resets=[]
             for index in range(a.resets):
                 qmp('system_reset');time.sleep(.2);qmp('cont');time.sleep(8)
@@ -169,7 +190,7 @@ def main():
                     'pc':hex(reset_regs[16]),'status':reset_status,'screenshot':reset_ppm.name,
                     'acceptance':'observation only; not a physical warm-reset test. Board loader assigns initial PC during machine initialization, not QMP system_reset.'})
             report['warm_resets']=resets
-            (out/'boot-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n')
+            (out/'boot-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n')
             # A init is lazy and depends on launcher/application interaction.
             # Preserve its observed value; do not call a screenshot an A I/O test.
             print(f'Captured cold boot A_ready={ready}; visually inspect {ppm}; no A-file I/O acceptance')

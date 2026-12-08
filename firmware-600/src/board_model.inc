@@ -16,8 +16,10 @@ U board_kind(U a,U b,U c,U d) {
     return S->board; /* 2 known 600 loader; 1 unrecognized/native fallback */
 }
 static int is_tsw600(void) {return board_kind(0,0,0,0)==2;}
+extern void system_info_prepare(U kind);
 U early_startup(U a,U b,U c,U d) {
     U kind=board_kind(0,0,0,0),i;
+    system_info_prepare(kind);
     if(!S->shutdown_prepared) {
         if(kind==2) {
             /* Choose the 600 SRAM power image before any shutdown. These

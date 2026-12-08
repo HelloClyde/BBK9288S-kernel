@@ -101,9 +101,18 @@ int calibration_save(U points) {
     return 1;
 }
 /* Only the startup calibration call is allowed to skip its native dialog. */
+extern int runtime_settings_load(void);
+extern void boot_media_start(void);
 U calibration_boot(U a,U b,U c,U d) {
-    if(calibration_load())return 1;
-    return FN(0x02008950)(a,b,c,d);
+    U result;
+    result=calibration_load()?1:FN(0x02008950)(a,b,c,d);
+    /* Optional media must not add another filesystem initialization attempt
+     * to a startup whose native calibration/storage recovery already failed. */
+    if(result==1&&W(0x02391888)) {
+        (void)runtime_settings_load();
+        boot_media_start();
+    }
+    return result;
 }
 /* Both startup and the settings dialog call this after collecting points.
  * A storage failure must not invalidate an otherwise successful calibration.

@@ -1,0 +1,28 @@
+{
+  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+  "launcher_probe_skipped": true,
+  "entry": "physical QMP touch on native Tools tab, Down/Enter selects new task-manager icon",
+  "cases": [
+    "all six existing tools preserved plus seventh task-manager icon",
+    "real background Debug row",
+    "eight ROS slots and protected core GUI",
+    "native stop confirmation via dialog command",
+    "Debug STOPPED/error0 and task8 dormant via cleanup",
+    "native task-manager close",
+    "ordinary native time-setup application handles WM_CLOSE and returns after cleanup"
+  ],
+  "controller_only_stubs": [
+    37847998,
+    37849118,
+    37849282,
+    37838848,
+    37839922,
+    37840324,
+    37843972,
+    37844020,
+    37843586,
+    37842954
+  ],
+  "hardware_verified": false,
+  "scope": "Native tools icon, task-manager tabs and real ROS Debug cleanup.\n\nController-only Debug stubs are the same boundary as the existing UI test.\nNative ROS scheduling, GUI, heap, input and the Debug file-hook cleanup run.\n"
+}

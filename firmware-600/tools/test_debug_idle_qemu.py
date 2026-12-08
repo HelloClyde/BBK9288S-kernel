@@ -33,6 +33,26 @@ def main():
                         assert timers()==expected,(debug,vbus,msc,saved,timers())
                         assert tuple(r.read(a,1)[0]for a in settings)==saved
                         cases.append({'debug_state':debug,'usb_status':vbus,'msc':msc,'settings':saved,'idle_paused':active})
+        # Independent backlight option: native RTC still counts down, while
+        # every standby/sleep consumer continues to suppress automatic sleep.
+        light_option_cases=0
+        put(syms['runtime_usb_light'],0)
+        for a in settings:r.write(a,b'\2')
+        for debug in (0,2):
+            put(syms['debug_state'],debug)
+            for vbus,msc in ((0x80,0),(0,2),(0x80,2)):
+                r.write(0x1000022,bytes([vbus]));put(0x2308c08,msc)
+                r.write(0x2380001,bytes([2,0,2,0,2,0,2,0]))
+                for _ in range(6):
+                    tick();ticks+=1
+                    assert g.call(syms['usb_idle_standby'])==0
+                    assert g.call(syms['usb_idle_sleep'])==0
+                assert timers()[2:6]==[2,0,2,0] and timers()[7]==1,timers()
+                assert g.call(syms['usb_idle_backlight'])==1
+                assert timers()[6:]==[2,1],timers()
+                light_option_cases+=1
+        put(syms['runtime_usb_light'],1)
+        for a,v in zip(settings,(255,1,60)):r.write(a,bytes([v]))
         # Power only, no Debug or enumeration; exceed every byte timer range.
         put(syms['debug_state'],0);put(0x2308c08,0);r.write(0x1000022,b'\x80')
         for _ in range(600):tick();ticks+=1
@@ -65,7 +85,7 @@ def main():
         tick();assert timers()==[0,1,2,1,2,1,2,1]
         assert tuple(r.read(a,1)[0]for a in settings)==(2,2,2)
         report={'scope':__doc__,'kernel_sha256':hashlib.sha256(image.read_bytes()).hexdigest(),
-                'cases':cases,'native_RTC_ticks':ticks+4,'consumer_cases':guards,
+                'cases':cases,'native_RTC_ticks':ticks+4,'consumer_cases':guards,'independent_backlight_off_cases':light_option_cases,
                 'live_registers_preserved':True,'unplug_while_debug_running_restores_timers':True,
                 'battery_flag_preserved_at_consumers':True,'settings_unchanged':True,'physical_device':False}
         (BUILD_DIR/'debug-idle-qemu-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n')

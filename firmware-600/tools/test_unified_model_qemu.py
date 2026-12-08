@@ -35,12 +35,22 @@ def main():
             assert len(forwarded)==1
             expected_board=2 if matched else 1
             assert g.call(syms['board_kind'])==expected_board
+            expected_model='BBK V600' if matched else 'BBK 9288S'
+            info_prefix=('机型：'+expected_model+'\r\n系统版本：\r\n'+meta['release_tag']+'\r\n\r\n').encode('gbk')
+            original=config.SOURCE.read_bytes();at=0x216d68+64
+            expected_info=info_prefix+original[at:original.index(0,at)]+b'\0'
+            info_address=syms['system_info_text']
+            actual_info=r.read(info_address,len(expected_info))
+            assert actual_info==expected_info,(actual_info[:120],expected_info[:120],next((i for i,(a,b) in enumerate(zip(actual_info,expected_info))if a!=b),None),len(actual_info),len(expected_info))
+            assert len(expected_info)<=meta['system_info']['text_capacity']
             records.append({'known_600_fixture':matched,'early_startup':'detected before forwarding original IRAM copy'})
+            records[-1]['system_info']={'model':expected_model,'release_tag':meta['release_tag'],'native_description_retained':True}
             if not matched:
                 # A late heap image must not change a choice made at startup.
                 inject_loader(r)
                 assert g.call(syms['board_signature_matches'])==1
                 assert g.call(syms['board_kind'])==1
+                assert r.read(info_address,len(expected_info))==expected_info
                 records.append({'known_600_fixture':False,'late_signature':'cached native fallback retained'})
             else:
                 spec=signature()
@@ -51,6 +61,7 @@ def main():
                     saved=r.read(address);r.write(address,bytes([saved[0]^1]))
                     assert g.call(syms['board_signature_matches'])==0
                     assert g.call(syms['board_kind'])==2,'cached board changed after heap reuse'
+                    assert r.read(info_address,len(expected_info))==expected_info
                     r.write(address,saved)
                     assert g.call(syms['board_signature_matches'])==1
                     records.append({'known_600_fixture':True,'mismatch_at':hex(address),'rejected':True,'cached_board_retained':True})

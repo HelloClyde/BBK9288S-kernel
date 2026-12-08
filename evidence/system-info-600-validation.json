@@ -1,0 +1,18 @@
+{
+  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+  "release_tag": "v0.2.0-alpha.23",
+  "model": "BBK V600",
+  "cached_board": 2,
+  "entry": "native system settings builtin 0x242de68, then Version Information selected with native keys",
+  "fixture": "settings entry invoked at GUI1 GetMessage return; native GUI/ROS, text renderer and physical QMP keys/touch execute",
+  "window": "0x2455004",
+  "text_bytes": 2941,
+  "cases": [
+    "real native dictview SendMessage receives detected model and complete tag",
+    "original product description retained",
+    "native scroll",
+    "close version subpage to settings",
+    "close settings returns normally"
+  ],
+  "hardware_verified": false
+}

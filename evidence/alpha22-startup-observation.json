@@ -1,0 +1,43 @@
+{
+  "release_tag": "v0.2.0-alpha.22",
+  "kernel_sha256": "b6a3a3f15b9c241306467531cbb25743f9b796c9e25422dd80fdb679190c623f",
+  "status": "UNRESOLVED early cold-guest entry observation; no firmware fix claimed",
+  "failures": [
+    {
+      "model": "BBK 9288S",
+      "dictionary_probe": true,
+      "occurrences": 2,
+      "stage": "before task-manager/Debug call injection; native GetMessage breakpoint not reached",
+      "pc": "0x6c"
+    },
+    {
+      "model": "BBK V600",
+      "dictionary_probe": false,
+      "occurrences": 1,
+      "stage": "before task-manager/Debug call injection; native GetMessage breakpoint not reached",
+      "pc": "0x6c"
+    }
+  ],
+  "passing_task_GUI_runs": [
+    {
+      "model": "BBK 9288S",
+      "dictionary_probe": false,
+      "cases": 7,
+      "directory": "alpha22-task-isolated-native"
+    },
+    {
+      "model": "BBK V600",
+      "dictionary_probe": true,
+      "cases": 7,
+      "directory": "alpha22-release-task-ui-600"
+    }
+  ],
+  "control": {
+    "release_tag": "v0.2.0-alpha.21",
+    "dictionary_probe": true,
+    "cases": 7,
+    "directory": "alpha22-task-alpha21-control"
+  },
+  "inference_limit": "Observed with and without the Dictionary probe. Root cause undetermined. Passing GUI cases do not establish cold-boot stability or cover the failed early-entry paths. The illustrated settings page passed both model branches independently.",
+  "hardware_verified": false
+}

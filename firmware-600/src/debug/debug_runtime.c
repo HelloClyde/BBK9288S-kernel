@@ -40,6 +40,7 @@ struct DebugContext *debug_context;
 const U debug_core_layout[]={sizeof(dbg_state),__builtin_offsetof(dbg_state,stop_pending),
     __builtin_offsetof(dbg_state,stop_requested),sizeof(struct DebugContext)};
 volatile U debug_state,debug_stop_requested,debug_task_created,debug_polls;
+volatile U debug_generation;
 volatile int debug_error;
 volatile int usb_disk_error;
 volatile U usb_disk_prepares;
@@ -261,7 +262,8 @@ int debug_start(void) {
     } else if(WORD(slot+24)!=(U)debug_worker||WORD(slot+20)!=top||!(BYTE(slot+63)&16)) {
         (void)UNLOCK();return E_TASK;
     }
-    debug_error=0;debug_stop_requested=0;debug_state=D_STARTING;
+    if(debug_generation==~0u){(void)UNLOCK();return E_TASK;}
+    debug_generation++;debug_error=0;debug_stop_requested=0;debug_state=D_STARTING;
     result=(int)FN(0x020938e2)(TASK,0,0,0);
     /* Native STA changes the current-TCB word. Restore the actual caller
      * before unlocking, as in the audited 9288 Debug implementation. */
