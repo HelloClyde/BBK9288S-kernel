@@ -1,6 +1,6 @@
 {
   "scope": "Local-only native GUI/task acceptance with USB wire/controller calls stubbed.\n\nUse smoke_sd_boot_qemu.py --debug-ui --nand <local NAND copy/source>.\nNo native ROS, GUI, heap, input queue, clock or task scheduling is replaced.\nThis is deliberately separate from the production controller/ownership models.\n",
-  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+  "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
   "controller_only_stubs": [
     "usb_platform_claim",
     "usb_platform_check",
@@ -25,7 +25,7 @@
       "start": "RUNNING",
       "polls": 64,
       "task8_priority": 7,
-      "context": "0x2454ca0"
+      "context": "0x2454ce8"
     },
     {
       "cycle": 1,
@@ -38,7 +38,7 @@
       "start": "RUNNING",
       "polls": 200,
       "task8_priority": 7,
-      "context": "0x2454ca0"
+      "context": "0x2454ce8"
     },
     {
       "cycle": 2,
@@ -51,7 +51,7 @@
       "start": "RUNNING",
       "polls": 336,
       "task8_priority": 7,
-      "context": "0x2454ca0"
+      "context": "0x2454ce8"
     },
     {
       "cycle": 3,
@@ -97,8 +97,8 @@
       "scenario": "GB",
       "old_focus_route": "DOWN+UP completed; dialog stayed open",
       "fixed_route": "validated active main; native IDCANCEL=2",
-      "dialog": "0x246499c",
-      "focus": "0x2466d14",
+      "dialog": "0x24649e4",
+      "focus": "0x2466d5c",
       "last_error": 0
     },
     {
@@ -106,8 +106,8 @@
       "scenario": "recorder",
       "old_focus_route": "DOWN+UP completed; dialog stayed open",
       "fixed_route": "validated active main; native IDCANCEL=2",
-      "dialog": "0x246499c",
-      "focus": "0x2466d14",
+      "dialog": "0x24649e4",
+      "focus": "0x2466d5c",
       "last_error": 0
     },
     {
@@ -115,8 +115,8 @@
       "scenario": "translation",
       "old_focus_route": "DOWN+UP completed; dialog stayed open",
       "fixed_route": "validated active main; native IDCANCEL=2",
-      "dialog": "0x246499c",
-      "focus": "0x2466d14",
+      "dialog": "0x24649e4",
+      "focus": "0x2466d5c",
       "last_error": 0
     }
   ],
@@ -140,5 +140,5 @@
     "conclusion": "GUI delivery and queued release are covered; mixed physical-pen input after remote-triggered stop remains unresolved and is not covered by this PASS."
   },
   "screenshot": "usb-mode-menu.png",
-  "task8": "08a5310208a5310210a5310210a53102500946028009460234934102000000000000000000000000000000000000000000000000d308000000000000060600130000000012070000"
+  "task8": "08a5310208a5310210a5310210a53102a0094602d00946023c934102000000000000000000000000000000000000000000000000be07000000000000060600130000000012070000"
 }

@@ -1,0 +1,10 @@
+{
+  "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
+  "scope": "independent QEMU NAND startup observation, not physical device acceptance",
+  "failed_guest": "alpha26-final-manager-600",
+  "phase": "before manager-specific GUI injection, while reaching the fs_22 setup call",
+  "error": "QEMU required a reset; log: unimplemented opcode 0x00dc at pc=0x00003f38",
+  "retry_guest": "alpha26-final-manager-600-retry",
+  "retry": "new NAND copy; six manager UI cases passed",
+  "limitation": "preserves the previous early startup/QEMU limitation; no claim of a cold-start fix"
+}

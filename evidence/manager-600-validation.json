@@ -1,7 +1,7 @@
 {
-  "scope": "Full native GUI/ROS manager window, menus and text dialog; no storage-write acceptance.",
-  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
-  "window": "0x24819f0",
+  "scope": "Native GUI/ROS manager with real FAT metadata and isolated sector transport.\nUI writes only the disposable FAT fixture, never the original NAND/device.\n",
+  "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
+  "window": "0x2484ad4",
   "cases": [
     "native window and path",
     "touch action menu",
@@ -10,13 +10,168 @@
     "touch multi-select",
     "root Escape closes and releases window"
   ],
-  "storage": "full-boot A_ready may remain 0; actual A/B metadata and file transactions are covered by manager-qemu-validation.json",
-  "entry": "system launcher resource-manager builtin record at 0x242e118; time setup record/export remain native",
-  "entry_slot": "0x242e118",
+  "storage": "isolated FAT16 A-sector fixture; actual native scanner/metadata execute; recursive A/B transactions also covered by manager-qemu-validation.json",
+  "fixture_entries": 12,
+  "sector_operations": 48,
+  "button_text_metrics": [
+    {
+      "id": 100,
+      "caption": "A盘",
+      "client": [
+        36,
+        23
+      ],
+      "text": [
+        18,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 101,
+      "caption": "B盘",
+      "client": [
+        36,
+        23
+      ],
+      "text": [
+        18,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 102,
+      "caption": "上级",
+      "client": [
+        36,
+        23
+      ],
+      "text": [
+        24,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 103,
+      "caption": "菜单",
+      "client": [
+        36,
+        23
+      ],
+      "text": [
+        24,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 104,
+      "caption": "多选",
+      "client": [
+        36,
+        23
+      ],
+      "text": [
+        24,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 105,
+      "caption": "全选",
+      "client": [
+        36,
+        23
+      ],
+      "text": [
+        24,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 106,
+      "caption": "粘贴",
+      "client": [
+        36,
+        23
+      ],
+      "text": [
+        24,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 107,
+      "caption": "刷新",
+      "client": [
+        36,
+        23
+      ],
+      "text": [
+        24,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 1,
+      "caption": "确定",
+      "client": [
+        65,
+        27
+      ],
+      "text": [
+        24,
+        12
+      ],
+      "font_height": 12
+    },
+    {
+      "id": 2,
+      "caption": "取消",
+      "client": [
+        65,
+        27
+      ],
+      "text": [
+        24,
+        12
+      ],
+      "font_height": 12
+    }
+  ],
+  "caption_glyph_y": [
+    4,
+    15
+  ],
+  "dialog_caption_glyph_y": [
+    52,
+    63
+  ],
+  "font_and_dc_pool_restored": true,
+  "list_checks": [
+    "real Chinese and long-name FAT entries",
+    "selected filename visible",
+    "native touch toolbar/menu/name dialog",
+    "multi-select and select-all/clear",
+    "keyboard scrolling",
+    "enter folder and native Up",
+    "empty-state view",
+    "create folder and native list refresh",
+    "More actions remain reachable"
+  ],
+  "input_scope": "QMP physical-pen fixture uses distinct coordinates between taps; repeated identical absolute samples not accepted; physical-device input pending",
+  "entry": "system launcher resource-manager builtin record at 0x242f61c; time setup record/export remain native",
+  "entry_slot": "0x242f61c",
   "time_setup": {
     "entry": "0x0206b0fa",
     "window_proc": "0x0206aca8",
-    "window": "0x2454ca0",
+    "window": "0x2457d10",
     "native_returned": true
   },
   "fixture": "builtin record entry called at native GUI1 GetMessage epilogue; all UI, timer, heap and ROS code execute"

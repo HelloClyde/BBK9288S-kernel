@@ -21,6 +21,9 @@ int runtime_settings_load(void);
 int runtime_settings_save(const rs_config*);
 void runtime_remember(const char*,unsigned,unsigned);
 unsigned runtime_settings_ui(unsigned,unsigned,unsigned,unsigned);
+/* Borrowed font helpers for native dialogs and controls. */
+void native_ui_caption(unsigned,unsigned,const char*,unsigned);
+int native_ui_control_font(unsigned,unsigned);
 void boot_media_start(void);
 int boot_media_preview(const rs_config*);
 int boot_picture_check(const fm_fs*,const char*,unsigned*,unsigned*);

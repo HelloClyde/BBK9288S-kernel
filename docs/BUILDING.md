@@ -7,6 +7,7 @@ Windows准备Python 3.11+、Git、GitHub CLI及MinGW GCC。`gh auth login`后执
 ```powershell
 python tools/bootstrap.py
 python -m pip install -r debugger/requirements-build.txt
+python tools/prepare_theme_icons.py --check
 python firmware-600/tools/build_sd_candidate.py
 python firmware-600/tools/build_sd_candidate.py --target 9288s-reference
 python firmware-600/tools/verify_bootstrap_alignment.py
@@ -57,6 +58,15 @@ python firmware-600/tools/smoke_sd_boot_qemu.py --nand <原始NAND备份> --outp
 此参数与其他GUI/USB夹具互斥，避免共享状态影响验收。音频Open/Play/Stop/Close在边界截获以核对参数及所有权，不作为声学验证。
 
 原生设置集成及固定编译器的界面翻译单元优化限制，见 [RUNTIME_SETTINGS.md](../firmware-600/research/RUNTIME_SETTINGS.md)。
+
+alpha.25皮肤的原生GUI验证使用另一个独立冷启动，不与上述GUI夹具合并：
+
+```powershell
+python firmware-600/tools/smoke_sd_boot_qemu.py --nand <原始NAND备份> --output-dir firmware-600/build/theme-native --leave-card-pin --theme-ui --skip-launcher-probe
+python firmware-600/tools/smoke_sd_boot_qemu.py --nand <原始NAND备份> --output-dir firmware-600/build/theme-600 --loader-fixture --theme-ui --skip-launcher-probe
+```
+
+报告检查原生输入回调保留、开始菜单音量拖动、USB菜单取消、按钮普通／按下／禁用／确定／取消、实际字形居中、状态栏主题及字体／绘图句柄恢复。图标源码通过 `prepare_theme_icons.py --check` 校验；可用 `--preview <PNG路径>` 生成放大图册。
 
 `--skip-launcher-probe`可用于省略字典/A盘预探针的对照测试，报告记录这一选项。本版任务管理正式证据中9288S使用该选项，600使用默认探针；带/不带探针均观察到早期进入异常，原因未定，见[验证说明](VALIDATION.md)。通过结果不代表启动稳定性已修复。
 

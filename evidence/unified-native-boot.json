@@ -1,10 +1,10 @@
 {
   "scope": "cold boot + calibration, native NAND/RTOS; screenshot needs visual review",
-  "launcher_probe_skipped": false,
+  "launcher_probe_skipped": true,
   "card_pin": "untouched",
   "captured_loader_fixture_injected": false,
   "cached_board": 1,
-  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+  "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
   "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
   "nand_input_sha256": "799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0",
   "A_ready": 0,
@@ -27,9 +27,9 @@
     ],
     "current_task": "0x231a478",
     "task3": "449f3102449f3102a8a33102a8a331023c22290280222902bc3208026c22290200000000000000000000000000000000000000000000000000000000060600071000000010070000",
-    "task8": "08a5310208a5310210a5310210a53102500946028009460234934102000000000000000000000000000000000000000000000000d308000000000000060600130000000012070000",
+    "task8": "08a5310208a5310210a5310210a53102a0094602d00946023c934102000000000000000000000000000000000000000000000000be07000000000000060600130000000012070000",
     "tick_factor": 1,
-    "tick_low": 2275,
+    "tick_low": 1998,
     "keyboard_vector": "0x200947a",
     "clock_vector": "0x203f780",
     "timer_config": {
@@ -55,7 +55,7 @@
   },
   "debug_ui": {
     "scope": "Local-only native GUI/task acceptance with USB wire/controller calls stubbed.\n\nUse smoke_sd_boot_qemu.py --debug-ui --nand <local NAND copy/source>.\nNo native ROS, GUI, heap, input queue, clock or task scheduling is replaced.\nThis is deliberately separate from the production controller/ownership models.\n",
-    "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+    "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
     "controller_only_stubs": [
       "usb_platform_claim",
       "usb_platform_check",
@@ -80,7 +80,7 @@
         "start": "RUNNING",
         "polls": 64,
         "task8_priority": 7,
-        "context": "0x2454ca0"
+        "context": "0x2454ce8"
       },
       {
         "cycle": 1,
@@ -93,7 +93,7 @@
         "start": "RUNNING",
         "polls": 200,
         "task8_priority": 7,
-        "context": "0x2454ca0"
+        "context": "0x2454ce8"
       },
       {
         "cycle": 2,
@@ -106,7 +106,7 @@
         "start": "RUNNING",
         "polls": 336,
         "task8_priority": 7,
-        "context": "0x2454ca0"
+        "context": "0x2454ce8"
       },
       {
         "cycle": 3,
@@ -152,8 +152,8 @@
         "scenario": "GB",
         "old_focus_route": "DOWN+UP completed; dialog stayed open",
         "fixed_route": "validated active main; native IDCANCEL=2",
-        "dialog": "0x246499c",
-        "focus": "0x2466d14",
+        "dialog": "0x24649e4",
+        "focus": "0x2466d5c",
         "last_error": 0
       },
       {
@@ -161,8 +161,8 @@
         "scenario": "recorder",
         "old_focus_route": "DOWN+UP completed; dialog stayed open",
         "fixed_route": "validated active main; native IDCANCEL=2",
-        "dialog": "0x246499c",
-        "focus": "0x2466d14",
+        "dialog": "0x24649e4",
+        "focus": "0x2466d5c",
         "last_error": 0
       },
       {
@@ -170,8 +170,8 @@
         "scenario": "translation",
         "old_focus_route": "DOWN+UP completed; dialog stayed open",
         "fixed_route": "validated active main; native IDCANCEL=2",
-        "dialog": "0x246499c",
-        "focus": "0x2466d14",
+        "dialog": "0x24649e4",
+        "focus": "0x2466d5c",
         "last_error": 0
       }
     ],
@@ -195,11 +195,11 @@
       "conclusion": "GUI delivery and queued release are covered; mixed physical-pen input after remote-triggered stop remains unresolved and is not covered by this PASS."
     },
     "screenshot": "usb-mode-menu.png",
-    "task8": "08a5310208a5310210a5310210a53102500946028009460234934102000000000000000000000000000000000000000000000000d308000000000000060600130000000012070000"
+    "task8": "08a5310208a5310210a5310210a53102a0094602d00946023c934102000000000000000000000000000000000000000000000000be07000000000000060600130000000012070000"
   },
   "disk_task": {
     "scope": "Native ROS task3 wait/suspend/reentry regression after a full NAND boot.\n\nVBUS detection and USB FIFO setup use fixtures. The final held-cable case\ncounts fresh native attach entry and returns, without host enumeration.\nDisk clock hardware guard is a return-zero fixture (BCU is incomplete).\nNative task3, event flags, suspend/resume, GUI, ROS clocks and disk preparation run.\n",
-    "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+    "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
     "expect_stall": false,
     "expect_suspend_stall": false,
     "cached_board": 1,
@@ -299,37 +299,15 @@
       }
     ]
   },
-  "manager_ui": {
-    "scope": "Full native GUI/ROS manager window, menus and text dialog; no storage-write acceptance.",
-    "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
-    "window": "0x24819f0",
-    "cases": [
-      "native window and path",
-      "touch action menu",
-      "native new-folder submenu/name edit dialog",
-      "Escape closes name dialog",
-      "touch multi-select",
-      "root Escape closes and releases window"
-    ],
-    "storage": "full-boot A_ready may remain 0; actual A/B metadata and file transactions are covered by manager-qemu-validation.json",
-    "entry": "system launcher resource-manager builtin record at 0x242e118; time setup record/export remain native",
-    "entry_slot": "0x242e118",
-    "time_setup": {
-      "entry": "0x0206b0fa",
-      "window_proc": "0x0206aca8",
-      "window": "0x2454ca0",
-      "native_returned": true
-    },
-    "fixture": "builtin record entry called at native GUI1 GetMessage epilogue; all UI, timer, heap and ROS code execute"
-  },
+  "manager_ui": null,
   "system_info_ui": {
-    "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
-    "release_tag": "v0.2.0-alpha.23",
+    "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
+    "release_tag": "v0.2.0-alpha.26",
     "model": "BBK 9288S",
     "cached_board": 1,
-    "entry": "native system settings builtin 0x242de68, then Version Information selected with native keys",
+    "entry": "native system settings builtin 0x242f36c, then Version Information selected with native keys",
     "fixture": "settings entry invoked at GUI1 GetMessage return; native GUI/ROS, text renderer and physical QMP keys/touch execute",
-    "window": "0x2455004",
+    "window": "0x245504c",
     "text_bytes": 2942,
     "cases": [
       "real native dictview SendMessage receives detected model and complete tag",
@@ -340,6 +318,7 @@
     ],
     "hardware_verified": false
   },
+  "theme_ui": null,
   "usb_startup_state": {
     "debug_state": 4,
     "debug_error": 0,

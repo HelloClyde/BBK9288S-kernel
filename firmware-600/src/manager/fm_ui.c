@@ -5,10 +5,15 @@
 #include "fm_gui_offsets.h"
 typedef unsigned U;typedef int I;typedef unsigned char B;
 typedef U(*F4)(U,U,U,U);typedef U(*F5)(U,U,U,U,U);
+typedef U(*F11)(U,U,U,U,U,U,U,U,U,U,U);
 #define W(a) (*(volatile U*)(a))
+#define API(off,a,b,c,d) ((F4)W(0x2000324+(off)))((U)(a),(U)(b),(U)(c),(U)(d))
 #define G4(n,a,b,c,d) ((F4)W(0x2000324+FM_G_##n))((U)(a),(U)(b),(U)(c),(U)(d))
 #define G5(n,a,b,c,d,e) ((F5)W(0x2000324+FM_G_##n))((U)(a),(U)(b),(U)(c),(U)(d),(U)(e))
-#define ROWS 8
+#define ROWS 6
+#define LIST_Y 48
+#define ROW_H 18
+#define LIST_END (LIST_Y+ROWS*ROW_H)
 typedef struct {char path[FM_PATH];fm_info info;U selected;} Item;
 typedef struct {U hwnd;I message;U wp,lp,time;I x,y;} Message;
 typedef struct {U style,exstyle;const char*caption;U menu,icon,hosting;U(*proc)(U,U,U,U);I x,y,r,b;I background;U data;} Create;
@@ -20,16 +25,20 @@ typedef struct {
  U window,quit,close_after,modal,scanning,find_open,search_mode,search_next_b;
  U count,capacity,position,scroll,offset,multi,sort,reverse,clip_count,clip_move,op_kind;
  I pressed_y,pressed_scroll;U pressed,dragged,job_active;
+ U font,button_proc,buttons[8],button_state;
  char path[FM_PATH],input[FM_PATH],status[160],query[FM_PATH];
  char sources[FM_BATCH][FM_PATH],clipboard[FM_BATCH][FM_PATH];
  Item*items;fm_find find;fm_job job;
 } Manager;
 static Manager *m;
 static U input_window,input_edit_proc;
-volatile U resource_manager_diagnostic[22]={1};
+static const char*input_caption;
+volatile U resource_manager_diagnostic[24]={2};
 static U window_proc(U,U,U,U);
 static void zero(void*p,U n){B*b=p;while(n--)*b++=0;}
 static U len(const char*s){U n=0;while(s[n])n++;return n;}
+/* These small quotients avoid a compiler-runtime division dependency. */
+static U quotient(U n,U d){U q=0;while(n>=d){n-=d;q++;}return q;}
 static void text_copy(char*d,const char*s,U cap){U i=0;while(s[i]&&i+1<cap){d[i]=s[i];i++;}d[i]=0;}
 static U charbytes(const char*s){B a=(B)s[0],b=(B)s[1];return a>=0x81&&a<=0xfe&&b>=0x40&&b<=0xfe&&b!=0x7f?2u:1u;}
 static void append(char*d,const char*s,U cap){U n=len(d);if(n<cap)text_copy(d+n,s,cap-n);}
@@ -46,7 +55,7 @@ static void diag(void){U i,n=0;for(i=0;i<m->count;i++)n+=m->items[i].selected!=0
  resource_manager_diagnostic[13]=m->job.bytes;resource_manager_diagnostic[14]=(U)m->status;
  resource_manager_diagnostic[15]=m->scanning;resource_manager_diagnostic[20]=m->sort;resource_manager_diagnostic[21]=m->reverse;
 }
-static U dialog_message(const char*message,U style){return G4(MessageBox,m?m->window:0,message,"资源管理",style);}
+static U dialog_message(const char*message,U style){U result=G4(MessageBox,m?m->window:0,message,"资源管理",style);API(0x54c,0,0,0,0);return result;}
 static void error_message(I e){char s[100];text_copy(s,"操作未完成（",sizeof(s));number(s,(U)(e<0?-e:e),sizeof(s));append(s,"）",sizeof(s));
  if(e==FM_E_SAME)text_copy(s,"源与目标相同，或目标位于源目录内。",sizeof(s));
  if(e==FM_E_PATH)text_copy(s,"名称/路径无效，或选中了重复、父子项目。",sizeof(s));
@@ -83,7 +92,7 @@ static void browse(void){stop_scan();m->count=m->position=m->scroll=m->offset=m-
 static void scan_step(void){fm_entry e;char path[FM_PATH];int r;U i;
  for(i=0;i<8&&m->scanning;i++){
   r=m->find_open?fm_native_fs.next(0,&m->find,&e):fm_native_fs.first(0,m->path,&m->find,&e);
-  if(r<=0){stop_scan();sort_items();status(r<0?"目录读取失败，请检查磁盘。":"双击进入目录；菜单提供文件操作");break;}
+  if(r<=0){stop_scan();sort_items();status(r<0?"目录读取失败，请检查磁盘。":"");break;}
   m->find_open=1;
   if((e.name[0]=='.'&&!e.name[1])||(e.name[0]=='.'&&e.name[1]=='.'&&!e.name[2]))continue;
   if(!fm_join(path,m->path,e.name)){status("路径过长，部分项目未显示。");continue;}
@@ -93,27 +102,29 @@ static void scan_step(void){fm_entry e;char path[FM_PATH];int r;U i;
 static U popup(const char*const*labels,U count){MenuItem items[14];Menu menu;U owner=0,i;
  if(count>14)return ~0u;zero(items,sizeof(items));zero(&menu,sizeof(menu));
  for(i=0;i<count;i++)text_copy(items[i].text,labels[i],20);
- menu.count=count;menu.items=items;menu.x=4;menu.y=4;menu.down=1;menu.style=0x98800000u;menu.extended=8;
- m->modal=1;i=((F4)0x205e672)((U)&menu,(U)&owner,0,0);m->modal=0;return i;
+ menu.count=count;menu.items=items;menu.x=4;menu.y=48;menu.down=1;menu.style=0x98800000u;menu.extended=8;
+ m->modal=1;i=((F4)0x205e672)((U)&menu,(U)&owner,0,0);API(0x54c,0,0,0,0);m->modal=0;return i;
 }
 static U edit_proc(U hwnd,U msg,U wp,U lp){
  if(msg==0x10&&(wp&0xffff)==1){G4(EndDialog,input_window,2,0,0);return 0;}
  return ((F4)input_edit_proc)(hwnd,msg,wp,lp);
 }
-static U input_proc(U hwnd,U msg,U wp,U lp){U edit=0;
+static U input_proc(U hwnd,U msg,U wp,U lp){U edit=0,result,i;static const U ids[]={11,1,2};
  if(msg==0x123||msg==0x120)edit=G4(GetDlgItem,hwnd,11,0,0);
- if(msg==0x123){input_window=hwnd;input_edit_proc=G4(GetWindowCallbackProc,edit,0,0,0);G4(SetWindowCallbackProc,edit,edit_proc,0,0);G4(SetWindowText,edit,m->input,0,0);((F4)0x2038024)(edit,0xf0c5,FM_PATH-1,0);G4(SetFocus,edit,0,0,0);return 0;}
- if(msg==0x120){if((wp&0xffff)==1){G4(GetWindowText,edit,m->input,FM_PATH,0);G4(EndDialog,hwnd,1,0,0);return 0;}
+ if(msg==0x123){input_window=hwnd;for(i=0;i<3;i++)if(!native_ui_control_font(G4(GetDlgItem,hwnd,ids[i],0,0),m->font)){G4(EndDialog,hwnd,2,0,0);return 0;}
+  input_edit_proc=G4(GetWindowCallbackProc,edit,0,0,0);G4(SetWindowCallbackProc,edit,edit_proc,0,0);G4(SetWindowText,edit,m->input,0,0);((F4)0x2038024)(edit,0xf0c5,FM_PATH-1,0);G4(SetFocus,edit,0,0,0);return 0;}
+ if(msg==0x120&&(wp>>16)==0){if((wp&0xffff)==1){G4(GetWindowText,edit,m->input,FM_PATH,0);G4(EndDialog,hwnd,1,0,0);return 0;}
   if((wp&0xffff)==2){G4(EndDialog,hwnd,2,0,0);return 0;}}
  if(msg==0x66||(msg==0x10&&(wp&0xffff)==1)){G4(EndDialog,hwnd,2,0,0);return 0;}
- return G4(DefaultDialogProc,hwnd,msg,wp,lp);
+ result=G4(DefaultDialogProc,hwnd,msg,wp,lp);
+ if(msg==0xb1||msg==0xb2||msg==0xb3)native_ui_caption(hwnd,m->font,input_caption,len(input_caption));return result;
 }
 static int input_box(const char*caption,const char*initial){
- Control controls[3]={{"edit",0x48010080,6,8,140,24,11,"",0,0},
-  {"button",0x48010001,6,44,66,24,1,"确定",0,0},{"button",0x48010000,80,44,66,24,2,"取消",0,0}};
- Dialog dialog={0x30c00000,0,2,45,156,100,caption,0,0,3,controls,0};U result;
- text_copy(m->input,initial,FM_PATH);m->modal=1;
- result=G4(DialogBoxIndirectParam,&dialog,m->window,input_proc,0);m->modal=0;return result==1;
+ Control controls[3]={{"edit",0x48010080,6,10,140,26,11,"",0,0},
+  {"button",0x48010001,6,48,66,28,1,"确定",0,0},{"button",0x48010000,80,48,66,28,2,"取消",0,0}};
+ Dialog dialog={0x30c00000,0,2,48,156,102,caption,0,0,3,controls,0};U result;
+ text_copy(m->input,initial,FM_PATH);m->modal=1;input_caption=caption;
+ result=G4(DialogBoxIndirectParam,&dialog,m->window,input_proc,0);API(0x54c,0,0,0,0);m->modal=0;return result==1;
 }
 static void visible(void){if(m->position<m->scroll)m->scroll=m->position;if(m->position>=m->scroll+ROWS)m->scroll=m->position-ROWS+1;}
 static U collect(void){U i,n=0;for(i=0;i<m->count;i++)if(m->items[i].selected){if(n==FM_BATCH)return ~0u;text_copy(m->sources[n++],m->items[i].path,FM_PATH);}
@@ -148,7 +159,7 @@ static void delete_selected(void){U n=collect();char prompt[100];if(!n)return;if
 }
 static int search_found(void*unused,const char*p,const fm_info*i){(void)unused;return add_item(p,i);}
 static void search(void){const char*scope[]={"当前目录","A盘","B盘","A+B盘"};U choice;int r;
- if(!input_box("搜索名称（支持 * ?）",m->query))return;text_copy(m->query,m->input,FM_PATH);
+ if(!input_box("搜索名称",m->query))return;text_copy(m->query,m->input,FM_PATH);
  choice=popup(scope,4);if(choice>3)return;
  if(choice==2&&!fm_native_drive(1)){dialog_message("未检测到可用SD卡。",0);return;}
  stop_scan();m->count=m->position=m->scroll=0;m->search_mode=1;m->search_next_b=choice==3;
@@ -173,34 +184,61 @@ static void properties(void){char text[768];Item*i;U free_space[4],capacity;int 
 }
 static void enter(void){if(!m->count)return;if(m->items[m->position].info.attr&FM_DIR){text_copy(m->path,m->items[m->position].path,FM_PATH);browse();}else properties();}
 static void sort_menu(void){const char*labels[]={"名称升序","名称降序","大小升序","大小降序","时间升序","时间降序"};U n=popup(labels,6);if(n<6){m->sort=n/2;m->reverse=n&1;sort_items();}}
-static void actions(void){const char*labels[]={"进入目录","新建…","复制","剪切","粘贴","重命名","删除","全选/取消全选","清除选择","搜索…","排序…","属性"};U n,i;
- if(m->job_active||m->scanning)return;n=popup(labels,12);
+static void actions(void){const char*labels[]={"打开","新建…","复制","剪切","粘贴","更多…"};const char*more[]={"重命名","删除","全选/取消全选","清除选择","搜索…","排序…","属性"};U n,i;
+ if(m->job_active||m->scanning)return;n=popup(labels,6);if(n==5){n=popup(more,7);if(n>=7)return;n+=5;}
  switch(n){case 0:enter();break;case 1:make_new();break;case 2:copy_selection(0);break;case 3:copy_selection(1);break;case 4:paste();break;case 5:rename_selected();break;case 6:delete_selected();break;case 7:select_all();break;case 8:for(i=0;i<m->count;i++)m->items[i].selected=0;break;case 9:search();break;case 10:sort_menu();break;case 11:properties();break;default:break;}
 }
 static void drive(U d){if(m->job_active)return;if(!fm_native_drive(d)){dialog_message("未检测到可用SD卡。",0);return;}text_copy(m->path,d?"B:\\":"A:\\",FM_PATH);browse();}
-static void row_click(I y){U index;if(y<34||y>=162)return;index=m->scroll+(U)(y-34)/16;if(index>=m->count)return;m->position=index;m->offset=0;
+static void row_click(I y){U index;if(y<LIST_Y||y>=LIST_END)return;index=m->scroll+quotient((U)(y-LIST_Y),ROW_H);if(index>=m->count)return;m->position=index;m->offset=0;
  if(m->multi)m->items[index].selected=!m->items[index].selected;
 }
-static void click(I x,I y){if(m->job_active){if(y>=178)fm_job_cancel(&m->job);return;}
- if(y>=14&&y<34){switch(x/40){case 0:drive(0);break;case 1:drive(1);break;case 2:fm_parent(m->path);browse();break;default:actions();break;}return;}
- if(y>=178){if(m->scanning){stop_scan();status("已停止读取目录。");return;}switch(x/40){case 0:m->multi=!m->multi;break;case 1:select_all();break;case 2:paste();break;default:browse();break;}return;}
- row_click(y);
+static void command(U n){resource_manager_diagnostic[22]=n;resource_manager_diagnostic[23]++;if(m->job_active){if(n==7)fm_job_cancel(&m->job);return;}
+ if(m->scanning){if(n==7){stop_scan();status("已停止读取目录。");}return;}
+ switch(n){case 0:drive(0);break;case 1:drive(1);break;case 2:fm_parent(m->path);browse();break;case 3:actions();break;
+ case 4:m->multi=!m->multi;break;case 5:select_all();break;case 6:paste();break;case 7:browse();break;}
 }
 static void print(U dc,I x,I y,const char*s,U maxbytes){U n=0,k;while(s[n]){k=charbytes(s+n);if(n+k>maxbytes)break;n+=k;}G5(TextOutLen,dc,x,y,s,n);}
 static void fill(U dc,I x,I y,I w,I h,U color){G4(SetBrushColor,dc,color,0,0);G5(FillBox,dc,x,y,w,h);}
-static void paint(void){U dc=G4(BeginPaint,m->window,0,0,0),white=G4(RGB2Pixel,dc,255,255,255),black=G4(RGB2Pixel,dc,0,0,0);U row,index;char line[FM_PATH];const char*name;U i;
- G4(SetHdcFont,dc,0,0,0);G4(SetBkMode,dc,1,0,0);fill(dc,0,0,160,200,white);G4(SetTextColor,dc,black,0,0);
- name=m->path;i=len(name);while(i>24&&*name){name+=charbytes(name);i=len(name);}print(dc,2,0,name,25);
- for(i=0;i<4;i++){fill(dc,(I)i*40,14,39,19,black);fill(dc,(I)i*40+1,15,37,17,white);G4(SetTextColor,dc,black,0,0);print(dc,(I)i*40+5,17,i==0?"A盘":i==1?"B盘":i==2?"上级":"菜单",10);}
- for(row=0;row<ROWS;row++){index=m->scroll+row;if(index>=m->count)break;
-  fill(dc,0,34+(I)row*16,158,16,white);G4(SetTextColor,dc,black,0,0);
-  line[0]=0;append(line,index==m->position?">":" ",FM_PATH);append(line,m->items[index].selected?"[x]":"[ ]",FM_PATH);if(m->items[index].info.attr&FM_DIR)append(line,"/",FM_PATH);
-  name=m->search_mode?m->items[index].path:fm_leaf(m->items[index].path);i=0;while(i<m->offset&&name[i])i+=charbytes(name+i);append(line,name+i,FM_PATH);print(dc,1,36+(I)row*16,line,25);
+static void outline(U dc,I x,I y,I w,I h,U color){fill(dc,x,y,w,1,color);fill(dc,x,y+h-1,w,1,color);fill(dc,x,y,1,h,color);fill(dc,x+w-1,y,1,h,color);}
+static void icon(U dc,I x,I y,U folder,U fg,U bg){if(folder){outline(dc,x,y+2,13,9,fg);fill(dc,x+1,y,6,3,fg);fill(dc,x+1,y+4,11,6,bg);}
+ else{outline(dc,x+2,y,9,12,fg);fill(dc,x+7,y,4,3,bg);fill(dc,x+7,y+2,4,1,fg);fill(dc,x+7,y,1,3,fg);fill(dc,x+4,y+5,5,1,fg);fill(dc,x+4,y+8,5,1,fg);}}
+static void elide(U dc,I x,I y,const char*s,U maxbytes){U n=0,k;char line[32];while(s[n]){k=charbytes(s+n);if(n+k>maxbytes)break;n+=k;}
+ if(s[n]){n=0;while(s[n]){k=charbytes(s+n);if(n+k>maxbytes-3)break;n+=k;}text_copy(line,s,n+1);append(line,"...",sizeof(line));print(dc,x,y,line,maxbytes);}else print(dc,x,y,s,maxbytes);
+}
+static void buttons(void){U i,state=(!!m->job_active)|((!!m->scanning)<<1)|(m->multi<<2)|((!!m->clip_count)<<3)|((m->path[0]=='B')<<4);
+ const char*labels[]={"A盘","B盘","上级","菜单",m->multi?"单选":"多选","全选","粘贴",m->job_active||m->scanning?"取消":"刷新"};
+ if(state==m->button_state)return;m->button_state=state;
+ for(i=0;i<8;i++){G4(SetWindowText,m->buttons[i],labels[i],0,0);API(0x9c,m->buttons[i],i==7||(!(state&3)&&(i!=6||m->clip_count)),0,0);}
+}
+static U button_proc(U hwnd,U msg,U wp,U lp){if(m&&msg==0x10)return window_proc(m->window,msg,wp,lp);
+ /* The ROM sends a separate double-down message for a repeated tap.
+  * Push buttons should treat it as another normal press. */
+ return m?((F4)m->button_proc)(hwnd,msg==3?1:msg,wp,lp):0;}
+static int create_buttons(void){U i,h;const char*labels[]={"A盘","B盘","上级","菜单","多选","全选","粘贴","刷新"};
+ for(i=0;i<8;i++){h=((F11)W(0x2000324+0x1a4))((U)"button",(U)labels[i],0x48010000,0,100+i,2+(i%4)*39,i<4?2:176,37,24,m->window,0);
+  if(!h||h==~0u)return 0;m->buttons[i]=h;if(!native_ui_control_font(h,m->font))return 0;
+  m->button_proc=G4(GetWindowCallbackProc,h,0,0,0);G4(SetWindowCallbackProc,h,button_proc,0,0);
+ }m->button_state=~0u;return 1;
+}
+static void paint(void){U dc=G4(BeginPaint,m->window,0,0,0),white=G4(RGB2Pixel,dc,255,255,255),black=G4(RGB2Pixel,dc,0,0,0),gray=G4(RGB2Pixel,dc,190,190,190);U row,index,i,selected=0,fg,bg,old;I y,x,thumb;char line[64];const char*name;
+ old=API(0x4a8,dc,m->font,0,0);G4(SetBkMode,dc,0,0,0);API(0x334,dc,white,0,0);fill(dc,0,0,160,200,white);G4(SetTextColor,dc,black,0,0);
+ name=m->path;i=len(name);if(i>25){while(i>20&&*name){name+=charbytes(name);i=len(name);}line[0]=m->path[0];line[1]=':';line[2]=0;append(line,"...",sizeof(line));append(line,name,sizeof(line));name=line;}print(dc,4,31,name,25);
+ fill(dc,4,45,148,1,gray);fill(dc,4,157,148,1,gray);
+ for(row=0;row<ROWS;row++){index=m->scroll+row;if(index>=m->count)break;y=LIST_Y+(I)row*ROW_H;bg=index==m->position?black:white;fg=index==m->position?white:black;
+  fill(dc,3,y,147,ROW_H,bg);G4(SetTextColor,dc,fg,0,0);API(0x334,dc,bg,0,0);x=6;
+  if(m->multi||m->items[index].selected){outline(dc,6,y+4,10,10,fg);if(m->items[index].selected){fill(dc,8,y+8,2,2,fg);fill(dc,10,y+10,2,2,fg);fill(dc,12,y+6,2,4,fg);}x=20;}
+  icon(dc,x,y+3,m->items[index].info.attr&FM_DIR,fg,bg);
+  name=m->search_mode?m->items[index].path:fm_leaf(m->items[index].path);i=0;while(i<m->offset&&name[i])i+=charbytes(name+i);elide(dc,x+18,y+3,name+i,x==6?21:18);
  }
- G4(SetTextColor,dc,black,0,0);line[0]=0;number(line,m->count,FM_PATH);append(line,"项 ",FM_PATH);
- if(m->clip_count){append(line,m->clip_move?"剪切":"复制",FM_PATH);number(line,m->clip_count,FM_PATH);}else append(line,m->status,FM_PATH);print(dc,1,163,line,26);
- for(i=0;i<4;i++){fill(dc,(I)i*40,178,39,19,black);fill(dc,(I)i*40+1,179,37,17,white);G4(SetTextColor,dc,black,0,0);print(dc,(I)i*40+4,181,m->job_active||m->scanning?"取消":i==0?(m->multi?"单选":"多选"):i==1?"全选":i==2?"粘贴":"刷新",10);}
- G4(EndPaint,m->window,dc,0,0);
+ API(0x334,dc,white,0,0);if(!m->count){icon(dc,70,81,1,gray,white);G4(SetTextColor,dc,gray,0,0);print(dc,48,104,m->scanning?"正在读取…":"暂无项目",16);}
+ if(m->count>ROWS){fill(dc,153,LIST_Y,1,ROWS*ROW_H,gray);thumb=(I)quotient(ROWS*ROWS*ROW_H,m->count);if(thumb<10)thumb=10;y=LIST_Y+(I)quotient((ROWS*ROW_H-thumb)*m->scroll,m->count-ROWS);fill(dc,152,y,3,thumb,black);}
+ for(i=0;i<m->count;i++)selected+=m->items[i].selected!=0;
+ line[0]=0;number(line,m->count,sizeof(line));append(line,"项",sizeof(line));
+ if(m->job_active||m->scanning){append(line,"  ",sizeof(line));append(line,m->job_active?"处理中…":"读取中…",sizeof(line));}
+ else if(selected){append(line,"  已选",sizeof(line));number(line,selected,sizeof(line));append(line,"项",sizeof(line));}
+ else if(m->clip_count){append(line,m->clip_move?"  待剪切":"  待复制",sizeof(line));number(line,m->clip_count,sizeof(line));append(line,"项",sizeof(line));}
+ else if(m->status[0]){append(line,"  ",sizeof(line));append(line,m->status,sizeof(line));}
+ G4(SetTextColor,dc,black,0,0);elide(dc,4,161,line,25);API(0x4a8,dc,old,0,0);G4(EndPaint,m->window,dc,0,0);buttons();native_ui_caption(m->window,m->font,"资源管理",8);
 }
 static void tick(void){U state,i,n;fm_info st;const char*choices[]={"覆盖","跳过","全部覆盖","全部跳过","取消操作"};
  if(m->modal)return;
@@ -223,12 +261,15 @@ static U window_proc(U hwnd,U message,U wp,U lp){U scan=wp&0xffff;I x=(I)(short)
  if(!m)return G4(DefaultMainWinProc,hwnd,message,wp,lp);
  if(message==0x60){m->window=hwnd;return 0;}
  if(message==0xb1){paint();return 0;}
+ if(message==0xb2||message==0xb3){U result=G4(DefaultMainWinProc,hwnd,message,wp,lp);native_ui_caption(hwnd,m->font,"资源管理",8);return result;}
  if(message==0x144){tick();return 0;}
  if(message==0x66){if(m->job_active){m->close_after=1;fm_job_cancel(&m->job);}else{stop_scan();m->quit=1;}return 0;}
- if(message==1){m->pressed=1;m->dragged=0;m->pressed_y=y;m->pressed_scroll=(I)m->scroll;return 0;}
- if(message==4&&m->pressed&&m->pressed_y>=34&&m->pressed_y<162){I diff=m->pressed_y-y,pos=m->pressed_scroll+diff/16;if(diff>8||diff< -8)m->dragged=1;if(pos<0)pos=0;if((U)pos<m->count)m->scroll=(U)pos;repaint();return 0;}
- if(message==2){if(m->pressed&&!m->dragged)click(x,y);m->pressed=0;repaint();diag();return 0;}
- if(message==3&&!m->job_active&&!m->scanning){row_click(y);enter();repaint();return 0;}
+ if(message==1){if(y<LIST_Y||y>=LIST_END)return G4(DefaultMainWinProc,hwnd,message,wp,lp);m->pressed=1;m->dragged=0;m->pressed_y=y;m->pressed_scroll=(I)m->scroll;return 0;}
+ if(message==4&&m->pressed&&m->pressed_y>=LIST_Y&&m->pressed_y<LIST_END){I diff=m->pressed_y-y,pos=m->pressed_scroll+(diff<0?-(I)quotient((U)-diff,ROW_H):(I)quotient((U)diff,ROW_H)),max=m->count>ROWS?(I)m->count-ROWS:0;if(diff>8||diff< -8)m->dragged=1;if(pos<0)pos=0;if(pos>max)pos=max;m->scroll=(U)pos;repaint();return 0;}
+ if(message==2){if(!m->pressed)return G4(DefaultMainWinProc,hwnd,message,wp,lp);if(!m->dragged&&!m->job_active&&!m->scanning)row_click(y);m->pressed=0;repaint();diag();return 0;}
+ if(message==3&&!m->job_active&&!m->scanning&&y>=LIST_Y&&y<LIST_END&&m->scroll+quotient((U)(y-LIST_Y),ROW_H)<m->count){row_click(y);enter();repaint();return 0;}
+ if(message==3&&(y<LIST_Y||y>=LIST_END))return G4(DefaultMainWinProc,hwnd,1,wp,lp);
+ if(message==0x120&&(wp>>16)==0&&(wp&0xffff)>=100&&(wp&0xffff)<108){command((wp&0xffff)-100);repaint();diag();return 0;}
  if(message==0x10){
   if(m->job_active){if(scan==1)fm_job_cancel(&m->job);return 0;}
   if(scan==1){if(m->scanning){stop_scan();status("已停止读取目录。");}else if(len(m->path)>3||m->search_mode){fm_parent(m->path);browse();}else m->quit=1;}
@@ -246,23 +287,28 @@ static U window_proc(U hwnd,U message,U wp,U lp){U scan=wp&0xffff;I x=(I)(short)
 }
 extern int d88_file_pending(void);
 unsigned resource_manager_busy(void){return m!=0;}
-unsigned resource_manager(U a,U b,U c,U d){Create create;Message msg;U window,sort,reverse;char last[FM_PATH];(void)a;(void)b;(void)c;(void)d;
+unsigned resource_manager(U a,U b,U c,U d){Create create;Message msg;U window,sort,reverse,saved[5],screen_font,result=0;char last[FM_PATH];(void)a;(void)b;(void)c;(void)d;
  if(m)return 0;if(d88_file_pending()){G4(MessageBox,0,"Debug 文件传输正在进行，请完成或取消后再打开资源管理。","资源管理",0);return ~0u;}if(!fm_native_ready())return ~0u;
  (void)runtime_settings_load();
  m=(Manager*)((F4)0x20972b4)(sizeof(*m),0,0,0);if(!m){G4(MessageBox,0,"可用内存不足。","资源管理",0);return ~0u;}
  zero(m,sizeof(*m));fm_job_init(&m->job,&fm_native_fs);text_copy(m->path,"A:\\",FM_PATH);
+ saved[0]=W(0x22930e0);saved[1]=W(0x22930e4);saved[2]=W(0x23806e0);saved[3]=*(volatile B*)0x2380484;saved[4]=*(volatile B*)0x23806e4;
+ API(0x54c,0,0,0,0);screen_font=W(0x2292a08+0x54);m->font=G4(SetHdcFont,0x2292a08,0,0,0);API(0x4a8,0x2292a08,screen_font,0,0);
+ if(!m->font){result=~0u;goto release;}
  if(runtime_settings.flags&RS_DIRECTORY){fm_info info;const char*p=runtime_settings.directory;
   if(fm_native_drive(p[0]=='B')&&fm_native_fs.stat(0,p,&info)==1&&(info.attr&FM_DIR))text_copy(m->path,p,FM_PATH);}
  if(runtime_settings.flags&RS_SORT){m->sort=runtime_settings.sort;m->reverse=runtime_settings.reverse;}
  zero(&create,sizeof(create));
- create.style=0x38c00000;create.caption="资源管理";create.proc=window_proc;create.r=160;create.b=220;
- window=G4(CreateMainWindow,&create,0,0,0);if(!window||window==~0u){((F4)W(W(0x2000210)+4))((U)m,0,0,0);m=0;return ~0u;}
- m->window=window;G4(SetActiveWindow,window,0,0,0);G4(SetTimer,window,91,1,0);browse();diag();
+ create.style=0x38c00000;create.exstyle=2;create.caption="资源管理";create.proc=window_proc;create.r=160;create.b=220;
+ window=G4(CreateMainWindow,&create,0,0,0);if(!window||window==~0u){result=~0u;goto release;}
+ m->window=window;if(!native_ui_control_font(window,m->font)||!create_buttons()){m->quit=1;result=~0u;}G4(SetActiveWindow,window,0,0,0);G4(SetTimer,window,91,1,0);browse();diag();
  while(!m->quit){I result=(I)G4(GetMessage,&msg,window,0,0);resource_manager_diagnostic[18]=(U)result;if(result<=0)break;G4(TranslateMessage,&msg,0,0,0);G4(DispatchMessage,&msg,0,0,0);}
  resource_manager_diagnostic[19]=m->quit;
  G4(KillTimer,window,91,0,0);stop_scan();if(m->job_active){fm_job_cancel(&m->job);fm_job_step(&m->job);}
  G4(DestroyMainWindow,window,0,0,0);G4(MainWindowCleanup,window,0,0,0);
+release:
  text_copy(last,m->path,FM_PATH);sort=m->sort;reverse=m->reverse;
+ if(m->font)API(0x498,m->font,0,0,0);W(0x22930e0)=saved[0];W(0x22930e4)=saved[1];W(0x23806e0)=saved[2];*(volatile B*)0x2380484=(B)saved[3];*(volatile B*)0x23806e4=(B)saved[4];
  if(m->items)((F4)W(W(0x2000210)+4))((U)m->items,0,0,0);((F4)W(W(0x2000210)+4))((U)m,0,0,0);m=0;
- resource_manager_diagnostic[1]=0;runtime_remember(last,sort,reverse);return 0;
+ resource_manager_diagnostic[1]=0;if(!result)runtime_remember(last,sort,reverse);return result;
 }

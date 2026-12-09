@@ -1,6 +1,6 @@
 {
   "scope": "Run real C33 BOT/SCSI hooks with synthetic sectors and USB payloads.\n\nControl request registers and bulk payload memory are injected by GDB.\nNo physical USB enumeration, endpoint DMA, host driver or SD wire is tested.\n",
-  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+  "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
   "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
   "fixtures": "SD init/CSD, A NAND sectors, RTOS semaphores and USB FIFO hardware setup; injected USB setup/payload memory",
   "cases": [

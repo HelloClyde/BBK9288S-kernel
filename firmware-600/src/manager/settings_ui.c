@@ -26,29 +26,16 @@ static void notice(const char*s){ui->modal=1;G4(MessageBox,ui->window,s,"系统�
  * body font only while our modal page is alive, then restore the exact font. */
 static void body_font(void){API(0x54c,0,0,0,0);}
 static const char*title(void){return ui->page==0?"电源管理":ui->page==1?"资源记忆":ui->page==2?"开机显示":"开机音乐";}
-/* The ROM caption painter places 12-dot text too low in its 16-pixel bar.
- * Keep its frame/close button and repaint only the title's text rectangle. */
-static void caption(U hwnd){U dc=0x2292a08,font,brush,mode,color,background,bar;
- /* GetDC/GetClientDC are clipped to client paint in this ROM. Only touch
-  * our active, fixed-position title strip through the native screen DC. */
- if(API(0x144,0,0,0,0)!=hwnd)return;font=W(dc+0x54);
- bar=API(0x370,dc,100,5,0);API(0x4a8,dc,ui->font,0,0);brush=G4(SetBrushColor,dc,API(0x370,dc,100,20,0),0,0);
- /* Clear the old caption's two overhanging rows above the client area. */
- ((F5)W(0x2000324+FM_G_FillBox))(dc,2,18,136,2);
- G4(SetBrushColor,dc,bar,0,0);
- ((F5)W(0x2000324+FM_G_FillBox))(dc,2,2,136,16);
- background=API(0x334,dc,bar,0,0);mode=G4(SetBkMode,dc,0,0,0);color=G4(SetTextColor,dc,G4(RGB2Pixel,dc,255,255,255),0,0);
- ((F5)W(0x2000324+FM_G_TextOutLen))(dc,4,4,(U)title(),8);
- G4(SetTextColor,dc,color,0,0);API(0x334,dc,background,0,0);G4(SetBkMode,dc,mode,0,0);G4(SetBrushColor,dc,brush,0,0);
- API(0x4a8,dc,font,0,0);
+static void caption(U hwnd){native_ui_caption(hwnd,ui->font,title(),8);}
+int native_ui_control_font(U h,U font){U dc=API(0x320,h,0,0,0);
+ if(!dc){dc=API(0x31c,h,0,0,0);if(!dc)return 0;W(h+0x3c)=dc;}
+ API(0x4a8,dc,font,0,0);return 1;
 }
-static int control_fonts(void){static const U ids[]={1,2,11,12,13,25,31,32,40,50,80,81,90,91};U i,h,dc;
+static int control_fonts(void){static const U ids[]={1,2,11,12,13,25,31,32,40,50,80,81,90,91};U i,h;
  /* Private client DCs retain the selected font through native BeginPaint.
   * The ROM's per-window font messages are no-ops. All controls borrow one
   * owned 12-dot LOGFONT; native controls own and free their private DCs. */
- for(i=0;i<sizeof(ids)/sizeof(ids[0]);i++){h=item(ids[i]);if(h&&h!=~0u){dc=API(0x320,h,0,0,0);
-  if(!dc){dc=API(0x31c,h,0,0,0);if(!dc)return 0;W(h+0x3c)=dc;}
-  API(0x4a8,dc,ui->font,0,0);}}return 1;
+ for(i=0;i<sizeof(ids)/sizeof(ids[0]);i++){h=item(ids[i]);if(h&&h!=~0u&&!native_ui_control_font(h,ui->font))return 0;}return 1;
 }
 /* Native push-button interaction and frame, with a small monochrome speaker.
  * No Unicode glyph dependency; keyboard and touch still use BN_CLICKED. */

@@ -1,11 +1,11 @@
 {
-  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
-  "release_tag": "v0.2.0-alpha.23",
+  "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
+  "release_tag": "v0.2.0-alpha.26",
   "model": "BBK V600",
   "cached_board": 2,
-  "entry": "native system settings builtin 0x242de68, then Version Information selected with native keys",
+  "entry": "native system settings builtin 0x242f36c, then Version Information selected with native keys",
   "fixture": "settings entry invoked at GUI1 GetMessage return; native GUI/ROS, text renderer and physical QMP keys/touch execute",
-  "window": "0x2455004",
+  "window": "0x245504c",
   "text_bytes": 2941,
   "cases": [
     "real native dictview SendMessage receives detected model and complete tag",

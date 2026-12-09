@@ -24,7 +24,7 @@ def exercise(r,qmp,out,kernel):
  def title_bounds(name):
   from PIL import Image
   im=Image.open(out/(name+'.png')).convert('L');bg=im.getpixel((100,5));body=im.getpixel((100,20))
-  rows=[y for y in range(2,18)if any(im.getpixel((x,y))!=bg for x in range(4,56))]
+  rows=[y for y in range(2,18)if any(im.getpixel((x,y))>bg+40 for x in range(4,56))]
   assert rows and min(rows)==4 and max(rows)==15,(name,rows)
   assert all(im.getpixel((x,y))==body for y in (18,19)for x in range(4,136)),'old title overhang remains'
   return [min(rows),max(rows)]

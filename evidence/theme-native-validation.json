@@ -1,0 +1,169 @@
+{
+  "scope": "Native shell/menu, message-box control states and ordinary window close.\nNo USB controller or disk writes; physical pen and LCD appearance are pending.\nStatus checks use native QMP clicks, an RTC-read fixture for clock formats,\nand VBUS power for long debugger pauses. LCD VRAM and scanout are compared.\n",
+  "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
+  "model": "BBK 9288S",
+  "cases": [
+    "native GUI init preserves return and glyph globals",
+    "shared button class retains ROM input procedure and private DCs",
+    "start menu themed sprites with native geometry",
+    "native volume drag stays in menu",
+    "USB mode chooser opens and cancels",
+    "native MessageBox pressed/disabled/Cancel states",
+    "ordinary time setup title close and GUI resource restoration"
+  ],
+  "icon_gray_levels": [
+    [
+      32,
+      72,
+      152
+    ],
+    [
+      32,
+      72,
+      152
+    ],
+    [
+      32,
+      72,
+      152
+    ],
+    [
+      32,
+      72,
+      152
+    ],
+    [
+      32,
+      72,
+      152
+    ],
+    [
+      32,
+      72,
+      152
+    ],
+    [
+      32,
+      72,
+      152
+    ]
+  ],
+  "button_font_height": 12,
+  "button_native_proc": "0x200b3ae",
+  "font_and_dc_pool_restored": true,
+  "button_glyph_bounds": [
+    {
+      "button": "0x2454df0",
+      "glyph_y": [
+        133,
+        144
+      ],
+      "button_y": [
+        125,
+        152
+      ]
+    },
+    {
+      "button": "0x2454fa8",
+      "glyph_y": [
+        133,
+        144
+      ],
+      "button_y": [
+        125,
+        152
+      ]
+    }
+  ],
+  "statusbar_native_proc": "0x2040aaa",
+  "statusbar_themed": true,
+  "clock_cases": [
+    {
+      "case": "24h",
+      "hour": 13,
+      "minute": 47,
+      "second": 1,
+      "native_RTC_read_fixture": true,
+      "clock_ink": 32,
+      "background": 112,
+      "white_inset": false
+    },
+    {
+      "case": "12h-time",
+      "hour": 13,
+      "minute": 47,
+      "second": 1,
+      "native_RTC_read_fixture": true,
+      "clock_ink": 32,
+      "background": 112,
+      "white_inset": false
+    },
+    {
+      "case": "12h-PM",
+      "hour": 13,
+      "minute": 47,
+      "second": 0,
+      "native_RTC_read_fixture": true,
+      "clock_ink": 32,
+      "background": 112,
+      "white_inset": false
+    },
+    {
+      "case": "12h-AM",
+      "hour": 0,
+      "minute": 47,
+      "second": 0,
+      "native_RTC_read_fixture": true,
+      "clock_ink": 32,
+      "background": 112,
+      "white_inset": false
+    },
+    {
+      "case": "12h-midnight",
+      "hour": 0,
+      "minute": 47,
+      "second": 1,
+      "native_RTC_read_fixture": true,
+      "clock_ink": 32,
+      "background": 112,
+      "white_inset": false
+    }
+  ],
+  "status_icon_levels": [
+    {
+      "level": 0,
+      "pixel_grid": "16x16 at 1:1; exact match",
+      "tones": [
+        32,
+        112,
+        152
+      ]
+    },
+    {
+      "level": 1,
+      "pixel_grid": "16x16 at 1:1; exact match",
+      "tones": [
+        0,
+        170,
+        255
+      ]
+    }
+  ],
+  "status_icons_pixel_exact": true,
+  "status_panel_flush": "native MemToScreen, screen rectangle 0,220..159,239",
+  "theme_diagnostic": [
+    1,
+    38090568,
+    27,
+    7,
+    35,
+    38088136,
+    1,
+    0,
+    33600430,
+    11,
+    118,
+    0
+  ],
+  "input_scope": "isolated QMP pen; distinct coordinates between taps; physical LCD/pen not accepted"
+}

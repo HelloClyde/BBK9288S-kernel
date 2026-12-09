@@ -1,8 +1,8 @@
 # BBK9288S / 听说王600 固件
 
-**0.2.0-alpha.23 · 本地测试版**。同一个 KNL 内核通过已采集的引导器指纹选择机型：匹配听说王600时启用三级背光、SD B盘和USB双LUN；其余情况走9288S兼容路径。机型识别范围见 [MODEL_SELECTION.md](MODEL_SELECTION.md)。
+**0.2.0-alpha.26 · 本地测试版**。同一个 KNL 内核通过已采集的引导器指纹选择机型：匹配听说王600时启用三级背光、SD B盘和USB双LUN；其余情况走9288S兼容路径。机型识别范围见 [MODEL_SELECTION.md](MODEL_SELECTION.md)。
 
-alpha.23重新设计开机显示页，与音乐页统一为插图和紧凑控件布局。上方是图片/播放插图，下方用原生菜单选择原机默认、静态图片或GIF；旁侧时钟按钮设置显示时长，文件名右侧的小屏幕图标预览。音乐页继续使用音符插图和喇叭试听，音乐固定3秒。使用说明见 [SETTINGS.md](SETTINGS.md)。
+alpha.26重画状态栏：输入、声音、软键盘和背光采用清楚的黑白点阵，按原尺寸逐像素显示；时间统一浅灰底黑字，去掉白色嵌框，保留原厂12／24小时格式。修复背光切换后被旧图标覆盖的重绘，600的三个背光状态分别显示。开始菜单、普通按钮与标题继续使用灰阶XP风格，见 [THEME.md](THEME.md)。
 
 在原 **系统设置** 中扩展电源管理、资源记忆、开机显示和开机音乐；支持USB供电背光常亮、记住目录/排序、预览和定时结束。两份CRC记录轮流保存，上一个有效设置可用于损坏回退。
 
@@ -24,7 +24,11 @@ alpha.17在桌面“工具”分类中新增任务管理：查看应用窗口、
 
 ## 运行截图
 
-以下为QEMU中真实执行原生GUI/ROS的截图；USB控制器和部分底层I/O使用夹具。资源管理列表为空的截图不作为真实磁盘读写证明。
+以下为QEMU中真实执行原生GUI/ROS的截图；USB控制器和部分底层I/O使用夹具。资源管理列表来自隔离FAT扇区夹具，文件扫描与元数据由原生系统处理；不作为真机NAND／SD验收。
+
+![状态栏三个背光状态，实际截图最近邻放大](evidence/theme-status-preview.png)
+![灰阶XP开始菜单，QEMU原生GUI](evidence/theme-start-menu.png)
+![原生按钮状态，QEMU原生GUI](evidence/theme-buttons-normal.png)
 
 ![原系统设置新增选项，QEMU原生GUI](evidence/settings-menu-native.png)
 ![开机显示，QEMU原生GUI](evidence/settings-native.png)
@@ -36,6 +40,7 @@ alpha.17在桌面“工具”分类中新增任务管理：查看应用窗口、
 ![9288S兼容分支版本信息，QEMU原生GUI](evidence/system-info-native.png)
 ![V600指纹分支版本信息，QEMU原生GUI](evidence/system-info-600.png)
 
+![资源管理列表，QEMU原生GUI](evidence/manager-main.png)
 ![资源管理菜单，QEMU原生GUI](evidence/manager-actions.png)
 ![USB模式菜单，QEMU原生GUI](evidence/usb-mode-menu.png)
 
@@ -56,9 +61,9 @@ python firmware-600/tools/build_sd_candidate.py
 
 ## 验证和范围
 
-当前本地固件SHA-256：`688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69`，Debug image_id：`0x1a642ea5`。
+当前本地固件SHA-256：`d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6`，Debug image_id：`0x92c27ec6`。
 
-本地通过159项主机测试、C33原生FAT/扫描器组件回归及两种机型分支的GUI/ROS检查，验证GIF实际切帧、旧版设置迁移、固定3秒音乐及独立清理，并从完整源码包重建相同内核。**alpha.23尚未真机验收**，真实音乐解码/出声仍待确认；夹具和历史真机证据范围见 [验证说明](docs/VALIDATION.md)。
+本地通过159项主机测试、C33原生FAT/扫描器组件回归及两种机型分支的GUI/ROS检查，验证GIF实际切帧、旧版设置迁移、固定3秒音乐及独立清理，并从完整源码包重建相同内核。**alpha.26尚未真机验收**，真实音乐解码/出声仍待确认；夹具和历史真机证据范围见 [验证说明](docs/VALIDATION.md)。
 
 ## 依赖与权利
 

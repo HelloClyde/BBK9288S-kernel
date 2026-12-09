@@ -37,6 +37,9 @@ def main():
    assert call('tm_collect',(data,0))==0 and word(data)==9
    assert call('tm_end',(data+8,0))==0 and calls==['WM_CLOSE']
    r.write(0x2451800,b'Changed\0');assert call('tm_end',(data+8,0))==0xfffffffd
+   for name in ('theme_start_proc','theme_status_proc'):
+    put(0x2451074,s[name]);assert call('tm_collect',(data,0))==0 and word(data)==8,'themed shell window became killable'
+   put(0x2451074,0x206aaaa);assert call('tm_collect',(data,0))==0 and word(data)==9
    # AudioStop itself executes from the pinned ROM. Only its ROS wake is a
    # fixture; the backend record reaches STOPPED and its handle is retained.
    put(0x231962c,0x27e9000);put(0x2319630,0);put(0x2319634,0);put(0x2319638,2);put(0x23198ac,0)

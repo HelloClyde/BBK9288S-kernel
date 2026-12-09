@@ -35,6 +35,12 @@ static int ordinary(void){U x;__asm__ volatile("ld.w %0, %%psr":"=r"(x)::"memory
 #endif
 extern volatile U debug_state,debug_task_created,debug_generation;
 extern void debug_worker(void);
+#ifdef TM_TEST
+#define THEMED_SYSTEM(p) 0
+#else
+extern U theme_start_proc(U,U,U,U),theme_status_proc(U,U,U,U);
+#define THEMED_SYSTEM(p) ((p)==(U)theme_start_proc||(p)==(U)theme_status_proc)
+#endif
 /* Filled from the already-patched native tools records by the builder. */
 U task_tools_records[7*344/4];
 static int ram(U a,U n){return !(a&3)&&a>=0x2000000&&a<=0x2800000-n;}
@@ -52,7 +58,7 @@ static void zero(void*p,U n){B*b=p;while(n--)*b++=0;}
 static void text(char*d,const char*s){U i=0;while(s[i]&&i<47){d[i]=s[i];i++;}d[i]=0;}
 static int main_window(U w){return ram(w,0xe0)&&W(w)==0x110001;}
 static int protected_window(U h,U own){U p=W(h+0x74);
- return h==own||h==W(0x238066c)||p==0x2040102||p==0x2040aaa||p==0x2041c14||p<0x2040000||p>=0x2800000||(p&1);
+ return h==own||h==W(0x238066c)||p==0x2040102||p==0x2040aaa||p==0x2041c14||THEMED_SYSTEM(p)||p<0x2040000||p>=0x2800000||(p&1);
 }
 static int caption(tm_row*r,U h){U p=W(h+0x78),i=0,k=0,a,b;
  if(p<0x2000000||p>=0x27fff00)return 0;

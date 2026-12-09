@@ -54,6 +54,19 @@ def main():
         assert report['caption_glyph_y']=={'display':[4,15],'music':[4,15]} and report['filename_and_speaker_center_aligned'],name
         assert report['speaker_icon_touch_preview_calls'][0]=='0x2087cd8' and report['speaker_icon_touch_preview_calls'][-1]=='0x208815e',name
         files['local-boot-evidence/'+name]=raw
+        name=f'theme-{board}-validation.json'
+        raw=(ROOT/'evidence'/name).read_bytes();report=json.loads(raw)
+        assert report['kernel_sha256']==digest and len(report['cases'])==7,name
+        assert report['model']==('BBK 9288S'if board=='native'else'BBK V600'),name
+        assert report['font_and_dc_pool_restored'] and report['statusbar_themed'],name
+        assert report['status_icons_pixel_exact'] and len(report['clock_cases'])==5,name
+        assert [v['level']for v in report['status_icon_levels']]==list(range(2 if board=='native'else 3)),name
+        assert all(v['white_inset']is False for v in report['clock_cases']),name
+        assert report['status_panel_flush']=='native MemToScreen, screen rectangle 0,220..159,239',name
+        assert report['button_font_height']==12 and len(report['button_glyph_bounds'])==2,name
+        for bounds in report['button_glyph_bounds']:
+            assert abs(sum(bounds['glyph_y'])/2-(sum(bounds['button_y'])-1)/2)<=1,name
+        files['local-boot-evidence/'+name]=raw
         for name in (f'settings-{board}.png',f'music-{board}.png',f'boot-picture-{board}.png',f'boot-gif-first-{board}.png',f'boot-gif-next-{board}.png'):
             files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
         name=f'task-manager-{board}-validation.json'
@@ -74,8 +87,12 @@ def main():
         assert report['entry'].startswith('system launcher resource-manager builtin record at '),name
         assert report['entry_slot']==meta['task_manager']['resource_manager_slot'],name
         assert report['time_setup']['native_returned'] is True,name
+        assert report['font_and_dc_pool_restored'] and report['caption_glyph_y']==[4,15],name
+        assert report['dialog_caption_glyph_y']==[52,63] and len(report['list_checks'])==9,name
+        metrics=report['button_text_metrics'];assert len(metrics)==10,name
+        assert all(m['font_height']==12 and m['text'][0]+12<=m['client'][0] and m['text'][1]+10<=m['client'][1] for m in metrics),name
         files['local-boot-evidence/'+name]=raw
-    for name in ('task-manager-tools.png','task-manager-background.png','task-manager-system.png','task-manager-applications.png','task-manager-after-stop.png','manager-main.png','manager-actions.png','manager-name-dialog.png'):
+    for name in ('task-manager-tools.png','task-manager-background.png','task-manager-system.png','task-manager-applications.png','task-manager-after-stop.png','manager-main.png','manager-actions.png','manager-name-dialog.png','manager-more-actions.png','manager-long-names.png','manager-multi-selected.png','manager-created-folder.png','manager-empty-folder.png'):
         files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
     for name in ('unified-native-boot.json','unified-600-boot.json'):
         raw=(ROOT/'evidence'/name).read_bytes()
@@ -123,6 +140,9 @@ def main():
     files['USB_DEBUG.md']=(ROOT/'USB_DEBUG.md').read_bytes()
     files['FILE_MANAGER.md']=(ROOT/'FILE_MANAGER.md').read_bytes()
     files['TASK_MANAGER.md']=(ROOT/'TASK_MANAGER.md').read_bytes()
+    files['THEME.md']=(ROOT/'THEME.md').read_bytes()
+    for name in ('theme-start-menu.png','theme-desktop.png','theme-buttons-normal.png','theme-buttons-pressed.png','theme-buttons-disabled.png','theme-time-setup.png','theme-icons.png','theme-status-preview.png','theme-clock-24h.png','theme-clock-12h-AM.png','theme-clock-12h-PM.png','theme-status-light-0.png','theme-status-light-1.png','theme-status-light-2.png'):
+        files['local-boot-evidence/'+name]=(ROOT/'evidence'/name).read_bytes()
     files['SETTINGS.md']=(ROOT/'SETTINGS.md').read_bytes()
     files['INSTRUCTIONS.md']=(ROOT/'MODEL_SELECTION.md').read_bytes()
     files[binary.name]=binary.read_bytes();(out/binary.name).write_bytes(binary.read_bytes())

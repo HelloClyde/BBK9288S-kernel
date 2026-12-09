@@ -34,8 +34,10 @@ G1_OLD,G1_NEW,G1_SIZE=0x02308840,EXT+0x14000,0x400
 G2_OLD,G2_NEW,G2_SIZE=0x02391878,EXT+0x14400,0x40
 STATE=EXT+0x15000
 BOOT2=EXT+0x1f000
+FOOTER_BASE=BOOT2+0x800
 DEBUG_BASE=EXT+0x16000
 INPUT_BASE=EXT+0xe000
+THEME_BASE=EXT+0xe800
 POWER_IRAM_NEW=EXT+0xd000
 POWER_IRAM_SOURCE=0x02000e54
 POWER_IRAM_BYTES=0x2144-0x1400
@@ -236,7 +238,13 @@ def build(source,donor,tc,out,target='auto'):
         'file_native.c','file_service.c','file_runtime.c','gui_jobs.c','app_refresh.c','usb_power.c','touch_calibration.c')]
     manager_sources=[ROOT/'src/manager'/name for name in ('fm_core.c','fm_native.c','fm_ui.c','settings_store.c','settings_native.c','settings_ui.c','media_formats.c','gif_anim.c','boot_media.c')]+[ROOT/'src/system_info.c']+[
         ROOT/'src/task_manager'/name for name in ('tm_native.c','tm_ui.c')]
-    image_inputs=debug_sources+manager_sources+sorted((ROOT/'src/task_manager').glob('*.h'))+sorted((ROOT/'src/manager').glob('*.h'))+sorted((ROOT/'src/debug').glob('*.h'))+[
+    theme_source=ROOT/'src/ui/xp_theme.c'
+    theme_exports={8:'theme_init',16:'theme_up',20:'theme_down',24:'theme_thin_up',28:'theme_thin_down',32:'theme_border',40:'theme_control',44:'theme_flat',0x184:'theme_color'}
+    theme_native={offset:struct.unpack('<I',image_part(original,BASE+0x324+offset,BASE+0x328+offset))[0]for offset in theme_exports}
+    theme_names=('INIT','UP','DOWN','THIN_UP','THIN_DOWN','BORDER','CONTROL','FLAT','COLOR')
+    (out/'theme_config.h').write_text(''.join(f'#define THEME_{name} 0x{address:x}u\n'for name,address in zip(theme_names,theme_native.values()))+
+        '#define THEME_TEXT 0x2027574u\n#define THEME_START 0x2041c14u\n#define THEME_STATUS 0x2040aaau\n#define THEME_VOLUME 0x208ae38u\n',encoding='ascii')
+    image_inputs=debug_sources+manager_sources+[theme_source]+sorted((ROOT/'src/ui').glob('*.h'))+sorted((ROOT/'src/task_manager').glob('*.h'))+sorted((ROOT/'src/manager').glob('*.h'))+sorted((ROOT/'src/debug').glob('*.h'))+[
         ROOT/'vendor/9288-debug/device/debug_core.h',ROOT/'vendor/9288-debug/device/usb_cdc.h']+[ROOT/'src'/name for name in
         ('sd_bridge.c','board_model.inc','backlight_600.inc','usb_bridge.inc')]+[Path(__file__).resolve()]
     debug_image_id=int(hashlib.sha256(b''.join(p.read_bytes()for p in image_inputs)+version['tag'].encode('ascii')).hexdigest()[:8],16)
@@ -245,8 +253,10 @@ def build(source,donor,tc,out,target='auto'):
             '*bridge.o(.text* .rodata* .data* .bss*) } '
             '. = 0x0240e000; .input_code : { *debug-4.o(.text* .rodata* .data*) } '
             '.input_bss : { *debug-4.o(.bss*) } input_end = .; '
-            '. = 0x02420000; .manager_code : { *manager-*.o(.text* .rodata* .data*) *debug-10.o(.text* .rodata* .data*) } '
-            '.manager_bss : { *manager-*.o(.bss*) *debug-10.o(.bss*) } manager_end = .; '
+            f'. = 0x{THEME_BASE:x}; .theme_code : {{ *theme.o(.text*) }} theme_end = .; '
+            f'. = 0x{FOOTER_BASE:x}; .theme_footer : {{ *theme.o(.theme_footer*) }} theme_footer_end = .; '
+            '. = 0x02420000; .manager_code : { *manager-*.o(.text* .rodata* .data*) *debug-10.o(.text* .rodata* .data*) *theme.o(.rodata* .data* .theme_extra*) } '
+            '.manager_bss : { *manager-*.o(.bss*) *debug-10.o(.bss*) *theme.o(.bss*) } manager_end = .; '
             '. = 0x02416000; .debug_code : { *(.text*) *(.rodata*) *(.data*) } '
             '.debug_bss : { *(.bss*) *(COMMON) } debug_end = .; '
             '/DISCARD/ : { *(.comment*) *(.note*) } }')
@@ -280,6 +290,11 @@ def build(source,donor,tc,out,target='auto'):
         subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf',optimization,'-ffreestanding',
                         '-fno-builtin','-fno-stack-protector','-nostdlib','-I',str(ROOT/'src/manager'),'-I',str(ROOT/'src/task_manager'),'-I',str(out),
                         '-c',str(generated),'-o',str(obj)],check=True)
+    text=theme_source.read_text(encoding='utf-8')
+    text=re.sub(r'"(?:[^"\\]|\\.)*"',native_string,text)
+    generated=out/'theme.c';generated.write_text(text,encoding='utf-8',newline='\n')
+    obj=out/'theme.o';objects.append(obj)
+    subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Os','-ffreestanding','-fno-builtin','-fno-stack-protector','-nostdlib','-I',str(out),'-I',str(ROOT/'src/ui'),'-c',str(generated),'-o',str(obj)],check=True)
     subprocess.run([str(tc/'ld.lld.exe'),'-T',str(out/'bridge.ld'),*(str(p)for p in objects),
                     '-o',str(out/'bridge.elf')],check=True,cwd=out)
     symbols=elf_symbols(out/'bridge.elf',tc/'llvm-readelf.exe')
@@ -287,6 +302,8 @@ def build(source,donor,tc,out,target='auto'):
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.debug_code',str(out/'bridge.elf'),str(out/'debug.bin')],check=True)
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.input_code',str(out/'bridge.elf'),str(out/'input.bin')],check=True)
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.manager_code',str(out/'bridge.elf'),str(out/'manager.bin')],check=True)
+    subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.theme_code',str(out/'bridge.elf'),str(out/'theme.bin')],check=True)
+    subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary','--only-section=.theme_footer',str(out/'bridge.elf'),str(out/'footer.bin')],check=True)
     bridge=(out/'bridge.bin').read_bytes()
     if not bridge or len(bridge)>FS_NEW-EXT:raise ValueError('bridge missing or overlaps FAT clone')
     payload=bytearray(RESERVE);payload[:len(bridge)]=bridge
@@ -303,10 +320,13 @@ def build(source,donor,tc,out,target='auto'):
     if symbols['debug_end']>BOOT2:raise ValueError('debug module overlaps bootstrap')
     debug=(out/'debug.bin').read_bytes()
     payload[DEBUG_BASE-EXT:DEBUG_BASE-EXT+len(debug)]=debug
-    if POWER_IRAM_NEW+(POWER_IRAM_END-0x1400)>INPUT_BASE or symbols['input_end']>SD_NEW:
+    if POWER_IRAM_NEW+(POWER_IRAM_END-0x1400)>INPUT_BASE or symbols['input_end']>THEME_BASE or symbols['theme_end']>SD_NEW:
         raise ValueError('native input module overlaps power template or SD code')
     input_code=(out/'input.bin').read_bytes()
     payload[INPUT_BASE-EXT:INPUT_BASE-EXT+len(input_code)]=input_code
+    theme_code=(out/'theme.bin').read_bytes();payload[THEME_BASE-EXT:THEME_BASE-EXT+len(theme_code)]=theme_code
+    if symbols['theme_footer_end']>MANAGER_BASE:raise ValueError('status-bar theme overlaps manager')
+    footer=(out/'footer.bin').read_bytes();payload[FOOTER_BASE-EXT:FOOTER_BASE-EXT+len(footer)]=footer
     if symbols['manager_end']>EXT+RESERVE:raise ValueError('resource manager exceeds reserved region')
     manager=(out/'manager.bin').read_bytes()
     payload[MANAGER_BASE-EXT:MANAGER_BASE-EXT+len(manager)]=manager
@@ -356,6 +376,9 @@ def build(source,donor,tc,out,target='auto'):
     api_map[0x2004768]=symbols['early_startup']
     api_map[0x206e018]=symbols['resource_manager']
     api_map[0x203f9b0]=symbols['task_tools_menu']
+    api_map.update({address:symbols[theme_exports[offset]]for offset,address in theme_native.items()})
+    api_map[0x2041c14]=symbols['theme_start_proc']
+    api_map[0x2040aaa]=symbols['theme_status_proc']
     usb_hooks={0x20857ec:'usb_decode_cbw',0x2086c20:'usb_get_max_lun',0x2086ee0:'usb_check',
                0x2082052:'usb_raw_read',0x208206a:'usb_raw_write',0x20841ac:'usb_detach',
                0x20878f6:'usb_read10',0x2087af6:'usb_write10',0x2087a2a:'usb_start_stop',
@@ -381,6 +404,17 @@ def build(source,donor,tc,out,target='auto'):
     # Fixed exported FS table is the API passed to download applications.
     struct.pack_into('<30I',result,0x2ac+64,*(api_map[x] for x in entries))
     struct.pack_into('<I',result,0x324+0x5c0+64,symbols['gui_file_dialog'])
+    for offset,name in theme_exports.items():struct.pack_into('<I',result,0x324+offset+64,symbols[name])
+    caption_site=0x202f72e
+    caption_instructions=list(instructions(image_part(original,caption_site-4,caption_site+2)))
+    start,off,word,extensions=caption_instructions[0]
+    if start!=0 or off!=4 or caption_site+relative(word,extensions)!=0x2027574:raise ValueError('native caption TextOut site changed')
+    result[caption_site-4-BASE+64:caption_site+2-BASE+64]=encode_rel(word,symbols['theme_caption_text']-caption_site,len(extensions))
+    clock_sites=(0x2040da4,0x2040dba,0x2040e94,0x2040eaa,0x2040ef2,0x2040f26)
+    for site in clock_sites:
+        start,off,word,extensions=list(instructions(image_part(original,site-4,site+2)))[0]
+        if start!=0 or off!=4 or site+relative(word,extensions)!=0x2027574:raise ValueError('native status-clock TextOut site changed')
+        result[site-4-BASE+64:site+2-BASE+64]=encode_rel(word,symbols['theme_clock_text']-site,len(extensions))
     struct.pack_into('<I',result,0xa54+64,symbols['light_display'])
     if struct.unpack_from('<I',original,0x1e8cbc+64)[0]!=0x02043408:
         raise ValueError('native USB built-in entry signature changed')
@@ -531,6 +565,7 @@ def build(source,donor,tc,out,target='auto'):
     reset_off=reset-BASE+64
     prologue=original[reset_off:reset_off+8]
     boot=cleanup(BASE+len(original)-64,end,reset,prologue)
+    if BOOT2+len(boot)>FOOTER_BASE:raise ValueError('bootstrap overlaps status-bar theme')
     payload[BOOT2-EXT:BOOT2-EXT+len(boot)]=boot
     result+=payload+tail
     result[reset_off:reset_off+8]=load(4,stage1)+words(0x0684)
@@ -584,6 +619,17 @@ def build(source,donor,tc,out,target='auto'):
               'extension':hex(EXT),'reserved_bytes':RESERVE,'state':hex(STATE),
               'supported_media':'SDSC byte addressing, FAT16, 512-byte sectors, <=2 GiB',
               'gui':'native volume popup before FileDialog',
+              'ui_theme':{'name':'XP-inspired gray','lcd':'native four-gray palette; no color conversion or panel-mode changes',
+                  'code':hex(THEME_BASE),'end':hex(symbols['theme_end']),'limit':hex(SD_NEW),
+                  'status_code':hex(FOOTER_BASE),'status_end':hex(symbols['theme_footer_end']),
+                  'native_exports':{hex(offset):{'native':hex(theme_native[offset]),'themed':hex(symbols[name])}for offset,name in theme_exports.items()},
+                  'start_menu':{'native_proc':'0x02041c14','themed_proc':hex(symbols['theme_start_proc']),'layout':'original hit regions and volume slider'},
+                  'status_bar':{'native_proc':'0x02040aaa','themed_proc':hex(symbols['theme_status_proc']),
+                      'layout':'original input/audio/keyboard/time/backlight hit regions; 1:1 high-contrast pixel sprites',
+                      'clock':'native RTC/font/format/cadence; black text on continuous taskbar gray',
+                      'clock_text_sites':[hex(site)for site in clock_sites],'backlight':'raw light_level, including V600 level 2'},
+                  'caption_text_site':hex(caption_site),'button_class':'native input/state/notifications; CS_OWNDC and 12-dot borrowed GUI-lifetime font',
+                  'icons':'original 16x16 four-gray sprites; generated native bitplanes, no filesystem resources'},
               'resource_manager':{'entry_slot':hex(manager_slot),'native_entry':'0x0206e018',
                   'entry':hex(symbols['resource_manager']),
                   'builtin_record':{'base':'0x021e75e0','index':15,'stride':344,'label_offset':308},

@@ -1,6 +1,6 @@
 {
   "scope": "Native ROS task3 wait/suspend/reentry regression after a full NAND boot.\n\nVBUS detection and USB FIFO setup use fixtures. The final held-cable case\ncounts fresh native attach entry and returns, without host enumeration.\nDisk clock hardware guard is a return-zero fixture (BCU is incomplete).\nNative task3, event flags, suspend/resume, GUI, ROS clocks and disk preparation run.\n",
-  "kernel_sha256": "688ffdeef11cab158795f83d1066b18945d3c116f60d94d36448286720fa7f69",
+  "kernel_sha256": "d8e02bb8fbc657978f953bfa140181fc0b72da0659776f738c38dff2a567f5e6",
   "expect_stall": false,
   "expect_suspend_stall": false,
   "cached_board": 1,

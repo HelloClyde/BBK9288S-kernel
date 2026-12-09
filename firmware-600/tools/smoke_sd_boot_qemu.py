@@ -41,6 +41,7 @@ def main():
     p.add_argument('--runtime-settings-ui',action='store_true',help='Exercise extended settings and native boot media with a sector fixture')
     p.add_argument('--task-manager-ui',action='store_true',help='Exercise the native tools icon and task manager with Debug cleanup')
     p.add_argument('--manager-ui',action='store_true',help='Exercise the new builtin resource manager GUI and native input dialogs')
+    p.add_argument('--theme-ui',action='store_true',help='Exercise XP-gray native start menu and shared control states')
     p.add_argument('--debug-touch-first',action='store_true',help='Diagnostic: reproduce unresolved QMP pen/menu reentry after remote stop in cycle1; requires --debug-ui')
     p.add_argument('--disk-task',action='store_true',help='Exercise real USB task wait/suspend/event reentry after boot')
     p.add_argument('--expect-disk-stall',action='store_true',help='Record the old resume-without-event stall')
@@ -48,6 +49,8 @@ def main():
     p.add_argument('--skip-calibration-input',action='store_true',help='Observe cold startup without sending calibration taps')
     p.add_argument('--skip-launcher-probe',action='store_true',help='Keep an independent GUI guest on home; omit the unrelated Dictionary/A-volume launch probe')
     a=p.parse_args()
+    if a.theme_ui and (a.runtime_settings_ui or a.task_manager_ui or a.debug_ui or a.manager_ui or a.system_info_ui or a.disk_task):
+        p.error('Use an independent cold guest for --theme-ui')
     if a.runtime_settings_ui and (a.task_manager_ui or a.debug_ui or a.manager_ui or a.system_info_ui or a.disk_task):
         p.error('Use an independent cold guest for --runtime-settings-ui')
     if a.task_manager_ui and (a.debug_ui or a.manager_ui or a.system_info_ui or a.disk_task):
@@ -128,6 +131,10 @@ def main():
             if a.runtime_settings_ui:
                 from test_runtime_settings_ui_qemu import exercise
                 exercise(r,qmp,out,a.kernel)
+            theme_ui=None
+            if a.theme_ui:
+                from test_theme_runtime_qemu import exercise
+                theme_ui=exercise(r,qmp,out,a.kernel)
             task_manager_ui=None
             if a.task_manager_ui:
                 from test_task_manager_runtime_qemu import exercise
@@ -160,7 +167,7 @@ def main():
                     'kernel_sha256':hashlib.sha256(a.kernel.read_bytes()).hexdigest(),
                     'qemu_sha256':hashlib.sha256(a.qemu.read_bytes()).hexdigest(),
                     'nand_input_sha256':before,'A_ready':ready,'A_errno':word(0x2308aa0),'pc':hex(regs[16]),'state':state,'status':status,'task_manager_ui':task_manager_ui,
-                    'screenshot':ppm.name,'native_debug_profile':native_debug_profile,'debug_ui':debug_ui,'disk_task':disk_task,'manager_ui':manager_ui,'system_info_ui':system_info_ui}
+                    'screenshot':ppm.name,'native_debug_profile':native_debug_profile,'debug_ui':debug_ui,'disk_task':disk_task,'manager_ui':manager_ui,'system_info_ui':system_info_ui,'theme_ui':theme_ui}
             metadata=json.loads(a.kernel.with_suffix('.json').read_text())if a.kernel.with_suffix('.json').is_file()else{}
             symbols=metadata.get('symbols',{})
             report['usb_startup_state']={name:word(int(symbols[name],16))for name in
