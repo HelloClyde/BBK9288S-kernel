@@ -36,7 +36,7 @@ void native_gui_edit_clear_background(unsigned window,unsigned style,unsigned dc
         color=native_gui_GetSysPixelIndex(16);native_gui_SetPenColor(dc,color);
         int y=add(native_gui_edit_font_height(window),state->top_margin);
         int width=subtract(subtract(subtract(client.right,client.left),subtract(state->left_margin,1)),state->right_margin);
-        combo_edit_backend_DrawHVDotLine(dc,state->left_margin,add(y,1),width,1);
+        combo_edit_backend_DrawHVDotLine((int)dc,state->left_margin,add(y,1),width,1);
     }
     if(own)native_gui_ReleaseDC((volatile struct native_gui_device_context*)dc);
 }

@@ -29,7 +29,7 @@ def initialize(g,n,spec,index):
  # native EXT-expanded ANDCF cannot pass merely on all-zero port reset data.
  for address,value in GPIO_INPUT:r.write(address,bytes([value]))
  assert r.read(0x40285,1)==b'\0','controlled IAL startup requires quiescent pending factors'
-def snapshot(g,n,spec):
+def snapshot(g,n,spec,*,application_idle=None):
  r=g.remote;data=bytearray(r.read(0x2380000,0x15978));heap=bytearray(r.read(HEAP,HEAP_BYTES))
  for row in [r for r in spec['ROM_provider_slots']if 'initialized_RAM_address'in r]+spec['ROM_font_operation_slots']+spec['ROM_font_lifecycle_slots']+spec['ROM_gui_lifecycle_slots']+spec.get('ROM_gui_event_slots',[]):
   at=int(row['initialized_RAM_address'],0);actual=U(r,at);assert actual==n[row['provider']],('typed callback output',row['provider'],hex(actual))
@@ -59,8 +59,9 @@ def snapshot(g,n,spec):
   if U(r,at)==n[name]:struct.pack_into('<I',heap,at-HEAP,original)
  globals_data=bytearray(r.read(0x2292500,0x2000))
  if any(f['name']=='native_gui_lifecycle_AcquireEvents'for f in spec['functions']) and U(r,0x2293144):
-  assert U(r,0x2293144)==n['native_gui_lifecycle_AcquireEvents'],'actual InitGUI typed queue IdleHandler producer'
-  struct.pack_into('<I',globals_data,0x2293144-0x2292500,0x20374a8)
+  expected=n['native_gui_lifecycle_AcquireEvents']if application_idle is None else application_idle
+  assert U(r,0x2293144)==expected,'actual InitGUI or explicitly owned application IdleHandler producer'
+  if application_idle is None:struct.pack_into('<I',globals_data,0x2293144-0x2292500,0x20374a8)
  from console_state import snapshot as console_snapshot
  return {'initialized_data_except_exact_verified_callback_identities':data.hex(),'GUI_globals':globals_data.hex(),'private_heap':heap.hex(),'heap_globals':r.read(0x231a790,20).hex(),'sem1_and_sem4':r.read(0x2319ed0,12).hex()+r.read(0x2319ef4,12).hex(),'errno':U(r,0x2268278),'output':r.read(OUTPUT,256).hex(),'console':console_snapshot(r),'IAL_ordered_MMIO_final_bytes':[{'address':hex(at),'byte':r.read(at,1).hex()}for at in INPUT_MMIO]}
 def exercise_support(guests,lookup,out,spec):

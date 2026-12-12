@@ -42,7 +42,11 @@ unsigned native_launcher_backend_boot_warning(void);
 unsigned native_launcher_backend_return_condition(void);
 void native_launcher_backend_shell_activate(unsigned);
 void native_launcher_backend_return_home(unsigned);
-void native_launcher_backend_window_image(unsigned,unsigned);
+#include "native_gui_help.h"
+/* Legacy launcher stores handles/text as raw words. Convert them at the
+ * ordinary C call boundary to the genuine SDK Help1 signature. */
+static inline void native_launcher_backend_window_image(unsigned window,unsigned text)
+{native_gui_Help((int)window,(unsigned char*)text);}
 #include "native_heap_statistics.h"
 /* Legacy caller supplies a diagnostic label; the actual procedure ignores
  * that word and refreshes the heap counters. Preserve its normal C call. */

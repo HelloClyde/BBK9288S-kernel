@@ -1,0 +1,141 @@
+{
+  "schema": 2,
+  "checkpoint": "C1571",
+  "result": "PASS_DIRECT_SOURCE_IDENTITY_NEUTRAL_IMPORT_HOST_AND_DICTIONARY_TYPE_GATES",
+  "ancestor_source_sha256": "af41f7d2cc0394dfc5c09f3e8f9e1d049819e1d09059fd465a68cb46763bf1db",
+  "C_ASM_headers_profiles_byte_identical_to_frozen_C1571": 461,
+  "Python_syntax_and_no_upgrade_import_files": 529,
+  "host_test_modules": [
+    "test_rsp_transport",
+    "test_remote_packet_protocol",
+    "test_timeout_observer",
+    "test_oracle_reuse",
+    "test_oracle_C693_noreturn_reuse",
+    "test_oracle_shadow_record_reuse",
+    "test_package_promotion",
+    "test_settings_observer_rearm",
+    "test_settings_direct_subjects",
+    "test_gui_provider_trace",
+    "test_baseline",
+    "test_subsystems"
+  ],
+  "host_tests_run": 74,
+  "host_tests_skipped": 4,
+  "host_result": "OK (skipped=4)",
+  "directly_executed_steps": [
+    {
+      "label": "host-migration",
+      "command": [
+        "-m",
+        "unittest",
+        "-v",
+        "test_rsp_transport",
+        "test_remote_packet_protocol",
+        "test_timeout_observer",
+        "test_oracle_reuse",
+        "test_oracle_C693_noreturn_reuse",
+        "test_oracle_shadow_record_reuse",
+        "test_package_promotion",
+        "test_settings_observer_rearm",
+        "test_settings_direct_subjects",
+        "test_gui_provider_trace",
+        "test_baseline",
+        "test_subsystems"
+      ],
+      "exit": 0,
+      "log": "direct-check-logs-r2/host-migration.log",
+      "log_sha256": "284095f6ac76a5b1fec7716a7e5f4e4a3dd37485c5d6b6b1e384e1d19dc5995a",
+      "reused_same_unchanged_publication_tree": true,
+      "log_is_private_local_evidence_not_committed": true
+    },
+    {
+      "label": "dictionary-app-SDK",
+      "command": [
+        "firmware-rebuild/tools/verify_dictionary_app_sdk.py",
+        "--out",
+        "publication-app-SDK"
+      ],
+      "exit": 0,
+      "log": "dictionary-app-SDK.log",
+      "log_sha256": "c3e13b1efc58482e5d1e8d6ed65c0ce088401575f224397e9db8fae55582fbb9",
+      "log_is_private_local_evidence_not_committed": true
+    },
+    {
+      "label": "dictionary-data-SDK",
+      "command": [
+        "firmware-rebuild/tools/verify_dictionary_data_sdk.py",
+        "--out",
+        "publication-data-SDK"
+      ],
+      "exit": 0,
+      "log": "dictionary-data-SDK.log",
+      "log_sha256": "cdfbc045051e2776ed64e40988f5920b8865c04332023bfb6e0dafd1a8f2fc79",
+      "log_is_private_local_evidence_not_committed": true
+    },
+    {
+      "label": "dictionary-method-contracts",
+      "command": [
+        "firmware-rebuild/tools/verify_dictionary_methods.py",
+        "--out",
+        "publication-method-contracts"
+      ],
+      "exit": 0,
+      "log": "dictionary-method-contracts.log",
+      "log_sha256": "22af8ef35c1203b2833a2b25ecb7db4d59b10ebc7b8861d8a7e1b536ecf80067",
+      "log_is_private_local_evidence_not_committed": true
+    }
+  ],
+  "frozen_reference_artifacts": [
+    {
+      "path": "C/dictionary_application.o",
+      "sha256": "4f62301671766cb8a0726999f18d7a76ef6d85627ecce7cb60cb4d9e3f5eff7c"
+    },
+    {
+      "path": "C/dictionary_search_application.o",
+      "sha256": "8e46cfd3710a30cf5045863ab0b070356b43defb2abdc85209b3676dff094a0d"
+    },
+    {
+      "path": "C/dictionary_search_rows.o",
+      "sha256": "1254f23a5c6ec385fb4558f12fd39ae23fe877e3b1b508186489e8cdd5c16024"
+    },
+    {
+      "path": "C/dictionary_external_source.o",
+      "sha256": "d524156e3ef4b4d49ee56494b607472dea181a791e6871d18602523c0de6dbca"
+    },
+    {
+      "path": "C/C-probe.json",
+      "sha256": "bcc50ee48054e1ad990216750bcbcd8206c19da8269a45e6ce8f755d6eb5940f"
+    },
+    {
+      "path": "native/opcode-map.json.gz",
+      "sha256": "0251498e5021134a9be302052bfcaf276f303bbefd05850499a97cdbbc015b3c"
+    },
+    {
+      "path": "native/data.s",
+      "sha256": "baf8185870288fb6b5ba64e466aefa5a9895eb26ac40d28f6b848dcafdca07a6"
+    },
+    {
+      "path": "native/subsystems.ld",
+      "sha256": "58dc12d3200b7a19dea12556a42f417cdabf1abf9f4681d809c54cec952e6307"
+    }
+  ],
+  "compile_reference": "Explicit objects/data from the completed C1571 source-ZIP fresh build; not a new publication-tree whole build.",
+  "new_full_publication_build_or_runtime_executed": false,
+  "input_source_identity_check_passed": true,
+  "production_source_unchanged_during_checks": true,
+  "frozen_C1571_source_validation": "RECOVERY_STATUS.json",
+  "historical_C1526_publication_validation": "history/C1526_PUBLICATION_VALIDATION.json",
+  "setup_failures_preserved": [
+    {
+      "stage": "initial host test setup",
+      "reason": "build directory absent; created the required empty temporary-output parent before retry"
+    },
+    {
+      "stage": "static reference preparation",
+      "reason": "main native data.s cache had been evicted; used the same fresh run native moved-layout data.s, with explicit source/hash recorded locally"
+    }
+  ],
+  "whole_system_C_complete": false,
+  "physical_device_tested": false,
+  "upgrade_implementation_included": false
+}

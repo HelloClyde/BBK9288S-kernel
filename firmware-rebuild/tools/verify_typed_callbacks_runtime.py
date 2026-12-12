@@ -20,7 +20,8 @@ def runtime_inventory(spec,metadata,receipt,slots):
     vectors={at:row for at,row in slots.items()if 'interrupt_provider'in row}
     builtins={at:row for at,row in slots.items()if 'builtin_app_provider'in row}
     dictionary={at:row for at,row in slots.items()if 'dictionary_method_provider'in row}
-    assert len(set(normal)|set(vectors)|set(builtins)|set(dictionary))==len(normal)+len(vectors)+len(builtins)+len(dictionary),'typed pointer classifications overlap'
+    counts={at:row for at,row in slots.items()if 'dictionary_count_provider'in row}
+    assert len(set(normal)|set(vectors)|set(builtins)|set(dictionary)|set(counts))==len(normal)+len(vectors)+len(builtins)+len(dictionary)+len(counts),'typed pointer classifications overlap'
     for key,actual in [('ROM_provider_slots',normal),('ROM_interrupt_vector_slots',vectors),('ROM_builtin_app_slots',builtins)]:
         selections=ordinary_selectors(spec)if key=='ROM_provider_slots'else ([*spec.get('ROM_interrupt_vector_slots',[]),*spec.get('ROM_input_interrupt_vector_slots',[])]if key=='ROM_interrupt_vector_slots'else spec.get(key,[]))
         selected={int(row['address'],16):row for row in selections}
@@ -38,6 +39,12 @@ def runtime_inventory(spec,metadata,receipt,slots):
     assert receipt.get('typed_dictionary_method_slots',0)==len(dictionary),'dictionary method count differs'
     for at,row in selected_dictionary.items():
         assert row['provider']==dictionary[at]['dictionary_method_provider']and row['original_target']==dictionary[at]['original_target'],'dictionary method identity differs'
+    selected_count={int(row['address'],16):row for row in spec.get('ROM_dictionary_count_method_slots',[])}
+    assert len(selected_count)==len(spec.get('ROM_dictionary_count_method_slots',[]))and set(selected_count)==set(counts),'Count method positions differ'
+    assert receipt.get('typed_dictionary_count_method_slots',0)==len(counts),'Count method count differs'
+    for at,row in selected_count.items():
+        assert row['provider']==counts[at]['dictionary_count_provider']and row['original_target']==counts[at]['original_target'],'Count method identity differs'
+        assert counts[at]['C_signature']=={'return':'void','parameters':['unsigned int *'],'variadic':False,'unspecified_parameters':False},'Count is not Open callback type'
     provenance={int(row['address'],16):row for row in receipt['ROM_pointer_provenance']}
     assert len(provenance)==len(receipt['ROM_pointer_provenance']),'duplicate observed provenance'
     recovered={int(f['start'],16)for f in spec['functions']}
@@ -69,7 +76,9 @@ def runtime_inventory(spec,metadata,receipt,slots):
             'registry_index':row['registry_index'],'PFUN_C_signature':row['PFUN_C_signature'],'entry_invoked_by_this_tool':False})
     methods=[dict(ROM=hex(at),provider=row['dictionary_method_provider'],target=metadata['symbols'][row['dictionary_method_provider']],
         C_signature=row['C_signature'],entry_invoked_by_this_tool=False)for at,row in sorted(dictionary.items())]
-    return {'ordinary_callbacks':callbacks,'initialized_RAM_fields':initialized,'IRQ_vectors':interrupts,
+    count_methods=[dict(ROM=hex(at),provider=row['dictionary_count_provider'],target=metadata['symbols'][row['dictionary_count_provider']],
+        C_signature=row['C_signature'],entry_invoked_by_this_tool=False)for at,row in sorted(counts.items())]
+    return {'dictionary_count_methods':count_methods,'ordinary_callbacks':callbacks,'initialized_RAM_fields':initialized,'IRQ_vectors':interrupts,
         'builtin_app_entries':apps,'dictionary_methods':methods,'typed_positions':len(slots)}
 def invoke_real(guest,entry,tracked):
     remote=guest.remote;before=[0x13579bdf^i*0x01010101 for i in range(21)]
@@ -121,7 +130,7 @@ def main():
     found=symbols(elf,tc/'llvm-readelf.exe');guest=OracleGuest(args.kernel,out,'candidate')
     try:
         r=guest.remote
-        for row in inventory['ordinary_callbacks']+inventory['IRQ_vectors']+inventory['builtin_app_entries']+inventory['dictionary_methods']:
+        for row in inventory['ordinary_callbacks']+inventory['IRQ_vectors']+inventory['builtin_app_entries']+inventory['dictionary_methods']+inventory['dictionary_count_methods']:
             assert int.from_bytes(r.read(int(row['ROM'],16),4),'little')==int(row['target'],16),'actual candidate ROM pointer differs'
         from initialized_data_state import run_initialized_data
         from oracle_provider_aliases import selected_C_provider_symbols,expand_provider_aliases
@@ -157,6 +166,7 @@ def main():
             'ROM_slots_read':len(inventory['ordinary_callbacks']),'ordinary_ROM_callback_slots_verified':inventory['ordinary_callbacks'],
             'ROM_interrupt_vector_slots_read':len(inventory['IRQ_vectors']),'IRQ_ROM_vector_slots_verified':inventory['IRQ_vectors'],
             'ROM_builtin_AppEntry_slots_read':len(inventory['builtin_app_entries']),'builtin_AppEntry_slots_verified':inventory['builtin_app_entries'],
+            'ROM_dictionary_count_method_slots_read':len(inventory['dictionary_count_methods']),'dictionary_Count_method_slots_verified':inventory['dictionary_count_methods'],
             'actual_initializer_executed':hex(init),'RAM_slots_verified':initialized,'RAM_slot_count':len(initialized),
             'RAM_slots_expected':sum('initialized_RAM_address'in row for row in ordinary_selectors(spec)),
             'real_indirect_C_entries_observed':[hex(gal),hex(usb)],'real_indirect_callback_cases':2,'real_indirect_callback_invocations':2,

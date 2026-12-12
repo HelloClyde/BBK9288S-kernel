@@ -12030,6 +12030,560 @@
       "end": "0x204cfbc",
       "source": "dictionary_external_source.c",
       "return": "unsigned short"
+    },
+    {
+      "name": "native_gui_GetMaxFontWidth",
+      "start": "0x20274da",
+      "end": "0x2027520",
+      "source": "gui_edit_support.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_TextOutLenAlias",
+      "start": "0x202772a",
+      "end": "0x202773a",
+      "source": "gui_edit_support.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_MeasureLine",
+      "start": "0x2010e14",
+      "end": "0x2010f84",
+      "source": "gui_edit_support.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_LineIndexAtY",
+      "start": "0x2010d10",
+      "end": "0x2010d36",
+      "source": "gui_multiedit_lines.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_FreeLines",
+      "start": "0x2010d5e",
+      "end": "0x2010d86",
+      "source": "gui_multiedit_lines.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_multiedit_FindLine",
+      "start": "0x20114c4",
+      "end": "0x20114e2",
+      "source": "gui_multiedit_lines.c",
+      "return": "NativeMultiEditLine *"
+    },
+    {
+      "name": "native_gui_multiedit_PositionToLine",
+      "start": "0x2011756",
+      "end": "0x201179a",
+      "source": "gui_multiedit_lines.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_BreakPosition",
+      "start": "0x2010d86",
+      "end": "0x2010e14",
+      "source": "gui_multiedit_metrics.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_MeasureNode",
+      "start": "0x2010f84",
+      "end": "0x201103c",
+      "source": "gui_multiedit_metrics.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_MeasureNodeCurrent",
+      "start": "0x201103c",
+      "end": "0x2011048",
+      "source": "gui_multiedit_metrics.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_BuildWraps",
+      "start": "0x2011102",
+      "end": "0x2011164",
+      "source": "gui_multiedit_metrics.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_ColumnCapacity",
+      "start": "0x20114e2",
+      "end": "0x2011520",
+      "source": "gui_multiedit_metrics.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_multiedit_MaximumLineWidth",
+      "start": "0x2011520",
+      "end": "0x2011554",
+      "source": "gui_multiedit_metrics.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_LeftColumnForEnd",
+      "start": "0x2011048",
+      "end": "0x2011102",
+      "source": "gui_multiedit_viewport.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_SetText",
+      "start": "0x2011164",
+      "end": "0x20114c4",
+      "source": "gui_multiedit_text.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_ColumnAtX",
+      "start": "0x2011554",
+      "end": "0x20115d0",
+      "source": "gui_multiedit_viewport.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_UpdateScrollbars",
+      "start": "0x20115d0",
+      "end": "0x2011756",
+      "source": "gui_multiedit_viewport.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_SetColumnsFromX",
+      "start": "0x201179a",
+      "end": "0x2011944",
+      "source": "gui_multiedit_navigation.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_UpdateCaret",
+      "start": "0x2011944",
+      "end": "0x2011a0c",
+      "source": "gui_multiedit_navigation.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_SetActiveCaret",
+      "start": "0x2011a0c",
+      "end": "0x2011aae",
+      "source": "gui_multiedit_navigation.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_RepaintBackground",
+      "start": "0x2011aae",
+      "end": "0x2011b98",
+      "source": "gui_multiedit_paint.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_CountCharactersBeforeByte",
+      "start": "0x2011b98",
+      "end": "0x2011bd0",
+      "source": "gui_multiedit_navigation.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_PositionToWrappedCell",
+      "start": "0x2011bd0",
+      "end": "0x2011ce6",
+      "source": "gui_multiedit_navigation.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_ReverseSelection",
+      "start": "0x20159e2",
+      "end": "0x2015b32",
+      "source": "gui_multiedit_paint.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_packed2_ApplyByteOperation",
+      "start": "0x20063be",
+      "end": "0x20063ee",
+      "source": "gui_packed_operations.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_packed2_OperationRow",
+      "start": "0x20063f2",
+      "end": "0x20066a2",
+      "source": "gui_packed_operations.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_packed2_InvertPackedBox",
+      "start": "0x20066a2",
+      "end": "0x20066e0",
+      "source": "gui_packed_operations.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_ReverseScr",
+      "start": "0x20394d8",
+      "end": "0x2039630",
+      "source": "gui_multiedit_gdi.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_DrawHVDotLine",
+      "start": "0x201ea58",
+      "end": "0x201ebc0",
+      "source": "gui_multiedit_gdi.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_multiedit_Proc",
+      "start": "0x2011ce6",
+      "end": "0x20159e2",
+      "source": "gui_multiedit_proc.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_SetViewportExt",
+      "start": "0x20266f2",
+      "end": "0x2026706",
+      "source": "gui_mapping_points.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_SetViewportOrg",
+      "start": "0x2026706",
+      "end": "0x202671a",
+      "source": "gui_mapping_points.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_SetWindowExt",
+      "start": "0x202671a",
+      "end": "0x202672e",
+      "source": "gui_mapping_points.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_SetWindowOrg",
+      "start": "0x202672e",
+      "end": "0x2026742",
+      "source": "gui_mapping_points.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_help_BuildMain",
+      "start": "0x2038f24",
+      "end": "0x2038f8a",
+      "source": "gui_help.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_help_Proc",
+      "start": "0x2038dec",
+      "end": "0x2038f24",
+      "source": "gui_help.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_Help",
+      "start": "0x2038ff0",
+      "end": "0x203909e",
+      "source": "gui_help.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_SelectSource",
+      "start": "0x204452c",
+      "end": "0x20445ac",
+      "source": "dictionary_source_selector.c",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_BuildSourceSelector",
+      "start": "0x20444c2",
+      "end": "0x204452c",
+      "source": "dictionary_source_selector.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_SourceSelectorProc",
+      "start": "0x20445ac",
+      "end": "0x20446ec",
+      "source": "dictionary_source_selector.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_EmptyMessages",
+      "start": "0x2037dc6",
+      "end": "0x2037e48",
+      "source": "gui_empty_messages.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_dictionary_RunLookup",
+      "start": "0x2047e4c",
+      "end": "0x2048178",
+      "source": "dictionary_query_lookup.c",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_RunResults",
+      "start": "0x2047c8a",
+      "end": "0x2047e4c",
+      "source": "dictionary_query_controllers.c",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_RunHistory",
+      "start": "0x2048178",
+      "end": "0x20484e0",
+      "source": "dictionary_query_controllers.c",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_SearchResults",
+      "start": "0x204c1ae",
+      "end": "0x204c2c0",
+      "source": "dictionary_query_controllers.c",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_BuildLookupWindow",
+      "start": "0x204d750",
+      "end": "0x204d7b8",
+      "source": "dictionary_dialog.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_RunLookupView",
+      "start": "0x204d7b8",
+      "end": "0x204d86a",
+      "source": "dictionary_dialog.c",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_LookupWindowProc",
+      "start": "0x204d3b2",
+      "end": "0x204d750",
+      "source": "dictionary_dialog.c",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_AllocateSnapshot",
+      "start": "0x204fb3c",
+      "end": "0x204fb6e",
+      "source": "dictionary_snapshot.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_dictionary_RestoreSnapshot",
+      "start": "0x204fb6e",
+      "end": "0x204fba4",
+      "source": "dictionary_snapshot.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_HandleListKey",
+      "start": "0x204cfbc",
+      "end": "0x204d2a8",
+      "source": "dictionary_key_list.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_PopulateList",
+      "start": "0x204d2c2",
+      "end": "0x204d3b2",
+      "source": "dictionary_key_list.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_GetListRowText",
+      "start": "0x204d2a8",
+      "end": "0x204d2c2",
+      "source": "dictionary_key_list.c",
+      "return": "unsigned char *"
+    },
+    {
+      "name": "native_dictionary_FormatListText",
+      "start": "0x204d920",
+      "end": "0x204d9a2",
+      "source": "dictionary_key_list.c",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_ReadText",
+      "start": "0x20467d4",
+      "end": "0x2046868",
+      "source": "dictionary_query_text.c",
+      "private_ABI": "int(int,unsigned char*,int,int)",
+      "future_same_type_old_symbol_binding": "dictionary_list_ReadText",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_ConsumeText",
+      "start": "0x2046868",
+      "end": "0x20468f8",
+      "source": "dictionary_query_text.c",
+      "private_ABI": "unsigned(void)",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_dictionary_ExpandText",
+      "start": "0x20468f8",
+      "end": "0x2046aaa",
+      "source": "dictionary_query_text.c",
+      "private_ABI": "int(void)",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_ReadTextBits",
+      "start": "0x2046aaa",
+      "end": "0x2046b84",
+      "source": "dictionary_query_text.c",
+      "private_ABI": "unsigned(unsigned)",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_dictionary_EmitTextByte",
+      "start": "0x2046b84",
+      "end": "0x2046c32",
+      "source": "dictionary_query_text.c",
+      "private_ABI": "int(void)",
+      "return": "int"
+    },
+    {
+      "name": "native_dictionary_ReadTextBit",
+      "start": "0x2046ea0",
+      "end": "0x2046f00",
+      "source": "dictionary_query_text.c",
+      "private_ABI": "unsigned(void)",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_dictionary_ReadTextOffset",
+      "start": "0x2046f00",
+      "end": "0x2046f4e",
+      "source": "dictionary_query_text.c",
+      "private_ABI": "unsigned(void)",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin0",
+      "start": "0x2058972",
+      "end": "0x20589c6",
+      "source": "dictionary_count_methods.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin1",
+      "start": "0x2077dbe",
+      "end": "0x2077e12",
+      "source": "dictionary_count_methods.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin2",
+      "start": "0x205950a",
+      "end": "0x205955e",
+      "source": "dictionary_count_methods.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin3",
+      "start": "0x2059f1e",
+      "end": "0x2059f72",
+      "source": "dictionary_count_methods.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin4",
+      "start": "0x2059bc2",
+      "end": "0x2059c16",
+      "source": "dictionary_count_remainder.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin5",
+      "start": "0x2043c7e",
+      "end": "0x2043cd2",
+      "source": "dictionary_count_remainder.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin6",
+      "start": "0x20582ba",
+      "end": "0x205830e",
+      "source": "dictionary_count_remainder.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin7",
+      "start": "0x2059866",
+      "end": "0x20598ba",
+      "source": "dictionary_count_remainder.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin8",
+      "start": "0x2058616",
+      "end": "0x205866a",
+      "source": "dictionary_count_remainder.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_CountBuiltin9",
+      "start": "0x2078126",
+      "end": "0x207817a",
+      "source": "dictionary_count_remainder.c",
+      "return": "void"
+    },
+    {
+      "name": "native_dictionary_SourceCount",
+      "start": "0x204cb9c",
+      "end": "0x204cbc2",
+      "source": "dictionary_count_remainder.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_fs_block_read",
+      "start": "0x2081e62",
+      "end": "0x2081ec0",
+      "source": "fs_block_dispatch.c",
+      "return": "int"
+    },
+    {
+      "name": "native_fs_block_write",
+      "start": "0x2081ec0",
+      "end": "0x2082052",
+      "source": "fs_block_dispatch.c",
+      "return": "int"
+    },
+    {
+      "name": "native_fs_TransformEcc",
+      "start": "0x20802d2",
+      "end": "0x208038e",
+      "source": "fs_ecc_parity.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_fs_CorrectEcc256",
+      "start": "0x208038e",
+      "end": "0x20803f6",
+      "source": "fs_ecc_parity.c",
+      "return": "int"
+    },
+    {
+      "name": "native_fs_CheckBlockParity",
+      "start": "0x2080820",
+      "end": "0x2080842",
+      "source": "fs_ecc_parity.c",
+      "return": "int"
+    },
+    {
+      "name": "native_fs_EncodeBlockParity",
+      "start": "0x2080b8e",
+      "end": "0x2080bca",
+      "source": "fs_ecc_parity.c",
+      "return": "unsigned"
     }
   ],
   "bindings": {
@@ -12496,40 +13050,74 @@
     "dictionary_backend_SearchInitialize": "native_dictionary_SearchInitialize",
     "native_dictionary_open_methods": "0x22066b0",
     "dictionary_backend_InitializeSearchRows": "native_dictionary_InitializeSearchRows",
-    "dictionary_backend_OpenExternalSource": "native_dictionary_OpenExternalSource"
+    "dictionary_backend_OpenExternalSource": "native_dictionary_OpenExternalSource",
+    "native_gui_GetMainWinMetrics": "native_gui_messagebox_GetMainWinMetrics",
+    "combo_edit_backend_DrawHVDotLine": "native_gui_DrawHVDotLine",
+    "native_gui_lifecycle_MultiEditProc": "native_gui_multiedit_Proc",
+    "resource_backend_Help": "native_gui_Help",
+    "time_backend_Help": "native_gui_Help",
+    "filedialog_backend_Help": "native_gui_Help",
+    "dictionary_backend_SelectSource": "native_dictionary_SelectSource",
+    "dictionary_backend_RunLookup": "native_dictionary_RunLookup",
+    "dictionary_backend_RunResults": "native_dictionary_RunResults",
+    "dictionary_backend_RunHistory": "native_dictionary_RunHistory",
+    "dictionary_backend_SearchResults": "native_dictionary_SearchResults",
+    "dictionary_query_RunLookupView": "native_dictionary_RunLookupView",
+    "dictionary_query_BuildLookupWindow": "native_dictionary_BuildLookupWindow",
+    "dictionary_query_LookupWindowProc": "native_dictionary_LookupWindowProc",
+    "dictionary_query_KindWord": "native_dictionary_SourceCount",
+    "dictionary_dialog_HandleListKey": "native_dictionary_HandleListKey",
+    "dictionary_dialog_PopulateList": "native_dictionary_PopulateList",
+    "dictionary_dialog_AllocateSnapshot": "native_dictionary_AllocateSnapshot",
+    "dictionary_dialog_RestoreSnapshot": "native_dictionary_RestoreSnapshot",
+    "dictionary_list_ReadText": "native_dictionary_ReadText",
+    "dictionary_query_SourceCount": "native_dictionary_SourceCount",
+    "dictionary_query_RunHistoryView": "native_dictionary_RunLookupView",
+    "dictionary_dialog_ClearParentQueue": "native_gui_EmptyMessages",
+    "dictionary_dialog_OpenNested": "native_gui_Help",
+    "native_usb_backend_block_read": "native_usb_BlockReadCAdapter",
+    "native_usb_backend_block_write": "native_usb_BlockWriteCAdapter",
+    "native_dictionary_count_methods": "0x2206700"
   },
   "imports": {
     "native_runtime_backend_exit": "0x209716e",
-    "native_fs_block_read": "0x2081e62",
-    "native_fs_block_write": "0x2081ec0",
-    "native_usb_backend_block_read": "0x2081e62",
-    "native_usb_backend_block_write": "0x2081ec0",
     "native_fs_device_init": "0x20803f6",
     "native_fs_device_format": "0x2080d3a",
     "native_launcher_backend_refresh_resources": "0x2066f0c",
     "native_launcher_backend_boot_warning": "0x20051ae",
-    "native_launcher_backend_window_image": "0x2038ff0",
     "native_launcher_backend_audio": "0x200867c",
-    "settings_backend_Help": "0x2038ff0",
     "settings_backend_092ca": "0x20092ca",
-    "resource_backend_Help": "0x2038ff0",
-    "time_backend_Help": "0x2038ff0",
-    "filedialog_backend_Help": "0x2038ff0",
-    "combo_edit_backend_DrawHVDotLine": "0x201ea58",
     "combo_edit_stderr": "0x2268270",
     "combo_edit_desktop_bottom": "0x2293124",
     "combo_edit_saved_background": "0x229251c",
-    "native_gui_lifecycle_MultiEditProc": "0x2011ce6",
     "native_gui_event_backend_678C8": "0x20678c8",
     "native_gui_event_backend_680B8": "0x20680b8",
     "native_gui_event_backend_67A02": "0x2067a02",
     "native_gui_event_backend_679F8": "0x20679f8",
     "native_gui_boot_DisplayTransfer": "0x74",
-    "dictionary_backend_SelectSource": "0x204452c",
-    "dictionary_backend_RunLookup": "0x2047e4c",
-    "dictionary_backend_RunHistory": "0x2048178",
-    "dictionary_backend_RunResults": "0x2047c8a",
-    "dictionary_backend_SearchResults": "0x204c1ae"
+    "dictionary_query_RunDetail": "0x20484e0",
+    "dictionary_query_InitializeView": "0x2049f2c",
+    "dictionary_query_ShowMessage": "0x2049f58",
+    "dictionary_query_ApplyListAction": "0x204adaa",
+    "dictionary_query_ConfigureSource": "0x204ca8a",
+    "dictionary_query_SourceName": "0x204cbca",
+    "dictionary_query_ReadSavedRows": "0x2058d7a",
+    "dictionary_query_KindLabel": "0x204cbca",
+    "dictionary_query_Configure": "0x204ca8a",
+    "dictionary_query_InitResultState": "0x2049ede",
+    "dictionary_query_InitHistoryView": "0x2049f2c",
+    "dictionary_query_HistoryMessage": "0x2049f58",
+    "dictionary_query_HistoryOpen": "0x2058b8c",
+    "dictionary_query_HistoryClose": "0x2058c5e",
+    "dictionary_query_HistoryPush": "0x2058ce4",
+    "dictionary_query_HistoryRead": "0x20589cc",
+    "dictionary_query_SelectResult": "0x204efa8",
+    "dictionary_query_DeleteHistory": "0x204adaa",
+    "dictionary_query_RunViewer": "0x20484e0",
+    "dictionary_query_RunSearchView": "0x2044750",
+    "dictionary_query_RunSearchSelection": "0x204c05e",
+    "native_fs_ReadPhysicalSector": "0x2080ec2",
+    "native_fs_WritePhysicalRange": "0x208105a"
   },
   "recovered_data": {
     "keyboard_tables": [
@@ -13626,6 +14214,18 @@
       "source": "runtime_format.c",
       "owner": "native_runtime_sprintf",
       "role": "legacy_variadic_word_address_adapter"
+    },
+    {
+      "name": "native_usb_BlockReadCAdapter",
+      "source": "fs_block_dispatch.c",
+      "owner": "native_fs_block_read",
+      "role": "legacy_USB_unsigned_status_adapter"
+    },
+    {
+      "name": "native_usb_BlockWriteCAdapter",
+      "source": "fs_block_dispatch.c",
+      "owner": "native_fs_block_write",
+      "role": "legacy_USB_unsigned_status_adapter"
     }
   ],
   "ROM_API_slot_adapters": [
@@ -14187,6 +14787,78 @@
       "provider": "native_dictionary_OpenBuiltin9",
       "index": 9,
       "kind": "dictionary_builtin_open_method"
+    }
+  ],
+  "ROM_dictionary_count_method_slots": [
+    {
+      "address": "0x2206700",
+      "original_target": "0x2058972",
+      "provider": "native_dictionary_CountBuiltin0",
+      "index": 0,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x2206704",
+      "original_target": "0x2077dbe",
+      "provider": "native_dictionary_CountBuiltin1",
+      "index": 1,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x2206708",
+      "original_target": "0x205950a",
+      "provider": "native_dictionary_CountBuiltin2",
+      "index": 2,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x220670c",
+      "original_target": "0x2059f1e",
+      "provider": "native_dictionary_CountBuiltin3",
+      "index": 3,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x2206710",
+      "original_target": "0x2059bc2",
+      "provider": "native_dictionary_CountBuiltin4",
+      "index": 4,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x2206714",
+      "original_target": "0x2043c7e",
+      "provider": "native_dictionary_CountBuiltin5",
+      "index": 5,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x2206718",
+      "original_target": "0x20582ba",
+      "provider": "native_dictionary_CountBuiltin6",
+      "index": 6,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x220671c",
+      "original_target": "0x2059866",
+      "provider": "native_dictionary_CountBuiltin7",
+      "index": 7,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x2206720",
+      "original_target": "0x2058616",
+      "provider": "native_dictionary_CountBuiltin8",
+      "index": 8,
+      "kind": "dictionary_builtin_count_method"
+    },
+    {
+      "address": "0x2206724",
+      "original_target": "0x2078126",
+      "provider": "native_dictionary_CountBuiltin9",
+      "index": 9,
+      "kind": "dictionary_builtin_count_method"
     }
   ]
 }

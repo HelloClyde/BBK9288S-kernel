@@ -26,7 +26,9 @@ void native_gui_MainWindowCleanup(unsigned);
 unsigned native_gui_ThrowAwayMessages(unsigned);
 unsigned native_runtime_malloc(unsigned);
 void native_runtime_free(unsigned);
-void settings_backend_Help(unsigned,unsigned);
+#include "native_gui_help.h"
+static inline void settings_backend_Help(unsigned window,unsigned text)
+{native_gui_Help((int)window,(unsigned char*)text);}
 unsigned settings_backend_092ca(void);
 int native_settings_MainProc(int,int,unsigned,unsigned);
 int native_settings_OptionsProc(int,int,unsigned,unsigned);

@@ -1,0 +1,105 @@
+"""Four real setters via a genuine SDK typed consumer and actual GUI DCs.
+
+The four new C bodies are independent source overlays, not yet selected in
+C1542 or its BDA API table. The SDK consumer receives the exact observed
+provider as its legitimate callback argument; no function output is supplied.
+"""
+from pathlib import Path
+import collections,gzip,hashlib,json,os,shutil,struct,subprocess,sys
+from types import SimpleNamespace
+A=Path(__file__).resolve().parent;R=A.parent.parents[2]
+location=json.loads((A/'location.json').read_text());S=Path(location['source']);F=S/'firmware-rebuild';B=F/'build/system-linked'
+child=json.loads((A/'mapped-DC-child-location.json').read_text());D=Path(child['workspace']);O=D/'runtime-r2';O.mkdir(exist_ok=False)
+sys.path.insert(0,str(R/'firmware-600/tools'));import config
+os.environ.update(BBK9288S_SOURCE=str(config.SOURCE),BBK9288S_QEMU=str(config.QEMU),BBK9288S_TOOLCHAIN=str(config.TOOLCHAIN.parent))
+sys.path.insert(0,str(F/'tools'));import test_multiedit_lifecycle_actual as M
+from c33_assembly import symbols
+source=D/'source/sdk_consumer.c'
+source.write_text('''#define DL_DOWN
+#include "sysCOMM.h"
+#include "ros33/ros33.h"
+#include "sysGUI.h"
+#include "RT_table/RT_GUI.h"
+typedef __typeof__(((T_GUI_RelocationTable*)0)->SetViewportExt) sdk_point_setter;
+_Static_assert(__builtin_types_compatible_p(sdk_point_setter,__typeof__(((T_GUI_RelocationTable*)0)->SetViewportOrg)),"SDK setters share exact contract");
+_Static_assert(__builtin_types_compatible_p(sdk_point_setter,__typeof__(((T_GUI_RelocationTable*)0)->SetWindowExt)),"SDK setters share exact contract");
+_Static_assert(__builtin_types_compatible_p(sdk_point_setter,__typeof__(((T_GUI_RelocationTable*)0)->SetWindowOrg)),"SDK setters share exact contract");
+void mapped_sdk_consume(sdk_point_setter selected,T_GUI_HDC dc,T_GUI_Point *point)
+{ selected(dc,point); }
+''')
+cmd=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-nonportable-include-path','-Wno-invalid-source-encoding','-I',str(R/'.deps/inputs/pinned-sdk-Down_Include'),'-c',str(source),'-o',str(D/'build/sdk_consumer.o')]
+run=subprocess.run(cmd,capture_output=True);(O/'SDK-consumer-compile.log').write_bytes(run.stdout+run.stderr);assert not run.returncode,run.stderr
+script=D/'build/sdk_consumer.ld';script.write_text('ENTRY(mapped_sdk_consume)\nSECTIONS { . = 0x27c2000; .text : { *(.text*) } /DISCARD/ : { *(.comment) *(.llvm_addrsig) } }\n')
+elf=D/'build/sdk_consumer.elf';blob=D/'build/sdk_consumer.bin'
+subprocess.run([str(config.TOOLCHAIN/'ld.lld.exe'),'-T',str(script),str(D/'build/sdk_consumer.o'),'-o',str(elf)],check=True)
+subprocess.run([str(config.TOOLCHAIN/'llvm-objcopy.exe'),'-O','binary',str(elf),str(blob)],check=True)
+consumer=symbols(elf,config.TOOLCHAIN/'llvm-readelf.exe')['mapped_sdk_consume']
+profile=F/'profiles/system-c-recovery-9288s.json';spec=json.loads(profile.read_text());primary=json.loads((B/'C/C-probe.json').read_text());moved_folder=O/'moved';shutil.copytree(A/'boundaries-r2/moved',moved_folder);moved=json.loads((moved_folder/'C-probe.json').read_text())
+lookup=[M.expand_provider_aliases(spec,M.original_provider_symbols(spec))]+[M.expand_provider_aliases(spec,M.selected_C_provider_symbols(spec,{**m['symbols'],**m.get('CPU_labels',{}),**m.get('C_support',{})}))for m in(primary,moved)]
+names=[r['name']for r in child['ranges']];orig={r['name']:int(r['start'],0)for r in child['ranges']};targets=[orig,child['products'][0]['symbols'],child['products'][1]['symbols']]
+module=SimpleNamespace(REQUIRED_FRESH_HARDWARE_GUESTS=True,DISPOSE_HARDWARE_GUESTS_AFTER_FAMILY=True,REQUIRE_NO_PHYSICAL_INTERRUPTS=True,GUEST_INPUT_CONTEXT='gui_lifecycle_inputs')
+dedicated=M.DedicatedFamilyGuests(M.OracleGuest,config.SOURCE,B/'kernel-system-C.bin',{'qemu_args':M.REQUIRED_GUEST_QEMU_ARGS},spec,lookup,moved,moved_folder/'C-probe.bin',O,primary=primary,primary_binary=B/'C/C-probe.bin')
+all_values=[];entries=[];raw=[]
+with dedicated('GUI_lifecycle58',module)as guests:
+    for g in guests:g.fillbox_inputs={'profile':spec,'module':g.gui_lifecycle_inputs['module']}
+    frames=M.frame_contracts(guests,lookup)
+    with M.owned_scope(guests,lookup,O)as(owners,unused,contexts):
+        adapters=[];extra=[]
+        try:
+            for i,g in enumerate(owners):
+                a=M.MultiEditGuest(g,lookup[i],frames[i],i==0,False);a.initialized_data_module=contexts[i]['module'];a.lifecycle_opcodes=g.lifecycle_opcodes;adapters.append(a)
+                extra.append((a.remote,a.remote.read(0x27b0000,0x13000)))
+                a.remote.write(consumer,blob.read_bytes());a.void_entries.add(consumer)
+                if i:
+                    p=child['products'][i-1];data=Path(p['binary']).read_bytes();assert hashlib.sha256(data).hexdigest()==p['sha256'];a.remote.write(p['address'],data)
+                forbidden={0x14,0x74,0x1584,0x20092ca}
+                if i:forbidden.update(orig.values());forbidden.update(lookup[0][f['name']]for f in spec['functions'])
+                a.remote.guards(forbidden)
+                for name in names:a.remote.positive[targets[i][name]]=name;a.remote.add(targets[i][name]);a.void_entries.add(targets[i][name])
+                n=lookup[i];values=[]
+                # Explicit valid component objects plus null-DC no-read and
+                # Point/DC alias: two input loads precede both output stores.
+                for j,name in enumerate(names):
+                    offset=child['ranges'][j]['DC_write_order'][0]
+                    cases=[('null',0,0),('external',0x27b0000,0x27b0200)]+[(f'alias{delta}',0x27b0000,0x27b0000+offset+delta)for delta in(-4,0,4)]
+                    for serial,(label,dc,point)in enumerate(cases):
+                        before=bytes((k*37+j*17+serial*11)&255 for k in range(0x300));a.remote.write(0x27b0000,before)
+                        unused,events=a.run(consumer,[targets[i][name],dc,point]);assert not events
+                        actual=a.remote.read(0x27b0000,0x300);expected=bytearray(before)
+                        if dc:expected[offset:offset+8]=before[point-0x27b0000:point-0x27b0000+8]
+                        assert actual==expected,(i,name,label)
+                        values.append(dict(kind='component',provider=name,label=label,data=actual.hex()))
+                M.initialize(a,n,spec,i);M.active_gui(a,n,i,spec,O,'mapping')
+                a.remote.write(M.INPUT,b'Mapping parent\0');a.remote.write(M.INPUT+64,b'mledit\0');a.remote.write(M.INPUT+96,b'Mapped selection test\0')
+                desc=M.INPUT+256;a.remote.write(desc,M.W(0x08000000,0,M.INPUT,0,0,0,n['native_gui_DefaultMainWinProc'],0,0,159,239,0,0))
+                parent,events=a.run(n['native_gui_CreateMainWindow'],[desc]);assert not events and parent not in(0,0xffffffff)
+                window,events=a.run(n['native_gui_CreateWindowEx'],[M.INPUT+64,M.INPUT+96,0x08002800,0,17,4,8,136,72,parent,0]);assert not events and window not in(0,0xffffffff)
+                state=M.U(a.remote,window+112);assert M.U(a.remote,window+116)==n[M.PROC]
+                dc,events=a.run(n['native_gui_GetClientDC'],[window]);assert not events and dc
+                point=M.INPUT+512
+                for label,vext,vorg,wext,worg in(('identity',(1,1),(0,0),(1,1),(0,0)),('double',(2,2),(0,0),(1,1),(0,0)),('half',(1,1),(2,1),(2,2),(0,0)),('offset',(1,1),(3,2),(1,1),(1,1))):
+                    for name,pair in zip(names,(vext,vorg,wext,worg)):
+                        a.remote.write(point,M.W(*pair));unused,events=a.run(consumer,[targets[i][name],dc,point]);assert not events
+                    unused,events=a.run(n['native_gui_SetMapMode'],[dc,1]);assert not events
+                    # A real DC is supplied to the real MSG_ERASEBKGND path;
+                    # no cached/allocated DC or function return is replaced.
+                    a.remote.write(point+16,M.W(2,2,24,18))
+                    unused,events=a.run(n['native_gui_SendMessage'],[window,0xb0,dc,point+16]);assert not events
+                    unused,events=a.run(n['native_gui_ReverseScr'],[dc,8,8,16,12]);assert not events
+                    dcbytes=a.remote.read(dc,212)
+                    values.append(dict(kind='actual-GUI-DC',mapping=label,window=window,state=a.remote.read(state,1216).hex(),DC=dcbytes.hex(),front=a.remote.read(0x3c2580,9600).hex(),shadow=a.remote.read(0x3c0000,9600).hex()))
+                unused,events=a.run(n['native_gui_ReleaseDC'],[dc]);assert not events
+                assert a.run(n['native_gui_DestroyControl'],[window])[0]==1
+                assert a.run(n['native_gui_DestroyMainWindow'],[parent])[0]==1
+                a.run(n['native_gui_MainWindowCleanup'],[parent]);a.run(n['native_gui_TerminateGUI'],[])
+                all_values.append(values);entries.append(dict(collections.Counter(e['function']for e in a.remote.real_entries)))
+                print('MAPPING4_SDK_AND_ACTUAL_DC_EXECUTED',i,len(values),flush=True)
+        finally:
+            with gzip.open(O/'raw-threeway.json.gz','wt')as stream:json.dump(all_values,stream)
+            (O/'actual-entries.json').write_text(json.dumps(entries,indent=2)+'\n')
+            for a in reversed(adapters):M.stop_observer(a)
+            for remote,before in reversed(extra):remote.write(0x27b0000,before);assert remote.read(0x27b0000,len(before))==before
+    for g in guests:del g.fillbox_inputs
+assert all_values[1:]==all_values[:1]*2,'mapping SDK consumer/DC/state/pixels differ'
+report=dict(result='PASS_FOUR_SETTERS_SDK_CONSUMER_COMPONENT_ALIAS_AND_REAL_GUI_DC',cases_per_role=len(all_values[0]),component_cases_per_role=20,actual_DC_mapping_sequences_per_role=4,actual_setter_entries_per_role=[{name:c[name]for name in names}for c in entries],genuine_SDK_consumer_source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),genuine_SDK_consumer_binary_sha256=hashlib.sha256(blob.read_bytes()).hexdigest(),extra_owned_RAM_restored=True,function_outputs_replaced=False,DC_fields_written_by_host=False,component_input_fixtures_are_not_GetDC_provenance=True,actual_GUI_DC_produced_by_real_GetClientDC=True,physical_device=False,C1542_frozen_source_changed=False,BDA_API_table_rebinding_runtime_claimed=False,whole_system_C_complete=False)
+(O/'validation.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))

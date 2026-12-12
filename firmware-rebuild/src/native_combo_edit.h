@@ -62,7 +62,7 @@ unsigned combo_edit_backend_GetAdditionalData2(int);
 #include "native_gui_image_area.h"
 static inline void combo_edit_backend_PutImageArea(unsigned a0,int a1,int a2,int a3,int a4,const unsigned char* a5)
 {native_gui_PutImageArea((int)a0,a1,a2,a3,a4,(unsigned char*)a5);}
-void combo_edit_backend_DrawHVDotLine(unsigned,int,int,int,unsigned);
+void combo_edit_backend_DrawHVDotLine(int,int,int,int,unsigned);
 int native_gui_combobox_draw_button(unsigned,unsigned);
 void native_gui_edit_clear_background(unsigned,unsigned,unsigned,const native_gui_rectangle*);
 unsigned native_gui_combobox_messages(unsigned,unsigned,unsigned,unsigned);

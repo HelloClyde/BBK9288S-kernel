@@ -56,7 +56,9 @@ def main():
     split=split_dictionary_data_source((native/'data.s').read_text(),True)
     assert '.native_rodata_tail_before_dictionary'in split and '.native_rodata_tail_after_dictionary'in split
     assert '.native_dictionary_open_methods'in dictionary_layout((native/'subsystems.ld').read_text(),True)
-    report=dict(result='PASS_EXACT_DICTIONARY_METHOD_PROVENANCE_AND_C_TYPES',method_count=10,
+    from verify_dictionary_count_methods import verify_count_contracts
+    count_report=verify_count_contracts(spec,body,base,memory,F/'src',out/'Count10',native)
+    report=dict(Count10=count_report,result='PASS_EXACT_DICTIONARY_METHOD_PROVENANCE_AND_C_TYPES',method_count=10,
         positive_C_types=types,forged_provenance_or_cast_rejected=rejected,compiler_type_negatives_rejected=compiler_rejected,
         default_without_methods_unchanged=True,private_table_not_a_public_SDK_API=True,
         actual_method_execution_verified_by_this_tool=False)

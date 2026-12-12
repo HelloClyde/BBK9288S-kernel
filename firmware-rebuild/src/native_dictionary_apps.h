@@ -49,7 +49,7 @@ void dictionary_backend_ReleaseView(void);
 int dictionary_backend_ReleaseBuffers(void);
 void dictionary_backend_Cleanup(int);
 unsigned char dictionary_backend_OpenSource(int,const char *,unsigned char);
-int dictionary_backend_SelectSource(int,unsigned char);
+int dictionary_backend_SelectSource(int, unsigned);
 int dictionary_backend_RunLookup(void);
 int dictionary_backend_RunHistory(void);
 int dictionary_backend_RunResults(int);
