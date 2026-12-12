@@ -19,7 +19,8 @@ def runtime_inventory(spec,metadata,receipt,slots):
     normal={at:row for at,row in slots.items()if 'provider'in row}
     vectors={at:row for at,row in slots.items()if 'interrupt_provider'in row}
     builtins={at:row for at,row in slots.items()if 'builtin_app_provider'in row}
-    assert len(set(normal)|set(vectors)|set(builtins))==len(normal)+len(vectors)+len(builtins),'CALL callback, IRQ and AppEntry classifications overlap'
+    dictionary={at:row for at,row in slots.items()if 'dictionary_method_provider'in row}
+    assert len(set(normal)|set(vectors)|set(builtins)|set(dictionary))==len(normal)+len(vectors)+len(builtins)+len(dictionary),'typed pointer classifications overlap'
     for key,actual in [('ROM_provider_slots',normal),('ROM_interrupt_vector_slots',vectors),('ROM_builtin_app_slots',builtins)]:
         selections=ordinary_selectors(spec)if key=='ROM_provider_slots'else ([*spec.get('ROM_interrupt_vector_slots',[]),*spec.get('ROM_input_interrupt_vector_slots',[])]if key=='ROM_interrupt_vector_slots'else spec.get(key,[]))
         selected={int(row['address'],16):row for row in selections}
@@ -32,6 +33,11 @@ def runtime_inventory(spec,metadata,receipt,slots):
     assert receipt['typed_ROM_callback_slots']==len(normal),'ordinary callback count differs'
     assert receipt.get('typed_ROM_interrupt_vector_slots',0)==len(vectors),'IRQ vector count differs'
     assert receipt.get('typed_ROM_builtin_app_slots',0)==len(builtins),'builtin AppEntry count differs'
+    selected_dictionary={int(row['address'],16):row for row in spec.get('ROM_dictionary_method_slots',[])}
+    assert set(selected_dictionary)==set(dictionary),'dictionary method positions differ'
+    assert receipt.get('typed_dictionary_method_slots',0)==len(dictionary),'dictionary method count differs'
+    for at,row in selected_dictionary.items():
+        assert row['provider']==dictionary[at]['dictionary_method_provider']and row['original_target']==dictionary[at]['original_target'],'dictionary method identity differs'
     provenance={int(row['address'],16):row for row in receipt['ROM_pointer_provenance']}
     assert len(provenance)==len(receipt['ROM_pointer_provenance']),'duplicate observed provenance'
     recovered={int(f['start'],16)for f in spec['functions']}
@@ -61,8 +67,10 @@ def runtime_inventory(spec,metadata,receipt,slots):
         assert row['PFUN_C_signature']=={'return':'int','parameters':['int'],'variadic':False,'unspecified_parameters':False},'builtin PFUN signature differs'
         apps.append({'ROM':hex(at),'provider':name,'target':hex(target),'original_symbol':alias,
             'registry_index':row['registry_index'],'PFUN_C_signature':row['PFUN_C_signature'],'entry_invoked_by_this_tool':False})
+    methods=[dict(ROM=hex(at),provider=row['dictionary_method_provider'],target=metadata['symbols'][row['dictionary_method_provider']],
+        C_signature=row['C_signature'],entry_invoked_by_this_tool=False)for at,row in sorted(dictionary.items())]
     return {'ordinary_callbacks':callbacks,'initialized_RAM_fields':initialized,'IRQ_vectors':interrupts,
-        'builtin_app_entries':apps,'typed_positions':len(slots)}
+        'builtin_app_entries':apps,'dictionary_methods':methods,'typed_positions':len(slots)}
 def invoke_real(guest,entry,tracked):
     remote=guest.remote;before=[0x13579bdf^i*0x01010101 for i in range(21)]
     before[15]=0;before[16]=entry;before[17]=0;before[18]=STACK
@@ -113,7 +121,7 @@ def main():
     found=symbols(elf,tc/'llvm-readelf.exe');guest=OracleGuest(args.kernel,out,'candidate')
     try:
         r=guest.remote
-        for row in inventory['ordinary_callbacks']+inventory['IRQ_vectors']+inventory['builtin_app_entries']:
+        for row in inventory['ordinary_callbacks']+inventory['IRQ_vectors']+inventory['builtin_app_entries']+inventory['dictionary_methods']:
             assert int.from_bytes(r.read(int(row['ROM'],16),4),'little')==int(row['target'],16),'actual candidate ROM pointer differs'
         from initialized_data_state import run_initialized_data
         from oracle_provider_aliases import selected_C_provider_symbols,expand_provider_aliases

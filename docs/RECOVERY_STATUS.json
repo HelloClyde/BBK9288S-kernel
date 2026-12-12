@@ -1,11 +1,10 @@
 {
-  "checkpoint": "C1526",
+  "checkpoint": "C1571",
   "state": "WORK_IN_PROGRESS_PARTIAL_ORIGINAL_FIRMWARE_RECOVERY",
-  "recorded_utc": "2026-12-12T15:04:37.078082+00:00",
+  "recorded_utc": "2026-12-12T20:40:31.178671+00:00",
   "branch": "original-firmware-c",
-  "original_source_archive_sha256": "21a4e20272d7f694aabe5ed71d877849d5d200fedb0975a194ff8d4e09a71c9c",
-  "parent_C1512_archive_sha256": "783c2042a54f76eca0789cddec893fb24f4db9290ca58c79d5eaacf20c0018cf",
-  "selected_original_entries": 1526,
+  "original_source_archive_sha256": "af41f7d2cc0394dfc5c09f3e8f9e1d049819e1d09059fd465a68cb46763bf1db",
+  "selected_original_entries": 1571,
   "selected_entry_count_is_not_completion_percentage": true,
   "whole_system_C_complete": false,
   "physical_device_validated": false,
@@ -14,94 +13,64 @@
   "old_implementations_retained": true,
   "unresolved_dynamic_references_exist": true,
   "complete_system_stack_bound_proven": false,
-  "C1526_build_result": "PASS_C1526_COMPILED_NOT_RUNTIME_ACCEPTED",
-  "C1526_kernel_sha256": "91f19c9e0cf4a203a0843102dab5f1fa9bc40558153ee2a0fe755c1dc402c9ac",
-  "C1526_C_module_sha256": "bce37f3c606d354045c69d1d315da58c882d360193a5ae1460aa0a49943927ee",
-  "existing_frozen_snapshot_runtime": {
-    "result": "FAIL_PRESERVED",
-    "steps": [
-      {
-        "label": "SDK-Audio",
-        "exit": 0,
-        "seconds": 0.75,
-        "sha256": "6bcd6e48028b5718fc26304acf6aee79dabf6f4d587d0cb5bb1c0991676a035e"
-      },
-      {
-        "label": "SDK-Pixels",
-        "exit": 0,
-        "seconds": 0.375,
-        "sha256": "81db7f37f6454b482c7c31398942a6f3f6465809160c8cbb7150ad7040e34b0a"
-      },
-      {
-        "label": "SDK-Font",
-        "exit": 0,
-        "seconds": 0.28100000001722947,
-        "sha256": "948fb32c5b4311bad1aabf1093024c0658fb40e4c30354864a301e382683e1d9"
-      },
-      {
-        "label": "SDK-Caret",
-        "exit": 0,
-        "seconds": 0.5779999999795109,
-        "sha256": "6a72c42d7ebce0c0ba379aeab51d271f0588f9d7af02942c99c8b5ae08e3d8bc"
-      },
-      {
-        "label": "stock-USB-two-real-exits",
-        "exit": 0,
-        "seconds": 33.875,
-        "sha256": "aff9dfacbdce581340763ebbbb381a208256003146e43883ff4b57e01aa44d2b"
-      },
-      {
-        "label": "whole-moved",
-        "exit": 0,
-        "seconds": 268.9220000000205,
-        "sha256": "bea0b818496091a927f25de134fe61d3e9d1cf26dd146635a527cca439dee881"
-      },
-      {
-        "label": "Audio-API-negative9",
-        "exit": 0,
-        "seconds": 0.40700000000651926,
-        "sha256": "26802a67a2ee94dca61c2cc63e9a5cba727781fba4f2c6b4f70941bcdef5ba49"
-      },
-      {
-        "label": "Audio-API-actual39",
-        "exit": 0,
-        "seconds": 140.7029999999795,
-        "sha256": "79238774b75bcfb877b5b93482ba9020eaade3939cc7ec9f6eb820d648b1fb62"
-      },
-      {
-        "label": "font-actual7",
-        "exit": 0,
-        "seconds": 45.39000000001397,
-        "sha256": "b9c6d9a263c76cd0c8e2b40f805db3674d7594155ea0bf7d763b9456edcc73e7"
-      },
-      {
-        "label": "pixel-actual140",
-        "exit": 0,
-        "seconds": 439.5320000000065,
-        "sha256": "fe4c594bd502b4e307d2693ebc5a71e13645e4df5356c3adfc00f03bc631eab7"
-      },
-      {
-        "label": "math-actual126",
-        "exit": 0,
-        "seconds": 51.40600000001723,
-        "sha256": "ddbce3f23b0ca573fca9c96948979a944765300400abbaf262057a35816e7c7f"
-      },
-      {
-        "label": "caret-dialog-actual8",
-        "exit": 0,
-        "seconds": 151.64100000000326,
-        "sha256": "70af33ae234a76d3d35a51d6acf2ac3f0e55bff606d4d8583365746718c01a22"
-      },
-      {
-        "label": "Audio-control-actual161",
-        "exit": 1,
-        "seconds": 1484.2179999999935,
-        "sha256": "400517e29ab9a2da5c50f027ac3c3cbb1431494252b50b7b15bb3afafb37549b"
-      }
+  "upgrade_features_included": false,
+  "frozen_source_validation": {
+    "result": "PASS_C1571_DATA_FIVE_MAIN_AND_SOURCEZIP_FRESH138_SCOPED_NOT_WHOLE_SYSTEM",
+    "source_sha256": "af41f7d2cc0394dfc5c09f3e8f9e1d049819e1d09059fd465a68cb46763bf1db",
+    "source_members": 1153,
+    "minimal_delta_sha256": "e77ceb292f203e89d42d7b39c833697eca52b9bcdebb9038a068ce7760547c19",
+    "minimal_members": 10,
+    "evidence_sha256": "4512e82f0930633eefc2142b3b8f4177d4169bf005d39473280a0fb5f50d5c99",
+    "evidence_members": 811,
+    "evidence_bytes": 8445033,
+    "selected_entries": 1571,
+    "new_original_entries": 5,
+    "original_logical_instructions": 289,
+    "main_actual_cases": 138,
+    "fresh_actual_cases": 138,
+    "three_whole_images": true,
+    "new_five_entries_actually_observed": true,
+    "original_rows_successful_malloc_and_iteration": true,
+    "external_complete_safe_headers_and_owner_lifetimes_verified": true,
+    "failures_keep_original_leaks_and_cached_type": true,
+    "no_substitute_ordinary_results": true,
+    "physical_transfers_only_use_synthetic_RAM_media": true,
+    "unsafe_domains_not_executed": true,
+    "new_C_code_bytes": 912,
+    "new_CPU_assembly_bytes": 0,
+    "new_BSS_bytes": 0,
+    "module_bytes": 290088,
+    "parent_309_objects_byte_identical": true,
+    "max_new_own_frame_bytes": 1088,
+    "own_frame_is_not_full_task_or_IRQ_bound": true,
+    "sourceZIP_fresh_first_gates": 11,
+    "sourceZIP_fresh_total_steps": 16,
+    "sourceZIP_fresh_objects_and_products_byte_identical": 317,
+    "private_type_assertions": 18,
+    "private_layout_assertions": 15,
+    "SDK_GUI_ROS_header_coexist_TUs_identical": true,
+    "genuine_FS_nominal_slot_coverage_claimed": false,
+    "kernel_sha256": "4374226bf7861d9e146e010c986657931123108b37c78b4c360a4a3aca14c10c",
+    "module_sha256": "084f6575edc04718f355583319c0296f19638f6f8c32a6b030d90a142de43333",
+    "full_query_or_dictionary_archive_contents_verified": false,
+    "whole_system_C_complete": false,
+    "full_system_acceptance": false,
+    "canonical_promoted": false,
+    "real_device_tested": false,
+    "raw_high_register_byte_parameters_not_newly_accepted": true,
+    "remaining_business_providers": [
+      "SelectSource",
+      "RunLookup",
+      "RunHistory",
+      "RunResults",
+      "SearchResults"
     ],
-    "active_step_if_running": null,
-    "scope": "Component comparisons only. Not all-system runtime or real USB host validation."
+    "protected_inputs_and_fixed_toolchain_unchanged": true
   },
   "publication_tree_validation": "PUBLICATION_VALIDATION.json",
-  "upgrade_features_included": false
+  "prior_C1526_status": "history/C1526_RECOVERY_STATUS.json",
+  "excluded_later_candidates": [
+    "C1612 UI candidate",
+    "unintegrated static recovery drafts"
+  ]
 }

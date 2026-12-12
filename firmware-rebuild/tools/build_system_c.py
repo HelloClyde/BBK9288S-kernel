@@ -26,6 +26,8 @@ from typed_usb_vectors import validated_vector_slots,validate_vector_C_types,val
 from typed_input_vectors import validated_input_vector_slots,validate_input_vector_C_types,validate_input_vector_module
 from typed_api_adapters import validated_API_adapter_slots,validate_API_adapter_C_types
 from typed_builtin_apps import validated_builtin_slots,validate_builtin_C_contracts,verify_builtin_C_registry
+from typed_dictionary_methods import (validated_dictionary_slots,validate_dictionary_C_types,
+    split_dictionary_data_source,dictionary_layout,verify_dictionary_C_table)
 
 def immediate_value(ins):
     if ins.word&0xff00==0x2200 and (ins.word>>4)&15==15 and ins.ext:
@@ -94,6 +96,10 @@ def validated_ROM_pointer_slots(body,base,spec,api_spec,memory=None):
     for at,row in builtins.items():
         if at in slots:raise ValueError('typed builtin AppEntry overlaps existing pointer slot')
         slots[at]=row
+    dictionary=validated_dictionary_slots(body,base,spec,memory)
+    for at,row in dictionary.items():
+        if at in slots:raise ValueError('typed dictionary method overlaps existing pointer slot')
+        slots[at]=row
     return slots
 
 def classify_ROM_matches(body,base,code_start,code_end,destinations,slots):
@@ -107,6 +113,14 @@ def classify_ROM_matches(body,base,code_start,code_end,destinations,slots):
             pointers.append({'address':hex(at),**slots[at]})
         else:unclassified.append({'address':hex(at),'original_word':hex(value),'action':'left_unchanged'})
     return pointers,unclassified
+
+def retained_native_declaration(line,alias_map):
+    """Rename only actual owned declarations; avoid scanning names per word."""
+    if line.startswith('.globl '):name=line[7:]
+    elif line.startswith('.type '):name=line[6:].partition(',')[0]
+    elif line.endswith(':'):name=line[:-1]
+    else:return line
+    return line.replace(name,'legacy_'+name)if name in alias_map else line
 
 # Owned footprints of the complete, oracle-verified original soft family.
 # Alternate entries/shared RETs still have their full native CFG checked below.
@@ -267,6 +281,8 @@ def build(out,profile=None,c_address=0x2396000):
     vector_module_proof+=validate_input_vector_module(spec,input_vectors,out/'C',c,opcodes['entries'])if input_vectors else []
     builtin_slots={at:row for at,row in slots.items()if 'builtin_app_provider'in row}
     builtin_C_types=validate_builtin_C_contracts(spec,builtin_slots,source_root,out/'ROM-builtin-C-types')
+    dictionary_slots={at:row for at,row in slots.items()if 'dictionary_method_provider'in row}
+    dictionary_C_types=validate_dictionary_C_types(spec,dictionary_slots,source_root,out/'ROM-dictionary-C-types')
     ROM_pointers,unclassified_ROM_matches=classify_ROM_matches(body,base,memory.start,memory.code_end,destinations,slots)
     pointer_names={}
     for pointer in ROM_pointers:
@@ -286,7 +302,9 @@ def build(out,profile=None,c_address=0x2396000):
         callback_assembly_references[:]=[r for r in callback_assembly_references if r['assembly_source']!=path.name]
         vector_assembly_references[:]=[r for r in vector_assembly_references if r['assembly_source']!=path.name]
         result=[]
-        for line in path.read_text().splitlines():
+        text=path.read_text()
+        if path.name=='data.s':text=split_dictionary_data_source(text,bool(dictionary_slots))
+        for line in text.splitlines():
             m=re.search(r'; ([0-9a-f]{8})(?: |:)',line)
             if m:
                 at=int(m[1],16)
@@ -299,9 +317,7 @@ def build(out,profile=None,c_address=0x2396000):
                     continue
             # Original function bodies retain legacy_* labels. Calls in this
             # assembly use audited bytes above, not jump stubs at old entries.
-            for alias in alias_map:
-                if line in ('.globl '+alias,alias+':')or line.startswith('.type '+alias+','):
-                    line=line.replace(alias,'legacy_'+alias);break
+            line=retained_native_declaration(line,alias_map)
             rewritten=rewrite_ROM_incbin(line,pointer_names,base)
             if rewritten is not None:
                 emitted,references=rewritten;result.extend(emitted)
@@ -337,6 +353,7 @@ def build(out,profile=None,c_address=0x2396000):
         shutil.copy2(native/name,out/name)
     api_registry=generate_api_registry(api_spec,out,spec,source_root)
     layout=(native/'subsystems.ld').read_text()
+    layout=dictionary_layout(layout,bool(dictionary_slots))
     if runtime:
         layout=layout.replace(' .native_prefix : { *(.native_prefix) }',
             ' .native_prefix : { *(.native_prefix) }\n ASSERT(. == 0x200021c, "CRTL start mismatch")\n'
@@ -368,12 +385,17 @@ def build(out,profile=None,c_address=0x2396000):
         source=source_root/'native_runtime_table.c';obj=out/'native_runtime_table.o';objects.append(obj)
         subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-O0','-ffreestanding','-fno-builtin',
             '-I',str(source.parent),'-c',str(source),'-o',str(obj)],check=True)
+    if dictionary_slots:
+        source=source_root/'dictionary_method_table.c';obj=out/'dictionary_method_table.o';objects.append(obj)
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-O0','-ffreestanding','-fno-builtin',
+            '-Wall','-Wextra','-Werror','-I',str(source_root),'-c',str(source),'-o',str(obj)],check=True)
     elf=out/'system-C.elf';binary=out/'system-C-body.bin'
     run_linker(tc/'ld.lld.exe',['--emit-relocs','-T',str(script),'-Map='+str(out/'system-C.map'),*map(str,objects),'-o',str(elf)],out/'system-C-link.rsp')
     link_relocations=repair(elf)
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary',str(elf),str(binary)],check=True)
     rebuilt=binary.read_bytes();found=symbols(elf,tc/'llvm-readelf.exe')
     builtin_registry_proof=verify_builtin_C_registry(body,base,spec,builtin_slots,source_root,out,found,rebuilt)
+    dictionary_registry_proof=verify_dictionary_C_table(dictionary_slots,out,found,rebuilt,base,tc)
     for name,address in original_names.items():
         if name in alias_map:assert found[name]==found[alias_map[name]],name
         else:assert found[name]==address,name
@@ -396,7 +418,8 @@ def build(out,profile=None,c_address=0x2396000):
         'CPU_support':spec.get('cpu_support',[]),
         'C_sources_sha256':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({f['source']for f in spec['functions']})},
         'C_headers_sha256':{p.name:sha(p)for p in sorted(source_root.glob('*.h'))},
-        'C_data_sources_sha256':{'native_runtime_table.c':sha(source_root/'native_runtime_table.c')}if runtime else{},
+        'C_data_sources_sha256':{n:sha(source_root/n)for n in
+            (['native_runtime_table.c']if runtime else[])+(['dictionary_method_table.c']if dictionary_slots else[])},
         'C_data_source_root':str(source_root),
         'CRTL_API_slots_compiled_from_typed_C':6 if runtime else 0,
         'API_function_address_registry':api_registry,
@@ -412,6 +435,8 @@ def build(out,profile=None,c_address=0x2396000):
         'typed_ROM_interrupt_vector_assembly_symbol_references':vector_assembly_references,
         'typed_ROM_builtin_app_slots':len(builtin_slots),'typed_ROM_builtin_app_actual_C_contracts':builtin_C_types,
         'typed_builtin_app_registry_C_proof':builtin_registry_proof,
+        'typed_dictionary_method_slots':len(dictionary_slots),'typed_dictionary_method_actual_C_types':dictionary_C_types,
+        'typed_dictionary_method_C_table_proof':dictionary_registry_proof,
         'retained_legacy_soft_internal_calls':retained_legacy,
         'retained_legacy_soft_C_body_audits':list(legacy.audits.values()),
         'retained_legacy_soft_edges_are_not_relocated_C_edges':True,
