@@ -1,73 +1,50 @@
-# 构建与发布
+# 构建原厂复原快照
 
-本工程直接补丁修改已固定SHA-256的9288S与600原厂KNL，使用固定原生ABI LLVM编译新增代码，不链接BDA应用SDK。`dependencies.lock.json`固定三个构建依赖附件；通过同一仓库的Release取得依赖，不需要跨仓库PAT。
+以下命令从仓库根目录运行。Python 3.11+；涉及截图的历史工具还需要 Pillow。S1C33 编译器不是普通 ARM／x86 Clang，必须具有本项目验证过的 native ABI。依赖身份见根目录 `dependencies.lock.json`；不自动下载原厂输入。
 
-Windows准备Python 3.11+、Git、GitHub CLI及MinGW GCC。`gh auth login`后执行：
+## 输入与外部工具
 
-```powershell
-python tools/bootstrap.py
-python -m pip install -r debugger/requirements-build.txt
-python tools/prepare_theme_icons.py --check
-python firmware-600/tools/build_sd_candidate.py
-python firmware-600/tools/build_sd_candidate.py --target 9288s-reference
-python firmware-600/tools/verify_bootstrap_alignment.py
-python -m unittest discover -s firmware-600/tests -v
-python firmware-600/tools/test_sd_candidate_qemu.py
-python firmware-600/tools/test_usb_candidate_qemu.py
-python firmware-600/tools/test_disk_reconnect_qemu.py
-python firmware-600/tools/verify_model_backlight_qemu.py
-python firmware-600/tools/test_unified_model_qemu.py
-python firmware-600/tools/test_debug_candidate_qemu.py
-python firmware-600/tools/test_debug_idle_qemu.py
-python firmware-600/tools/test_debug_files_qemu.py
-python firmware-600/tools/test_task_manager_qemu.py
-python firmware-600/tools/test_runtime_settings_qemu.py
-python firmware-600/tools/test_manager_candidate_qemu.py
-python firmware-600/tools/test_shutdown_qemu.py
-python firmware-600/tools/test_calibration_qemu.py
-python tools/build_debug_client.py
-python tools/package.py
-python tools/verify_release.py (python tools/firmware_version.py --dist-dir)
-```
+`BBK9288S_SOURCE` 指向 2,523,332 字节的原厂 KNL，SHA-256 必须为 `767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`。构建器会校验格式、长度、校验和及固定输入哈希。KNL 的前 64 字节是头部，机体基址为 `0x02000000`。
 
-若GCC不在PATH，可设置 `BBK_NATIVE_GCC` 为它的完整路径。`bootstrap.py --from-dir <目录>`支持离线校验依赖ZIP。原厂输入、工具链、QEMU和NAND路径可通过 `firmware-600/tools/config.py` 中的环境变量或构建参数覆盖。
-
-产物包含唯一固件BIN、完整源码/客户端/许可/报告ZIP、Windows客户端EXE及SHA256SUMS。`9288s-reference`是未改动的原厂回归对照，不作为第二份发布固件。
-
-打包会检查所有组件报告和已登记本地GUI证据的固件哈希。更改影响内核的源码后，必须重新运行对应验证并更新证据，不能把旧截图用于新哈希。完整NAND启动测试需要开发者自备原机NAND，使用专用副本；NAND不上传仓库。见 `smoke_sd_boot_qemu.py --help`。Actions仅执行所列主机/C33组件检查，复用源码中与确切内核哈希匹配的本地GUI证据，不声称在CI完成真机或整机NAND验收。
-
-main/PR使用只读权限。`v<SemVer>`标签触发预发布任务，任务在同一runner完成构建、测试、打包、校验后上传Release；发布任务单独取得contents写权限。发布前核对固定依赖已存在、tag指向正确提交且版本未占用。
-
-## 版本信息
-
-GitHub Actions标签构建直接读取`GITHUB_REF=refs/tags/v...`（也支持`GITHUB_REF_TYPE=tag`和`GITHUB_REF_NAME`），该tag优先于仓库`VERSION`。分支和本地构建回退到`VERSION`；无需联网查询最新Release或依赖本地Git标签。只接受最长63个ASCII字符的`v<SemVer>`，非法tag在编译前报错。
-
-系统设置中的原厂“版本信息”入口保留，型号与完整tag显示在可滚动正文顶部，机型使用启动时已缓存的同一引导器指纹判断：已知600为`BBK V600`，其余走`BBK 9288S`兼容路径。识别边界见`MODEL_SELECTION.md`。标题保持短文本，避免向原厂32字节标题缓冲区写入长版本号。
-
-打包器拒绝固件内tag与本次解析结果不同的旧二进制；完整包内源码`VERSION`会固定为实际发布版本，保证不带Git和CI环境也能重建同一固件。组件回归在`test_unified_model_qemu.py`检查两种机型实际启动文本，`smoke_sd_boot_qemu.py --system-info-ui`验证原厂GUI正文、滚动和关闭（需独立NAND副本）。
-
-任务管理的完整GUI验证使用独立冷启动：`smoke_sd_boot_qemu.py --nand <原机NAND> --output-dir <独立输出目录> --task-manager-ui --skip-launcher-probe`，600分支再加`--loader-fixture`，9288S兼容分支加`--leave-card-pin`。不要与其他UI/USB夹具合并；后者会改变原生连接状态或留下合成输入。原有远程触摸停止后再用QMP物理笔的重入边界未宣称修复。
-
-新增设置与开机资源的完整GUI验证使用独立NAND副本及原生FAT扇区夹具：
+`BBK9288S_TOOLCHAIN` 指向包含 `bin/clang.exe`、`bin/ld.lld.exe`、`bin/llvm-objcopy.exe` 和 `bin/llvm-readelf.exe` 的工具链根目录。当前实际 Clang 为 **22.1.1**；旧工具包目录中的版本标签不能作为编译器身份。`BBK9288S_QEMU` 指向提供 `bbk9288s` 机器的 `qemu-system-s1c33.exe`。
 
 ```powershell
-python firmware-600/tools/smoke_sd_boot_qemu.py --nand <原始NAND备份> --output-dir firmware-600/build/settings-native --leave-card-pin --runtime-settings-ui
-python firmware-600/tools/smoke_sd_boot_qemu.py --nand <原始NAND备份> --output-dir firmware-600/build/settings-600 --loader-fixture --runtime-settings-ui
+$env:BBK9288S_SOURCE = 'D:\inputs\9288s-kernel.bin'
+$env:BBK9288S_TOOLCHAIN = 'D:\tools\s1c33-native'
+$env:BBK9288S_QEMU = 'D:\tools\qemu\qemu-system-s1c33.exe'
+python firmware-rebuild/tools/rebuild_native.py
+python firmware-rebuild/tools/rebuild_subsystems.py
+python firmware-rebuild/tools/build_system_c.py
 ```
 
-此参数与其他GUI/USB夹具互斥，避免共享状态影响验收。音频Open/Play/Stop/Close在边界截获以核对参数及所有权，不作为声学验证。
+首次构建会使用停止状态的 QEMU 解码全部 65,536 种 16 位编码，并通过实际汇编器资格检查。未知或不能保持编码的项明确保留，不假称已经恢复。缓存放在被 Git 忽略的 `firmware-rebuild/build/` 中。
 
-原生设置集成及固定编译器的界面翻译单元优化限制，见 [RUNTIME_SETTINGS.md](../firmware-600/research/RUNTIME_SETTINGS.md)。
+主要输出：`build/baseline/kernel-9288s-native-rebuilt.bin` 为原厂固定布局重建；`build/system-linked/kernel-system-C.bin` 为部分 C 统一链接候选。各步 JSON 报告记录固定输入、实际工具、类型、回调及重定位结果。原厂未恢复区仍保留，不能用于声称完整源码重编或任意整体搬移。
 
-alpha.25皮肤的原生GUI验证使用另一个独立冷启动，不与上述GUI夹具合并：
+## 检查
 
 ```powershell
-python firmware-600/tools/smoke_sd_boot_qemu.py --nand <原始NAND备份> --output-dir firmware-600/build/theme-native --leave-card-pin --theme-ui --skip-launcher-probe
-python firmware-600/tools/smoke_sd_boot_qemu.py --nand <原始NAND备份> --output-dir firmware-600/build/theme-600 --loader-fixture --theme-ui --skip-launcher-probe
+python firmware-rebuild/tools/audit_typed_API_adapters.py
+python firmware-rebuild/tools/audit_c_stack.py
+python -m unittest discover -s firmware-rebuild/tests -p test_rsp_transport.py -v
+python -m unittest discover -s firmware-rebuild/tests -p test_remote_packet_protocol.py -v
+python -m unittest discover -s firmware-rebuild/tests -p test_timeout_observer.py -v
 ```
 
-报告检查原生输入回调保留、开始菜单音量拖动、USB菜单取消、按钮普通／按下／禁用／确定／取消、实际字形居中、状态栏主题及字体／绘图句柄恢复。图标源码通过 `prepare_theme_icons.py --check` 校验；可用 `--preview <PNG路径>` 生成放大图册。
+此次工具拆分另验证了 12 个相关主机测试模块，共 82 项；完整模块名单及实际命令见 `docs/PUBLICATION_VALIDATION.json`。历史全量诊断命令为 `python -m unittest discover -s firmware-rebuild/tests -v`。该全集包含依赖旧批次生成工件及旧回调数量的检查，当前未全过，不能把它当成本快照已通过的发布门；具体失败计数保留在验证记录中。
 
-`--skip-launcher-probe`可用于省略字典/A盘预探针的对照测试，报告记录这一选项。本版任务管理正式证据中9288S使用该选项，600使用默认探针；带/不带探针均观察到早期进入异常，原因未定，见[验证说明](VALIDATION.md)。通过结果不代表启动稳定性已修复。
+ABI 验证工具还需要外部真实 SDK 头文件：将 `BBK9288S_SDK_INCLUDE` 设为固定 SDK 提交中的 `vendor/Down_Include`。清单中的逐文件 SHA-256 才是实际输入约束。以本批为例，在完成默认 `system-linked` 构建后运行：
 
-alpha.23的两个任务管理GUI证据均使用`--skip-launcher-probe`，其范围只覆盖从校准后原生桌面进入的场景；默认探针后观察到的早期进入异常单独记录，不将通过的GUI检查视为冷启动稳定性证明。
+```powershell
+$env:BBK9288S_SDK_INCLUDE = 'D:\sdk\vendor\Down_Include'
+python firmware-rebuild/tools/verify_caret_dialog_sdk.py
+python firmware-rebuild/tools/verify_audio_control_sdk.py
+python firmware-rebuild/tools/verify_calibration_pixels_sdk.py
+python firmware-rebuild/tools/verify_font_reload_sdk.py
+python firmware-rebuild/tools/test_stock_usb_application_actual.py --build system-linked --out stock-USB-check
+python firmware-rebuild/tools/test_caret_dialog_actual.py --build system-linked --out caret-dialog-check
+```
+
+部分验证工具要求输出目录尚不存在。重复验证时指定新的输出目录，保留先前失败报告。需要 NAND 或 PEN／字库的测试另行提供合法持有的输入；不会把缺失输入静默替换为真实数据。完整真机验证和全系统最坏栈界限仍未完成。
+
+固定 QEMU 存在 EXT 指令与异步 IRQ 交叠的已知模型问题，相关 CPU 修复仍独立验证，未在本分支偷偷替换依赖。当前 QEMU 二进制自报 `cd925e5ab4-dirty`；已定位到对应上游提交，但本地 dirty 修改尚不能完整追溯，不宣称该二进制已经从公开源码逐字节复现。

@@ -1,0 +1,69 @@
+"""Inspect named native long calls; qualify the linker's EXT spelling.
+
+The original GNU encoding and LLVM may spell ignored EXT bits differently.
+This report distinguishes byte equality from decoded/executed target equality.
+It does not authorize moving code or claim all native relocations recovered.
+"""
+from pathlib import Path
+import hashlib,json,struct,subprocess,sys
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'firmware-600/tools'))
+import config,build_sd_candidate as native
+from verify_model_backlight_qemu import Guest
+from rebuild_native import validate_profile,profile_symbols
+
+def main():
+    out=ROOT/'firmware-rebuild/build/relocation-audit';out.mkdir(parents=True,exist_ok=True)
+    image=config.SOURCE.read_bytes()
+    profile=json.loads((ROOT/'firmware-rebuild/profiles/9288s-20060802.json').read_text(encoding='utf-8'))
+    names=validate_profile(image,profile);by_address={v:k for k,v in names.items()};calls=[]
+    start_offset=int(profile['candidate_instruction_start'],16)-native.BASE
+    end_offset=int(profile['candidate_instruction_end'],16)-native.BASE
+    window=image[64+start_offset:64+end_offset]
+    for first,last,word,ext in native.instructions(window):
+        if not 0x1c00<=word<=0x1dff or len(ext)!=2:continue
+        site=native.BASE+start_offset+first;pc=native.BASE+start_offset+last
+        target=pc+native.relative(word,ext)
+        if target in by_address:
+            calls.append({'site':site,'pc':pc,'target':target,'symbol':by_address[target],
+                'delayed':bool(word&0x100),'original':image[64+site-native.BASE:64+pc-native.BASE+2].hex()})
+    asm=[];layout=['SECTIONS {']
+    for i,c in enumerate(calls):
+        asm += [f'.section .call_{i},"ax",@progbits',' call'+('.d'if c['delayed']else'')+' '+c['symbol']]
+        layout += [f' . = {c["site"]:#x}; .call_{i} : {{ *(.call_{i}) }}',
+                   f' ASSERT(SIZEOF(.call_{i}) == 6, "native call changed width")']
+    layout += [' /DISCARD/ : { *(.comment*) *(.note*) }','}']
+    layout += [f'{name} = {address:#x};'for name,address in names.items()]
+    (out/'calls.s').write_text('\n'.join(asm)+'\n',encoding='ascii',newline='\n')
+    (out/'calls.ld').write_text('\n'.join(layout)+'\n',encoding='ascii',newline='\n')
+    tc=config.TOOLCHAIN
+    subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-c',str(out/'calls.s'),'-o',str(out/'calls.o')],check=True)
+    subprocess.run([str(tc/'ld.lld.exe'),'-e',hex(calls[0]['site']),'-T',str(out/'calls.ld'),str(out/'calls.o'),'-o',str(out/'calls.elf')],check=True)
+    subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary',str(out/'calls.elf'),str(out/'calls.bin')],check=True)
+    compiled=(out/'calls.bin').read_bytes();base=calls[0]['site']
+    for c in calls:
+        raw=compiled[c['site']-base:c['site']-base+6];a,b,w=struct.unpack('<3H',raw)
+        target=c['pc']+native.relative(w,[a&8191,b&8191])
+        assert target==c['target']
+        c.update(llvm=raw.hex(),byte_equal=raw.hex()==c['original'],decoded_target_equal=True)
+    # Execute only the first non-delayed call (3 halfwords), never its callee.
+    first=next(c for c in calls if not c['delayed']);cpu=[]
+    for label,raw in [('original',first['original']),('LLVM',first['llvm'])]:
+        g=Guest(config.SOURCE)
+        try:
+            g.r.write(first['site'],bytes.fromhex(raw));v=[0]*21
+            v[16]=first['site'];v[18]=0x3e00;g.r.setregs(v)
+            for _ in range(3):assert g.r.command('s').startswith(('T05','S05'))
+            actual=g.r.regs()[16];assert actual==first['target']
+            cpu.append({'encoding':label,'actual_pc':hex(actual),'callee_executed':False})
+        finally:g.close()
+    report={'input_sha256':hashlib.sha256(image).hexdigest(),'named_long_calls':len(calls),
+        'byte_equal':sum(c['byte_equal']for c in calls),'all_decoded_targets_equal':True,
+        'CPU_first_non_delayed_call':cpu,'calls':calls,
+        'scope':'candidate instruction window, named targets only; not a complete CFG or relocation inventory',
+        'baseline_policy':'keep original encoded branch fields until relocation encoding preservation is implemented',
+        'physical_device':False}
+    (out/'relocation-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n')
+    print(json.dumps({k:report[k]for k in ('named_long_calls','byte_equal','all_decoded_targets_equal','CPU_first_non_delayed_call')},indent=2))
+
+if __name__=='__main__':main()

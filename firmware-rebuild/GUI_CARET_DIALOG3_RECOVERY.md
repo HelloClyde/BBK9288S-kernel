@@ -1,0 +1,7 @@
+# Three additional original GUI providers
+
+Original whole bodies: BlinkCaret 020292F4..0202937C (45 instructions), ChangeCaretSize 0202956C..02029706 (127), SendDlgItemMessage 02029FA4..02029FCA (15). All business logic is ordinary C; no new assembly or writable static state. Exact old backend aliases now bind the C providers. The default-window caller declaration matches the public signed handle type.
+
+The genuine fixed SDK supplies the public three field types. Two complete provider objects must match private, forced real-SDK, and product compilations. The real GUI test defines eight fixed scenarios and observes fifty actual new-provider entries per implementation. It creates and destroys actual parent/child windows and carets; uses actual GDI, heap, callback registration and message dispatch; no selected outputs or return handlers. Low IRAM and actual physical IRQ entries are guarded. A caller-owned process log checks the software-only IRQ domain after cleanup.
+
+Raw state is retained. Canonical code identities are restricted to actual registered callbacks at known fields, including the copied static callback at each real control+116, verified before destruction. The existing exact packed-row owner/consumer proof is inherited unchanged; any separate raw padding observations remain unaccepted as strict full-state equality. These candidates do not close the whole system, all clipping/recursion/stack paths, or physical hardware.

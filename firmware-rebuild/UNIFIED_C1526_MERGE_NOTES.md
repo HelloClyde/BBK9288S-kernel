@@ -1,0 +1,7 @@
+# C1526 scoped integration candidate
+
+Parent C1512 is retained. Add eight ordinary USB/audio bodies, five ordinary calibration drawing bodies, and the original font/PEN reloader. Keep all existing Math2/IME providers and aliases, IRQ70 vector, the three new caret/dialog providers, the actual heap getter, and genuine SDK Audio3 table selectors. The font reloader consumes the actual window argument as modal MessageBox parent; its signature matches the existing backend alias.
+
+The full physical GUI/IRQ42/38 work remains an independent unaccepted branch because the old pinned QEMU fails a deterministic factory IRQ/EXT diagnostic. This integration does not change the pinned engine, original NAND/kernel/alpha.28, or canonical C841. Active audio codec/task and physical block suppliers, loaded-PEN USB lifecycle, low IRAM, whole calibration/boot/memory relocation and final stack budgets remain open. No new user features are included.
+
+The two stock USB cases are retained. Their normal-close case now requires the selected font reloader to run and the actual app to return, using a valid generated FAT medium with both file names present and an empty PEN context. FAT setup occurs before real sys_ini/vcre/sta/sus producers; it cannot clear their TCBs. Persistent font ownership is observed before separate test teardown. Both original allocation-failure quirks and the deferred-dispatch/active-codec/physical-host limits remain explicit. This paragraph describes required tests; inspect runtime receipts for their result.

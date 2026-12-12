@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "body_sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+  "base": "0x2000000",
+  "slots": [
+    {
+      "address": "0x2000064",
+      "original_target": "0x2083956",
+      "provider": "native_usb_dma_irq",
+      "provider_end": "0x208396e",
+      "kind": "USB_hardware_interrupt_vector",
+      "vector_number": 25,
+      "hardware_role": "High-speed DMA channel3 end-of-transfer",
+      "body_provider": "native_usb_commit_write",
+      "body_original_target": "0x2085bee",
+      "native_entry_sha256": "63ae75d60e85ae473fe9f5ac0c41108b965e5aceb9355600574373e7ebfe8b2b",
+      "CPU_contract": {
+        "kind": "usb_irq_register_frame",
+        "entry_C_signature": "naked void(void), hardware interrupt ABI only",
+        "register_save_bytes": 72,
+        "hardware_frame_bytes": 8,
+        "normal_C_CALL_stack_bytes": 4,
+        "returns": "RETI; all16GPR/ALR/AHR restored, PSR from hardware frame"
+      },
+      "manual_reference": {
+        "URL": "https://global.epson.com/products_and_drivers/semicon/pdf/id000276.pdf",
+        "section": "Table II.5.1 Trap Table (II-5-1/II-5-2)"
+      },
+      "body_original_end": "0x2085c30"
+    },
+    {
+      "address": "0x2000168",
+      "original_target": "0x20839c0",
+      "provider": "native_usb_irq",
+      "provider_end": "0x20839d8",
+      "kind": "USB_hardware_interrupt_vector",
+      "vector_number": 90,
+      "hardware_role": "USB function controller interrupt",
+      "body_provider": "native_usb_collect_irq",
+      "body_original_target": "0x2083f8a",
+      "native_entry_sha256": "97396abcc517f71325e8e2843f6ed7c6b461778944f7a5f8061b4b964cff8d82",
+      "CPU_contract": {
+        "kind": "usb_irq_register_frame",
+        "entry_C_signature": "naked void(void), hardware interrupt ABI only",
+        "register_save_bytes": 72,
+        "hardware_frame_bytes": 8,
+        "normal_C_CALL_stack_bytes": 4,
+        "returns": "RETI; all16GPR/ALR/AHR restored, PSR from hardware frame"
+      },
+      "manual_reference": {
+        "URL": "https://global.epson.com/products_and_drivers/semicon/pdf/id000276.pdf",
+        "section": "Table II.5.1 Trap Table (II-5-1/II-5-2)"
+      },
+      "body_original_end": "0x2084118"
+    }
+  ],
+  "scope": "Two exact factory-ROM hardware-vector positions, separate from46 normal CALL callback slots. These identify architecture vector25/HSDMA channel3 and90/USB when TTBR selects the firmware base. The kernel-internal producer writing TTBR has not been established in this closure; no silicon interrupt arbitration/TTBR setup claim is made. The wrappers and their actual normal C body targets are independently audited. Unknown matching words remain unclassified."
+}

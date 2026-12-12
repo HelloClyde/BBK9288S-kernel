@@ -1,0 +1,86 @@
+{
+  "providers": [
+    {
+      "name": "native_gui_class_lookup",
+      "original_start": "0x200cc28",
+      "original_end": "0x200cca4",
+      "source": "gui_window_classes.c",
+      "required_for_abi_ros": true,
+      "requirement_evidence": "Existing 8 GetWindowClassInfo calls: gui_messages.c -> desktop class_info -> gui_window_classes.c class_lookup (unconditional before success)."
+    },
+    {
+      "name": "native_gui_caption_alloc",
+      "original_start": "0x2036fc8",
+      "original_end": "0x2037094",
+      "source": "gui_caption_pool.c",
+      "required_for_abi_ros": true,
+      "requirement_evidence": "Successful CreateWindowEx(button, nonempty caption): gui_control.c caption branch calls caption_alloc before return."
+    },
+    {
+      "name": "native_gui_caption_free",
+      "original_start": "0x2037094",
+      "original_end": "0x2037154",
+      "source": "gui_caption_pool.c",
+      "required_for_abi_ros": true,
+      "requirement_evidence": "DestroyControl of the same nonempty-caption button: gui_control.c calls caption_free before native_runtime_free."
+    },
+    {
+      "name": "native_gui_GetDC",
+      "original_start": "0x2025874",
+      "original_end": "0x20258da",
+      "source": "gui_dc_lifecycle.c",
+      "required_for_abi_ros": false,
+      "requirement_evidence": "Observe actual native create/paint/close path; not required solely from static call possibilities. Zero is retained in the report."
+    },
+    {
+      "name": "native_gui_GetClientDC",
+      "original_start": "0x202580e",
+      "original_end": "0x2025874",
+      "source": "gui_dc_lifecycle.c",
+      "required_for_abi_ros": false,
+      "requirement_evidence": "Observe actual native create/paint/close path; not required solely from static call possibilities. Zero is retained in the report."
+    },
+    {
+      "name": "native_gui_ReleaseDC",
+      "original_start": "0x20259e6",
+      "original_end": "0x2025a86",
+      "source": "gui_dc_lifecycle.c",
+      "required_for_abi_ros": false,
+      "requirement_evidence": "Observe actual native create/paint/close path; not required solely from static call possibilities. Zero is retained in the report."
+    },
+    {
+      "name": "native_gui_BeginPaint",
+      "original_start": "0x203145c",
+      "original_end": "0x20314e0",
+      "source": "gui_paint_invalidation.c",
+      "required_for_abi_ros": false,
+      "requirement_evidence": "Observe actual native create/paint/close path; not required solely from static call possibilities. Zero is retained in the report."
+    },
+    {
+      "name": "native_gui_EndPaint",
+      "original_start": "0x20314e0",
+      "original_end": "0x203157c",
+      "source": "gui_paint_invalidation.c",
+      "required_for_abi_ros": false,
+      "requirement_evidence": "Observe actual native create/paint/close path; not required solely from static call possibilities. Zero is retained in the report."
+    },
+    {
+      "name": "native_gui_InvalidateRect",
+      "original_start": "0x203143a",
+      "original_end": "0x203145c",
+      "source": "gui_paint_invalidation.c",
+      "required_for_abi_ros": false,
+      "requirement_evidence": "Observe actual native create/paint/close path; not required solely from static call possibilities. Zero is retained in the report."
+    },
+    {
+      "name": "native_gui_internal_RebuildAllVisible",
+      "original_start": "0x2034fd0",
+      "original_end": "0x20350d0",
+      "source": "gui_visible_regions.c",
+      "required_for_abi_ros": false,
+      "requirement_evidence": "Observe actual native create/paint/close path; not required solely from static call possibilities. Zero is retained in the report."
+    }
+  ],
+  "source_kernel_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "scope": "Selected post-startup ABI GUI entries; optional zero hits are retained."
+}

@@ -1,0 +1,30 @@
+{
+  "result": "COMPILE_ONLY",
+  "source_sha256": "e9c5083f2c141733c26ffcd7343dd63ba8d12176cf6d0c2bfb0d71958e36f225",
+  "object_sha256": "5b223be4508d234cd822cccc0d99f9f06f8f69b2211edc60acd3a1862769e0cb",
+  "machine_sha256": "940d412d1d0a5540af1274ff67099d52b562e58eb43f4a12b8fa754fc6a1fc2f",
+  "bytes": 160,
+  "address": "0x27d0000",
+  "symbols": {
+    "format_probe_integer": "0x27d0000",
+    "format_probe_float": "0x27d0034",
+    "format_probe_words": "0x27d006c"
+  },
+  "real_compiler_stdarg_headers": {
+    "include\\stdarg.h": "ce6e43d79dc89b50208ecf259b1ffd519f5a78cd3a2c7fcaac6386f376b89fef",
+    "include\\__stdarg_header_macro.h": "7b3fbcc442af2508f36bb2dc98d9ad2b8a1f5c0f5333394fb2159c8bd5ecd5b8",
+    "include\\__stdarg_va_arg.h": "274c75a1db86f649439aa3bcc1dead4170725e6f803925c3fc38a2e93307afdc",
+    "include\\__stdarg_va_copy.h": "bb195f56cb08d4cee6a60bd9f62f34466e8ac4f89f6fed043b044cb2f7ead010",
+    "include\\__stdarg_va_list.h": "81c3055f7033e26e7f53705653bc9d69b5202f25c2692e03b3a4f77ff44a7d76",
+    "include\\__stdarg___gnuc_va_list.h": "feca975bfdfb254d17458a8e3d51f8ad6d9bdc9fd6287727f0f8b2fb81fcb0b0",
+    "include\\__stdarg___va_copy.h": "f0a8d3c963338173f2d57b2cbc209dde38c90536107b15eb0cf78166d4caee1f"
+  },
+  "SDK_stdio_header_available": false,
+  "raw_word_and_char_pointer_types_differ": true,
+  "toolchain_executables_sha256": {
+    "clang.exe": "14b9f8f64aa8f4d5791411fb6806e6496c648bdabbbaf34b8e1d5a6cd5344a6e",
+    "ld.lld.exe": "c6438a2b5ca2729b8a7629f3aaa554c9f17afe028afdb3c78926e41a238b65cb",
+    "llvm-objcopy.exe": "79e99acf679d57d1a83cf4697d39496142e02bc3cc48d99a71ecddc5564e56fe",
+    "llvm-readelf.exe": "69617ccef43b2c65a839b7acfdbcf6332767882807ec3dac695921df12b7cf2c"
+  }
+}

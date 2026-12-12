@@ -1,0 +1,106 @@
+"""Original GUI touch routes on the rebuilt kernel, disposable NAND copies.
+
+Non-time tools stop at their entry before executing application side effects.
+Time setup opens its real original window and closes without confirming edits.
+"""
+from pathlib import Path
+import argparse,hashlib,json,struct,sys,time,types
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'firmware-600/tools'))
+from test_sd_candidate_qemu import TestRemote
+import config,smoke_sd_boot_qemu
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--kernel',type=Path,default=ROOT/'firmware-rebuild/build/baseline/kernel-9288s-native-rebuilt.bin')
+    p.add_argument('--nand',type=Path,required=True)
+    p.add_argument('--case',choices=[str(i)for i in range(6)]+['time-caption'],required=True)
+    p.add_argument('--out',type=Path,required=True);a=p.parse_args()
+    profile=json.loads((ROOT/'firmware-rebuild/profiles/9288s-20060802.json').read_text(encoding='utf-8'))
+    records=profile['registry']['records'][13:19]
+    index=3 if a.case=='time-caption'else int(a.case)
+
+    def exercise(r,qmp,out,kernel):
+        r.__class__=TestRemote
+        def word(address):return int.from_bytes(r.read(address,4),'little')
+        def tap(x,y):
+            events=[{'type':'abs','data':{'axis':'x','value':x*32767//159}},
+                    {'type':'abs','data':{'axis':'y','value':y*32767//239}},
+                    {'type':'btn','data':{'button':'left','down':True}}]
+            qmp('input-send-event',{'events':events});time.sleep(.15)
+            # Native icon activation can synchronously reach its entry on
+            # DOWN. QMP refuses UP while the entry breakpoint stops the VM.
+            if not qmp('query-status')['running']:return True
+            qmp('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':False}}]});time.sleep(.3)
+            return False
+        def shot(name):
+            from PIL import Image
+            qmp('screendump',{'filename':str((out/(name+'.ppm')).resolve())})
+            Image.open(out/(name+'.ppm')).save(out/(name+'.png'))
+        symbols={n:int(value,16)for n,value in json.loads(kernel.with_suffix('.json').read_text())['symbols'].items()}
+        expected_home_proc=symbols['native_home_proc']
+        home=word(0x238066c)
+        callback=word(home+0x74)if 0x2000000<=home<=0x27fff00 else 0
+        if not home or callback!=expected_home_proc:
+            shot('before-tools-startup-failure')
+            observation={'kernel_sha256':hashlib.sha256(kernel.read_bytes()).hexdigest(),
+                'phase':'before tools selection','home':hex(home),'callback':hex(callback),
+                'registers':list(map(hex,r.regs())),'physical_device':False}
+            (out/'runtime-startup-observation.json').write_text(json.dumps(observation,indent=2)+'\n',encoding='utf-8',newline='\n')
+            raise AssertionError('original GUI did not reach its home callback before route testing')
+        # Long debugger pauses model cable power; no file-I/O substitutions.
+        old_vbus=r.read(0x1000022,1);r.write(0x1000022,b'\x80')
+        qmp('cont');tap(143,34);qmp('stop')
+        assert word(0x22a6dd4)==9 and word(0x23808f8)==6
+        shot('original-tools')
+        original_entries=[int(record['entry'],16)for record in records]
+        entries=[symbols.get(record['symbol'],original)for record,original in zip(records,original_entries)]
+        registry=profile['registry']
+        slots=[int(registry['address'],16)+record['index']*registry['stride']+registry['entry_offset']for record in records]
+        for slot,entry in zip(slots,entries):
+            assert word(slot)==entry,('actual builtin AppEntry differs from linked metadata',hex(slot),hex(word(slot)),hex(entry))
+        legacy_guards={old for old,new in zip(original_entries,entries)if old!=new}
+        for address in legacy_guards:assert r.command(f'Z0,{address:x},2')=='OK'
+        for address in entries:assert r.command(f'Z0,{address:x},2')=='OK'
+        point=(112,146)if a.case=='time-caption'else(37+75*(index%2),70+60*(index//2))
+        qmp('cont');release_pending=tap(*point);qmp('stop');pc=r.regs()[16]
+        assert pc==entries[index],('wrong touch route',a.case,point,hex(pc),hex(entries[index]))
+        shot('selected-tool')
+        report={'kernel_sha256':hashlib.sha256(kernel.read_bytes()).hexdigest(),
+            'case':a.case,'caption':records[index]['caption'],'point':point,
+            'touch_entry':hex(pc),'expected_entry':hex(entries[index]),
+            'original_factory_entry':hex(original_entries[index]),'actual_builtin_entry_slot':hex(slots[index]),
+            'entry_target_matches_actual_ROM_AppEntry_and_linked_symbol':True,
+            'entry_resolved_by_native_GUI':True,'function_entry_injected':False,
+            'home_callback':hex(callback),'expected_home_callback':hex(expected_home_proc),
+            'home_callback_expected_from_metadata':'native_home_proc','home_callback_exact_match_required':True,
+            'entry_reached_before_pen_up':release_pending,
+            'application_executed':False,'physical_device':False}
+        for address in entries:assert r.command(f'z0,{address:x},2')=='OK'
+        if index==3:
+            assert r.command('s').startswith(('T05','S05'))
+            qmp('cont');time.sleep(.1)
+            if release_pending:qmp('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':False}}]})
+            time.sleep(.3);qmp('stop')
+            window=word(0x22931dc)
+            expected_time_proc=symbols.get('native_time_setup_proc',0x206aca8)
+            assert window!=home and word(window+0x74)==expected_time_proc
+            assert r.regs()[16]not in legacy_guards,'retained native application entry executed'
+            report['application_executed']=True;report['time_window_proc']=hex(expected_time_proc)
+            report['time_window_proc_matches_linked_metadata']=True
+            shot('original-time-setup')
+            qmp('cont');tap(150,10);qmp('stop')
+            assert word(0x22931dc)==home
+            report['time_window_closed_without_confirming_edits']=True
+        for address in legacy_guards:assert r.command(f'z0,{address:x},2')=='OK'
+        r.write(0x1000022,old_vbus)
+        (out/'native-runtime-validation.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8',newline='\n')
+        return report
+
+    sys.modules['test_desktop_runtime_qemu']=types.SimpleNamespace(exercise=exercise)
+    sys.argv=['smoke','--kernel',str(a.kernel),'--nand',str(a.nand),'--output-dir',str(a.out),
+              '--desktop-ui','--leave-card-pin','--skip-launcher-probe']
+    smoke_sd_boot_qemu.main()
+
+if __name__=='__main__':main()

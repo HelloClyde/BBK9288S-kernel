@@ -1,0 +1,32 @@
+{
+  "registers21_raw": [
+    "0x0",
+    "0x23807ac",
+    "0x10001",
+    "0x27d0100",
+    "0x0",
+    "0x0",
+    "0x1",
+    "0x2",
+    "0x0",
+    "0x8",
+    "0x27fdf8c",
+    "0x0",
+    "0x0",
+    "0x0",
+    "0x0",
+    "0x0",
+    "0x20962b4",
+    "0x0",
+    "0x27fdf60",
+    "0x0",
+    "0x0"
+  ],
+  "entry_SP_raw": 41934688,
+  "raw_stack_128B_hex": "543e3b028cdf7f0250591e020000000000000000000000000200000000000000000000000000000001000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "return_PC_raw": 37437012,
+  "destination_raw": 1,
+  "format_SPplus4_raw": "0x27fdf8c",
+  "vararg0_SPplus8_raw": "0x21e5950",
+  "scope": "Actual pre-fix C841 one-fixed declaration capture; stopped before executing its invalid formatter destination. Test data only."
+}

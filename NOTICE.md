@@ -2,16 +2,12 @@
 
 Copyright 2026 HelloClyde. 本项目独立于原设备厂商。
 
-除下列 Debug 移植文件外，本仓库新增构建、测试、封装和补丁源码使用根目录 Apache-2.0 LICENSE。该许可仅覆盖有权许可的自有材料。
+根目录 Apache-2.0 LICENSE 适用于有权许可的自有构建、测试和整理工具。它不为原厂固件及其恢复表达、原版 SDK、字体、词库或第三方资料另行授予版权许可。不能将本仓库的可见性理解为这些材料已经获得统一开源授权。
 
-- `firmware-600/vendor/9288-debug/`、`firmware-600/src/debug/`、`firmware-600/tests/debug_models/`、派生的 `firmware-600/tests/test_file*.py` / `test_host*.py`、`debugger/` 以及派生的 `tools/debug_client_licenses.py`：参考 HelloClyde/BBK9288-debug，固定提交 `d8a1ee4cf8c1dde65b85481bd3deedb22cdb7f78`，GPL-3.0-only。保留该项目的完整 LICENSE、来源及原文件哈希。修改包括 9288S 地址/时钟绑定、保留键盘定时器、后台任务与系统菜单整合、不同服务身份和客户端界面。此声明不把原厂二进制重新许可为 GPL，也不宣称其公开发行授权已经成立。
-- 电脑客户端包含 CPython、Tcl/Tk、Pillow、pyserial；PyInstaller 是构建依赖。随 ZIP 和 EXE 保留实际版本及第三方许可清单。
+- 原厂固件及 SDK 的原始权利归 BBK、SEIKO EPSON 等相应权利人。复原源码保留原厂地址、ABI 及行为的来源说明；原有第三方声明继续适用，许可未明确的部分不宣称采用 Apache-2.0。
+- 测试夹具中引用的 Epson SDK 头文件保留各文件的原始版权和再分发条件。需要真实 SDK 的测试使用外部固定版本 `Down_Include`，不得把单个头文件的授权扩展为整个 SDK 的统一许可。
+- `firmware-rebuild/tests/fixtures/launcher-flow/app.bin` 是 56 字节的自有合成测试程序，旁边保留 `app.c` 和 `app.ld`；测试会实际重编并逐字节核对，不是原厂应用转储。
+- LLVM S1C33 工具链和 QEMU 为外部依赖，分别遵守其上游许可。本分支不分发其可执行文件、DLL 或 SDK 包。确切依赖身份及已知来源限制见 `dependencies.lock.json` 和 `docs/BUILDING.md`。
+- 本分支不包含升级分支的 GPL USB Debug 实现，也不包含原厂镜像、NAND、用户存档、PEN／字体载荷、私钥或账号凭据。
 
-- BBK/SEIKO EPSON 原版固件与 SDK 的原始版权归其权利人。SDK 头文件中存在允许复制、修改、分发且要求保留声明的 EPSON 授权，逐文件保留原文；不能把该授权扩展为整个原厂包的统一许可。
-- 原版 Apmk 打包器、未附明确许可的原始例程/头文件，以及原始/衍生固件，不宣称采用 Apache-2.0。其中未附明确分发许可的材料，不能从本仓库的公开可见性推导出新增版权授权；原始权利和逐项许可范围继续适用。
-- SDK 的 `include/9288s_sdk.h`、`runtime/9288s_crt.c`、D300 校验及装载布局参考来自 HelloClyde/BBK9288S-600-BBasic，提交 `85390b4e0e1336f876f292a3045b21d08440b732`，Apache-2.0。保留此来源与仓库 LICENSE。
-- LLVM 来自 autch/llvm-s1c33 固定提交，native ABI 修改见 patch。LLVM 的许可证与例外见 `toolchain/LLVM-LICENSE.TXT`；工具链 ZIP 中另保留该文件。Windows VC runtime DLL 作为现有本地工具链运行依赖随构建依赖包保留，属于 Microsoft 原权利范围，不被本项目许可证重新许可。
-- QEMU 与其依赖采用各自许可证。保留 GPL COPYING/LGPL COPYING.LIB，确切二进制、上游源码地址和源代码提交见 `toolchain/QEMU-PROVENANCE.json`。QEMU 依赖 DLL 来自该本地包，上游 glib、libiconv、gettext、PCRE2、pixman、winpthreads、zlib 各自许可继续适用；尚未声称此包完成对公众重新发行所需的完整第三方许可审计。
-- 不包含 NAND、用户存档、字库、原机应用集合、私钥或账号凭据。固定二进制下载不等于从外部工具链源码逐字节可复现。
-
-`firmware-600/research/TSW600_LOADER_SIGNATURE.json` 含用户只读采集的原厂引导代码片段，用于有限版本匹配；这些第三方二进制片段不被自有代码的 Apache-2.0 重新许可，原始权利继续归相应权利人。
+历史恢复文档中的本机证据路径仅用于说明当时的实验出处，不代表这些外部材料已经收录或获准再分发。

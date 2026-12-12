@@ -1,0 +1,36 @@
+{
+  "classification": "SOFTWARE_COMPONENT_SCOPE_NOT_WHOLE_IME_OR_SYSTEM_ACCEPTANCE",
+  "ancestor_zip_sha256": "967ad057a8ebdbbec39b30cb574325cb5118749c4ee373e6aa8e69a7976b9368",
+  "own_entries": 56,
+  "separately_owned_dependencies": 8,
+  "selected_total_in_private_stage": 1427,
+  "new_original_instruction_count": 9106,
+  "private_model_sha256": "0353efe4d6bd12a875ef71f5fb69c8600b1ef94c578b37790d6cd028dd209402",
+  "private_model_payload_in_archive": false,
+  "three_child_source_overlays": [
+    "2837f8cf70377e92041fbb15dd821b71f6b54c6887da214ff7c842b4593037c4",
+    "ced3797b3b5ce9a8dad5777ce59ac405acc8a6d4667da1e3be1ba8b2afb645e9",
+    "9de51c55d88a0a99b35358f9cf8310d98dadd6efb11570e8cf1ec17173ba4590"
+  ],
+  "shared_RawEvent1_typed_WIP_sha256": "28e6eb86f9f427612047a333b59729478a0e788212faeb68cbea7894718db6d6",
+  "hardware_open_items": [
+    "vector42 slot020000A8 -> original0200947A -> old ROS ent_int02092C98; raw IRQ code/data/callback/relocation restoration",
+    "physical ADC/MMIO and timer producer",
+    "physical NAND MMIO/FIFO and FTL producer",
+    "pending-power keyboard200867C shared closure",
+    "optional secondary dictionary producer",
+    "IRQ70 slot02000118\u219202009D00 normal logic/CPU ABI/retI/relocation",
+    "domain1 fresh task128 guest exit opcode9E2C at0200004C, exact causality unresolved"
+  ],
+  "normal_software_test_boundaries": [
+    "unselected physical blocks2081E62/2081EC0 supply explicit R4/RET fixture",
+    "software task supplies IRQ-owned raw ADC packet; actual ROS APIs create all frames/queues/results",
+    "test-only IE clear + ICU mask/W1C + timer3 PRUN and ADC stop, actual ent_int0"
+  ],
+  "product_business_ASM_added": false,
+  "global_state_canonical_or_alpha28_changed": false,
+  "domain2_separate_low_trigger_input_configuration": true,
+  "domain1_fresh_guest_exit_preserved": true,
+  "ent_int_zero_alone_is_not_IRQ_free_proof": true,
+  "domain2_requires_actual_vector42_64_70_guards_and_QEMU_IRQ_trace_zero": true
+}

@@ -1,0 +1,502 @@
+"""Native subsystems on a disposable NAND guest; no alpha extension loaded.
+
+UI/ROS/metadata execute unchanged. Resource tests fence only physical sector
+transport with an in-memory FAT16 image. No original NAND or device writes.
+"""
+from pathlib import Path
+import argparse,hashlib,json,struct,sys,time,types
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'firmware-600/tools'))
+from test_sd_candidate_qemu import TestRemote,DATA,RET,fat16_fixture
+import smoke_sd_boot_qemu
+from gui_provider_trace import ProviderTrace
+
+def exercise(r,qmp,out,kernel,case,trace_gui_providers=False):
+    r.__class__=TestRemote
+    meta=json.loads(kernel.with_suffix('.json').read_text());symbols={n:int(a,16)for n,a in meta['symbols'].items()}
+    def word(a):return struct.unpack('<I',r.read(a,4))[0]
+    def key(name):
+        qmp('send-key',{'keys':[{'type':'qcode','data':name}],'hold-time':80});time.sleep(.2)
+    def tap(x,y):
+        qmp('input-send-event',{'events':[{'type':'abs','data':{'axis':'x','value':x*32767//159}},
+            {'type':'abs','data':{'axis':'y','value':y*32767//239}},{'type':'btn','data':{'button':'left','down':True}}]})
+        time.sleep(.15)
+        qmp('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':False}}]});time.sleep(.3)
+    def shot(name):
+        from PIL import Image
+        qmp('screendump',{'filename':str((out/(name+'.ppm')).resolve())})
+        Image.open(out/(name+'.ppm')).save(out/(name+'.png'))
+    home=word(symbols['native_home_hwnd'])
+    callback=word(home+0x74)if 0x2000000<=home<=0x27fff00 else 0
+    if not home or callback!=symbols['native_home_proc']:
+        shot('before-tools-startup-failure')
+        observation={'kernel_sha256':hashlib.sha256(kernel.read_bytes()).hexdigest(),
+            'phase':'before native home','home':hex(home),'callback':hex(callback),
+            'registers':list(map(hex,r.regs())),'physical_device':False}
+        (out/'runtime-startup-observation.json').write_text(json.dumps(observation,indent=2)+'\n',encoding='utf-8',newline='\n')
+        raise AssertionError('native home not reached')
+    old_vbus=r.read(0x1000022,1);r.write(0x1000022,b'\x80')
+    disk=fat16_fixture();io=[];sector_pcs=();done=0x27efb00;scheduler_trace=[];scheduler_pcs={};irq_pcs={};clock_pcs={};wait_pcs={};control_pcs={};lifecycle_pcs={};legacy_scheduler=set()
+    get_message=symbols.get('native_gui_GetMessage',0x2037720)
+    # Recovered GetMessage no longer executes the ROM epilogue. Its entry
+    # is a safe GUI-task call boundary before a new consumer frame exists.
+    boundary=get_message if get_message>=0x2396000 else 0x2037a6e
+    provider_trace=ProviderTrace(r,out,kernel,symbols,case)if trace_gui_providers else None
+    def drive(stops):
+        for _ in range(10000):
+            v=r.regs();pc=v[16]
+            if pc in stops:return v
+            if provider_trace is not None and provider_trace.handle(v):continue
+            if pc in legacy_scheduler:raise AssertionError('runtime entered retained legacy ROS entry: '+hex(pc))
+            if pc in scheduler_pcs or pc in irq_pcs or pc in clock_pcs or pc in wait_pcs or pc in control_pcs or pc in lifecycle_pcs:
+                scheduler_trace.append(({**scheduler_pcs,**irq_pcs,**clock_pcs,**wait_pcs,**control_pcs,**lifecycle_pcs})[pc])
+                assert r.command('s').startswith(('T05','S05'))
+                continue
+            if pc in sector_pcs:
+                lba,count,buf=v[7:10];offset=(lba-32+63)*512;size=count*512
+                assert 0<=offset<=len(disk)-size,(hex(pc),lba,count)
+                if pc==sector_pcs[0]:r.write(buf,disk[offset:offset+size])
+                else:disk[offset:offset+size]=r.read(buf,size)
+                io.append({'pc':hex(pc),'lba':lba,'bytes':size});v[4]=0;v[16]=RET;r.setregs(v)
+            response=r.command('c');assert response.startswith(('T05','S05')),response
+        raise AssertionError('native sector-operation budget exceeded')
+    calls=[]
+    def call(name,*args):
+        address=symbols[name]if isinstance(name,str)else name
+        if provider_trace is not None:provider_trace.set_context('seeking GUI boundary',name,address)
+        assert r.command(f'Z0,{boundary:x},2')=='OK';qmp('cont');time.sleep(.1)
+        if qmp('query-status')['running']:key('f12')
+        qmp('stop');drive({boundary});saved=r.regs()
+        assert r.command(f'z0,{boundary:x},2')=='OK'
+        extra=args[4:];frame=struct.pack('<I',done)+b''.join(struct.pack('<I',x&0xffffffff)for x in extra)
+        v=list(saved);v[16]=address;v[18]-=len(frame)
+        v[6:10]=list(args[:4])+[0]*(4-len(args[:4]))
+        # Keep stack arguments below the paused GUI caller's live frame.
+        old=r.read(v[18],len(frame));r.write(v[18],frame);r.setregs(v);assert r.command(f'Z0,{done:x},2')=='OK'
+        if provider_trace is not None:provider_trace.set_context('executing host-injected ancestor',name,address)
+        assert r.command('c').startswith(('T05','S05'));after=drive({done})
+        if provider_trace is not None:provider_trace.set_context('between calls')
+        assert r.command(f'z0,{done:x},2')=='OK';r.write(v[18],old);r.setregs(saved)
+        calls.append({'function':name if isinstance(name,str)else hex(name),'return':hex(after[4])})
+        return after[4]
+    def settle():
+        # A sector breakpoint may pause a native scanner. Continue until its
+        # real next GetMessage, then allow normal paint/message dispatch.
+        for _ in range(12):
+            if r.regs()[16]in sector_pcs:
+                assert r.command(f'Z0,{boundary:x},2')=='OK';drive({boundary});assert r.command(f'z0,{boundary:x},2')=='OK'
+            qmp('cont');time.sleep(.15);qmp('stop')
+            if r.regs()[16]not in sector_pcs:return
+        raise AssertionError('native GUI scanner did not settle')
+    report={'result':'PASS','case':case,'kernel_sha256':hashlib.sha256(kernel.read_bytes()).hexdigest(),
+        'physical_device':False,'new_hooks_in_kernel':0,'calls':calls,
+        'GUI_call_boundary':hex(boundary),'GetMessage_entry':hex(get_message),
+        'GUI_call_boundary_kind':'C GetMessage entry'if get_message>=0x2396000 else'native GetMessage epilogue'}
+    if case=='abi-ros':
+        if 0x2396000<=symbols.get('native_ros_schedule_select',0)<0x2400000:
+            scheduler_pcs={symbols[n]:n for n in ('native_ros_schedule','native_ros_schedule_save_context','native_ros_schedule_select')}
+            assert all(0x2396000<=pc<0x2400000 for pc in scheduler_pcs)
+            legacy_scheduler={0x2094ea6,0x2094ec2,0x2094ed2}
+            if 0x2396000<=symbols.get('native_ros_ret_int',0)<0x2400000:
+                irq_pcs={symbols[n]:n for n in ('native_ros_ret_int','native_ros_ret_tmr','native_ros_callback_insert')}
+                legacy_scheduler|={0x2094f34,0x2094fec,0x2092b5e}
+            if 0x2396000<=symbols.get('native_ros_sys_clk',0)<0x2400000:
+                clock_pcs={symbols[n]:n for n in ('native_ros_sys_clk','native_ros_ent_int')}
+                legacy_scheduler|={0x20950ec,0x2092c98}
+            if 0x2396000<=symbols.get('native_ros_tslp_tsk',0)<0x2400000:
+                wait_pcs={symbols['native_ros_'+n]:'native_ros_'+n for n in ('set_tim','get_tim','dly_tsk','tslp_tsk','wup_tsk','can_wup')}
+                legacy_scheduler|={0x2093466,0x2093498,0x20934be,0x2093e74,0x2093f44,0x2094018}
+            if 0x2396000<=symbols.get('native_ros_task_query',0)<0x2400000:
+                control_pcs={symbols['native_ros_'+n]:'native_ros_'+n for n in ('dis_dsp','ena_dsp','chg_pri','rot_rdq','rel_wai','get_tid','task_clear_current','task_query','sus_tsk','rsm_tsk')}
+                legacy_scheduler|={0x2093a50,0x2093a84,0x2093ac8,0x2093b7a,0x2093bc8,0x2093c72,0x2093cb2,0x2093d16,0x2093d90,0x2093e02}
+            if 0x2396000<=symbols.get('native_ros_sys_sta',0)<0x2400000:
+                lifecycle_pcs={symbols['native_ros_'+n]:'native_ros_'+n for n in ('vcre_tsk','sta_tsk','ext_tsk','ter_tsk','sys_sta')}
+                legacy_scheduler|={0x2092c36,0x20938e2,0x20939a6,0x20939d4,0x20930f6}
+            for pc in set(scheduler_pcs)|set(irq_pcs)|set(clock_pcs)|set(wait_pcs)|set(control_pcs)|set(lifecycle_pcs)|legacy_scheduler:assert r.command(f'Z0,{pc:x},2')=='OK'
+        classes=[]
+        for name in ['button','static','edit','listbox','combobox','progressbar','toolbar','treeview']:
+            r.write(DATA,name.encode()+b'\0');r.write(DATA+128,struct.pack('<6I',DATA,9,0,0,0,0))
+            assert call('native_gui_GetWindowClassInfo',DATA+128)==1
+            fields=struct.unpack('<6I',r.read(DATA+128,24));expected=symbols['native_control_'+name+'_proc']
+            assert fields[4]==expected,(name,fields,hex(expected))
+            classes.append({'name':name,'callback':hex(fields[4])})
+        current=word(symbols['native_current_tcb']);base=word(symbols['native_tcb_base'])
+        tasks=[]
+        for slot in range(1,9):
+            raw=r.read(base+slot*72,72);entry=struct.unpack_from('<I',raw,24)[0]
+            tasks.append({'slot':slot,'entry':hex(entry),'priority_index':raw[60],'state':raw[63]})
+        expected={1:0x203863e,3:symbols.get('native_usb_task',0x20832bc),5:0x2088b2e,6:0x20084ee}
+        task_entries={'kernel_sha256':report['kernel_sha256'],'tasks':tasks,
+            'expected':{str(slot):hex(entry)for slot,entry in expected.items()},
+            'USB_task_expected_from_actual_linked_symbol':'native_usb_task'in symbols}
+        (out/'native-task-entry-observation.json').write_text(json.dumps(task_entries,indent=2)+'\n',encoding='utf-8')
+        assert all(int(tasks[slot-1]['entry'],16)==entry for slot,entry in expected.items()),task_entries
+        r.write(DATA,b'\0'*4);assert call('native_ros_get_tid',DATA)==0
+        task_id=word(DATA);assert 1<=task_id<=8 and current==base+72*task_id
+        before=word(symbols['native_system_tick']);assert call('native_ros_dly_tsk',1)==0
+        after=word(symbols['native_system_tick']);assert 0<(after-before)&0xffffffff<10000
+        assert word(symbols['native_current_tcb'])==current
+        report.update(classes=classes,tasks=tasks,calling_task_id=task_id,tick_before=before,tick_after=after,
+            scope='native classes/TCBs and real ROS services on isolated GUI; any task termination is explicitly recorded below')
+        if 'native_ros_vchg_semcnt'in symbols:
+            # Isolated guest only: temporarily reserve the empty semaphore 8.
+            # The real timer must resume this GUI task through the scheduler;
+            # no semaphore, timer, queue or context-switch fixture is used.
+            sem=0x2319ec4+12*8;original=r.read(sem,12)
+            assert list(struct.unpack('<2I',original[:8]))==[sem,sem], 'test semaphore already has waiters'
+            try:
+                assert call('native_ros_vchg_semcnt',8,0)==0
+                start=word(symbols['native_system_tick'])
+                assert call('native_ros_twai_sem',8,2)==0xffffffab
+                end=word(symbols['native_system_tick'])
+                assert 0<(end-start)&0xffffffff<10000
+                assert word(symbols['native_current_tcb'])==current
+                assert r.read(sem,8)==original[:8], 'timed-out task remained on semaphore queue'
+            finally:r.write(sem,original)
+            assert r.read(sem,12)==original
+            report['C_ROS_timed_semaphore_wait']={'id':8,'timeout':2,'return':-85,
+                'entry':hex(symbols['native_ros_twai_sem']),'tick_before':start,'tick_after':end,
+                'real_GUI_task_resumed':True,'wait_queue_empty_after_timeout':True,
+                'semaphore_configuration_restored':True,'context_timer_queue_fixtures':False,
+                'scope':'single timed semaphore wait in isolated guest; no general interrupt/race proof'}
+        if irq_pcs:
+            # Register a test handler through the real alarm API, not by
+            # constructing a pending queue. It enters by RETI, calls actual
+            # ret_tmr and must complete before a real GUI-task delay returns.
+            from test_ros_irq import build_probe,MARK
+            code,probe=build_probe(out/'irq-probe',symbols['native_ros_ret_tmr'],0x27b0000)
+            r.write(0x27b0000,code.read_bytes());r.write(MARK,bytes(24))
+            root=word(0x225241c)
+            available=[i for i in range(8,0,-1)if r.read(root+36*i+34,1)==b'\0'and
+                list(struct.unpack('<2I',r.read(root+36*i,8)))==[root+36*i]*2]
+            assert available,'no unused native alarm slot for test'
+            slot=available[0];node=root+36*slot;old=r.read(node,36);old_current=r.read(0x2319dfc,4)
+            try:
+                r.write(DATA+0x2000,struct.pack('<2I',0,2))
+                assert call('native_ros_def_alm',slot,0x27b0000,1,DATA+0x2000)==0
+                assert call('native_ros_dly_tsk',5)==0
+                captured=list(struct.unpack('<6I',r.read(MARK,24)))
+                assert captured[0]==node and captured[2]==0x2319e00 and captured[3]==1 and captured[5]==1,captured
+                assert r.read(node+34,1)==b'\0'and list(struct.unpack('<2I',r.read(node,8)))==[node,node]
+                report['C_ROS_alarm_callback']={'slot':slot,'record':hex(node),'probe':probe,'entry_registers_SP_count':captured,
+                    'registered_through_native_def_alm':True,'real_clock_and_RETI_ret_tmr':True,'callback_count':1,
+                    'record_inactive_and_unlinked_after_callback':True,'queue_or_timer_fixtures':False}
+            finally:
+                r.write(node,old)
+                if word(0x2319dfc)==node:r.write(0x2319dfc,old_current)
+            assert r.read(node,36)==old
+            report['C_ROS_alarm_callback']['alarm_configuration_restored']=True
+        if wait_pcs:
+            from test_ros_wait import WAKE_MARK,WAKE_PROBE
+            from ros_runtime_probe import build as build_coordinated,STATE_WORDS
+            code,coordinated_entry,probe=build_coordinated(out/'coordinated-wakeup-probe',symbols);r.write(WAKE_PROBE,code.read_bytes())
+            initial_wake=r.read(current+58,2);assert initial_wake==b'\0\0'
+            r.write(DATA+0x2100,b'\xa5'*8)
+            assert call('native_ros_get_tim',DATA+0x2100)==0
+            assert r.read(DATA+0x2102,2)==b'\xa5\xa5','get_tim touched SYSTIME padding'
+            r.write(DATA+0x2110,struct.pack('<2I',0x8000,0x12345678))
+            assert call('native_ros_set_tim',DATA+0x2110)==0xffffffdf
+            assert call('native_ros_can_wup',DATA+0x2120,0)==0 and word(DATA+0x2120)==0
+            assert call('native_ros_tslp_tsk',0)==0xffffffab
+            start=word(symbols['native_system_tick'])
+            assert call('native_ros_tslp_tsk',2)==0xffffffab
+            end=word(symbols['native_system_tick']);assert 0<(end-start)&0xffffffff<10000
+            assert word(symbols['native_current_tcb'])==current
+            assert r.read(current+8,8)==struct.pack('<2I',current+8,current+8)
+            root=word(0x225241c)
+            slots=[i for i in range(8,0,-1)if r.read(root+36*i+34,1)==b'\0'and
+                list(struct.unpack('<2I',r.read(root+36*i,8)))==[root+36*i]*2]
+            assert len(slots)>=2,'need two initially unused real alarm slots'
+            slot,spare=slots[:2];nodes=[root+36*slot,root+36*spare];old_records={n:r.read(n,36)for n in nodes};old_current=r.read(0x2319dfc,4)
+            wakes=[]
+            try:
+                for timeout,forced_early_ticks in [(10,0),(0xffffffff,0),(10,3)]:
+                    r.write(WAKE_MARK,bytes(STATE_WORDS*4))
+                    r.write(WAKE_MARK+27*4,struct.pack('<I',forced_early_ticks))
+                    assert call(coordinated_entry,task_id,timeout,slot,spare)==0
+                    raw=list(struct.unpack('<'+str(STATE_WORDS)+'I',r.read(WAKE_MARK,STATE_WORDS*4)))
+                    observed=raw[:3]
+                    assert observed==[task_id,0,1],observed
+                    assert raw[3]==3 and raw[4]==current and raw[15]==0 and raw[16]==0
+                    assert raw[18]==raw[19]+1 and raw[19]<=8
+                    events=[raw[28+8*i:36+8*i]for i in range(min(raw[26],8))]
+                    assert events and events[-1][5:7]==[1,0]
+                    for event in events:
+                        tick,callback_current,target_state,flags,phase,action,result,after_tick=event
+                        if action==2:
+                            assert callback_current==current and not target_state&0x04000000 and not flags&1 and phase in (1,2) and result==0
+                        else:assert action==1 and callback_current!=current and target_state&0x04000000 and flags&1 and result==0
+                    if forced_early_ticks:assert raw[19]>=1,'forced pre-sleep race not exercised'
+                    assert word(symbols['native_current_tcb'])==current and r.read(current+58,2)==initial_wake
+                    assert r.read(current+8,8)==struct.pack('<2I',current+8,current+8),'wake left timer node linked'
+                    for node in nodes:assert r.read(node+34,1)==b'\0'and r.read(node,8)==struct.pack('<2I',node,node)
+                    wakes.append({'timeout':timeout,'return':0,'alarm_callback':observed,'forced_early_ticks':forced_early_ticks,
+                        'coordination':{'arm_tick_before':raw[9],'arm_tick_after':raw[10],'sleep_tick_before':raw[11],'sleep_current_before':hex(raw[12]),'sleep_target_state_before':hex(raw[13]),'sleep_wait_flags_before':raw[14],'return_tick':raw[17],'callback_count':raw[18],'early_race_count':raw[19],'events':events,'raw_words':raw}})
+            finally:
+                for node in nodes:r.write(node,old_records[node])
+                if word(0x2319dfc)in nodes:r.write(0x2319dfc,old_current)
+            assert all(r.read(node,36)==old_records[node]for node in nodes)
+            report['C_ROS_sleep_wakeup']={'poll_return':-85,'timed_sleep_return':-85,'timed_sleep_ticks':(end-start)&0xffffffff,
+                'alarm_wakes':wakes,'probe':probe,'real_GUI_task_resumed':True,'alarm_configuration_restored':True,
+                'timer_nodes_unlinked_after_return':True,'no_context_timer_queue_or_wakeup_fixture':True,
+                'get_time_padding_preserved':True,'invalid_set_time_rejected':True,'self_cancel_wakeup_return':0,
+                'single_GUI_call_arms_and_sleeps':True,'count_budget_unchanged':10000,'narrow_early_race_rearm_only':True,
+                'forced_early_race_is_separate_diagnostic_case':True}
+        if control_pcs:
+            priority=r.read(current+60,1)[0]+1
+            assert call('native_ros_task_query',DATA+0x2200,0)==0
+            assert word(DATA+0x2200)==priority and not word(DATA+0x2204)&0x18
+            assert call('native_ros_dis_dsp')==0 and r.read(0x2319e01,1)[0]&1
+            assert call('native_ros_ena_dsp')==0 and not r.read(0x2319e01,1)[0]&1
+            assert call('native_ros_chg_pri',0,priority)==0
+            assert call('native_ros_rot_rdq',0)==0
+            assert word(symbols['native_current_tcb'])==current and r.read(current+60,1)[0]+1==priority
+            # An existing non-GUI task is suspended only in this disposable
+            # guest. Resume it through the real API, including E_QOVR for a
+            # repeated suspend. Do not forge its TCB or saved CPU frame.
+            candidates=[i for i in [5,6,3]if i!=task_id and word(base+72*i+24)and not r.read(base+72*i+63,1)[0]&0x18]
+            assert candidates,'no live task available for suspend/resume regression'
+            other_id=candidates[0];other=base+72*other_id
+            assert call('native_ros_sus_tsk',other_id)==0
+            try:
+                assert r.read(other+63,1)[0]&8
+                assert call('native_ros_sus_tsk',other_id)==0xffffffb7
+            finally:assert call('native_ros_rsm_tsk',other_id)==0
+            assert not r.read(other+63,1)[0]&8
+            from test_ros_wait import WAKE_MARK,WAKE_PROBE
+            from ros_runtime_probe import build as build_coordinated,STATE_WORDS
+            code,coordinated_entry,probe=build_coordinated(out/'coordinated-release-probe',symbols);r.write(WAKE_PROBE,code.read_bytes())
+            root=word(0x225241c)
+            slots=[i for i in range(8,0,-1)if r.read(root+36*i+34,1)==b'\0'and r.read(root+36*i,8)==struct.pack('<2I',root+36*i,root+36*i)]
+            assert len(slots)>=2;slot,spare=slots[:2];nodes=[root+36*slot,root+36*spare]
+            old_records={n:r.read(n,36)for n in nodes};old_current=r.read(0x2319dfc,4)
+            sem=0x2319ec4+12*8;old_sem=r.read(sem,12);assert old_sem[:8]==struct.pack('<2I',sem,sem)
+            initial_wake=r.read(current+58,2);release_cases=[]
+            try:
+                assert call('native_ros_vchg_semcnt',8,0)==0
+                configured_sem=r.read(sem,12)
+                for forced_early_ticks in [0,3]:
+                    r.write(WAKE_MARK,bytes(STATE_WORDS*4));r.write(WAKE_MARK+24*4,struct.pack('<I',1));r.write(WAKE_MARK+27*4,struct.pack('<I',forced_early_ticks))
+                    assert call(coordinated_entry,task_id,20,slot,spare)==0xffffffaa
+                    raw=list(struct.unpack('<'+str(STATE_WORDS)+'I',r.read(WAKE_MARK,STATE_WORDS*4)))
+                    observed=raw[:3];assert observed==[task_id,0,1],observed
+                    assert raw[3]==3 and raw[4]==current and raw[15]==0 and raw[16]==0xffffffaa and raw[24]==1
+                    assert raw[18]==raw[19]+1 and raw[19]<=8
+                    events=[raw[28+8*i:36+8*i]for i in range(min(raw[26],8))]
+                    assert events and events[-1][5:7]==[1,0]
+                    for event in events:
+                        tick,callback_current,target_state,flags,phase,action,result,after_tick=event
+                        if action==2:assert callback_current==current and not target_state&0x04000000 and not flags&0x20 and phase in (1,2) and result==0
+                        else:assert action==1 and callback_current!=current and target_state&0x04000000 and flags&0x20 and result==0
+                    if forced_early_ticks:assert raw[19]>=1
+                    assert word(symbols['native_current_tcb'])==current and r.read(current+58,2)==initial_wake
+                    assert r.read(sem,12)==configured_sem and r.read(current+8,8)==struct.pack('<2I',current+8,current+8)
+                    ready_next,ready_previous=struct.unpack('<2I',r.read(current,8));assert word(ready_next+4)==current and word(ready_previous)==current
+                    assert not struct.unpack('<H',r.read(current+64,2))[0]&0x20
+                    for node in nodes:assert r.read(node+34,1)==b'\0'and r.read(node,8)==struct.pack('<2I',node,node)
+                    release_cases.append({'timeout':20,'return':-86,'alarm_callback':observed,'forced_early_ticks':forced_early_ticks,'coordination':{'mode':1,'wait_flag':0x20,'arm_tick_before':raw[9],'arm_tick_after':raw[10],'wait_tick_before':raw[11],'return_tick':raw[17],'callback_count':raw[18],'early_race_count':raw[19],'events':events,'raw_words':raw},'sem_12bytes_restored_to_configured_state':True,'TCB_ready_and_timer_links_valid':True,'wake_count_unchanged':True})
+            finally:
+                r.write(sem,old_sem)
+                for node in nodes:r.write(node,old_records[node])
+                if word(0x2319dfc)in nodes:r.write(0x2319dfc,old_current)
+            assert r.read(sem,12)==old_sem and all(r.read(node,36)==old_records[node]for node in nodes)
+            report['C_ROS_task_controls']={'GUI_priority':priority,'query_priority_and_state_checked':True,
+                'dispatch_disabled_then_enabled':True,'same_priority_change_and_ready_rotation_returned':True,
+                'suspended_other_task_id':other_id,'repeated_suspend_return':-73,'task_resumed_without_TCB_fixture':True,
+                'semaphore_wait_released_by_alarm_return':-86,'release_callback':observed,'probe':probe,'coordinated_semaphore_cases':release_cases,'single_GUI_call_arms_and_waits':True,'wait_flag_checked':0x20,'sem_all_12_bytes_restored':True,
+                'timer_and_wait_nodes_unlinked':True,'alarm_and_semaphore_configuration_restored':True,
+                'no_context_scheduler_queue_or_release_fixture':True,
+                'clear_current_scope':'separate synthetic-input oracle executes actual normal/IRQ context transfer; GUI not deleted'}
+        if 'native_heap_allocate'in symbols:
+            table=word(0x2000210);entries=list(struct.unpack('<6I',r.read(table,24)))
+            names=['native_runtime_malloc','native_runtime_free','native_runtime_calloc','native_runtime_realloc','native_heap_init']
+            assert table==0x200021c and entries==[symbols[n]for n in names]+[0]
+            first=call(entries[0],16);assert first
+            payload=b'heap C ABI test!';assert len(payload)==16;r.write(first,payload)
+            zeros=call(entries[2],3,3);assert zeros and r.read(zeros,12)==b'\0'*12
+            assert call('native_heap_block_size',zeros)==13
+            guard=call(entries[0],8);assert guard
+            moved=call(entries[3],first,32);assert moved and r.read(moved,16)==payload
+            call(entries[1],zeros);call(entries[1],moved);call(entries[1],guard)
+            report['native_runtime_heap']={'through_exported_CRTL_table':True,'table':hex(table),
+                'entries':dict(zip(names,map(hex,entries))),
+                'malloc_payload_preserved_by_realloc':True,'calloc_three_by_three_zeroed_bytes':12,
+                'block_size_keeps_low_flag_bit':True,'allocations_explicitly_freed':3,
+                'native_ROS_semaphore_4_executed':True,'no_heap_or_semaphore_fixture':True,
+                'semaphore_implementation':'recovered C body with PSR/RETI boundary'if 'native_ros_vchg_semcnt'in symbols else'factory',
+                'init_slot_checked_without_resetting_running_heap':True}
+        if 'native_gui_CreateWindowEx'in symbols:
+            # Registered native button class and desktop/window backends run;
+            # no allocation, callback or invalidation fixture is installed.
+            first_child=word(home+192);control_id=0x7e51
+            r.write(DATA,b'button\0C control\0')
+            assert call('native_gui_GetDlgItem',home,control_id)==0
+            button=call('native_gui_CreateWindowEx',DATA,DATA+7,0,0,control_id,4,180,32,14,home,0x12345678)
+            assert button not in (0,0xffffffff)
+            assert word(button)==0x120001 and word(button+116)==symbols['native_control_button_proc']
+            assert word(button+184)==home and word(button+188)==home
+            assert call('native_gui_GetDlgItem',home,control_id)==button
+            assert call('native_gui_GetParent',button)==home
+            assert call('native_gui_DestroyControl',button)==1
+            assert call('native_gui_GetDlgItem',home,control_id)==0 and word(home+192)==first_child
+            report['native_button_lifecycle']={'created_and_destroyed':True,'class':'button','window':hex(button),
+                'C_create_entry':hex(symbols['native_gui_CreateWindowEx']),
+                'C_destroy_entry':hex(symbols['native_gui_DestroyControl']),
+                'stack_arguments':7,'native_callbacks_allocator_desktop':True,'no_callback_or_allocator_fixture':True}
+            if 'native_gui_internal_KeyToChar'in symbols:
+                edit_id=control_id+1;r.write(DATA,b'edit\0\0')
+                edit=call('native_gui_CreateWindowEx',DATA,DATA+5,0,0,edit_id,4,180,48,18,home,0)
+                assert edit not in (0,0xffffffff)and word(edit+116)==symbols['native_control_edit_proc']
+                for flags in [3,0x103]:
+                    r.write(DATA+128,struct.pack('<7I',edit,0x10,30,flags,0,0,0))
+                    assert call('native_gui_TranslateMessage',DATA+128)==1
+                    assert word(DATA+140)==flags&0xfffffffc
+                assert call('native_gui_GetWindowText',edit,DATA+256,16)==2
+                assert r.read(DATA+256,3)==b'aA\0'
+                assert call('native_gui_DestroyControl',edit)==1
+                assert call('native_gui_GetDlgItem',home,edit_id)==0 and word(home+192)==first_child
+                report['native_edit_translation']={'characters':'aA','original_scan_code':30,
+                    'C_translate_entry':hex(symbols['native_gui_TranslateMessage']),
+                    'native_edit_callback_and_text_buffer':True,'no_callback_or_allocator_fixture':True,
+                    'edit_destroyed_after_test':True}
+            if 'native_gui_DialogBoxIndirectParam'in symbols:
+                from gui_dialog_probe import build as build_probe
+                at,code,proc,probe=build_probe(out,symbols);r.write(at,code)
+                state=DATA+0x1800
+                template=DATA+0x1000;controls=DATA+0x1100;strings=DATA+0x1200
+                r.write(strings,b'button\0C modal\0OK\0')
+                observations=[]
+                for mode in range(4):
+                    r.write(state,b'\0'*60+struct.pack('<I',mode))
+                    # Recovered DefaultDialogProc creates real native buttons.
+                    r.write(template,struct.pack('<12I',0x18010000,0,8,40,120,80,strings+7,0,0,2,controls,0))
+                    r.write(controls,struct.pack('<10I',strings,0x08030001,8,30,40,18,1,strings+15,0,0)+
+                        struct.pack('<10I',strings,0x08010000,60,30,40,18,2,strings+15,0,0))
+                    old_style=word(home+36);old_paint=word(0x22932ec);old_hosted=word(home+212)
+                    result=call('native_gui_DialogBoxIndirectParam',template,home,proc,0x13572468)
+                    observed=list(struct.unpack('<16I',r.read(state,64)))
+                    assert result==([7,2,2,7][mode])and observed[2]==0x13572468,(mode,result,observed)
+                    assert observed[0]not in(0,0xffffffff)and observed[1]not in(0,0xffffffff)
+                    assert observed[3]&0x04000000,'modal owner was not disabled'
+                    if mode==0:assert observed[4:7]==[1,ord('a'),1],observed
+                    if mode==1:assert observed[7]==2,observed
+                    if mode==2:assert observed[8]==1,observed
+                    if mode==3:assert observed[9:11]==[2,2]and observed[6]==1,observed
+                    assert word(home+36)==old_style and word(home+192)==first_child
+                    assert word(home+212)==old_hosted,'hosted main-window list was not restored'
+                    assert word(0x22932ec)==old_paint
+                    assert word(symbols['native_active_hwnd'])==home
+                    observations.append({'mode':mode,'result':result,'events':observed})
+                report['native_modal_dialog']={'result':result,'events':observed,
+                    'C_modal_entry':hex(symbols['native_gui_DialogBoxIndirectParam']),
+                    'C_end_entry':hex(symbols['native_gui_EndDialog']),
+                    'native_control_and_default_dialog_callback':True,
+                    'no_callback_allocator_message_delivery_fixture':True,
+                    'test_C_callback':probe,'owner_disabled_then_restored':True,
+                    'child_and_hosted_windows_cleaned':True,'character':'a',
+                    'post_translate_dispatch_quit_executed':True,
+                    'C_default_dialog_entry':hex(symbols['native_gui_DefaultDialogProc']),
+                    'escape_closed_dialog':True,'close_message_closed_dialog':True,
+                    'arrow_focus_and_default_button_changed':True,'modes':observations}
+    else:
+        if case=='resource':
+            old_init=r.read(0x20803f6,4);r.write(0x20803f6,bytes.fromhex('046c4006'));r.write(RET,bytes.fromhex('4006'))
+            sector_pcs=(0x2081e62,0x2081ec0)
+            for pc in sector_pcs:assert r.command(f'Z0,{pc:x},2')=='OK'
+            assert call('native_fs_init')==0 and word(0x2391888)==1
+            r.write(DATA,b'A:\\TEST.TXT\0rb\0');fd=call('native_fs_fopen',DATA,DATA+12);assert fd
+            assert call('native_fs_fread',DATA+128,1,12,fd)==12
+            assert r.read(DATA+128,12)==b'hello B SD!\n';assert call('native_fs_fclose',fd)==0
+        qmp('cont');tap(143,34);qmp('stop');assert word(0x22a6dd4)==9
+        qmp('cont');tap(37,130 if case=='resource'else 70);qmp('stop');settle()
+        window=word(symbols['native_active_hwnd']);expected=symbols['native_resource_window_proc'if case=='resource'else'native_settings_proc']
+        assert window!=home and word(window+0x74)==expected,(case,hex(window),hex(word(window+0x74)),list(map(hex,r.regs())))
+        shot('native-'+case)
+        assert call('native_gui_GetActiveWindow')==window
+        assert call('native_gui_GetWindowCallbackProc',window)==expected
+        qmp('cont');tap(150,10);qmp('stop');settle()
+        assert word(symbols['native_active_hwnd'])==home,'native titlebar close did not return home'
+        shot('native-'+case+'-closed')
+        report.update(window=hex(window),callback=hex(expected),opened_through_native_touch=True,
+            closed_without_confirming_edits=True,sector_operations=io,
+            scope='native window create/paint/close'+('; actual FAT16 metadata/TEST.TXT through a sector fixture'if case=='resource'else'; no setting confirmed or saved'))
+        if case=='resource':
+            assert io and not any(item['pc']==hex(sector_pcs[1])for item in io),'read-only resource test wrote sectors'
+            for pc in sector_pcs:assert r.command(f'z0,{pc:x},2')=='OK'
+            r.write(0x20803f6,old_init)
+    if case=='abi-ros'and lifecycle_pcs:
+        # Last GUI action only: terminate an existing background task in the
+        # disposable guest. All UI/audio-independent checks above are done;
+        # no hardware task is killed or original NAND modified.
+        candidates=[i for i in [5,6]if i!=task_id and word(base+72*i+24)and not r.read(base+72*i+63,1)[0]&16]
+        assert candidates;victim_id=candidates[0];victim=base+72*victim_id
+        previous_entry=word(victim+24)
+        assert call('native_ros_ter_tsk',victim_id)==0
+        assert word(victim+24)==previous_entry and r.read(victim+63,1)[0]&16
+        assert r.read(victim,8)==struct.pack('<2I',victim,victim)
+        assert r.read(victim+8,8)==struct.pack('<2I',victim+8,victim+8)and r.read(victim+64,2)==b'\0\0'
+        assert word(symbols['native_current_tcb'])==current
+        report['C_ROS_task_termination']={'task_id':victim_id,'return':0,'entry_kept_for_restart':True,
+            'dormant_bit_set':True,'ready_wait_and_timer_nodes_unlinked':True,'wait_flags_cleared':True,
+            'GUI_task_remained_current':True,'no_TCB_queue_or_termination_fixture':True,
+            'scope':'existing background task terminated only in the disposable guest after all other GUI checks'}
+    if scheduler_pcs:
+        from collections import Counter
+        all_hits=Counter(scheduler_trace);hits={n:all_hits[n]for n in scheduler_pcs.values()if all_hits[n]};assert set(hits)==set(scheduler_pcs.values())
+        report['C_ROS_scheduler']={'entries':{name:hex(pc)for pc,name in scheduler_pcs.items()},
+            'entry_hits':hits,'legacy_entry_negative_guards':list(map(hex,sorted(legacy_scheduler))),
+            'legacy_entries_not_executed':True,'context_switch_fixtures':False,
+            'includes_real_GUI_delay_and_semaphore_timeout':True}
+        if irq_pcs:
+            irq_hits={n:all_hits[n]for n in irq_pcs.values()if all_hits[n]};assert set(irq_hits)==set(irq_pcs.values())
+            report['C_ROS_IRQ']={'entries':{n:hex(pc)for pc,n in irq_pcs.items()},'entry_hits':irq_hits,
+                'legacy_entries_not_executed':True,'context_timer_queue_fixtures':False}
+        if clock_pcs:
+            clock_hits={n:all_hits[n]for n in clock_pcs.values()if all_hits[n]};assert set(clock_hits)==set(clock_pcs.values())
+            report['C_ROS_clock_entry']={'entries':{n:hex(pc)for pc,n in clock_pcs.items()},'entry_hits':clock_hits,
+                'legacy_entries_not_executed':True,'clock_or_context_fixtures':False}
+        if wait_pcs:
+            wait_hits={n:all_hits[n]for n in wait_pcs.values()if all_hits[n]};assert set(wait_hits)==set(wait_pcs.values())
+            report['C_ROS_wait_services']={'entries':{n:hex(pc)for pc,n in wait_pcs.items()},'entry_hits':wait_hits,
+                'legacy_entries_not_executed':True}
+        if control_pcs:
+            control_hits={n:all_hits[n]for n in control_pcs.values()if all_hits[n]}
+            assert set(control_pcs.values())-{'native_ros_task_clear_current'}<=set(control_hits)
+            report['C_ROS_task_control_entries']={'entries':{n:hex(pc)for pc,n in control_pcs.items()},'entry_hits':control_hits,
+                'legacy_entries_not_executed':True,'GUI_task_clear_not_executed':True}
+        if lifecycle_pcs:
+            hits={n:all_hits[n]for n in lifecycle_pcs.values()if all_hits[n]}
+            assert hits.get('native_ros_ter_tsk',0)>0
+            report['C_ROS_task_lifecycle_entries']={'entries':{n:hex(pc)for pc,n in lifecycle_pcs.items()},'entry_hits':hits,
+                'legacy_entries_not_executed':True,'create_start_sys_sta_exit_scope':'separate reset/registered-task test; no GUI deletion'}
+        for pc in set(scheduler_pcs)|set(irq_pcs)|set(clock_pcs)|set(wait_pcs)|set(control_pcs)|set(lifecycle_pcs)|legacy_scheduler:assert r.command(f'z0,{pc:x},2')=='OK'
+    if provider_trace is not None:report['C_GUI_provider_entry_trace']=provider_trace.finish()
+    r.write(0x1000022,old_vbus)
+    (out/'subsystems-runtime-validation.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8',newline='\n')
+    if provider_trace is not None:provider_trace.close()
+    return report
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--kernel',type=Path,default=ROOT/'firmware-rebuild/build/subsystems/kernel-9288s-subsystems-rebuilt.bin')
+    p.add_argument('--nand',type=Path,required=True);p.add_argument('--case',choices=['abi-ros','resource','settings'],required=True)
+    p.add_argument('--trace-gui-providers',action='store_true',help='Observe one-shot C GUI entries and guard their original ROM entries during abi-ros')
+    p.add_argument('--out',type=Path,required=True);a=p.parse_args()
+    if a.trace_gui_providers and a.case!='abi-ros':p.error('--trace-gui-providers requires --case abi-ros')
+    def checked_exercise(r,q,o,k):
+        try:return exercise(r,q,o,k,a.case,trace_gui_providers=a.trace_gui_providers)
+        except Exception as error:
+            observation={'kernel_sha256':hashlib.sha256(k.read_bytes()).hexdigest(),
+                'error':str(error),'case':a.case,'registers':list(map(hex,r.regs())),
+                'modal_probe_words':list(struct.unpack('<16I',r.read(DATA+0x1800,64))),'coordinated_wakeup_words':list(struct.unpack('<92I',r.read(0x2743900,368))),
+                'physical_device':False}
+            (o/'runtime-failure-observation.json').write_text(json.dumps(observation,indent=2)+'\n',encoding='utf-8',newline='\n')
+            q('screendump',{'filename':str((o/'runtime-failure.ppm').resolve())})
+            from PIL import Image
+            Image.open(o/'runtime-failure.ppm').save(o/'runtime-failure.png')
+            raise
+    sys.modules['test_desktop_runtime_qemu']=types.SimpleNamespace(exercise=checked_exercise)
+    sys.argv=['smoke','--kernel',str(a.kernel),'--nand',str(a.nand),'--output-dir',str(a.out),
+        '--desktop-ui','--leave-card-pin','--skip-launcher-probe']
+    smoke_sd_boot_qemu.main()
+if __name__=='__main__':main()

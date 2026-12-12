@@ -1,0 +1,64 @@
+{
+  "original_RTC_backend_closure": [
+    "0x2004bcc",
+    "0x2004c58",
+    "0x2004c98",
+    "0x2004cd2",
+    "0x2004d8a",
+    "0x2004dee",
+    "0x2004f34",
+    "0x2004fea",
+    "0x2005054"
+  ],
+  "actual_C_provider_calls": [
+    {
+      "address": "0x2004f96",
+      "original": "00c095c4961d",
+      "provider": "native_runtime_memcpy",
+      "delay": true,
+      "kind": "actual CALL relocation, no PC transfer/return stub"
+    },
+    {
+      "address": "0x2004dde",
+      "original": "00c0a1c40b1d",
+      "provider": "native_runtime_unsigned_remainder",
+      "delay": true,
+      "kind": "actual CALL relocation, no PC transfer/return stub"
+    },
+    {
+      "address": "0x2004cf8",
+      "original": "00c0a1c45c1d",
+      "provider": "native_runtime_signed_divide",
+      "delay": true,
+      "kind": "actual CALL relocation, no PC transfer/return stub"
+    },
+    {
+      "address": "0x2004d08",
+      "original": "00c0a1c4541d",
+      "provider": "native_runtime_signed_divide",
+      "delay": true,
+      "kind": "actual CALL relocation, no PC transfer/return stub"
+    },
+    {
+      "address": "0x2004ca8",
+      "original": "00c0a1c4a61d",
+      "provider": "native_runtime_unsigned_remainder",
+      "delay": true,
+      "kind": "actual CALL relocation, no PC transfer/return stub"
+    },
+    {
+      "address": "0x2004cbc",
+      "original": "00c0a1c49c1d",
+      "provider": "native_runtime_unsigned_remainder",
+      "delay": true,
+      "kind": "actual CALL relocation, no PC transfer/return stub"
+    },
+    {
+      "address": "0x2004e12",
+      "original": "00c0a0c4bc1d",
+      "provider": "native_runtime_map_divide",
+      "delay": true,
+      "kind": "actual CALL relocation, no PC transfer/return stub"
+    }
+  ]
+}

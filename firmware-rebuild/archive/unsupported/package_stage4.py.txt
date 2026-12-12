@@ -1,0 +1,468 @@
+"""Snapshot the ongoing whole-system C effort with a fresh archive rebuild."""
+from pathlib import Path
+import argparse,json,os,re,shutil,subprocess,sys,tempfile,uuid,zipfile
+from package_stage2 import ROOT,sha,read,config
+
+def run_unittests(source,env,log):
+    """Always preserve captured output before checking the return code."""
+    result=subprocess.run([sys.executable,'-m','unittest','discover','-s','firmware-rebuild/tests','-v'],cwd=source,
+        env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
+    Path(log).write_bytes(result.stdout)
+    print('Fresh unittest output: '+str(log),flush=True)
+    result.check_returncode()
+    return result.stdout.decode('utf-8',errors='replace')
+
+def promote_package(staged,published,publish_repository=None):
+    """Keep the accepted directory intact until every new check has passed."""
+    repository=Path(publish_repository or ROOT).resolve()
+    parent=(repository.parents[1]/'local').resolve();base=(repository/'firmware-rebuild/build').resolve()
+    assert published.resolve()==parent/'9288S-System-C-progress'
+    assert staged.resolve().is_relative_to(base) and staged.is_dir()
+    assert read(staged/'CURRENT-VALIDATION-STATUS.json')['result']=='PASS_DEVELOPMENT_SNAPSHOT'
+    for directory in (staged,published):
+        if directory.exists():
+            for path in (directory,*directory.rglob('*')):
+                assert not path.is_symlink() and not(path.stat().st_file_attributes&0x400 if hasattr(path.stat(),'st_file_attributes')else False)
+                assert '.git'not in path.relative_to(directory).parts
+    backup=None
+    if published.exists():
+        old=read(published/'CURRENT-VALIDATION-STATUS.json')['kernel_sha256']
+        backup=parent/(published.name+'-previous-'+old[:12]+'-'+uuid.uuid4().hex[:8])
+        assert backup.parent.resolve()==parent and not backup.exists()
+        os.replace(published,backup)
+    try:os.replace(staged,published)
+    except BaseException:
+        if backup is not None:os.replace(backup,published)
+        raise
+    return backup
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--runtime-prefix',default='heap-c')
+    parser.add_argument('--abi-runtime')
+    parser.add_argument('--rebuild-dir',type=Path,help='Parent for fresh archive extraction and generated build; published staging stays in the workspace')
+    parser.add_argument('--publish-repository',type=Path,help='Existing repository whose local-package directory receives the fully validated snapshot; source/build may be on the temporary drive')
+    parser.add_argument('--reuse-oracle-source-root',type=Path)
+    parser.add_argument('--reuse-oracle-archive',type=Path)
+    parser.add_argument('--reuse-shadow-record-metadata',action='store_true',help='C578 only: exact post-result subject annotation plus three fresh shadow executions')
+    args=parser.parse_args()
+    if bool(args.reuse_oracle_source_root)!=bool(args.reuse_oracle_archive):
+        parser.error('--reuse-oracle-source-root and --reuse-oracle-archive must be supplied together')
+    if args.reuse_shadow_record_metadata and not args.reuse_oracle_source_root:
+        parser.error('--reuse-shadow-record-metadata requires both reference source and sealed archive')
+    args.abi_runtime=args.abi_runtime or args.runtime_prefix+'-abi'
+    if not re.fullmatch(r'[a-zA-Z0-9_-]+',args.runtime_prefix):raise ValueError('invalid runtime prefix')
+    if not re.fullmatch(r'[a-zA-Z0-9_-]+',args.abi_runtime):raise ValueError('invalid ABI runtime folder')
+    base=ROOT/'firmware-rebuild/build';built=base/'system-linked';report=read(built/'system-C-build-validation.json')
+    function_count=len(read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions'])
+    expected=report['output_sha256'];assert sha(built/'kernel-system-C.bin')==expected
+    api_registry=read(built/'API-registry-manifest.json')
+    assert api_registry['profile_providers']==function_count
+    assert api_registry['C_type_self_validation']['all_profile_provider_C_declarations_and_symbolic_aliases_checked']
+    assert api_registry['C_type_self_validation']['emitted_C_prototypes_actual_AST_verified']==api_registry['recovered_C_slots']
+    publish_repository=Path(args.publish_repository or ROOT).resolve()
+    assert publish_repository.is_dir()
+    assert read(publish_repository/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['source_sha256']==read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['source_sha256']
+    published=publish_repository.parents[1]/'local/9288S-System-C-progress'
+    publication_stage_base=publish_repository/'firmware-rebuild/build'
+    files={}
+    for path in (ROOT/'firmware-rebuild').rglob('*'):
+        rel=path.relative_to(ROOT)
+        if path.is_file()and'build'not in rel.parts and'__pycache__'not in rel.parts:files[rel.as_posix()]=path
+    for path in (ROOT/'firmware-rebuild/tools').glob('*.py'):files[path.relative_to(ROOT).as_posix()]=path
+    for name in ['tools/firmware_version.py','dependencies.lock.json','VERSION','LICENSE']:files[name]=ROOT/name
+    # An interrupted validation must not replace the last published source.
+    archive=base/'pending-system-C-progress-source.zip'
+    with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9)as z:
+        for name,path in sorted(files.items()):
+            item=zipfile.ZipInfo('source/'+name,(2026,12,10,0,0,0));item.compress_type=zipfile.ZIP_DEFLATED
+            z.writestr(item,path.read_bytes(),compresslevel=9)
+    rebuild_parent=args.rebuild_dir.resolve()if args.rebuild_dir else base
+    rebuild_parent.mkdir(parents=True,exist_ok=True)
+    verify=Path(tempfile.mkdtemp(prefix='system-C-source-rebuild-',dir=rebuild_parent))
+    with zipfile.ZipFile(archive)as z:
+        assert z.testzip()is None
+        for name in z.namelist():
+            assert(verify/name).resolve().is_relative_to(verify.resolve());z.extract(name,verify)
+    source=verify/'source';env=os.environ.copy();assert not(source/'.git').exists()
+    for key in ['GITHUB_REF','GITHUB_REF_TYPE','GITHUB_REF_NAME']:env.pop(key,None)
+    env.update(BBK9288S_SOURCE=str(config.SOURCE.resolve()),BBK9288S_TOOLCHAIN=str(config.TOOLCHAIN.parent.resolve()),
+        BBK9288S_QEMU=str(config.QEMU.resolve()))
+    def run(*args):subprocess.run([sys.executable,*args],cwd=source,env=env,check=True)
+    fresh=source/'firmware-rebuild/build'
+    reuse_context=None;reuse_report=None
+    if args.reuse_oracle_source_root:
+        if args.reuse_shadow_record_metadata:
+            from oracle_shadow_record_reuse import prepare_reuse,reuse_oracle
+        elif function_count==693:
+            from oracle_C693_noreturn_reuse import prepare_reuse,reuse_oracle
+        else:
+            from oracle_reuse import prepare_reuse,reuse_oracle
+        reuse_context=prepare_reuse(args.reuse_oracle_source_root,args.reuse_oracle_archive,archive,source,config)
+    def seed_opcode_cache(destination):
+        destination.mkdir(parents=True,exist_ok=True)
+        for path in (fresh/'baseline').glob('opcode-*'):
+            if path.is_file():shutil.copy2(path,destination/path.name)
+    run('firmware-rebuild/tools/rebuild_native.py')
+    seed_opcode_cache(fresh/'subsystems');run('firmware-rebuild/tools/rebuild_subsystems.py')
+    seed_opcode_cache(fresh/'c-recovery')
+    run('firmware-rebuild/tools/rebuild_subsystems.py','--c-profile','firmware-rebuild/profiles/c-recovery-9288s.json',
+        '--out','firmware-rebuild/build/c-recovery')
+    run('firmware-rebuild/tools/test_c_recovery.py')
+    seed_opcode_cache(fresh/'system-linked/native');run('firmware-rebuild/tools/build_system_c.py')
+    assert sha(fresh/'system-linked/kernel-system-C.bin')==expected
+    # Fail fast at the subsystem integration boundary, before the full oracle.
+    run('firmware-rebuild/tools/test_ros_boot.py')
+    run('firmware-rebuild/tools/audit_ros_core.py')
+    has_typed_callbacks=bool(read(source/'firmware-rebuild/profiles/system-c-recovery-9288s.json').get('ROM_provider_slots'))
+    if has_typed_callbacks:run('firmware-rebuild/tools/verify_typed_callbacks_runtime.py')
+    if reuse_context:
+        # This is a real fresh compile, not a copied moved module.
+        run('firmware-rebuild/tools/link_c_module.py','--out','firmware-rebuild/build/system-c-validation/moved',
+            '--profile','firmware-rebuild/profiles/system-c-recovery-9288s.json')
+        reuse_report=reuse_oracle(reuse_context,source,config)
+    else:run('firmware-rebuild/tools/test_system_c.py')
+    has_integer=any(f['source']=='runtime_integer.c'for f in read(source/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions'])
+    if has_integer:run('firmware-rebuild/tools/verify_arithmetic_support.py')
+    run('firmware-rebuild/tools/audit_c_stack.py')
+    run('firmware-rebuild/tools/probe_c33_rotate.py')
+    run('firmware-rebuild/tools/inventory_system.py')
+    proof=read(fresh/'system-c-validation/system-C-differential-validation.json')
+    assert proof['result']=='PASS'and proof['C_kernel_sha256']==expected and proof['C_functions_verified']==function_count
+    inventory=read(fresh/'system-inventory/system-recovery-status.json');assert inventory['C_functions_differentially_verified']==function_count
+    text=run_unittests(source,env,fresh/'fresh-source-unittest.log');match=re.search(r'Ran (\d+) tests',text)
+    assert match and'OK'in text and'skipped'not in text;test_count=int(match[1])
+    # A failed build/oracle must not leave another full copy of the accepted
+    # package. Stage the reviewable replacement only after these checks pass.
+    local=Path(tempfile.mkdtemp(prefix='system-C-package-',dir=publication_stage_base))/'9288S-System-C-progress'
+    if published.exists():shutil.copytree(published,local)
+    else:local.mkdir()
+    reports=local/'reports';reports.mkdir(exist_ok=True)
+    # Keep the initial integrated fixture failure beside the later full proof.
+    first_difference=base/'C578-full-validation/test_gui_window_classes/exercise/first-difference.json'
+    if function_count==578 and first_difference.exists():
+        destination=reports/'integration-history/C578-original-bootstrap-fixture'
+        destination.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(first_difference,destination/'first-difference.json')
+        for name in ['C578-full-oracle.log','C578-full-oracle-process.json']:
+            shutil.copy2(base/name,destination/name)
+    runtime_ledger=base/'C578-runtime-integration-v2/runtime-integration-validation.json'
+    if function_count==578 and runtime_ledger.exists():
+        ledger=read(runtime_ledger)
+        assert ledger['kernel_sha256']==expected and ledger['result']=='PASS_EXACT_C578_RUNTIME_CASES'
+        assert ledger['master_unchanged']and ledger['kernel_unchanged']and not ledger['physical_device']
+        shutil.copy2(runtime_ledger,reports/'C578-serial-runtime-integration-validation.json')
+    if function_count==693:
+        runtime_ledger=base/'C693-runtime-integration-v2/runtime-integration-validation.json'
+        if runtime_ledger.exists():
+            ledger=read(runtime_ledger)
+            assert ledger['kernel_sha256']==expected and ledger['result']=='PASS_EXACT_C693_RUNTIME_CASES'
+            assert len(ledger['cases'])==5 and all(row['exit_code']==0 for row in ledger['cases'])
+            assert ledger['master_unchanged']and ledger['kernel_unchanged']and not ledger['physical_device']
+            shutil.copy2(runtime_ledger,reports/'C693-serial-runtime-integration-validation.json')
+        first=base/'c693-final-abi'
+        destination=reports/'integration-history/C693-old-USB-task-test-expectation'
+        destination.mkdir(parents=True,exist_ok=True)
+        for path in first.glob('*'):
+            if path.is_file()and path.suffix in ('.json','.png','.log'):shutil.copy2(path,destination/path.name)
+        for name in ['abi.log','runtime-integration-validation.json','run_C693_runtime.py']:
+            path=base/'C693-runtime-integration'/name
+            if path.exists():shutil.copy2(path,destination/name)
+        observation=base/(args.runtime_prefix+'-abi')/'native-task-entry-observation.json'
+        assert read(observation)['kernel_sha256']==expected
+        shutil.copy2(observation,reports/'C693-native-task-entry-observation.json')
+        bootstrap_failure=base/'system-C-source-rebuild-y6f2q67e/source/firmware-rebuild/build/ros-first-dispatch/normal/boot-first-difference.json'
+        if bootstrap_failure.exists():
+            failed_boot=read(bootstrap_failure)
+            assert failed_boot['implementations'][1]['image_sha256']==expected
+            destination=reports/'integration-history/C693-bootstrap-Task3-identity'
+            destination.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(bootstrap_failure,destination/'boot-first-difference.json')
+        for name in ['C693-fresh-package.log','C693-fresh-package-process.json']:
+            if(base/name).exists():shutil.copy2(base/name,destination/name)
+        old_archive=base/'cache-archives/C693-b1b77d5d29d6-first-boot-test-expectation-source.zip'
+        if old_archive.exists():
+            assert sha(old_archive)=='b1b77d5d29d662dcee62668589e25157a20fe08154c1f430a34da35ab3a55ac1'
+            (local/'history').mkdir(exist_ok=True)
+            shutil.copy2(old_archive,local/'history'/old_archive.name)
+        resolution=base/'C693-preflight-resolution-validation.json'
+        if resolution.exists():
+            preflight=read(resolution)
+            assert preflight['result']=='TARGETED_PREFLIGHTS_PASS_AFTER_DOCUMENTED_TEST_ADAPTATIONS'and not preflight['full_acceptance']
+            destination=reports/'integration-history/C693-remaining-family-preflight'
+            destination.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(resolution,destination/resolution.name)
+            failed=Path(preflight['old_failed_aggregate_unchanged'])
+            assert read(failed)['result']=='FAIL'
+            shutil.copy2(failed,destination/'original-failed-aggregate.json')
+            shutil.copy2(failed.parent/'rows.log',destination/'original-missing-read32.log')
+            for row in preflight['successful_proofs']:
+                proof_path=Path(row['path'])
+                assert sha(proof_path)==row['sha256']and read(proof_path)['C_kernel_sha256']==expected
+                shutil.copy2(proof_path,destination/(row['label']+'-validation.json'))
+            fs_resolution=Path(preflight['FS_paths_resolution_receipt'])
+            assert sha(fs_resolution)==preflight['FS_paths_resolution_receipt_sha256']and read(fs_resolution)['kernel_SHA256']==expected
+            shutil.copy2(fs_resolution,destination/'FS-paths-stat-integration-validation.json')
+            for name in ['C693-fresh-package-v2.log','C693-fresh-package-v2-process.json']:
+                shutil.copy2(base/name,destination/name)
+            old_archive=base/'cache-archives/C693-65f2f3bd0667-stat-fixture-first-failure-source.zip'
+            assert sha(old_archive)=='65f2f3bd0667bbc2aef7baa4fc9508021d14746537f63179aad62b12d5d57e6b'
+            shutil.copy2(old_archive,local/'history'/old_archive.name)
+        entry_coverage=base/'analysis/C693-FS-stream-entry-coverage/FINAL-validation.json'
+        if entry_coverage.exists():
+            entry_proof=read(entry_coverage)
+            assert entry_proof['result']=='PASS'and entry_proof['kernel_SHA256']==expected
+            assert entry_proof['new_direct_actual_calls_per_guest']==92
+            destination=reports/'integration-history/C693-direct-entry-coverage'
+            destination.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(entry_coverage,destination/'direct-entry-resolution-validation.json')
+            for name in ['C693-fresh-package-v3.log','C693-fresh-package-v3-process.json']:
+                shutil.copy2(base/name,destination/name)
+            old_archive=base/'cache-archives/C693-44f330d05ca0-direct-subject-coverage-first-failure-source.zip'
+            assert sha(old_archive)=='44f330d05ca028d25d4214ee0b3fe2605918c3bdad216906d81dfba592f41f53'
+            shutil.copy2(old_archive,local/'history'/old_archive.name)
+        limitations={'kernel_sha256':expected,'whole_system_C_complete':False,
+            'Task_declared_native_end':'0x2083512','Task_later_audited_native_end':'0x2083518',
+            'unreachable_original_epilogue_bytes':6,'next_batch_range_correction_pending':True,
+            'original_tail_retained_in_this_mixed_image':True,
+            'normal_recovered_Task_body_is_nonreturning_C':True,
+            'all_other_dynamic_reference_and_hardware_limits_remain':True}
+        (reports/'C693-known-profile-limitations.json').write_text(json.dumps(limitations,indent=2)+'\n',encoding='utf-8')
+    if has_typed_callbacks:
+        callback=read(fresh/'typed-callback-runtime/validation.json')
+        assert callback['kernel_sha256']==expected and callback['result']=='PASS_TYPED_CALLBACK_STORAGE_AND_SELECTED_REAL_INDIRECT_CALLS'
+        spec=read(source/'firmware-rebuild/profiles/system-c-recovery-9288s.json')
+        ordinary=spec['ROM_provider_slots'];vectors=spec.get('ROM_interrupt_vector_slots',[])
+        assert callback['ROM_slots_read']==len(ordinary)
+        assert len(callback['RAM_slots_verified'])==callback['RAM_slots_expected']==sum('initialized_RAM_address'in row for row in ordinary)
+        assert callback['ROM_interrupt_vector_slots_read']==len(vectors)
+        assert callback['C_entry_instruction_single_stepped_before_full_body']and not callback['callback_return_stubs']
+        assert not callback['all_callbacks_executed_claimed']and not callback['NAND_opened']and not callback['physical_device']
+        shutil.copytree(fresh/'typed-callback-runtime',reports/'typed-callback-runtime',dirs_exist_ok=True)
+    if reuse_report:
+        shutil.copy2(fresh/'system-c-validation/oracle-reuse-validation.json',reports/'oracle-reuse-validation.json')
+        shutil.copy2(fresh/'system-c-validation/oracle-reuse-validation.json',base/'oracle-reuse-validation.json')
+        if (fresh/'system-c-validation/shadow-record-rerun').is_dir():
+            shutil.copytree(fresh/'system-c-validation/shadow-record-rerun',reports/'shadow-record-rerun',dirs_exist_ok=True)
+    arithmetic=None
+    if has_integer:
+        arithmetic=read(fresh/'arithmetic-support-validation/arithmetic-support-validation.json')
+        assert arithmetic['result']=='PASS_SCOPED_ARITHMETIC_SUPPORT'and arithmetic['kernel_sha256']==expected
+        assert arithmetic['compiler_expression_cases']==678 and arithmetic['compiler_expression_modules_are_augmented_not_firmware']
+        assert arithmetic['normalizer_zero_ordinary_completed_equality_cases']==0 and arithmetic['ordinary_firmware_case_count_increase']==0
+        assert not arithmetic['NAND_opened']and not arithmetic['physical_device']
+        assert arithmetic['normalizer_zero_observation']['full_2_to_29_iteration_run_not_executed']
+        shutil.copytree(fresh/'arithmetic-support-validation',reports/'arithmetic-support',dirs_exist_ok=True)
+        shutil.copytree(fresh/'arithmetic-support-validation',base/'arithmetic-support-validation',dirs_exist_ok=True)
+    boot=read(fresh/'ros-first-dispatch/ROS-first-dispatch-validation.json')
+    core=read(fresh/'ros-core-audit/ROS-core-recovery-audit.json')
+    assert boot['result']=='PASS'and boot['kernel_sha256']==expected
+    assert boot['normal_and_registered_exit_equal']and boot['no_task_queue_scheduler_context_return_fixtures']
+    assert len(boot['reports'])==2 and boot['reports'][1]['registered_test_task_exit_executed']
+    assert core['result']=='PASS'and core['kernel_sha256']==expected
+    for folder in ['ros-first-dispatch','ros-core-audit']:
+        shutil.copytree(fresh/folder,reports/folder,dirs_exist_ok=True)
+        shutil.copytree(fresh/folder,base/folder,dirs_exist_ok=True)
+    (reports/'fresh-source-tests.txt').write_text(text,encoding='utf-8',newline='\n')
+    shutil.copy2(fresh/'fresh-source-unittest.log',reports/'fresh-source-unittest.log')
+    # Portable receipts are bound to image/profile/C-source hashes, so the
+    # fresh proof also updates the workspace ledger without another run.
+    (base/'system-c-validation').mkdir(parents=True,exist_ok=True)
+    (base/'system-inventory').mkdir(parents=True,exist_ok=True)
+    for path in (fresh/'system-inventory').iterdir():
+        shutil.copy2(path,reports/path.name);shutil.copy2(path,base/'system-inventory'/path.name)
+    for name in ['system-C-differential-validation.json','gui-cases.json.gz']:
+        shutil.copy2(fresh/'system-c-validation'/name,reports/name)
+        shutil.copy2(fresh/'system-c-validation'/name,base/'system-c-validation'/name)
+    # Preserve each stateful family's records and explicit input corrections,
+    # rather than retaining only its aggregate counts in the package.
+    for folder in (fresh/'system-c-validation').glob('test_gui_*'):
+        if folder.is_dir():
+            shutil.copytree(folder,reports/'GUI-oracles'/folder.name,dirs_exist_ok=True)
+            shutil.copytree(folder,base/'system-c-validation'/folder.name,dirs_exist_ok=True)
+    for folder in (fresh/'system-c-validation').glob('test_runtime_*'):
+        if folder.is_dir():
+            shutil.copytree(folder,reports/'runtime-oracles'/folder.name,dirs_exist_ok=True)
+            shutil.copytree(folder,base/'system-c-validation'/folder.name,dirs_exist_ok=True)
+    shutil.copy2(fresh/'system-linked/API-registry-manifest.json',reports/'API-registry-manifest.json')
+    shutil.copy2(fresh/'rotate-probe/rotate-probe-validation.json',reports/'rotate-probe-validation.json')
+    stack=read(fresh/'c-stack-audit/C-own-stack-audit.json')
+    assert stack['kernel_sha256']==expected and stack['C_functions_audited']==function_count
+    assert stack['stack_report_objects_identical_to_linked_objects']and not stack['complete_system_stack_bound_proven']
+    shutil.copy2(fresh/'c-stack-audit/C-own-stack-audit.json',reports/'C-own-stack-audit.json')
+    prefix=args.runtime_prefix
+    for folder,filename in [(args.abi_runtime,'subsystems-runtime-validation.json'),
+            (prefix+'-resource','subsystems-runtime-validation.json'),(prefix+'-settings','subsystems-runtime-validation.json'),
+            (prefix+'-time','native-runtime-validation.json'),(prefix+'-usb','native-usb-validation.json')]:
+        r=read(base/folder/filename);assert r['kernel_sha256']==expected
+        if folder==args.abi_runtime and any(f['name']=='native_gui_internal_KeyToChar'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+            if any(f['name']=='native_gui_class_lookup'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                trace=r['C_GUI_provider_entry_trace']
+                assert trace['status']=='PASS'and trace['kernel_sha256']==expected
+                assert not trace['legacy_negative_hits']and not trace['drive_budget_changed']
+                assert trace['drive_budget']==10000 and not trace['guest_code_or_register_writes_by_tracer']
+                assert all(row['natural_CPU_path_first_hit']for row in trace['providers']if row['required_for_abi_ros'])
+                assert all(len(event['registers'])==21 and event['positive_breakpoint_removed_before_resume']for event in trace['events'])
+                shutil.copy2(base/folder/'gui-provider-entry-trace.json',reports/'gui-provider-entry-trace.json')
+            assert r['native_button_lifecycle']['no_callback_or_allocator_fixture']
+            assert r['native_edit_translation']['characters']=='aA'and r['native_edit_translation']['no_callback_or_allocator_fixture']
+            if any(f['name']=='native_gui_DialogBoxIndirectParam'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                modal=r['native_modal_dialog'];assert modal['result']==7 and modal['character']=='a'
+                assert modal['owner_disabled_then_restored']and modal['child_and_hosted_windows_cleaned']
+                assert modal['no_callback_allocator_message_delivery_fixture']
+                assert modal['test_C_callback']['source_sha256']==sha(ROOT/'firmware-rebuild/tests/fixtures/dialog_runtime_probe.c')
+                assert modal['test_C_callback']['part_of_firmware']is False
+                if any(f['name']=='native_gui_DefaultDialogProc'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                    assert modal['escape_closed_dialog']and modal['close_message_closed_dialog']
+                    assert modal['arrow_focus_and_default_button_changed']
+                    assert [m['result']for m in modal['modes']]==[7,2,2,7]
+            if any(f['name']=='native_heap_allocate'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                heap=r['native_runtime_heap'];assert heap['through_exported_CRTL_table']and heap['table']=='0x200021c'
+                assert heap['malloc_payload_preserved_by_realloc']and heap['calloc_three_by_three_zeroed_bytes']==12
+                assert heap['allocations_explicitly_freed']==3 and heap['no_heap_or_semaphore_fixture']
+                assert heap['native_ROS_semaphore_4_executed']and heap['init_slot_checked_without_resetting_running_heap']
+            if any(f['name']=='native_ros_twai_sem'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                wait=r['C_ROS_timed_semaphore_wait']
+                assert wait['return']==-85 and wait['real_GUI_task_resumed']and wait['wait_queue_empty_after_timeout']
+                assert wait['semaphore_configuration_restored']and not wait['context_timer_queue_fixtures']
+            if any(f['name']=='native_ros_schedule_select'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                scheduler=r['C_ROS_scheduler']
+                assert scheduler['legacy_entries_not_executed']and not scheduler['context_switch_fixtures']
+                assert scheduler['includes_real_GUI_delay_and_semaphore_timeout']
+                assert set(scheduler['entry_hits'])=={'native_ros_schedule','native_ros_schedule_save_context','native_ros_schedule_select'}
+            if any(f['name']=='native_ros_ret_int'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                irq=r['C_ROS_IRQ'];alarm=r['C_ROS_alarm_callback']
+                assert irq['legacy_entries_not_executed']and not irq['context_timer_queue_fixtures']
+                assert set(irq['entry_hits'])=={'native_ros_ret_int','native_ros_ret_tmr','native_ros_callback_insert'}
+                assert alarm['registered_through_native_def_alm']and alarm['real_clock_and_RETI_ret_tmr']and alarm['callback_count']==1
+                assert alarm['record_inactive_and_unlinked_after_callback']and alarm['alarm_configuration_restored']
+                assert alarm['probe']['source_sha256']==sha(ROOT/'firmware-rebuild/tests/fixtures/irq_callback_probe.c')
+            if any(f['name']=='native_ros_sys_clk'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                clock=r['C_ROS_clock_entry'];assert clock['legacy_entries_not_executed']and not clock['clock_or_context_fixtures']
+                assert set(clock['entry_hits'])=={'native_ros_sys_clk','native_ros_ent_int'}
+            if any(f['name']=='native_ros_tslp_tsk'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                wait=r['C_ROS_sleep_wakeup'];entries=r['C_ROS_wait_services']
+                assert wait['poll_return']==-85 and wait['timed_sleep_return']==-85 and wait['self_cancel_wakeup_return']==0
+                assert wait['real_GUI_task_resumed']and wait['alarm_configuration_restored']and wait['timer_nodes_unlinked_after_return']
+                assert wait['no_context_timer_queue_or_wakeup_fixture']and wait['get_time_padding_preserved']and wait['invalid_set_time_rejected']
+                assert [m['timeout']for m in wait['alarm_wakes']if not m['forced_early_ticks']]==[10,0xffffffff]
+                assert all(m['return']==0 and m['alarm_callback'][1:]==[0,1]for m in wait['alarm_wakes'])
+                assert wait['single_GUI_call_arms_and_sleeps']and wait['count_budget_unchanged']==10000
+                assert wait['narrow_early_race_rearm_only']and wait['forced_early_race_is_separate_diagnostic_case']
+                forced=[m for m in wait['alarm_wakes']if m['forced_early_ticks']]
+                assert len(forced)==1 and forced[0]['coordination']['early_race_count']>=1
+                assert wait['probe']['source_sha256']==sha(ROOT/'firmware-rebuild/tests/fixtures/coordinated_wakeup_probe.c')
+                assert wait['probe']['part_of_firmware']is False and entries['legacy_entries_not_executed']
+                assert int(wait['probe']['bindings']['probe_wup_tsk'],16)==int(read(built/'kernel-system-C.json')['symbols']['native_ros_wup_tsk'],16)
+                assert set(entries['entry_hits'])=={'native_ros_'+n for n in ('set_tim','get_tim','dly_tsk','tslp_tsk','wup_tsk','can_wup')}
+            if any(f['name']=='native_ros_task_query'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                control=r['C_ROS_task_controls'];entries=r['C_ROS_task_control_entries']
+                assert control['query_priority_and_state_checked']and control['dispatch_disabled_then_enabled']
+                assert control['same_priority_change_and_ready_rotation_returned']and control['task_resumed_without_TCB_fixture']
+                assert control['repeated_suspend_return']==-73 and control['semaphore_wait_released_by_alarm_return']==-86
+                assert control['release_callback'][1:]==[0,1]and control['timer_and_wait_nodes_unlinked']
+                assert control['alarm_and_semaphore_configuration_restored']and control['no_context_scheduler_queue_or_release_fixture']
+                assert control['probe']['source_sha256']==sha(ROOT/'firmware-rebuild/tests/fixtures/coordinated_wakeup_probe.c')
+                assert control['probe']['part_of_firmware']is False
+                assert int(control['probe']['bindings']['probe_rel_wai'],16)==int(read(built/'kernel-system-C.json')['symbols']['native_ros_rel_wai'],16)
+                assert control['single_GUI_call_arms_and_waits']and control['wait_flag_checked']==0x20
+                assert control['sem_all_12_bytes_restored']
+                released=control['coordinated_semaphore_cases']
+                assert [m['forced_early_ticks']for m in released]==[0,3]
+                assert all(m['return']==-86 and m['alarm_callback'][1:]==[0,1]for m in released)
+                assert released[1]['coordination']['early_race_count']>=1
+                assert entries['legacy_entries_not_executed']and entries['GUI_task_clear_not_executed']
+                assert {'native_ros_'+n for n in ('dis_dsp','ena_dsp','chg_pri','rot_rdq','rel_wai','get_tid','task_query','sus_tsk','rsm_tsk')}<=set(entries['entry_hits'])
+            if any(f['name']=='native_ros_ter_tsk'for f in read(ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json')['functions']):
+                end=r['C_ROS_task_termination'];entries=r['C_ROS_task_lifecycle_entries']
+                assert end['return']==0 and end['entry_kept_for_restart']and end['dormant_bit_set']
+                assert end['ready_wait_and_timer_nodes_unlinked']and end['wait_flags_cleared']and end['GUI_task_remained_current']
+                assert end['no_TCB_queue_or_termination_fixture']and entries['legacy_entries_not_executed']
+                assert entries['entry_hits']['native_ros_ter_tsk']>0
+        shutil.copy2(base/folder/filename,reports/(folder+'.json'))
+        for path in (base/folder).glob('*.png'):shutil.copy2(path,local/(folder+'-'+path.name))
+    for folder in ['system-c-time','system-c-settings','system-c-resource','system-c-abi',
+            prefix+'-time',prefix+'-settings',prefix+'-resource',prefix+'-abi',
+            prefix+'-settings-first-attempt',prefix+'-abi-first-attempt']:
+        observation=base/folder/'runtime-startup-observation.json'
+        if observation.exists():shutil.copy2(observation,reports/(folder+'-earlier-startup-observation.json'))
+        log=base/folder/'boot-qemu.log'
+        if log.exists():shutil.copy2(log,reports/(folder+'-earlier-startup.log'))
+        for path in (base/folder).glob('*failure.png'):
+            shutil.copy2(path,reports/(folder+'-'+path.name))
+    # Keep the failed test probe separate: it initially used the control's
+    # owner offset for a main-window host. Never pass it off as a boot fault.
+    probe_observation=base/'dialog-c-abi/test-probe-observation.json'
+    if probe_observation.exists():shutil.copy2(probe_observation,reports/'dialog-test-probe-first-attempt.json')
+    for path in (base/args.abi_runtime/'dialog-probe').iterdir():
+        if path.is_file():shutil.copy2(path,reports/('dialog-probe-'+path.name))
+    if (base/args.abi_runtime/'irq-probe').is_dir():
+        for path in (base/args.abi_runtime/'irq-probe').iterdir():
+            if path.is_file():shutil.copy2(path,reports/('irq-probe-'+path.name))
+    if (base/args.abi_runtime/'wakeup-probe').is_dir():
+        for path in (base/args.abi_runtime/'wakeup-probe').iterdir():
+            if path.is_file():shutil.copy2(path,reports/('wakeup-probe-'+path.name))
+    if (base/args.abi_runtime/'release-wait-probe').is_dir():
+        for path in (base/args.abi_runtime/'release-wait-probe').iterdir():
+            if path.is_file():shutil.copy2(path,reports/('release-wait-probe-'+path.name))
+    for folder in ['coordinated-wakeup-probe','coordinated-release-probe']:
+        for path in (base/args.abi_runtime/folder).iterdir():
+            if path.is_file():shutil.copy2(path,reports/(folder+'-'+path.name))
+    generated=local/'generated';generated.mkdir(exist_ok=True)
+    for path in built.iterdir():
+        if path.suffix in ('.s','.inc','.c','.h','.ld','.map','.elf')or path.name=='original-body.bin':shutil.copy2(path,generated/path.name)
+    c_dir=generated/'C';c_dir.mkdir(exist_ok=True)
+    for path in (built/'C').iterdir():shutil.copy2(path,c_dir/path.name)
+    for path in (ROOT/'firmware-rebuild/src').iterdir():
+        if path.suffix in ('.c','.h'):shutil.copy2(path,c_dir/path.name)
+    for name in ['system-C-build-validation.json','system-C.relocations.json']:shutil.copy2(built/name,reports/name)
+    for name in ['README.md','SYSTEM_RECOVERY.md','C841_RECOVERY.md','RECOVERY_WORKFLOW.md','DESKTOP_RUNTIME_FS_RECOVERY.md','GUI_SERVICES_RECOVERY.md','GUI_MESSAGE_RECOVERY.md','GUI_LIFECYCLE_RECOVERY.md','GUI_CONTROL_RECOVERY.md','GUI_DEFAULT_KEYS_RECOVERY.md','GUI_DIALOG_RECOVERY.md','GUI_FOCUS_RECOVERY.md','RUNTIME_HEAP_RECOVERY.md','ROS_SYNC_RECOVERY.md','ROS_SCHEDULER_RECOVERY.md','ROS_IRQ_RECOVERY.md','ROS_CLOCK_RECOVERY.md','ROS_WAIT_RECOVERY.md','ROS_TASK_CONTROL_RECOVERY.md','ROS_TASK_LIFECYCLE_RECOVERY.md','ROS_FLAGS_MAILBOXES_RECOVERY.md','ROS_TIMER_SERVICES_RECOVERY.md','ROS_INIT_CPU_RECOVERY.md','ROS_MEMORY_POOLS_RECOVERY.md','ROS_MESSAGE_BUFFERS_RECOVERY.md','ROS_MISC_RECOVERY.md']:
+        shutil.copy2(ROOT/'firmware-rebuild'/name,local/name)
+    shutil.copy2(ROOT/'firmware-rebuild/CONTROLS_FS_USB_PIXELS_RECOVERY.md',local/'CONTROLS_FS_USB_PIXELS_RECOVERY.md')
+    shutil.copy2(ROOT/'firmware-rebuild/FS_USB_LIFECYCLE_RASTER_RECOVERY.md',local/'FS_USB_LIFECYCLE_RASTER_RECOVERY.md')
+    shutil.copy2(built/'kernel-system-C.bin',local/'SYSTEM-C-DEVELOPMENT-ONLY.bin')
+    shutil.copy2(ROOT/'LICENSE',local/'LICENSE')
+    assert sha(publish_repository.parents[1]/'nand-user.raw')=='799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0'
+    assert sha(publish_repository/'firmware-600/build/sd-usb-candidate/kernel-9288s-tsw600-auto-experimental.bin')=='06778cb9d3b705b94bd97b347e09a162dd593f4fe042abae0bd0e92346bdbeae'
+    shutil.copy2(archive,local/'BBK9288S-system-C-progress-source.zip')
+    result={'result':'PASS','task_status':'in_progress','whole_system_C_complete':False,'C_functions_verified':function_count,
+        'differential_cases':proof['cases'],'logical_function_calls':proof.get('logical_function_calls',proof['cases']),
+        'intentional_input_observations_excluded_from_equality_cases':proof.get('intentional_input_observations_excluded_from_equality_cases',0),
+        'unit_tests':test_count,'fresh_source_archive_rebuild_identical':True,
+        'fresh_archive_three_way_validation_passed':reuse_report is None,
+        'full_oracle_executed_in_fresh_source_directory':reuse_report is None,
+        'full_oracle_evidence_reused':reuse_report is not None,
+        'equivalent_full_oracle_evidence_verified':True,
+        'oracle_reuse_provenance':{k:reuse_report[k]for k in ('reference_source_root_containing_original_executed_evidence','fresh_rebuilt_source_root',
+            'reference_source_archive_sha256','new_source_archive_sha256','allowed_changes','original_fullproof_sha256')}if reuse_report else None,
+        'source_archive_sha256':sha(archive),'kernel_sha256':expected,
+        'fresh_rebuild_directory':str(source),
+        'API_actual_C_prototypes_and_aliases_verified':api_registry['recovered_C_slots'],
+        'API_source_TUs_forced_header_Werror':api_registry['C_type_self_validation']['actual_C_TUs_forced_header_Werror'],
+        'separate_augmented_compiler_expression_cases':arithmetic['compiler_expression_cases']if arithmetic else 0,
+        'zero_normalizer_completed_equality_cases':0,
+        'legacy_implementations_retained':True,'dynamic_references_unresolved':True,'new_entry_trampolines':0,
+        'native_runtime_cases_passed':True,'typed_callback_runtime_verified':has_typed_callbacks,
+        'cold_boot_stability_not_claimed':True,'physical_device':False,
+        'original_NAND_and_alpha28_unchanged':True}
+    (reports/'system-progress-validation.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
+    # Keep historical warnings as evidence; clear the current warning only
+    # after the replacement image and all independent receipts pass.
+    status=local/'CURRENT-VALIDATION-STATUS.json'
+    if status.exists():
+        old=read(status)
+        if old.get('kernel_sha256')!=expected:
+            shutil.copy2(status,reports/('superseded-status-'+str(old.get('kernel_sha256','unknown'))[:12]+'.json'))
+    status.write_text(json.dumps({'result':'PASS_DEVELOPMENT_SNAPSHOT',
+        'kernel_sha256':expected,'whole_system_C_complete':False,'physical_device':False,
+        'system_menu_style_argument_regression_passed':True,
+        'ROM_relocations_require_verified_table_slots':True,
+        'resource_literal_0217C90C_preserved':True,
+        'full_oracle_executed_in_fresh_source_directory':reuse_report is None,
+        'full_oracle_evidence_reused':reuse_report is not None,
+        'evidence':'reports/system-progress-validation.json'},indent=2)+'\n',encoding='utf-8',newline='\n')
+    paths=sorted(p for p in local.rglob('*')if p.is_file()and p.name!='SHA256SUMS.txt')
+    (local/'SHA256SUMS.txt').write_text(''.join(f'{sha(path)}  {path.relative_to(local).as_posix()}\n'for path in paths),encoding='utf-8',newline='\n')
+    backup=promote_package(local,published,publish_repository)
+    print(json.dumps({'local_package':str(published),'previous_package_preserved_at':str(backup)if backup else None,'files':len(paths),**result},indent=2))
+if __name__=='__main__':main()

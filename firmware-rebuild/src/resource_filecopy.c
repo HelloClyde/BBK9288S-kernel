@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: Apache-2.0 - factory best-effort copy ordering. */
+#include "resource_manager_abi.h"
+RM_FN(native_resource_CopyFile)
+unsigned native_resource_CopyFile(unsigned window,unsigned destination_path,unsigned destination_name,unsigned source_path,unsigned source_name)
+{
+    unsigned length=native_runtime_strlen(source_path);length+=native_runtime_strlen(source_name);
+    if(length>590)return 0;
+    length=native_runtime_strlen(destination_path);length+=native_runtime_strlen(destination_name);
+    if(length>590)return 0;
+    char source[600],destination[600];source[0]=0;destination[0]=0;
+    native_runtime_strcat((unsigned)source,source_path);native_runtime_strcat((unsigned)source,source_name);
+    native_runtime_strcat((unsigned)destination,destination_path);native_runtime_strcat((unsigned)destination,destination_name);
+    struct u_FAT_FILE *input=native_fs_fopen(source,(const char*)0x2232020);
+    if(!input)return 0;
+    native_fs_fseek(input,0,2);unsigned size=(unsigned)native_fs_ftell(input);native_fs_fseek(input,0,0);
+    unsigned buffer=native_runtime_malloc(0x20000);
+    if(!buffer){
+        RM_MESSAGE_BOX(window,0x2231f24,0x2231f34,0x100000);
+        native_fs_fclose(input);return 0;
+    }
+    struct u_FAT_FILE *output=native_fs_fopen(destination,(const char*)0x2232024);
+    if(!output){native_fs_fclose(input);native_runtime_free(buffer);return 0;}
+    resource_backend_PushScreen();volatile DC *dc=native_gui_BeginPaint(window);
+    unsigned blocks=size>>17;
+    static const unsigned frames[4]={0x2231dd0,0x2231e20,0x2231e70,0x2231ec0};
+    for(unsigned i=0;i<blocks;++i){
+        native_gui_SetInstantPaint(1);
+        RM_DRAW_BITMAP((unsigned)dc,70,80,16,16,frames[i&3]);
+        native_gui_SetInstantPaint(0);
+        native_resource_ResetAutoPowerCountdown();native_resource_ResetBacklightCountdown();
+        native_fs_fread((void*)buffer,1,0x20000,input);
+        native_fs_fwrite((const void*)buffer,1,0x20000,output);
+        /* Failure breaks the block loop but not the remainder/close path.
+         * Short read/write counts are intentionally not promoted to errors. */
+        if(native_fs_flush_cache())break;
+    }
+    native_gui_EndPaint(window,dc);resource_backend_PopScreen();
+    unsigned remainder=size&0x1ffffu;
+    if(remainder){
+        native_resource_ResetAutoPowerCountdown();native_resource_ResetBacklightCountdown();
+        native_fs_fread((void*)buffer,1,remainder,input);
+        native_fs_fwrite((const void*)buffer,1,remainder,output);
+    }
+    native_fs_fclose(output);native_fs_fclose(input);native_runtime_free(buffer);return 1;
+}

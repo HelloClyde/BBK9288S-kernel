@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "body_sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+  "slots": [
+    {
+      "address": "0x2000118",
+      "vector_number": 70,
+      "original_target": "0x2009d00",
+      "provider_end": "0x2009eea",
+      "provider": "native_input_irq70",
+      "body": "native_input_irq70_body",
+      "kind": "hardware_GPIO_ADC_input_vector",
+      "hardware_role": "PORT6 start ADC serial command and defer sampling with timer3",
+      "CPU_contract": "CPU supplied8-byte PSR/PC frame; preserve task GPR+ALR/AHR; actual RETI, never normal CALL",
+      "native_entry_sha256": "e5d96f978d1b1d57aaa50b53613e3e0cafe1920f8e0a45efb5a4f5a655109531"
+    }
+  ]
+}

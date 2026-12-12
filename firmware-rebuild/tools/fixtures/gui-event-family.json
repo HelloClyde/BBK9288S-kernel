@@ -1,0 +1,333 @@
+{
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "functions": [
+    {
+      "name": "native_gui_lifecycle_AcquireEvents",
+      "start": "0x20374a8",
+      "end": "0x20374d0",
+      "source": "gui_event_queue.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_event_Convert",
+      "start": "0x203733e",
+      "end": "0x20374a8",
+      "source": "gui_event_queue.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_event_Collect",
+      "start": "0x2036c6c",
+      "end": "0x2036ee8",
+      "source": "gui_event_queue.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_event_MouseState",
+      "start": "0x2036bba",
+      "end": "0x2036c3a",
+      "source": "gui_event_queue.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_event_Enqueue",
+      "start": "0x20372d8",
+      "end": "0x203733e",
+      "source": "gui_event_queue.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_event_PollTimer",
+      "start": "0x2007d9c",
+      "end": "0x2007dec",
+      "source": "gui_event_queue.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_event_AlarmValue",
+      "start": "0x206882c",
+      "end": "0x2068834",
+      "source": "gui_event_queue.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_ial_UpdateMouse",
+      "start": "0x20078e2",
+      "end": "0x200796a",
+      "source": "gui_event_input.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_ial_GetMouseX",
+      "start": "0x200796a",
+      "end": "0x2007972",
+      "source": "gui_event_input.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_ial_GetMouseY",
+      "start": "0x2007972",
+      "end": "0x200797a",
+      "source": "gui_event_input.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_ial_SetMouseXY",
+      "start": "0x200797a",
+      "end": "0x20079cc",
+      "source": "gui_event_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_ial_GetMouseButton",
+      "start": "0x20079cc",
+      "end": "0x20079d4",
+      "source": "gui_event_input.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_ial_SetMouseRange",
+      "start": "0x20079d4",
+      "end": "0x2007a0c",
+      "source": "gui_event_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_ial_SuspendMouse",
+      "start": "0x2007a0c",
+      "end": "0x2007a0e",
+      "source": "gui_event_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_ial_ResumeMouse",
+      "start": "0x2007a0e",
+      "end": "0x2007a10",
+      "source": "gui_event_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_ial_UpdateKeyboard",
+      "start": "0x2007a10",
+      "end": "0x2007a4a",
+      "source": "gui_event_input.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_ial_SuspendKeyboard",
+      "start": "0x2007a5a",
+      "end": "0x2007a5c",
+      "source": "gui_event_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_ial_ResumeKeyboard",
+      "start": "0x2007a5c",
+      "end": "0x2007a5e",
+      "source": "gui_event_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_ial_SetLeds",
+      "start": "0x2007a52",
+      "end": "0x2007a5a",
+      "source": "gui_event_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_ial_WaitEvent",
+      "start": "0x2007a5e",
+      "end": "0x2007c74",
+      "source": "gui_event_input.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_event_KeyboardNoop",
+      "start": "0x2007d9a",
+      "end": "0x2007d9c",
+      "source": "gui_event_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_event_ReadTouchTransition",
+      "start": "0x2007cea",
+      "end": "0x2007d88",
+      "source": "gui_event_hardware.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_event_ReadTouchCoordinates",
+      "start": "0x20090a4",
+      "end": "0x20090d2",
+      "source": "gui_event_hardware.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_event_CalibrateTouch",
+      "start": "0x20091a0",
+      "end": "0x2009262",
+      "source": "gui_event_hardware.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_event_AcknowledgeTouch",
+      "start": "0x2009028",
+      "end": "0x2009038",
+      "source": "gui_event_hardware.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_event_ReadKeyboard",
+      "start": "0x2007d90",
+      "end": "0x2007d9a",
+      "source": "gui_event_hardware.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_event_ReadKeyCode",
+      "start": "0x2007f5c",
+      "end": "0x2007f98",
+      "source": "gui_event_hardware.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_event_FirstClearKeyBit",
+      "start": "0x2007fdc",
+      "end": "0x2008000",
+      "source": "gui_event_hardware.c",
+      "return": "unsigned"
+    }
+  ],
+  "required_C_providers": [
+    "native_format_core",
+    "native_format_digit_character",
+    "native_format_emit_packet",
+    "native_fs_fclose",
+    "native_fs_fopen",
+    "native_gui_CreateLogFont",
+    "native_gui_CreatePrivateDC",
+    "native_gui_DeletePrivateDC",
+    "native_gui_DestroyBlockDataHeap",
+    "native_gui_DestroyLogFont",
+    "native_gui_GetMessage",
+    "native_gui_GetSysPixelIndex",
+    "native_gui_GetWindowElementColor",
+    "native_gui_InitBlockDataHeap",
+    "native_gui_InitGUI",
+    "native_gui_PostMessage",
+    "native_gui_PostQuitMessage",
+    "native_gui_RGB2Pixel",
+    "native_gui_SelectFont",
+    "native_gui_SendMessage",
+    "native_gui_SetDesktopRect",
+    "native_gui_SetWindowClassInfo",
+    "native_gui_TerminateGUI",
+    "native_gui_TextOutLen",
+    "native_gui_UnregisterWindowClass",
+    "native_gui_block_alloc",
+    "native_gui_block_free",
+    "native_gui_caption_pool_init",
+    "native_gui_caption_pool_terminate",
+    "native_gui_class_clear_all",
+    "native_gui_class_family_init",
+    "native_gui_class_family_terminate",
+    "native_gui_class_info",
+    "native_gui_class_lookup",
+    "native_gui_class_register",
+    "native_gui_font_FindCharset",
+    "native_gui_font_InitRawFonts",
+    "native_gui_font_RegisterSBC",
+    "native_gui_gal_InitOutput",
+    "native_gui_gif_register",
+    "native_gui_gif_unregister",
+    "native_gui_internal_DestroyDCSystem",
+    "native_gui_internal_InitDCSystem",
+    "native_gui_lifecycle_GetKeyboardState",
+    "native_gui_lifecycle_InitDesktop",
+    "native_gui_lifecycle_InitDesktopConfiguration",
+    "native_gui_lifecycle_InitDesktopCursors",
+    "native_gui_lifecycle_InitDesktopMetrics",
+    "native_gui_lifecycle_InitDesktopState",
+    "native_gui_lifecycle_InitElementColors",
+    "native_gui_lifecycle_InitGDIResources",
+    "native_gui_lifecycle_InitGlyphBuffer",
+    "native_gui_lifecycle_InitInput",
+    "native_gui_lifecycle_InitMenuPools",
+    "native_gui_lifecycle_InitNotifyHeap",
+    "native_gui_lifecycle_InitResources",
+    "native_gui_lifecycle_InitTimers",
+    "native_gui_lifecycle_InitVBF",
+    "native_gui_lifecycle_InitializeInputDriver",
+    "native_gui_lifecycle_InputHardwareReset",
+    "native_gui_lifecycle_InputKeyboardInitialize",
+    "native_gui_lifecycle_InputPointerInitNoop",
+    "native_gui_lifecycle_InputSyncNoop",
+    "native_gui_lifecycle_InputTouchReset",
+    "native_gui_lifecycle_ResetFontRegistry",
+    "native_gui_lifecycle_ResetInputState",
+    "native_gui_lifecycle_TerminateDesktopHeaps",
+    "native_gui_lifecycle_TerminateGDIResources",
+    "native_gui_lifecycle_TerminateGlyphBuffer",
+    "native_gui_lifecycle_TerminateInput",
+    "native_gui_lifecycle_TerminateMenuPools",
+    "native_gui_lifecycle_TerminateNotifyHeap",
+    "native_gui_lifecycle_TerminateRawFonts",
+    "native_gui_lifecycle_TerminateTimers",
+    "native_gui_lifecycle_TerminateVBF",
+    "native_gui_lifecycle_TextBackendNoop",
+    "native_gui_multiedit_register",
+    "native_gui_multiedit_unregister",
+    "native_gui_progressbar_register",
+    "native_gui_progressbar_unregister",
+    "native_gui_toolbar_register",
+    "native_gui_toolbar_unregister",
+    "native_gui_treeview_register",
+    "native_gui_treeview_unregister",
+    "native_gui_vbf_Ascent",
+    "native_gui_vbf_AverageWidth",
+    "native_gui_vbf_Bitmap",
+    "native_gui_vbf_BitmapSize",
+    "native_gui_vbf_CharWidth",
+    "native_gui_vbf_Descent",
+    "native_gui_vbf_Height",
+    "native_gui_vbf_MaxBitmapSize",
+    "native_gui_vbf_MaxWidth",
+    "native_gui_vbf_NameCharset",
+    "native_gui_vbf_Size",
+    "native_gui_vbf_StringWidth",
+    "native_heap_init",
+    "native_ros_clr_flg",
+    "native_ros_set_flg",
+    "native_ros_sig_sem",
+    "native_ros_snd_msg",
+    "native_ros_trcv_msg",
+    "native_ros_twai_flg",
+    "native_ros_twai_sem",
+    "native_runtime_calloc",
+    "native_runtime_fprintf",
+    "native_runtime_free",
+    "native_runtime_isalpha",
+    "native_runtime_malloc",
+    "native_runtime_memcpy",
+    "native_runtime_memset",
+    "native_runtime_printf",
+    "native_runtime_signed_divide",
+    "native_runtime_signed_remainder",
+    "native_runtime_strcmp",
+    "native_runtime_strcpy",
+    "native_runtime_strlen",
+    "native_runtime_strncpy",
+    "native_runtime_strtoul",
+    "native_runtime_toupper",
+    "native_runtime_unsigned_remainder",
+    "native_soft_double_add",
+    "native_soft_double_to_int",
+    "native_soft_float_div",
+    "native_soft_float_to_double",
+    "native_soft_int_to_float"
+  ],
+  "consumer_subjects": [
+    "native_gui_GetMessage"
+  ],
+  "normal_inputs_only": true
+}

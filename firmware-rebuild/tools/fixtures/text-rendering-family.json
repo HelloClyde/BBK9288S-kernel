@@ -1,0 +1,184 @@
+{
+  "functions": [
+    {
+      "name": "native_gui_text_BlitGlyph",
+      "start": "0x2023444",
+      "end": "0x20239d2",
+      "source": "gui_text_core.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_text_DrawGlyph",
+      "start": "0x20239d2",
+      "end": "0x2023ba2",
+      "source": "gui_text_core.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_text_StartString",
+      "start": "0x2023f64",
+      "end": "0x2023f98",
+      "source": "gui_text_core.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_text_DrawString",
+      "start": "0x2023f98",
+      "end": "0x20240b6",
+      "source": "gui_text_core.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_CharAdvance",
+      "start": "0x20241d4",
+      "end": "0x2024250",
+      "source": "gui_text_core.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_Measure",
+      "start": "0x2024250",
+      "end": "0x2024328",
+      "source": "gui_text_core.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_TextOutLen",
+      "start": "0x2027574",
+      "end": "0x202772a",
+      "source": "gui_text_core.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_RawCharWidth",
+      "start": "0x20327de",
+      "end": "0x2032808",
+      "source": "gui_text_raw_font.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_RawStringWidth",
+      "start": "0x2032808",
+      "end": "0x203282e",
+      "source": "gui_text_raw_font.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_RawWidth",
+      "start": "0x203282e",
+      "end": "0x2032838",
+      "source": "gui_text_raw_font.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_RawHeight",
+      "start": "0x2032838",
+      "end": "0x2032842",
+      "source": "gui_text_raw_font.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_RawSize",
+      "start": "0x2032842",
+      "end": "0x203284c",
+      "source": "gui_text_raw_font.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_RawDescent",
+      "start": "0x203284c",
+      "end": "0x2032850",
+      "source": "gui_text_raw_font.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_RawBitmapSize",
+      "start": "0x2032850",
+      "end": "0x2032866",
+      "source": "gui_text_raw_font.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_text_RawMaxBitmapSize",
+      "start": "0x2032866",
+      "end": "0x203287c",
+      "source": "gui_text_raw_font.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_text_RawBitmap",
+      "start": "0x203287c",
+      "end": "0x2032b26",
+      "source": "gui_text_raw_font.c",
+      "return": "const void *"
+    },
+    {
+      "name": "native_gui_text_CharacterVariant",
+      "start": "0x2039182",
+      "end": "0x2039230",
+      "source": "gui_text_charset.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_text_ISOCharLength",
+      "start": "0x2031b60",
+      "end": "0x2031b74",
+      "source": "gui_text_charset.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_ISOCharOffset",
+      "start": "0x2031b74",
+      "end": "0x2031b78",
+      "source": "gui_text_charset.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_ISOCharCount",
+      "start": "0x2031b78",
+      "end": "0x2031b7c",
+      "source": "gui_text_charset.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_GB2312CharLength",
+      "start": "0x2031cb0",
+      "end": "0x2031ce0",
+      "source": "gui_text_charset.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_GB2312CharOffset",
+      "start": "0x2031ce0",
+      "end": "0x2031d00",
+      "source": "gui_text_charset.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_DBCSCharCount",
+      "start": "0x2031c8c",
+      "end": "0x2031c92",
+      "source": "gui_text_charset.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_GBKCharLength",
+      "start": "0x2031e02",
+      "end": "0x2031e38",
+      "source": "gui_text_charset.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_text_GBKCharOffset",
+      "start": "0x2031e38",
+      "end": "0x2031ea2",
+      "source": "gui_text_charset.c",
+      "return": "int"
+    }
+  ],
+  "new_original_entry_count": 25,
+  "normal_records": 119,
+  "normal_calls": 119,
+  "natural_existing_Time_subject": "native_time_PaintTimeFields",
+  "unrecovered_event_only_boundary": "0x201d29a"
+}

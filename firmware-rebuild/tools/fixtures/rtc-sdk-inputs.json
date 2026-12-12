@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "provenance": "Exact actual SDK include closure reused from frozen Time40; new RTC caller source and machine hashes recorded by build.",
+  "SDK_headers_sha256": {
+    "Audio.h": "0ff990827598633976f8ea5e197d9e1cc254512737ca2645afc07b719c3dcb15",
+    "RT_table/RT_GUI.h": "6762096e21d4eb3701d437143dcd6399bf0b57a7ed60bde6ef156b4a8f08d963",
+    "common/sysConfig.h": "a03c2bdefa2fbd2d710db230fe2e38a2a8794e19905a3efa66508ea80074c9b0",
+    "common/sysSem.h": "4150d93a034da97d546e206043d5f2c05b7ad16654e18a67da8d411b68f4f85b",
+    "common/sysTypes.h": "0e0fa151f5250d3cb730c792e0c3385c164958f37dc161fc03de92adfd2ab521",
+    "gui/Dime.h": "a65fd959d19e7b9f740ce4713c76594c65f1882cf02433606b5cf592ddab5e35",
+    "gui/gui.h": "557d91e5fded945dc29cc9bc2182a1d93a0ff58334942f9ef886fa19f1311646",
+    "gui/guiCommon.h": "717bd5abf158844af130dde422d3465884f17820f78161805e61cc6c7874eeb3",
+    "gui/guiControl.h": "53c4613f6927a69bfc0ff693d6146a0c7480367a1393a6565c32b9e83f56a771",
+    "gui/guiExt.h": "2ff02b31b8c89532e6393e3459419cc8144f425b4eef5474cf2fff2c01875064",
+    "gui/guiGal.h": "2c4f12884897e2dee8b4049459ba2a14c5fd3631c4c97053f122061353549908",
+    "gui/guiGdi.h": "b3ce8029f2cc23ff9f8c5c2cd9110d4ea10aea5ebb79eb84c3a7d01d60856096",
+    "gui/guiGhl.h": "20b2a2e902aaa33593d1a686cba0c12ffaf4f157629b40820938eaf8ae5bcd0d",
+    "gui/guiIal.h": "2fcbf11ed9bb12051cee45426aa1fb4b95436ab723a60a135518028fb95e39f7",
+    "gui/guiMsg.h": "f0c5edff9e2dd7a834f24f1f44c9321ff7b7dba7e780435bcecf82bd47bfd958",
+    "gui/guiSliderCtrl.h": "fee525c41d679403bad2b1215f5b592e5b3fbd294757dde6ffd2dd7acbf853a2",
+    "gui/guiWindow.h": "538b7794a384c60385753cd682db7c8810f3c802479838d2806a94bcb54502f8",
+    "gui/guidlg.h": "cd6cc1fefd68841cf1938d232ceb07bac891426ebca31a85f7e0d114bc1bd488",
+    "ros33/itron.h": "7cbe59716589726e8b803aa9c230abd22f021672fb54015def43e6956599ad8d",
+    "ros33/ros33.h": "8527966c9fb9a82e54870e32dc3ac5d9952f1d647f89c174e193385250f49101",
+    "sysCOMM.h": "07800f438c630c70514294c6476cc9ecd85927fcc72689dc12fdcf73d51dd9ed",
+    "sysGUI.h": "c079d43f37e7d68b83526e901d83b41ce3ac70e1ccb17595d0cdb715ee83c914"
+  },
+  "compiler_resource_headers_sha256": {
+    "include/__stddef_header_macro.h": "4cf46e8fbb809df048eecbbd63686fa741da27afa8db4245bd1f61c1fb1611dc",
+    "include/__stddef_max_align_t.h": "3c1e4de47f4f06b35e2c5890d670052e84f716760505ff51b022fc8b21a9400f",
+    "include/__stddef_null.h": "b1d71b08563ab3d2c22a1e4f8ddf4d9a1111c89e9404b859a45c307e8ebc6c69",
+    "include/__stddef_offsetof.h": "e5f0f4ff8ff5fc6a1cc8b535f5065f1728eadd2bf1e1401f021f803ec7b4222f",
+    "include/__stddef_ptrdiff_t.h": "b4178a57f3711b7013cba747a72a2f178c29fa9364e77d75b2159754072ced43",
+    "include/__stddef_size_t.h": "d86ddc0238da09b385846ebef814ffc50a44e40cf85d4e3793f485952b7e73ad",
+    "include/__stddef_wchar_t.h": "1900d4998aef3698b06399ed686db0c21e26509b08638a25734fb97ae89b1001",
+    "include/stddef.h": "b3e62a046ddf28d09eedebe6eb9461cb7060e47cad2c69964b222c4eea10347e"
+  },
+  "toolchain_executables_sha256": {
+    "clang.exe": "14b9f8f64aa8f4d5791411fb6806e6496c648bdabbbaf34b8e1d5a6cd5344a6e",
+    "ld.lld.exe": "c6438a2b5ca2729b8a7629f3aaa554c9f17afe028afdb3c78926e41a238b65cb",
+    "llvm-objcopy.exe": "79e99acf679d57d1a83cf4697d39496142e02bc3cc48d99a71ecddc5564e56fe",
+    "llvm-readelf.exe": "69617ccef43b2c65a839b7acfdbcf6332767882807ec3dac695921df12b7cf2c"
+  },
+  "caller_source_sha256": "66eb40730c4ad70a368defa20baa8f5896ed78082d8ad389c245b76c95ee7e85",
+  "expected_object_sha256": "b26f1d73161ab70d45125bc4a2e460572b17e14bfdda3d9d5706b508b96daccb",
+  "expected_machine_sha256": "0d96d1f0cadddfcb6edd14ab284500a8a028b44f033dac12047d2460362a3d8c"
+}

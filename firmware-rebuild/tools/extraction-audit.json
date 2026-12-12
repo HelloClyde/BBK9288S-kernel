@@ -1,0 +1,34 @@
+{
+  "result": "PASS",
+  "rows": [
+    {
+      "source": "test_rtc_fresh.py",
+      "portable": "rtc_driver_cases_fresh.py",
+      "source_sha256": "c0d06e4fe6d02b7902f620bbaccb05402044abbe31dc136bcaf627d1cc206c72",
+      "exercise_AST_equal_after_exact_slot_bootstrap_inverse": true,
+      "case_helper_AST_unchanged": true
+    },
+    {
+      "source": "test_rtc_driver.py",
+      "portable": "rtc_driver_cases_core.py",
+      "source_sha256": "f7d5d81eae05fa3ff7af32939bc461c254b8a1fba2a94327dd18402416fa902a",
+      "exercise_AST_equal_after_exact_slot_bootstrap_inverse": true,
+      "case_helper_AST_unchanged": true
+    },
+    {
+      "source": "test_rtc_sdk.py",
+      "portable": "rtc_driver_cases_sdk.py",
+      "source_sha256": "70d2b35b41d0b853a8398be326610657b01fa383bde37e9b8339d318aaca69f6",
+      "exercise_AST_equal_after_exact_slot_bootstrap_inverse": true,
+      "case_helper_AST_unchanged": true
+    },
+    {
+      "source": "test_rtc_chains.py",
+      "portable": "rtc_driver_cases_chains.py",
+      "source_sha256": "592f328938a63fb76c115a41e6b4a67c0954f06e204eabb82385d60b7f573f42",
+      "exercise_AST_equal_after_exact_slot_bootstrap_inverse": true,
+      "case_helper_AST_unchanged": true
+    }
+  ],
+  "private_build_or_snapshot_dependencies": false
+}

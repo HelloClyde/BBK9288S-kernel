@@ -1,0 +1,93 @@
+"""Bundle six-module recovery and prove fresh source-ZIP reproducibility."""
+from pathlib import Path
+import hashlib,json,os,re,shutil,subprocess,sys,tempfile,zipfile
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
+import config
+
+def sha(path):
+    with Path(path).open('rb')as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def read(path):return json.loads(Path(path).read_text(encoding='utf-8'))
+def main():
+    base=ROOT/'firmware-rebuild/build';built=base/'subsystems';report=read(built/'subsystems-validation.json')
+    assert report['byte_identical']and sha(config.SOURCE)==report['output_sha256']
+    binary=built/'kernel-9288s-subsystems-rebuilt.bin';assert sha(binary)==report['output_sha256']
+    local=ROOT.parents[1]/'local/9288S-Rebuild-stage2';local.mkdir(parents=True,exist_ok=True)
+    files={}
+    for path in (ROOT/'firmware-rebuild').rglob('*'):
+        rel=path.relative_to(ROOT)
+        if path.is_file()and 'build'not in rel.parts and '__pycache__'not in rel.parts:files[rel.as_posix()]=path
+    for path in (ROOT/'firmware-rebuild/tools').glob('*.py'):files[path.relative_to(ROOT).as_posix()]=path
+    for name in ['tools/firmware_version.py','dependencies.lock.json','VERSION','LICENSE']:files[name]=ROOT/name
+    archive=local/'BBK9288S-rebuild-stage2-source.zip'
+    with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9)as z:
+        for name,path in sorted(files.items()):
+            item=zipfile.ZipInfo('source/'+name,(2026,12,10,0,0,0));item.compress_type=zipfile.ZIP_DEFLATED
+            z.writestr(item,path.read_bytes(),compresslevel=9)
+    verify=Path(tempfile.mkdtemp(prefix='stage2-source-rebuild-',dir=base))
+    with zipfile.ZipFile(archive)as z:
+        assert z.testzip()is None
+        for name in z.namelist():
+            assert(verify/name).resolve().is_relative_to(verify.resolve());z.extract(name,verify)
+    env=os.environ.copy()
+    for key in ['GITHUB_REF','GITHUB_REF_TYPE','GITHUB_REF_NAME']:env.pop(key,None)
+    env.update(BBK9288S_SOURCE=str(config.SOURCE.resolve()),BBK9288S_TOOLCHAIN=str(config.TOOLCHAIN.parent.resolve()),
+               BBK9288S_QEMU=str(config.QEMU.resolve()))
+    source=verify/'source';assert not(source/'.git').exists()
+    for script in ['rebuild_native.py','rebuild_subsystems.py']:
+        subprocess.run([sys.executable,'firmware-rebuild/tools/'+script],cwd=source,env=env,check=True)
+    fresh=source/'firmware-rebuild/build/subsystems'
+    assert sha(fresh/binary.name)==report['output_sha256']
+    # Classification and authored symbolic assembly must also reproduce,
+    # rather than only the final unchanged firmware bytes.
+    for name in list(report['modules'])+['shared','unclassified']:
+        assert sha(fresh/(name+'.s'))==sha(built/(name+'.s')),name
+    tests=subprocess.run([sys.executable,'-m','unittest','discover','-s','firmware-rebuild/tests','-v'],
+        cwd=source,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True)
+    text=tests.stdout.decode('utf-8',errors='replace');match=re.search(r'Ran (\d+) tests',text)
+    assert match and'OK'in text;test_count=int(match[1])
+    reports=local/'reports';reports.mkdir(exist_ok=True)
+    (reports/'fresh-source-tests.txt').write_text(text,encoding='utf-8',newline='\n')
+    generated=local/'generated';generated.mkdir(exist_ok=True)
+    names=list(report['modules'])+['shared','unclassified','prefix','prefix_tail','data']
+    for name in [n+'.s'for n in names]+['native_api_tables.c','native_recovered_api_prototypes.h','native_registry.c','abi_checks.c','flow_macros.inc',
+            'native_references.inc','subsystems.ld','subsystems.map','subsystems.elf','original-body.bin']:
+        shutil.copy2(built/name,generated/name)
+    for path in (ROOT/'firmware-rebuild/src').glob('*.h'):shutil.copy2(path,generated/path.name)
+    for name in ['subsystems-validation.json','opcode-validation.json','module-sections.json','switch-tables.json','procedures.json.gz']:
+        shutil.copy2(built/name,reports/name)
+    runtime=[]
+    for case in ['abi-ros','settings','resource']:
+        folder=base/('stage2-'+case);r=read(folder/'subsystems-runtime-validation.json')
+        assert r['result']=='PASS'and r['kernel_sha256']==report['output_sha256'];runtime.append(case)
+        shutil.copy2(folder/'subsystems-runtime-validation.json',reports/('runtime-'+case+'.json'))
+        for path in folder.glob('native-*.png'):shutil.copy2(path,local/path.name)
+    usb=read(base/'stage2-usb/native-usb-validation.json')
+    assert usb['result']=='PASS'and usb['kernel_sha256']==report['output_sha256']
+    shutil.copy2(base/'stage2-usb/native-usb-validation.json',reports/'native-usb-validation.json')
+    # Seven launcher routes were checked with the identical original bytes
+    # during stage 1. Preserve their provenance instead of relabeling them.
+    for case in [str(i)for i in range(6)]+['time-caption']:
+        folder=base/('runtime-time-caption-retry1'if case=='time-caption'else'runtime-'+case)
+        route=read(folder/'native-runtime-validation.json');assert route['kernel_sha256']==report['output_sha256']
+        assert route['entry_resolved_by_native_GUI']and not route['function_entry_injected']
+        shutil.copy2(folder/'native-runtime-validation.json',reports/('stage1-same-hash-route-'+case+'.json'))
+    shutil.copy2(base/'runtime-3/original-time-setup.png',local/'native-time-setup.png')
+    shutil.copy2(base/'runtime-time-caption.log',reports/'stage1-early-startup-observation.txt')
+    shutil.copy2(base/'abi-inspection/native-abi.json',reports/'native-abi-provenance.json')
+    shutil.copy2(binary,local/'ORIGINAL-EQUIVALENT-MODULAR-BASELINE.bin')
+    for name in ['README.md','SUBSYSTEMS.md']:shutil.copy2(ROOT/'firmware-rebuild'/name,local/name)
+    shutil.copy2(ROOT/'LICENSE',local/'LICENSE')
+    assert sha(ROOT.parents[1]/'nand-user.raw')=='799b51c12192d1fabf56f0a856d20d488f0399dcce0095e3bbe635dc101498c0'
+    assert sha(ROOT/'firmware-600/build/sd-usb-candidate/kernel-9288s-tsw600-auto-experimental.bin')=='06778cb9d3b705b94bd97b347e09a162dd593f4fe042abae0bd0e92346bdbeae'
+    result={'result':'PASS','source_archive_sha256':sha(archive),'kernel_sha256':sha(binary),
+        'fresh_source_archive_rebuild_byte_identical':True,'fresh_classified_assembly_byte_identical':True,
+        'unit_tests':test_count,'runtime_suites':runtime,'usb_software_protocol_cases':len(usb['cases']),
+        'stage1_same_hash_native_routes_reused':7,'original_nand_and_alpha28_unchanged':True,
+        'complete_C_recovery':False,'freely_relocatable':False,'new_features_migrated':False,
+        'physical_device':False,'private_pinned_inputs_required':True,'git_or_GitHub_environment_required':False}
+    (reports/'stage2-validation.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8',newline='\n')
+    paths=sorted(p for p in local.rglob('*')if p.is_file()and p.name!='SHA256SUMS.txt')
+    (local/'SHA256SUMS.txt').write_text(''.join(f'{sha(path)}  {path.relative_to(local).as_posix()}\n'for path in paths),encoding='utf-8',newline='\n')
+    print(json.dumps({'local_package':str(local),'files':len(paths),**result},indent=2))
+if __name__=='__main__':main()

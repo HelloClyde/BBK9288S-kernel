@@ -1,0 +1,19 @@
+{
+  "result": "PASS_GENUINE_SDK_EXISTING_PINNED_COMMIT_AND_ORIGINAL_AUDIO_H_MATCH",
+  "commit": "38dd15f810dc69e12d754aa4d40480650dc20b5e",
+  "headers": [
+    {
+      "path": "vendor/Down_Include/Audio.h",
+      "bytes": 26846,
+      "sha256": "0ff990827598633976f8ea5e197d9e1cc254512737ca2645afc07b719c3dcb15",
+      "git_blob_sha1": "26dc1c87f6b8dad54a97bc03364be690c53fdaf3"
+    },
+    {
+      "path": "vendor/Down_Include/RT_table/RT_Audio.h",
+      "bytes": 1866,
+      "sha256": "87dd69c5336847581db563f7ce4cf29fb92e5b6502bef94f9dc0e00fa3979904",
+      "git_blob_sha1": "332dbfc3145a79e71dcb309af64e0429b9802107"
+    }
+  ],
+  "existing_pinned22_modified": false
+}

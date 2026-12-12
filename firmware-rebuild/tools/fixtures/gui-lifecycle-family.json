@@ -1,0 +1,498 @@
+{
+  "schema": 1,
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "functions": [
+    {
+      "name": "native_gui_InitGUI",
+      "start": "0x20371ea",
+      "end": "0x2037284",
+      "source": "gui_lifecycle.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_TerminateGUI",
+      "start": "0x2037284",
+      "end": "0x20372d8",
+      "source": "gui_lifecycle.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InitResources",
+      "start": "0x2037154",
+      "end": "0x20371ea",
+      "source": "gui_lifecycle.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_InitGDIResources",
+      "start": "0x2024fdc",
+      "end": "0x2025060",
+      "source": "gui_lifecycle.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateGDIResources",
+      "start": "0x2025060",
+      "end": "0x202507a",
+      "source": "gui_lifecycle.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InitGlyphBuffer",
+      "start": "0x2023f58",
+      "end": "0x2023f5c",
+      "source": "gui_lifecycle.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateGlyphBuffer",
+      "start": "0x2023f5c",
+      "end": "0x2023f64",
+      "source": "gui_lifecycle.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_TextBackendNoop",
+      "start": "0x202304e",
+      "end": "0x2023050",
+      "source": "gui_lifecycle.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InitTimers",
+      "start": "0x20380ec",
+      "end": "0x203810a",
+      "source": "gui_lifecycle_registries.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateTimers",
+      "start": "0x203810a",
+      "end": "0x2038146",
+      "source": "gui_lifecycle_registries.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_InitNotifyHeap",
+      "start": "0x20374d0",
+      "end": "0x20374e8",
+      "source": "gui_lifecycle_registries.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateNotifyHeap",
+      "start": "0x20374e8",
+      "end": "0x20374f6",
+      "source": "gui_lifecycle_registries.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InitMenuPools",
+      "start": "0x202ac50",
+      "end": "0x202ac88",
+      "source": "gui_lifecycle_registries.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateMenuPools",
+      "start": "0x202ac88",
+      "end": "0x202acae",
+      "source": "gui_lifecycle_registries.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateDesktopHeaps",
+      "start": "0x2033f78",
+      "end": "0x2033f92",
+      "source": "gui_lifecycle_registries.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateRawFonts",
+      "start": "0x2032e12",
+      "end": "0x2032e4a",
+      "source": "gui_lifecycle_registries.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_ResetFontRegistry",
+      "start": "0x2032092",
+      "end": "0x20320ae",
+      "source": "gui_lifecycle_registries.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateVBF",
+      "start": "0x20334e6",
+      "end": "0x20334fc",
+      "source": "gui_lifecycle_registries.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InitDesktopConfiguration",
+      "start": "0x202fde8",
+      "end": "0x202fdec",
+      "source": "gui_lifecycle_desktop.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_InitDesktopState",
+      "start": "0x2033d18",
+      "end": "0x2033d46",
+      "source": "gui_lifecycle_desktop.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_InitDesktopCursors",
+      "start": "0x2033d46",
+      "end": "0x2033e68",
+      "source": "gui_lifecycle_desktop.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InitDesktopMetrics",
+      "start": "0x2033e80",
+      "end": "0x2033ed6",
+      "source": "gui_lifecycle_desktop.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InitDesktop",
+      "start": "0x2033eee",
+      "end": "0x2033f78",
+      "source": "gui_lifecycle_desktop.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_runtime_strtoul",
+      "start": "0x20976f8",
+      "end": "0x2097836",
+      "source": "gui_lifecycle_colors.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_InitElementColors",
+      "start": "0x202fe16",
+      "end": "0x202fe96",
+      "source": "gui_lifecycle_colors.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_InitInput",
+      "start": "0x2036ee8",
+      "end": "0x2036efe",
+      "source": "gui_lifecycle_input.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_lifecycle_TerminateInput",
+      "start": "0x2036efe",
+      "end": "0x2036f0c",
+      "source": "gui_lifecycle_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InputSyncNoop",
+      "start": "0x2036b80",
+      "end": "0x2036b82",
+      "source": "gui_lifecycle_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InputPointerInitNoop",
+      "start": "0x2007ce8",
+      "end": "0x2007cea",
+      "source": "gui_lifecycle_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_GetKeyboardState",
+      "start": "0x2007a4a",
+      "end": "0x2007a52",
+      "source": "gui_lifecycle_input.c",
+      "return": "unsigned",
+      "C_entry_return_type": "const signed char *"
+    },
+    {
+      "name": "native_gui_lifecycle_ResetInputState",
+      "start": "0x2036b82",
+      "end": "0x2036bba",
+      "source": "gui_lifecycle_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InitializeInputDriver",
+      "start": "0x2007c74",
+      "end": "0x2007ce8",
+      "source": "gui_lifecycle_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InputKeyboardInitialize",
+      "start": "0x2007d88",
+      "end": "0x2007d90",
+      "source": "gui_lifecycle_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InputTouchReset",
+      "start": "0x2007f22",
+      "end": "0x2007f3e",
+      "source": "gui_lifecycle_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_lifecycle_InputHardwareReset",
+      "start": "0x2007e08",
+      "end": "0x2007f22",
+      "source": "gui_lifecycle_input.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_vbf_CharWidth",
+      "start": "0x2033242",
+      "end": "0x203327e",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_vbf_MaxWidth",
+      "start": "0x203327e",
+      "end": "0x2033288",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_vbf_StringWidth",
+      "start": "0x2033288",
+      "end": "0x20332e8",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_vbf_AverageWidth",
+      "start": "0x20332e8",
+      "end": "0x20332f2",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_vbf_Height",
+      "start": "0x20332f2",
+      "end": "0x20332fc",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_vbf_Size",
+      "start": "0x20332fc",
+      "end": "0x2033306",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_vbf_Ascent",
+      "start": "0x2033306",
+      "end": "0x2033316",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_vbf_Descent",
+      "start": "0x2033316",
+      "end": "0x2033320",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_vbf_BitmapSize",
+      "start": "0x2033320",
+      "end": "0x203336a",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_vbf_MaxBitmapSize",
+      "start": "0x203336a",
+      "end": "0x2033380",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_vbf_Bitmap",
+      "start": "0x2033380",
+      "end": "0x20333dc",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "unsigned",
+      "C_entry_return_type": "const void *"
+    },
+    {
+      "name": "native_gui_vbf_NameCharset",
+      "start": "0x20333dc",
+      "end": "0x203340c",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "unsigned",
+      "C_entry_return_type": "struct T_GUI_CharsetOps *"
+    },
+    {
+      "name": "native_gui_lifecycle_InitVBF",
+      "start": "0x203340c",
+      "end": "0x20334e6",
+      "source": "gui_lifecycle_vbf.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_gui_progressbar_register",
+      "start": "0x2015b32",
+      "end": "0x2015b6c",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_progressbar_unregister",
+      "start": "0x2015b6c",
+      "end": "0x2015b7a",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_register",
+      "start": "0x2010ca8",
+      "end": "0x2010d0e",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_multiedit_unregister",
+      "start": "0x2010d0e",
+      "end": "0x2010d10",
+      "source": "gui_lifecycle_classes.c",
+      "return": "void"
+    },
+    {
+      "name": "native_gui_toolbar_register",
+      "start": "0x201686a",
+      "end": "0x20168a6",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_toolbar_unregister",
+      "start": "0x20168a6",
+      "end": "0x20168b4",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_treeview_register",
+      "start": "0x201717c",
+      "end": "0x20171b6",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_treeview_unregister",
+      "start": "0x20171b6",
+      "end": "0x20171c4",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_gif_register",
+      "start": "0x203a4a2",
+      "end": "0x203a4de",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    },
+    {
+      "name": "native_gui_gif_unregister",
+      "start": "0x203a4de",
+      "end": "0x203a4ec",
+      "source": "gui_lifecycle_classes.c",
+      "return": "int"
+    }
+  ],
+  "sources": [
+    "gui_lifecycle.c",
+    "gui_lifecycle_classes.c",
+    "gui_lifecycle_colors.c",
+    "gui_lifecycle_desktop.c",
+    "gui_lifecycle_input.c",
+    "gui_lifecycle_registries.c",
+    "gui_lifecycle_vbf.c"
+  ],
+  "required_C_providers": [
+    "native_heap_init",
+    "native_runtime_malloc",
+    "native_runtime_free",
+    "native_runtime_calloc",
+    "native_runtime_memcpy",
+    "native_runtime_memset",
+    "native_runtime_strlen",
+    "native_runtime_strcpy",
+    "native_runtime_strncpy",
+    "native_runtime_strcmp",
+    "native_runtime_toupper",
+    "native_runtime_isalpha",
+    "native_format_digit_character",
+    "native_runtime_signed_divide",
+    "native_runtime_unsigned_remainder",
+    "native_runtime_printf",
+    "native_runtime_fprintf",
+    "native_format_core",
+    "native_format_emit_packet",
+    "native_ros_twai_sem",
+    "native_ros_sig_sem",
+    "native_fs_fopen",
+    "native_fs_fclose",
+    "native_gui_gal_InitOutput",
+    "native_gui_internal_InitDCSystem",
+    "native_gui_internal_DestroyDCSystem",
+    "native_gui_class_family_init",
+    "native_gui_class_family_terminate",
+    "native_gui_class_register",
+    "native_gui_class_info",
+    "native_gui_class_lookup",
+    "native_gui_class_clear_all",
+    "native_gui_UnregisterWindowClass",
+    "native_gui_SetWindowClassInfo",
+    "native_gui_InitBlockDataHeap",
+    "native_gui_DestroyBlockDataHeap",
+    "native_gui_block_alloc",
+    "native_gui_block_free",
+    "native_gui_caption_pool_init",
+    "native_gui_caption_pool_terminate",
+    "native_gui_font_InitRawFonts",
+    "native_gui_font_FindCharset",
+    "native_gui_font_RegisterSBC",
+    "native_gui_CreateLogFont",
+    "native_gui_DestroyLogFont",
+    "native_gui_SelectFont",
+    "native_gui_TextOutLen",
+    "native_gui_SetDesktopRect",
+    "native_gui_SendMessage",
+    "native_gui_PostMessage",
+    "native_gui_PostQuitMessage",
+    "native_gui_CreatePrivateDC",
+    "native_gui_DeletePrivateDC",
+    "native_gui_RGB2Pixel",
+    "native_gui_GetSysPixelIndex",
+    "native_gui_GetWindowElementColor"
+  ],
+  "consumer_subjects": [
+    "native_gui_TextOutLen"
+  ],
+  "ordinary_counts": {
+    "support": 102,
+    "complete": 7,
+    "natural": 8,
+    "mmio": 1
+  },
+  "default_success_class_additional_difference_is_not_ordinary_equality": true,
+  "stored_native_event_callback": {
+    "RAM": "0x2293144",
+    "target": "0x20374a8",
+    "typed_role": "native_gui_queue_wait_proc",
+    "still_unrecovered": true
+  }
+}

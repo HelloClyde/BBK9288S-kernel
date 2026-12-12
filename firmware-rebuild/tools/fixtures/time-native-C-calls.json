@@ -1,0 +1,136 @@
+{
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "unrecovered_backend": "SelectClipRect0201F962: native body executes; only exact CALL destinations move to actual C",
+  "calls": [
+    {
+      "address": "0x201f974",
+      "original": "00c0c0c3a71d",
+      "provider": "native_runtime_memcpy",
+      "original_target": "0x2097ac6",
+      "EXT": [
+        0,
+        960
+      ],
+      "word": "0x1da7",
+      "PC": "0x201f978",
+      "delay_slot": true
+    },
+    {
+      "address": "0x201f97e",
+      "original": "00c038c0c31c",
+      "provider": "native_gui_NormalizeRect",
+      "original_target": "0x2026b08",
+      "EXT": [
+        0,
+        56
+      ],
+      "word": "0x1cc3",
+      "PC": "0x201f982",
+      "delay_slot": false
+    },
+    {
+      "address": "0x201f986",
+      "original": "00c038c0951c",
+      "provider": "native_gui_IsRectEmpty",
+      "original_target": "0x2026ab4",
+      "EXT": [
+        0,
+        56
+      ],
+      "word": "0x1c95",
+      "PC": "0x201f98a",
+      "delay_slot": false
+    },
+    {
+      "address": "0x201f99a",
+      "original": "00c09fc0f21c",
+      "provider": "native_gui_IntersectClipRect",
+      "original_target": "0x2033982",
+      "EXT": [
+        0,
+        159
+      ],
+      "word": "0x1cf2",
+      "PC": "0x201f99e",
+      "delay_slot": false
+    },
+    {
+      "address": "0x201f9dc",
+      "original": "00c0cac3d71c",
+      "provider": "native_runtime_map_divide",
+      "original_target": "0x2098f8e",
+      "EXT": [
+        0,
+        970
+      ],
+      "word": "0x1cd7",
+      "PC": "0x201f9e0",
+      "delay_slot": false
+    },
+    {
+      "address": "0x201fa04",
+      "original": "00c0cac3c31c",
+      "provider": "native_runtime_map_divide",
+      "original_target": "0x2098f8e",
+      "EXT": [
+        0,
+        970
+      ],
+      "word": "0x1cc3",
+      "PC": "0x201fa08",
+      "delay_slot": false
+    },
+    {
+      "address": "0x201fa52",
+      "original": "00c0cac39c1c",
+      "provider": "native_runtime_map_divide",
+      "original_target": "0x2098f8e",
+      "EXT": [
+        0,
+        970
+      ],
+      "word": "0x1c9c",
+      "PC": "0x201fa56",
+      "delay_slot": false
+    },
+    {
+      "address": "0x201fa7a",
+      "original": "00c0cac3881c",
+      "provider": "native_runtime_map_divide",
+      "original_target": "0x2098f8e",
+      "EXT": [
+        0,
+        970
+      ],
+      "word": "0x1c88",
+      "PC": "0x201fa7e",
+      "delay_slot": false
+    },
+    {
+      "address": "0x201fa90",
+      "original": "00c038c03a1c",
+      "provider": "native_gui_NormalizeRect",
+      "original_target": "0x2026b08",
+      "EXT": [
+        0,
+        56
+      ],
+      "word": "0x1c3a",
+      "PC": "0x201fa94",
+      "delay_slot": false
+    },
+    {
+      "address": "0x201fa9e",
+      "original": "00c09fc0701c",
+      "provider": "native_gui_IntersectClipRect",
+      "original_target": "0x2033982",
+      "EXT": [
+        0,
+        159
+      ],
+      "word": "0x1c70",
+      "PC": "0x201faa2",
+      "delay_slot": false
+    }
+  ]
+}

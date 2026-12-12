@@ -1,0 +1,5157 @@
+{
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "modules": {
+    "desktop": {
+      "label": "桌面与应用启动",
+      "roots": {
+        "native_home_proc": "0x2040102",
+        "native_category_select": "0x203f908",
+        "native_tools_menu": "0x203f9b0",
+        "native_app_list_refresh": "0x204006c",
+        "native_backlight_init": "0x2008412",
+        "native_backlight_set": "0x2008428",
+        "native_backlight_get": "0x200844a",
+        "native_backlight_display": "0x204380e",
+        "native_backlight_toggle": "0x203f8b2",
+        "native_status_proc": "0x2040aaa",
+        "native_start_proc": "0x2041c14",
+        "native_gui_unknown_slot_72c": "0x2008428",
+        "native_gui_unknown_slot_730": "0x204380e",
+        "native_gui_unknown_slot_734": "0x203f8b2",
+        "native_gui_task": "0x203863e"
+      }
+    },
+    "ui_controls": {
+      "label": "窗口与UI控件",
+      "roots": {
+        "native_control_button_proc": "0x200b3ae",
+        "native_control_static_proc": "0x2016160",
+        "native_control_edit_proc": "0x200d784",
+        "native_control_listbox_proc": "0x200f3c6",
+        "native_control_combobox_proc": "0x200c1ba",
+        "native_control_progressbar_proc": "0x2015e62",
+        "native_control_toolbar_proc": "0x2016d62",
+        "native_control_treeview_proc": "0x2017e08",
+        "native_gui_SetDesktopRect": "0x2033be4",
+        "native_gui_GetDesktopRect": "0x2033cf6",
+        "native_gui_InitGUI": "0x20371ea",
+        "native_gui_TerminateGUI": "0x2037284",
+        "native_gui_Draw3DUpFrame": "0x2038996",
+        "native_gui_Draw3DDownFrame": "0x2038a9c",
+        "native_gui_Draw3DUpThinFrame": "0x2038bca",
+        "native_gui_Draw3DDownThinFrame": "0x2038c76",
+        "native_gui_Draw3DBorder": "0x2038d22",
+        "native_gui_unknown_slot_024": "0x2038d88",
+        "native_gui_Draw3DControlFrame": "0x200cf54",
+        "native_gui_DrawFlatControlFrameEx": "0x200d1fe",
+        "native_gui_GetMessage": "0x2037720",
+        "native_gui_PostMessage": "0x2037f76",
+        "native_gui_PostQuitMessage": "0x2038006",
+        "native_gui_TranslateMessage": "0x20385ec",
+        "native_gui_DispatchMessage": "0x20380ba",
+        "native_gui_unknown_slot_058": "0x2037e48",
+        "native_gui_unknown_slot_05c": "0x2037dc6",
+        "native_gui_unknown_slot_060": "0x20319e4",
+        "native_gui_unknown_slot_064": "0x20319f6",
+        "native_gui_unknown_slot_068": "0x2031a08",
+        "native_gui_unknown_slot_06c": "0x20070f0",
+        "native_gui_MemToScreen": "0x2007124",
+        "native_gui_SetInstantPaint": "0x2033bba",
+        "native_gui_CheckInstantPaint": "0x2033bdc",
+        "native_gui_unknown_slot_07c": "0x2030cd4",
+        "native_gui_unknown_slot_080": "0x2030cf2",
+        "native_gui_CreateMainWindow": "0x203074c",
+        "native_gui_DestroyMainWindow": "0x2030988",
+        "native_gui_DefaultMainWinProc": "0x202fbe4",
+        "native_gui_DefaultControlProc": "0x202fccc",
+        "native_gui_unknown_slot_094": "0x20309f8",
+        "native_gui_ShowWindow": "0x2030a3a",
+        "native_gui_unknown_slot_09c": "0x2030b52",
+        "native_gui_IsWindowEnabled": "0x2030b9c",
+        "native_gui_GetClientRect": "0x2030c4e",
+        "native_gui_GetWindowBkColor": "0x2030c94",
+        "native_gui_unknown_slot_0ac": "0x2030ca8",
+        "native_gui_GetWindowStyle": "0x2030cc0",
+        "native_gui_GetWindowExStyle": "0x2030d10",
+        "native_gui_unknown_slot_0b8": "0x2030d24",
+        "native_gui_unknown_slot_0bc": "0x2030d38",
+        "native_gui_unknown_slot_0c0": "0x2030d52",
+        "native_gui_unknown_slot_0c4": "0x2030d66",
+        "native_gui_unknown_slot_0c8": "0x2030d80",
+        "native_gui_unknown_slot_0cc": "0x2030da4",
+        "native_gui_GetWindowCaption": "0x2030ea0",
+        "native_gui_unknown_slot_0d4": "0x2030eb4",
+        "native_gui_GetWindowCallbackProc": "0x2030e70",
+        "native_gui_SetWindowCallbackProc": "0x2030e84",
+        "native_gui_InvalidateRect": "0x203143a",
+        "native_gui_BeginPaint": "0x203145c",
+        "native_gui_EndPaint": "0x20314e0",
+        "native_gui_unknown_slot_0ec": "0x202ecf2",
+        "native_gui_unknown_slot_0f0": "0x202ed56",
+        "native_gui_unknown_slot_0f4": "0x2030bd6",
+        "native_gui_unknown_slot_0f8": "0x2030bae",
+        "native_gui_unknown_slot_0fc": "0x2030c26",
+        "native_gui_unknown_slot_100": "0x2030bfe",
+        "native_gui_unknown_slot_104": "0x202ff06",
+        "native_gui_unknown_slot_108": "0x202ff18",
+        "native_gui_IsWindow": "0x202fef4",
+        "native_gui_unknown_slot_110": "0x202ff2a",
+        "native_gui_IsWindowVisible": "0x2030df6",
+        "native_gui_GetWindowRect": "0x2030e40",
+        "native_gui_unknown_slot_11c": "0x202ff3e",
+        "native_gui_unknown_slot_120": "0x202ff52",
+        "native_gui_unknown_slot_124": "0x202ff78",
+        "native_gui_unknown_slot_128": "0x2030f16",
+        "native_gui_GetWindowText": "0x2030f26",
+        "native_gui_SetWindowText": "0x2030f34",
+        "native_gui_SetFocus": "0x202fcdc",
+        "native_gui_unknown_slot_138": "0x202fd50",
+        "native_gui_unknown_slot_13c": "0x202fd6a",
+        "native_gui_SetActiveWindow": "0x202fdb0",
+        "native_gui_GetActiveWindow": "0x202fdd6",
+        "native_gui_SetCapture": "0x202fd7a",
+        "native_gui_GetCapture": "0x202fd8c",
+        "native_gui_ReleaseCapture": "0x202fd9e",
+        "native_gui_unknown_slot_154": "0x2030f4e",
+        "native_gui_unknown_slot_158": "0x203001a",
+        "native_gui_unknown_slot_15c": "0x203007e",
+        "native_gui_unknown_slot_160": "0x2030110",
+        "native_gui_unknown_slot_164": "0x203012e",
+        "native_gui_unknown_slot_168": "0x2030154",
+        "native_gui_unknown_slot_16c": "0x203023e",
+        "native_gui_unknown_slot_170": "0x203050e",
+        "native_gui_unknown_slot_174": "0x2030362",
+        "native_gui_unknown_slot_178": "0x20304c0",
+        "native_gui_MainWindowCleanup": "0x20306f2",
+        "native_gui_unknown_slot_180": "0x202fdec",
+        "native_gui_unknown_slot_184": "0x202fedc",
+        "native_gui_unknown_slot_188": "0x2033e68",
+        "native_gui_unknown_slot_18c": "0x2033ed6",
+        "native_gui_unknown_slot_190": "0x203157c",
+        "native_gui_unknown_slot_194": "0x2031598",
+        "native_gui_unknown_slot_198": "0x2030dd0",
+        "native_gui_GetWindowClassInfo": "0x20315b4",
+        "native_gui_SetWindowClassInfo": "0x20315d0",
+        "native_gui_unknown_slot_1a4": "0x20315ec",
+        "native_gui_unknown_slot_1a8": "0x20318d0",
+        "native_gui_SetTimer": "0x20384a4",
+        "native_gui_KillTimer": "0x20384c0",
+        "native_gui_unknown_slot_1b4": "0x203842a",
+        "native_gui_unknown_slot_1b8": "0x20384da",
+        "native_gui_unknown_slot_1bc": "0x203849c",
+        "native_gui_unknown_slot_1c4": "0x2031a1a",
+        "native_gui_unknown_slot_1c8": "0x2031a2c",
+        "native_gui_unknown_slot_1cc": "0x2031a3e",
+        "native_gui_unknown_slot_1d0": "0x2031a50",
+        "native_gui_unknown_slot_1d4": "0x2028fe4",
+        "native_gui_unknown_slot_1d8": "0x202956c",
+        "native_gui_unknown_slot_1dc": "0x2029106",
+        "native_gui_unknown_slot_1e0": "0x202916e",
+        "native_gui_unknown_slot_1e4": "0x2029180",
+        "native_gui_unknown_slot_1e8": "0x2029126",
+        "native_gui_unknown_slot_1ec": "0x20291b0",
+        "native_gui_unknown_slot_1f0": "0x202937c",
+        "native_gui_unknown_slot_1f4": "0x2029400",
+        "native_gui_unknown_slot_1f8": "0x2029706",
+        "native_gui_unknown_slot_1fc": "0x20292f4",
+        "native_gui_unknown_slot_200": "0x202acae",
+        "native_gui_unknown_slot_204": "0x202acda",
+        "native_gui_unknown_slot_208": "0x202ad78",
+        "native_gui_unknown_slot_20c": "0x202af18",
+        "native_gui_unknown_slot_210": "0x202b112",
+        "native_gui_unknown_slot_214": "0x202b1e8",
+        "native_gui_unknown_slot_218": "0x202b238",
+        "native_gui_unknown_slot_21c": "0x202b286",
+        "native_gui_unknown_slot_220": "0x202b68a",
+        "native_gui_unknown_slot_224": "0x202b6ae",
+        "native_gui_unknown_slot_228": "0x202bdc8",
+        "native_gui_unknown_slot_22c": "0x202d3e0",
+        "native_gui_unknown_slot_230": "0x202d374",
+        "native_gui_unknown_slot_234": "0x202b92c",
+        "native_gui_unknown_slot_238": "0x202ba96",
+        "native_gui_unknown_slot_23c": "0x202b294",
+        "native_gui_unknown_slot_240": "0x202b32a",
+        "native_gui_unknown_slot_244": "0x202b41a",
+        "native_gui_unknown_slot_248": "0x202b374",
+        "native_gui_unknown_slot_24c": "0x202b38e",
+        "native_gui_unknown_slot_250": "0x202b3d6",
+        "native_gui_unknown_slot_254": "0x202b6c2",
+        "native_gui_unknown_slot_258": "0x202b57c",
+        "native_gui_unknown_slot_25c": "0x202b5a8",
+        "native_gui_unknown_slot_260": "0x202b662",
+        "native_gui_unknown_slot_264": "0x202b4b4",
+        "native_gui_unknown_slot_268": "0x2029744",
+        "native_gui_unknown_slot_26c": "0x2029860",
+        "native_gui_DialogBoxIndirectParam": "0x2029888",
+        "native_gui_EndDialog": "0x2029a1e",
+        "native_gui_unknown_slot_278": "0x2029726",
+        "native_gui_DefaultDialogProc": "0x2029a46",
+        "native_gui_unknown_slot_280": "0x2029d68",
+        "native_gui_unknown_slot_284": "0x2029d3c",
+        "native_gui_GetDlgItem": "0x2029d48",
+        "native_gui_unknown_slot_28c": "0x2029fca",
+        "native_gui_unknown_slot_290": "0x202a096",
+        "native_gui_unknown_slot_294": "0x202a0be",
+        "native_gui_unknown_slot_298": "0x2029d9c",
+        "native_gui_unknown_slot_29c": "0x2029ec8",
+        "native_gui_unknown_slot_2a0": "0x2029fa4",
+        "native_gui_unknown_slot_2a4": "0x202a02e",
+        "native_gui_unknown_slot_2a8": "0x202a112",
+        "native_gui_unknown_slot_2ac": "0x202a13e",
+        "native_gui_unknown_slot_2b0": "0x202a192",
+        "native_gui_unknown_slot_2b4": "0x202a1b0",
+        "native_gui_MessageBox": "0x202a60a",
+        "native_gui_unknown_slot_2bc": "0x202ac2c",
+        "native_gui_unknown_slot_2c0": "0x202ac46",
+        "native_gui_unknown_slot_2c4": "0x20334fc",
+        "native_gui_unknown_slot_2c8": "0x203350c",
+        "native_gui_unknown_slot_2cc": "0x20335c2",
+        "native_gui_unknown_slot_2d0": "0x2033630",
+        "native_gui_unknown_slot_2d4": "0x2033704",
+        "native_gui_unknown_slot_2d8": "0x20337e0",
+        "native_gui_unknown_slot_2dc": "0x203385e",
+        "native_gui_unknown_slot_2e0": "0x2033722",
+        "native_gui_unknown_slot_2e4": "0x2033732",
+        "native_gui_unknown_slot_2e8": "0x203379c",
+        "native_gui_unknown_slot_2ec": "0x20337aa",
+        "native_gui_unknown_slot_2f0": "0x2033918",
+        "native_gui_unknown_slot_2f4": "0x2033982",
+        "native_gui_unknown_slot_2f8": "0x20339e2",
+        "native_gui_unknown_slot_2fc": "0x2024efc",
+        "native_gui_unknown_slot_300": "0x202507a",
+        "native_gui_GetDC": "0x2025874",
+        "native_gui_GetClientDC": "0x202580e",
+        "native_gui_ReleaseDC": "0x20259e6",
+        "native_gui_CreateCompatibleDC": "0x2025a86",
+        "native_gui_unknown_slot_314": "0x2025b82",
+        "native_gui_unknown_slot_318": "0x2025c0e",
+        "native_gui_CreatePrivateClientDC": "0x2025c6e",
+        "native_gui_GetPrivateClientDC": "0x2025cfe",
+        "native_gui_DeletePrivateDC": "0x2025ccc",
+        "native_gui_unknown_slot_328": "0x201d10e",
+        "native_gui_unknown_slot_32c": "0x201d11e",
+        "native_gui_unknown_slot_330": "0x201d12e",
+        "native_gui_unknown_slot_334": "0x201d13e",
+        "native_gui_SetBkMode": "0x201d152",
+        "native_gui_SetTextColor": "0x201d166",
+        "native_gui_unknown_slot_340": "0x201d17a",
+        "native_gui_unknown_slot_344": "0x201d18a",
+        "native_gui_unknown_slot_348": "0x201d19e",
+        "native_gui_unknown_slot_34c": "0x201d1ae",
+        "native_gui_unknown_slot_350": "0x201d1be",
+        "native_gui_unknown_slot_354": "0x201d1ce",
+        "native_gui_unknown_slot_358": "0x201d1de",
+        "native_gui_SetBrushColor": "0x201d1f2",
+        "native_gui_unknown_slot_360": "0x201d206",
+        "native_gui_unknown_slot_364": "0x201d21a",
+        "native_gui_unknown_slot_368": "0x201ff4e",
+        "native_gui_unknown_slot_36c": "0x20200ce",
+        "native_gui_unknown_slot_370": "0x2020274",
+        "native_gui_unknown_slot_374": "0x20203c0",
+        "native_gui_RGB2Pixel": "0x202053c",
+        "native_gui_unknown_slot_37c": "0x2020590",
+        "native_gui_unknown_slot_380": "0x202057c",
+        "native_gui_unknown_slot_384": "0x2020800",
+        "native_gui_unknown_slot_388": "0x202083a",
+        "native_gui_unknown_slot_38c": "0x20209c8",
+        "native_gui_unknown_slot_390": "0x20211c8",
+        "native_gui_unknown_slot_394": "0x2021e00",
+        "native_gui_unknown_slot_398": "0x2021fa8",
+        "native_gui_unknown_slot_39c": "0x2020bd0",
+        "native_gui_unknown_slot_3a0": "0x2026670",
+        "native_gui_unknown_slot_3a4": "0x2026680",
+        "native_gui_unknown_slot_3a8": "0x202669a",
+        "native_gui_unknown_slot_3ac": "0x20266b4",
+        "native_gui_unknown_slot_3b0": "0x20266ce",
+        "native_gui_unknown_slot_3b4": "0x20266e8",
+        "native_gui_unknown_slot_3b8": "0x20266f2",
+        "native_gui_unknown_slot_3bc": "0x2026706",
+        "native_gui_unknown_slot_3c0": "0x202671a",
+        "native_gui_unknown_slot_3c4": "0x202672e",
+        "native_gui_unknown_slot_3c8": "0x201fd76",
+        "native_gui_unknown_slot_3cc": "0x201fdf8",
+        "native_gui_unknown_slot_3d0": "0x201feea",
+        "native_gui_unknown_slot_3d4": "0x201fe86",
+        "native_gui_unknown_slot_3d8": "0x201f64e",
+        "native_gui_unknown_slot_3dc": "0x201f7c8",
+        "native_gui_unknown_slot_3e0": "0x201f962",
+        "native_gui_unknown_slot_3e4": "0x201faaa",
+        "native_gui_unknown_slot_3e8": "0x201fc4e",
+        "native_gui_unknown_slot_3ec": "0x201fcba",
+        "native_gui_unknown_slot_3f0": "0x201fcd8",
+        "native_gui_unknown_slot_3f4": "0x201fd24",
+        "native_gui_unknown_slot_3f8": "0x2026f1a",
+        "native_gui_unknown_slot_3fc": "0x2026f44",
+        "native_gui_unknown_slot_400": "0x2026f8a",
+        "native_gui_unknown_slot_404": "0x201dae4",
+        "native_gui_unknown_slot_408": "0x201ea58",
+        "native_gui_FillBox": "0x201d29a",
+        "native_gui_FillBoxWithBitmap": "0x201d4dc",
+        "native_gui_unknown_slot_414": "0x201d7d8",
+        "native_gui_unknown_slot_418": "0x201ddfe",
+        "native_gui_unknown_slot_41c": "0x201e076",
+        "native_gui_unknown_slot_420": "0x2025d04",
+        "native_gui_unknown_slot_424": "0x2025f16",
+        "native_gui_unknown_slot_428": "0x2026064",
+        "native_gui_unknown_slot_42c": "0x202608a",
+        "native_gui_unknown_slot_430": "0x2026a8c",
+        "native_gui_unknown_slot_434": "0x2026a9e",
+        "native_gui_unknown_slot_438": "0x2026aaa",
+        "native_gui_unknown_slot_43c": "0x2026ab4",
+        "native_gui_unknown_slot_440": "0x2026ad2",
+        "native_gui_unknown_slot_444": "0x2026b08",
+        "native_gui_unknown_slot_448": "0x2026b64",
+        "native_gui_unknown_slot_44c": "0x2026b2e",
+        "native_gui_unknown_slot_450": "0x2026bc0",
+        "native_gui_unknown_slot_454": "0x2026c02",
+        "native_gui_unknown_slot_458": "0x2026d22",
+        "native_gui_unknown_slot_45c": "0x2026d90",
+        "native_gui_unknown_slot_460": "0x2026e6e",
+        "native_gui_unknown_slot_464": "0x2026e9c",
+        "native_gui_unknown_slot_468": "0x2026ec2",
+        "native_gui_unknown_slot_46c": "0x2026ef0",
+        "native_gui_unknown_slot_470": "0x2032e4a",
+        "native_gui_unknown_slot_474": "0x2032ecc",
+        "native_gui_unknown_slot_478": "0x2032ee6",
+        "native_gui_unknown_slot_47c": "0x2032f22",
+        "native_gui_unknown_slot_480": "0x20330b6",
+        "native_gui_unknown_slot_484": "0x20330c4",
+        "native_gui_unknown_slot_488": "0x20330d2",
+        "native_gui_unknown_slot_48c": "0x20330e0",
+        "native_gui_unknown_slot_490": "0x20265bc",
+        "native_gui_unknown_slot_494": "0x2026596",
+        "native_gui_DestroyLogFont": "0x202660a",
+        "native_gui_unknown_slot_49c": "0x2026652",
+        "native_gui_unknown_slot_4a0": "0x202664a",
+        "native_gui_unknown_slot_4a4": "0x2026612",
+        "native_gui_SelectFont": "0x2026622",
+        "native_gui_unknown_slot_4ac": "0x2031fd2",
+        "native_gui_unknown_slot_4b0": "0x2031fd4",
+        "native_gui_unknown_slot_4b4": "0x2031fd6",
+        "native_gui_unknown_slot_4b8": "0x2031fd8",
+        "native_gui_unknown_slot_4bc": "0x2027c98",
+        "native_gui_unknown_slot_4c0": "0x2027d08",
+        "native_gui_unknown_slot_4c4": "0x2027e12",
+        "native_gui_unknown_slot_4c8": "0x2027e4c",
+        "native_gui_unknown_slot_4cc": "0x2027ebc",
+        "native_gui_FontHeight": "0x20274c6",
+        "native_gui_unknown_slot_4d4": "0x20274da",
+        "native_gui_GetTextExtent": "0x2027520",
+        "native_gui_unknown_slot_4dc": "0x201d22e",
+        "native_gui_unknown_slot_4e0": "0x201d252",
+        "native_gui_unknown_slot_4e4": "0x201d262",
+        "native_gui_unknown_slot_4e8": "0x201d276",
+        "native_gui_unknown_slot_4ec": "0x201d286",
+        "native_gui_TextOutLen": "0x2027574",
+        "native_gui_unknown_slot_4f4": "0x202755a",
+        "native_gui_unknown_slot_4f8": "0x202773a",
+        "native_gui_unknown_slot_4fc": "0x2028146",
+        "native_gui_LoadBitmapFromMem": "0x2028238",
+        "native_gui_unknown_slot_504": "0x20284c2",
+        "native_gui_unknown_slot_508": "0x2028eaa",
+        "native_gui_UnloadBitmap": "0x2026a80",
+        "native_gui_unknown_slot_510": "0x20268c2",
+        "native_gui_unknown_slot_514": "0x201e450",
+        "native_gui_unknown_slot_518": "0x201ebc0",
+        "native_gui_unknown_slot_51c": "0x201e570",
+        "native_gui_unknown_slot_520": "0x201e6ca",
+        "native_gui_unknown_slot_524": "0x201e80c",
+        "native_gui_unknown_slot_528": "0x201e934",
+        "native_gui_unknown_slot_52c": "0x203ae0c",
+        "native_gui_unknown_slot_530": "0x203b0ea",
+        "native_gui_unknown_slot_534": "0x203b1be",
+        "native_gui_unknown_slot_540": "0x2022c3c",
+        "native_gui_SetHdcFont": "0x2039ed6",
+        "native_gui_unknown_slot_548": "0x2039ece",
+        "native_gui_unknown_slot_54c": "0x2032ff0",
+        "native_gui_unknown_slot_550": "0x200703a",
+        "native_gui_unknown_slot_554": "0x203e14e",
+        "native_gui_unknown_slot_558": "0x203e4b2",
+        "native_gui_unknown_slot_55c": "0x203e5da",
+        "native_gui_unknown_slot_560": "0x203e1f8",
+        "native_gui_unknown_slot_564": "0x203e5f4",
+        "native_gui_unknown_slot_568": "0x203e1f0",
+        "native_gui_unknown_slot_56c": "0x203e5fc",
+        "native_gui_unknown_slot_570": "0x203e604",
+        "native_gui_unknown_slot_574": "0x2004794",
+        "native_gui_unknown_slot_578": "0x2004ec0",
+        "native_gui_unknown_slot_57c": "0x2004f34",
+        "native_gui_unknown_slot_584": "0x2005068",
+        "native_gui_unknown_slot_588": "0x2004d62",
+        "native_gui_unknown_slot_58c": "0x2039322",
+        "native_gui_unknown_slot_590": "0x20393fc",
+        "native_gui_unknown_slot_594": "0x20394d8",
+        "native_gui_unknown_slot_598": "0x2039c40",
+        "native_gui_unknown_slot_59c": "0x2039630",
+        "native_gui_unknown_slot_5a0": "0x20396ac",
+        "native_gui_unknown_slot_5a4": "0x20397a6",
+        "native_gui_unknown_slot_5a8": "0x20398ac",
+        "native_gui_unknown_slot_5ac": "0x20399e6",
+        "native_gui_unknown_slot_5b0": "0x2039ae8",
+        "native_gui_unknown_slot_5b4": "0x2039c80",
+        "native_gui_unknown_slot_5b8": "0x2039c8a",
+        "native_gui_unknown_slot_5bc": "0x2038ff0",
+        "native_gui_unknown_slot_5c4": "0x205cb50",
+        "native_gui_unknown_slot_5c8": "0x205d9f0",
+        "native_gui_unknown_slot_5cc": "0x205d9fa",
+        "native_gui_unknown_slot_5d0": "0x205da16",
+        "native_gui_unknown_slot_5d4": "0x205da4c",
+        "native_gui_unknown_slot_5d8": "0x205daac",
+        "native_gui_unknown_slot_5dc": "0x205db38",
+        "native_gui_unknown_slot_5e0": "0x205db4a",
+        "native_gui_unknown_slot_5e4": "0x205db82",
+        "native_gui_unknown_slot_5e8": "0x205db94",
+        "native_gui_unknown_slot_5ec": "0x205e13c",
+        "native_gui_unknown_slot_5f0": "0x205e35c",
+        "native_gui_unknown_slot_5f4": "0x2042630",
+        "native_gui_unknown_slot_5f8": "0x2039d62",
+        "native_gui_unknown_slot_5fc": "0x2039e20",
+        "native_gui_unknown_slot_600": "0x20083b0",
+        "native_gui_unknown_slot_604": "0x20083ce",
+        "native_gui_unknown_slot_608": "0x2022e50",
+        "native_gui_unknown_slot_60c": "0x2036904",
+        "native_gui_unknown_slot_610": "0x203f846",
+        "native_gui_unknown_slot_618": "0x2039c94",
+        "native_gui_unknown_slot_61c": "0x205f1a6",
+        "native_gui_unknown_slot_620": "0x20625f8",
+        "native_gui_unknown_slot_624": "0x206294e",
+        "native_gui_unknown_slot_628": "0x206572a",
+        "native_gui_unknown_slot_62c": "0x2065ac0",
+        "native_gui_unknown_slot_630": "0x2061f32",
+        "native_gui_unknown_slot_634": "0x2062064",
+        "native_gui_unknown_slot_638": "0x20620a6",
+        "native_gui_unknown_slot_63c": "0x20620ae",
+        "native_gui_unknown_slot_640": "0x2062186",
+        "native_gui_unknown_slot_644": "0x206218e",
+        "native_gui_unknown_slot_648": "0x20621c6",
+        "native_gui_unknown_slot_64c": "0x20621ce",
+        "native_gui_unknown_slot_650": "0x2062212",
+        "native_gui_unknown_slot_654": "0x2062290",
+        "native_gui_unknown_slot_658": "0x20622aa",
+        "native_gui_unknown_slot_65c": "0x20622b2",
+        "native_gui_unknown_slot_660": "0x20622cc",
+        "native_gui_unknown_slot_664": "0x2062338",
+        "native_gui_unknown_slot_668": "0x2062386",
+        "native_gui_unknown_slot_66c": "0x206238e",
+        "native_gui_unknown_slot_670": "0x20623d4",
+        "native_gui_unknown_slot_674": "0x20622f6",
+        "native_gui_unknown_slot_678": "0x2062340",
+        "native_gui_unknown_slot_67c": "0x2061f40",
+        "native_gui_unknown_slot_680": "0x20622d4",
+        "native_gui_unknown_slot_684": "0x20622ee",
+        "native_gui_unknown_slot_688": "0x2066cc6",
+        "native_gui_unknown_slot_68c": "0x200824a",
+        "native_gui_unknown_slot_690": "0x205e9ae",
+        "native_gui_unknown_slot_694": "0x205ea14",
+        "native_gui_unknown_slot_698": "0x20686ba",
+        "native_gui_unknown_slot_69c": "0x20687f2",
+        "native_gui_unknown_slot_6a0": "0x2068834",
+        "native_gui_unknown_slot_6a4": "0x2068900",
+        "native_gui_unknown_slot_6a8": "0x2068824",
+        "native_gui_unknown_slot_6ac": "0x206882c",
+        "native_gui_unknown_slot_6b0": "0x203a008",
+        "native_gui_unknown_slot_6b4": "0x203f400",
+        "native_gui_unknown_slot_6b8": "0x2067a42",
+        "native_gui_unknown_slot_6bc": "0x2067a58",
+        "native_gui_unknown_slot_6c0": "0x2067a6e",
+        "native_gui_unknown_slot_6c4": "0x205e672",
+        "native_gui_unknown_slot_6c8": "0x2062600",
+        "native_gui_unknown_slot_6cc": "0x20369e4",
+        "native_gui_unknown_slot_6d0": "0x2036a6a",
+        "native_gui_unknown_slot_6d4": "0x2036b12",
+        "native_gui_unknown_slot_6d8": "0x2036b1a",
+        "native_gui_unknown_slot_6dc": "0x2031a72",
+        "native_gui_unknown_slot_6e0": "0x203b9ba",
+        "native_gui_unknown_slot_6e4": "0x2067f9a",
+        "native_gui_unknown_slot_6e8": "0x203fb08",
+        "native_gui_unknown_slot_6ec": "0x2026fd6",
+        "native_gui_unknown_slot_6f0": "0x2036b2c",
+        "native_gui_unknown_slot_6f4": "0x2036b22",
+        "native_gui_unknown_slot_6f8": "0x2067fbc",
+        "native_gui_unknown_slot_6fc": "0x200507c",
+        "native_gui_unknown_slot_700": "0x203909e",
+        "native_gui_unknown_slot_704": "0x2068d5c",
+        "native_gui_unknown_slot_708": "0x2068e1c",
+        "native_gui_unknown_slot_70c": "0x2068e48",
+        "native_gui_unknown_slot_710": "0x2068e62",
+        "native_gui_unknown_slot_714": "0x2024e8e",
+        "native_gui_unknown_slot_718": "0x2067a30",
+        "native_gui_unknown_slot_71c": "0x2062dee",
+        "native_gui_unknown_slot_720": "0x2043974",
+        "native_gui_unknown_slot_724": "0x20679ea",
+        "native_gui_unknown_slot_728": "0x2062608",
+        "native_gui_unknown_slot_73c": "0x2036b4a",
+        "native_gui_unknown_slot_740": "0x205e7f8",
+        "native_gui_unknown_slot_744": "0x205e89a",
+        "native_gui_unknown_slot_748": "0x205e868",
+        "native_gui_unknown_slot_74c": "0x20680b8",
+        "native_gui_unknown_slot_750": "0x2036c3a",
+        "native_gui_unknown_slot_754": "0x2068634",
+        "native_gui_SendMessage": "0x2038024",
+        "native_gui_HavePendingMessage": "0x20376b8",
+        "native_gui_PeekPostMessage": "0x2037ee0",
+        "native_gui_SendNotifyMessage": "0x2038042",
+        "native_gui_BroadcastMessage": "0x2037704"
+      }
+    },
+    "resource_manager": {
+      "label": "资源管理与文件系统接口",
+      "roots": {
+        "native_resource_manager": "0x206e018",
+        "native_file_dialog": "0x0205b958",
+        "native_gui_FileDialog": "0x205b958",
+        "native_fs_fopen": "0x2078c56",
+        "native_fs_fclose": "0x2078d34",
+        "native_fs_fread": "0x2078f26",
+        "native_fs_fwrite": "0x207905e",
+        "native_fs_fseek": "0x20790a6",
+        "native_fs_ftell": "0x20791f6",
+        "native_fs_feof": "0x2079212",
+        "native_fs_ferror": "0x207923c",
+        "native_fs_clearerr": "0x207925c",
+        "native_fs_remove": "0x207943c",
+        "native_fs_rename": "0x207975a",
+        "native_fs_chdir": "0x2078568",
+        "native_fs_mkdir": "0x207988e",
+        "native_fs_rmdir": "0x2079c08",
+        "native_fs_getfn": "0x2079e02",
+        "native_fs_findfirst": "0x2079c92",
+        "native_fs_findnext": "0x2079cfc",
+        "native_fs_findclose": "0x2079d38",
+        "native_fs_get_free": "0x2079d74",
+        "native_fs_getcwd": "0x20785fc",
+        "native_fs_getcwd2": "0x2078800",
+        "native_fs_stat": "0x207db30",
+        "native_fs_init": "0x207d56e",
+        "native_fs_format": "0x207d252",
+        "native_fs_refresh_cache": "0x207d038",
+        "native_fs_read_cluster": "0x207dbc2",
+        "native_fs_abs_read": "0x207dc1e",
+        "native_fs_access": "0x207deb6",
+        "native_fs_update": "0x2079014",
+        "native_fs_flush_cache": "0x207cfc6",
+        "native_resource_window_proc": "0x206da0c"
+      }
+    },
+    "usb": {
+      "label": "USB磁盘及协议",
+      "roots": {
+        "native_usb_entry": "0x2043408",
+        "native_usb_task": "0x20832bc",
+        "native_usb_irq": "0x20839c0",
+        "native_usb_decode_cbw": "0x20857ec",
+        "native_usb_get_max_lun": "0x2086c20",
+        "native_usb_check": "0x2086ee0",
+        "native_usb_raw_read": "0x2082052",
+        "native_usb_raw_write": "0x208206a",
+        "native_usb_detach": "0x20841ac",
+        "native_usb_read10": "0x20878f6",
+        "native_usb_write10": "0x2087af6",
+        "native_usb_start_stop": "0x2087a2a",
+        "native_usb_unknown_command": "0x20878c8",
+        "native_usb_prevent_allow": "0x208778c",
+        "native_usb_inquiry": "0x2087262",
+        "native_usb_test_ready": "0x2087180",
+        "native_usb_init": "0x20838be",
+        "native_usb_bot_init": "0x2085992",
+        "native_usb_class_request": "0x2085db8"
+      }
+    },
+    "system_settings": {
+      "label": "系统设置",
+      "roots": {
+        "native_settings_proc": "0x205f73a",
+        "native_settings_dispatch": "0x2061b6c",
+        "native_time_setup_proc": "0x206aca8",
+        "native_system_settings": "0x205fae6",
+        "native_time_setup": "0x206b0fa",
+        "native_gui_TimeSetup": "0x206b0fa"
+      }
+    },
+    "background_tasks": {
+      "label": "ROS后台任务系统",
+      "roots": {
+        "native_idle_task": "0x20084ee",
+        "native_audio_task": "0x2088b2e",
+        "native_ros_sta_tsk": "0x20938e2",
+        "native_ros_ext_tsk": "0x20939a6",
+        "native_ros_ter_tsk": "0x20939d4",
+        "native_ros_dis_dsp": "0x2093a50",
+        "native_ros_ena_dsp": "0x2093a84",
+        "native_ros_chg_pri": "0x2093ac8",
+        "native_ros_rot_rdq": "0x2093b7a",
+        "native_ros_rel_wai": "0x2093bc8",
+        "native_ros_get_tid": "0x2093c72",
+        "native_ros_sus_tsk": "0x2093d90",
+        "native_ros_rsm_tsk": "0x2093e02",
+        "native_ros_tslp_tsk": "0x2093e74",
+        "native_ros_wup_tsk": "0x2093f44",
+        "native_ros_can_wup": "0x2094018",
+        "native_ros_sig_sem": "0x2093274",
+        "native_ros_twai_sem": "0x209331c",
+        "native_ros_set_flg": "0x209252a",
+        "native_ros_clr_flg": "0x2092600",
+        "native_ros_twai_flg": "0x2092644",
+        "native_ros_snd_msg": "0x2092842",
+        "native_ros_trcv_msg": "0x2092900",
+        "native_ros_ret_int": "0x2094f34",
+        "native_ros_ent_int": "0x2092c98",
+        "native_ros_loc_cpu": "0x20927de",
+        "native_ros_unl_cpu": "0x2092808",
+        "native_ros_set_tim": "0x2093466",
+        "native_ros_get_tim": "0x2093498",
+        "native_ros_dly_tsk": "0x20934be",
+        "native_ros_def_cyc": "0x209355a",
+        "native_ros_act_cyc": "0x2093636",
+        "native_ros_def_alm": "0x20936e0",
+        "native_ros_ret_tmr": "0x2094fec",
+        "native_ros_get_ver": "0x2092bf0",
+        "native_ros_tsnd_mbf": "0x209409c",
+        "native_ros_trcv_mbf": "0x2094226",
+        "native_ros_tget_blk": "0x209459c",
+        "native_ros_rel_blk": "0x20946b8",
+        "native_ros_tget_blf": "0x2094784",
+        "native_ros_rel_blf": "0x2094882",
+        "native_ros_iwup_tsk": "0x2094b28",
+        "native_ros_isig_sem": "0x2094b40",
+        "native_ros_iset_flg": "0x2094b30",
+        "native_ros_isnd_msg": "0x2094b38",
+        "native_ros_ipsnd_mbf": "0x2094b48",
+        "native_ros_ipget_blk": "0x2094b52",
+        "native_ros_ipget_blf": "0x2094b64",
+        "native_ros_irel_blk": "0x2094b5c",
+        "native_ros_irel_blf": "0x2094b6e",
+        "native_ros_vcre_tsk": "0x2092c36",
+        "native_ros_vcre_mbf": "0x2093116",
+        "native_ros_vcre_mpl": "0x20931be",
+        "native_ros_vcre_mpf": "0x209320e",
+        "native_ros_vchg_semcnt": "0x209316e",
+        "native_ros_vchk_timer": "0x20931a4",
+        "native_ros_sys_clk": "0x20950ec",
+        "native_ros_sys_sta": "0x20930f6",
+        "native_ros_sys_ini": "0x2092cde"
+      }
+    }
+  },
+  "api_tables": [
+    {
+      "id": "gui",
+      "address": "0x2000324",
+      "count": 470,
+      "module": "ui_controls",
+      "entries": [
+        {
+          "offset": "0x0",
+          "name": "SetDesktopRect",
+          "symbol": "native_gui_SetDesktopRect",
+          "address": "0x2033be4",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4",
+          "name": "GetDesktopRect",
+          "symbol": "native_gui_GetDesktopRect",
+          "address": "0x2033cf6",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x8",
+          "name": "InitGUI",
+          "symbol": "native_gui_InitGUI",
+          "address": "0x20371ea",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xc",
+          "name": "TerminateGUI",
+          "symbol": "native_gui_TerminateGUI",
+          "address": "0x2037284",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x10",
+          "name": "Draw3DUpFrame",
+          "symbol": "native_gui_Draw3DUpFrame",
+          "address": "0x2038996",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x14",
+          "name": "Draw3DDownFrame",
+          "symbol": "native_gui_Draw3DDownFrame",
+          "address": "0x2038a9c",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x18",
+          "name": "Draw3DUpThinFrame",
+          "symbol": "native_gui_Draw3DUpThinFrame",
+          "address": "0x2038bca",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1c",
+          "name": "Draw3DDownThinFrame",
+          "symbol": "native_gui_Draw3DDownThinFrame",
+          "address": "0x2038c76",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x20",
+          "name": "Draw3DBorder",
+          "symbol": "native_gui_Draw3DBorder",
+          "address": "0x2038d22",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x24",
+          "name": "unknown_slot_024",
+          "symbol": "native_gui_unknown_slot_024",
+          "address": "0x2038d88",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x28",
+          "name": "Draw3DControlFrame",
+          "symbol": "native_gui_Draw3DControlFrame",
+          "address": "0x200cf54",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2c",
+          "name": "DrawFlatControlFrameEx",
+          "symbol": "native_gui_DrawFlatControlFrameEx",
+          "address": "0x200d1fe",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x30",
+          "name": "GetMessage",
+          "symbol": "native_gui_GetMessage",
+          "address": "0x2037720",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x34",
+          "name": "HavePendingMessage",
+          "symbol": "native_gui_HavePendingMessage",
+          "address": "0x20376b8",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x38",
+          "name": "PeekPostMessage",
+          "symbol": "native_gui_PeekPostMessage",
+          "address": "0x2037ee0",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3c",
+          "name": "PostMessage",
+          "symbol": "native_gui_PostMessage",
+          "address": "0x2037f76",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x40",
+          "name": "SendMessage",
+          "symbol": "native_gui_SendMessage",
+          "address": "0x2038024",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x44",
+          "name": "SendNotifyMessage",
+          "symbol": "native_gui_SendNotifyMessage",
+          "address": "0x2038042",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x48",
+          "name": "BroadcastMessage",
+          "symbol": "native_gui_BroadcastMessage",
+          "address": "0x2037704",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4c",
+          "name": "PostQuitMessage",
+          "symbol": "native_gui_PostQuitMessage",
+          "address": "0x2038006",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x50",
+          "name": "TranslateMessage",
+          "symbol": "native_gui_TranslateMessage",
+          "address": "0x20385ec",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x54",
+          "name": "DispatchMessage",
+          "symbol": "native_gui_DispatchMessage",
+          "address": "0x20380ba",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x58",
+          "name": "unknown_slot_058",
+          "symbol": "native_gui_unknown_slot_058",
+          "address": "0x2037e48",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5c",
+          "name": "unknown_slot_05c",
+          "symbol": "native_gui_unknown_slot_05c",
+          "address": "0x2037dc6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x60",
+          "name": "unknown_slot_060",
+          "symbol": "native_gui_unknown_slot_060",
+          "address": "0x20319e4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x64",
+          "name": "unknown_slot_064",
+          "symbol": "native_gui_unknown_slot_064",
+          "address": "0x20319f6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x68",
+          "name": "unknown_slot_068",
+          "symbol": "native_gui_unknown_slot_068",
+          "address": "0x2031a08",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6c",
+          "name": "unknown_slot_06c",
+          "symbol": "native_gui_unknown_slot_06c",
+          "address": "0x20070f0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x70",
+          "name": "MemToScreen",
+          "symbol": "native_gui_MemToScreen",
+          "address": "0x2007124",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x74",
+          "name": "SetInstantPaint",
+          "symbol": "native_gui_SetInstantPaint",
+          "address": "0x2033bba",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x78",
+          "name": "CheckInstantPaint",
+          "symbol": "native_gui_CheckInstantPaint",
+          "address": "0x2033bdc",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x7c",
+          "name": "unknown_slot_07c",
+          "symbol": "native_gui_unknown_slot_07c",
+          "address": "0x2030cd4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x80",
+          "name": "unknown_slot_080",
+          "symbol": "native_gui_unknown_slot_080",
+          "address": "0x2030cf2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x84",
+          "name": "CreateMainWindow",
+          "symbol": "native_gui_CreateMainWindow",
+          "address": "0x203074c",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x88",
+          "name": "DestroyMainWindow",
+          "symbol": "native_gui_DestroyMainWindow",
+          "address": "0x2030988",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x8c",
+          "name": "DefaultMainWinProc",
+          "symbol": "native_gui_DefaultMainWinProc",
+          "address": "0x202fbe4",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x90",
+          "name": "DefaultControlProc",
+          "symbol": "native_gui_DefaultControlProc",
+          "address": "0x202fccc",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x94",
+          "name": "unknown_slot_094",
+          "symbol": "native_gui_unknown_slot_094",
+          "address": "0x20309f8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x98",
+          "name": "ShowWindow",
+          "symbol": "native_gui_ShowWindow",
+          "address": "0x2030a3a",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x9c",
+          "name": "unknown_slot_09c",
+          "symbol": "native_gui_unknown_slot_09c",
+          "address": "0x2030b52",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xa0",
+          "name": "IsWindowEnabled",
+          "symbol": "native_gui_IsWindowEnabled",
+          "address": "0x2030b9c",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xa4",
+          "name": "GetClientRect",
+          "symbol": "native_gui_GetClientRect",
+          "address": "0x2030c4e",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xa8",
+          "name": "GetWindowBkColor",
+          "symbol": "native_gui_GetWindowBkColor",
+          "address": "0x2030c94",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xac",
+          "name": "unknown_slot_0ac",
+          "symbol": "native_gui_unknown_slot_0ac",
+          "address": "0x2030ca8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xb0",
+          "name": "GetWindowStyle",
+          "symbol": "native_gui_GetWindowStyle",
+          "address": "0x2030cc0",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xb4",
+          "name": "GetWindowExStyle",
+          "symbol": "native_gui_GetWindowExStyle",
+          "address": "0x2030d10",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xb8",
+          "name": "unknown_slot_0b8",
+          "symbol": "native_gui_unknown_slot_0b8",
+          "address": "0x2030d24",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xbc",
+          "name": "unknown_slot_0bc",
+          "symbol": "native_gui_unknown_slot_0bc",
+          "address": "0x2030d38",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xc0",
+          "name": "unknown_slot_0c0",
+          "symbol": "native_gui_unknown_slot_0c0",
+          "address": "0x2030d52",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xc4",
+          "name": "unknown_slot_0c4",
+          "symbol": "native_gui_unknown_slot_0c4",
+          "address": "0x2030d66",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xc8",
+          "name": "unknown_slot_0c8",
+          "symbol": "native_gui_unknown_slot_0c8",
+          "address": "0x2030d80",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xcc",
+          "name": "unknown_slot_0cc",
+          "symbol": "native_gui_unknown_slot_0cc",
+          "address": "0x2030da4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xd0",
+          "name": "GetWindowCaption",
+          "symbol": "native_gui_GetWindowCaption",
+          "address": "0x2030ea0",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xd4",
+          "name": "unknown_slot_0d4",
+          "symbol": "native_gui_unknown_slot_0d4",
+          "address": "0x2030eb4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xd8",
+          "name": "GetWindowCallbackProc",
+          "symbol": "native_gui_GetWindowCallbackProc",
+          "address": "0x2030e70",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xdc",
+          "name": "SetWindowCallbackProc",
+          "symbol": "native_gui_SetWindowCallbackProc",
+          "address": "0x2030e84",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xe0",
+          "name": "InvalidateRect",
+          "symbol": "native_gui_InvalidateRect",
+          "address": "0x203143a",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xe4",
+          "name": "BeginPaint",
+          "symbol": "native_gui_BeginPaint",
+          "address": "0x203145c",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xe8",
+          "name": "EndPaint",
+          "symbol": "native_gui_EndPaint",
+          "address": "0x20314e0",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xec",
+          "name": "unknown_slot_0ec",
+          "symbol": "native_gui_unknown_slot_0ec",
+          "address": "0x202ecf2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xf0",
+          "name": "unknown_slot_0f0",
+          "symbol": "native_gui_unknown_slot_0f0",
+          "address": "0x202ed56",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xf4",
+          "name": "unknown_slot_0f4",
+          "symbol": "native_gui_unknown_slot_0f4",
+          "address": "0x2030bd6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xf8",
+          "name": "unknown_slot_0f8",
+          "symbol": "native_gui_unknown_slot_0f8",
+          "address": "0x2030bae",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0xfc",
+          "name": "unknown_slot_0fc",
+          "symbol": "native_gui_unknown_slot_0fc",
+          "address": "0x2030c26",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x100",
+          "name": "unknown_slot_100",
+          "symbol": "native_gui_unknown_slot_100",
+          "address": "0x2030bfe",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x104",
+          "name": "unknown_slot_104",
+          "symbol": "native_gui_unknown_slot_104",
+          "address": "0x202ff06",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x108",
+          "name": "unknown_slot_108",
+          "symbol": "native_gui_unknown_slot_108",
+          "address": "0x202ff18",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x10c",
+          "name": "IsWindow",
+          "symbol": "native_gui_IsWindow",
+          "address": "0x202fef4",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x110",
+          "name": "unknown_slot_110",
+          "symbol": "native_gui_unknown_slot_110",
+          "address": "0x202ff2a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x114",
+          "name": "IsWindowVisible",
+          "symbol": "native_gui_IsWindowVisible",
+          "address": "0x2030df6",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x118",
+          "name": "GetWindowRect",
+          "symbol": "native_gui_GetWindowRect",
+          "address": "0x2030e40",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x11c",
+          "name": "unknown_slot_11c",
+          "symbol": "native_gui_unknown_slot_11c",
+          "address": "0x202ff3e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x120",
+          "name": "unknown_slot_120",
+          "symbol": "native_gui_unknown_slot_120",
+          "address": "0x202ff52",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x124",
+          "name": "unknown_slot_124",
+          "symbol": "native_gui_unknown_slot_124",
+          "address": "0x202ff78",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x128",
+          "name": "unknown_slot_128",
+          "symbol": "native_gui_unknown_slot_128",
+          "address": "0x2030f16",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x12c",
+          "name": "GetWindowText",
+          "symbol": "native_gui_GetWindowText",
+          "address": "0x2030f26",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x130",
+          "name": "SetWindowText",
+          "symbol": "native_gui_SetWindowText",
+          "address": "0x2030f34",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x134",
+          "name": "SetFocus",
+          "symbol": "native_gui_SetFocus",
+          "address": "0x202fcdc",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x138",
+          "name": "unknown_slot_138",
+          "symbol": "native_gui_unknown_slot_138",
+          "address": "0x202fd50",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x13c",
+          "name": "unknown_slot_13c",
+          "symbol": "native_gui_unknown_slot_13c",
+          "address": "0x202fd6a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x140",
+          "name": "SetActiveWindow",
+          "symbol": "native_gui_SetActiveWindow",
+          "address": "0x202fdb0",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x144",
+          "name": "GetActiveWindow",
+          "symbol": "native_gui_GetActiveWindow",
+          "address": "0x202fdd6",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x148",
+          "name": "SetCapture",
+          "symbol": "native_gui_SetCapture",
+          "address": "0x202fd7a",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x14c",
+          "name": "GetCapture",
+          "symbol": "native_gui_GetCapture",
+          "address": "0x202fd8c",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x150",
+          "name": "ReleaseCapture",
+          "symbol": "native_gui_ReleaseCapture",
+          "address": "0x202fd9e",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x154",
+          "name": "unknown_slot_154",
+          "symbol": "native_gui_unknown_slot_154",
+          "address": "0x2030f4e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x158",
+          "name": "unknown_slot_158",
+          "symbol": "native_gui_unknown_slot_158",
+          "address": "0x203001a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x15c",
+          "name": "unknown_slot_15c",
+          "symbol": "native_gui_unknown_slot_15c",
+          "address": "0x203007e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x160",
+          "name": "unknown_slot_160",
+          "symbol": "native_gui_unknown_slot_160",
+          "address": "0x2030110",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x164",
+          "name": "unknown_slot_164",
+          "symbol": "native_gui_unknown_slot_164",
+          "address": "0x203012e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x168",
+          "name": "unknown_slot_168",
+          "symbol": "native_gui_unknown_slot_168",
+          "address": "0x2030154",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x16c",
+          "name": "unknown_slot_16c",
+          "symbol": "native_gui_unknown_slot_16c",
+          "address": "0x203023e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x170",
+          "name": "unknown_slot_170",
+          "symbol": "native_gui_unknown_slot_170",
+          "address": "0x203050e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x174",
+          "name": "unknown_slot_174",
+          "symbol": "native_gui_unknown_slot_174",
+          "address": "0x2030362",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x178",
+          "name": "unknown_slot_178",
+          "symbol": "native_gui_unknown_slot_178",
+          "address": "0x20304c0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x17c",
+          "name": "MainWindowCleanup",
+          "symbol": "native_gui_MainWindowCleanup",
+          "address": "0x20306f2",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x180",
+          "name": "unknown_slot_180",
+          "symbol": "native_gui_unknown_slot_180",
+          "address": "0x202fdec",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x184",
+          "name": "unknown_slot_184",
+          "symbol": "native_gui_unknown_slot_184",
+          "address": "0x202fedc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x188",
+          "name": "unknown_slot_188",
+          "symbol": "native_gui_unknown_slot_188",
+          "address": "0x2033e68",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x18c",
+          "name": "unknown_slot_18c",
+          "symbol": "native_gui_unknown_slot_18c",
+          "address": "0x2033ed6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x190",
+          "name": "unknown_slot_190",
+          "symbol": "native_gui_unknown_slot_190",
+          "address": "0x203157c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x194",
+          "name": "unknown_slot_194",
+          "symbol": "native_gui_unknown_slot_194",
+          "address": "0x2031598",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x198",
+          "name": "unknown_slot_198",
+          "symbol": "native_gui_unknown_slot_198",
+          "address": "0x2030dd0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x19c",
+          "name": "GetWindowClassInfo",
+          "symbol": "native_gui_GetWindowClassInfo",
+          "address": "0x20315b4",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1a0",
+          "name": "SetWindowClassInfo",
+          "symbol": "native_gui_SetWindowClassInfo",
+          "address": "0x20315d0",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1a4",
+          "name": "unknown_slot_1a4",
+          "symbol": "native_gui_unknown_slot_1a4",
+          "address": "0x20315ec",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1a8",
+          "name": "unknown_slot_1a8",
+          "symbol": "native_gui_unknown_slot_1a8",
+          "address": "0x20318d0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1ac",
+          "name": "SetTimer",
+          "symbol": "native_gui_SetTimer",
+          "address": "0x20384a4",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1b0",
+          "name": "KillTimer",
+          "symbol": "native_gui_KillTimer",
+          "address": "0x20384c0",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1b4",
+          "name": "unknown_slot_1b4",
+          "symbol": "native_gui_unknown_slot_1b4",
+          "address": "0x203842a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1b8",
+          "name": "unknown_slot_1b8",
+          "symbol": "native_gui_unknown_slot_1b8",
+          "address": "0x20384da",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1bc",
+          "name": "unknown_slot_1bc",
+          "symbol": "native_gui_unknown_slot_1bc",
+          "address": "0x203849c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1c0",
+          "name": "unknown_slot_1c0",
+          "symbol": "native_gui_unknown_slot_1c0",
+          "address": "0x0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1c4",
+          "name": "unknown_slot_1c4",
+          "symbol": "native_gui_unknown_slot_1c4",
+          "address": "0x2031a1a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1c8",
+          "name": "unknown_slot_1c8",
+          "symbol": "native_gui_unknown_slot_1c8",
+          "address": "0x2031a2c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1cc",
+          "name": "unknown_slot_1cc",
+          "symbol": "native_gui_unknown_slot_1cc",
+          "address": "0x2031a3e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1d0",
+          "name": "unknown_slot_1d0",
+          "symbol": "native_gui_unknown_slot_1d0",
+          "address": "0x2031a50",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1d4",
+          "name": "unknown_slot_1d4",
+          "symbol": "native_gui_unknown_slot_1d4",
+          "address": "0x2028fe4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1d8",
+          "name": "unknown_slot_1d8",
+          "symbol": "native_gui_unknown_slot_1d8",
+          "address": "0x202956c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1dc",
+          "name": "unknown_slot_1dc",
+          "symbol": "native_gui_unknown_slot_1dc",
+          "address": "0x2029106",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1e0",
+          "name": "unknown_slot_1e0",
+          "symbol": "native_gui_unknown_slot_1e0",
+          "address": "0x202916e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1e4",
+          "name": "unknown_slot_1e4",
+          "symbol": "native_gui_unknown_slot_1e4",
+          "address": "0x2029180",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1e8",
+          "name": "unknown_slot_1e8",
+          "symbol": "native_gui_unknown_slot_1e8",
+          "address": "0x2029126",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1ec",
+          "name": "unknown_slot_1ec",
+          "symbol": "native_gui_unknown_slot_1ec",
+          "address": "0x20291b0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1f0",
+          "name": "unknown_slot_1f0",
+          "symbol": "native_gui_unknown_slot_1f0",
+          "address": "0x202937c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1f4",
+          "name": "unknown_slot_1f4",
+          "symbol": "native_gui_unknown_slot_1f4",
+          "address": "0x2029400",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1f8",
+          "name": "unknown_slot_1f8",
+          "symbol": "native_gui_unknown_slot_1f8",
+          "address": "0x2029706",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x1fc",
+          "name": "unknown_slot_1fc",
+          "symbol": "native_gui_unknown_slot_1fc",
+          "address": "0x20292f4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x200",
+          "name": "unknown_slot_200",
+          "symbol": "native_gui_unknown_slot_200",
+          "address": "0x202acae",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x204",
+          "name": "unknown_slot_204",
+          "symbol": "native_gui_unknown_slot_204",
+          "address": "0x202acda",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x208",
+          "name": "unknown_slot_208",
+          "symbol": "native_gui_unknown_slot_208",
+          "address": "0x202ad78",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x20c",
+          "name": "unknown_slot_20c",
+          "symbol": "native_gui_unknown_slot_20c",
+          "address": "0x202af18",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x210",
+          "name": "unknown_slot_210",
+          "symbol": "native_gui_unknown_slot_210",
+          "address": "0x202b112",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x214",
+          "name": "unknown_slot_214",
+          "symbol": "native_gui_unknown_slot_214",
+          "address": "0x202b1e8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x218",
+          "name": "unknown_slot_218",
+          "symbol": "native_gui_unknown_slot_218",
+          "address": "0x202b238",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x21c",
+          "name": "unknown_slot_21c",
+          "symbol": "native_gui_unknown_slot_21c",
+          "address": "0x202b286",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x220",
+          "name": "unknown_slot_220",
+          "symbol": "native_gui_unknown_slot_220",
+          "address": "0x202b68a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x224",
+          "name": "unknown_slot_224",
+          "symbol": "native_gui_unknown_slot_224",
+          "address": "0x202b6ae",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x228",
+          "name": "unknown_slot_228",
+          "symbol": "native_gui_unknown_slot_228",
+          "address": "0x202bdc8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x22c",
+          "name": "unknown_slot_22c",
+          "symbol": "native_gui_unknown_slot_22c",
+          "address": "0x202d3e0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x230",
+          "name": "unknown_slot_230",
+          "symbol": "native_gui_unknown_slot_230",
+          "address": "0x202d374",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x234",
+          "name": "unknown_slot_234",
+          "symbol": "native_gui_unknown_slot_234",
+          "address": "0x202b92c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x238",
+          "name": "unknown_slot_238",
+          "symbol": "native_gui_unknown_slot_238",
+          "address": "0x202ba96",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x23c",
+          "name": "unknown_slot_23c",
+          "symbol": "native_gui_unknown_slot_23c",
+          "address": "0x202b294",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x240",
+          "name": "unknown_slot_240",
+          "symbol": "native_gui_unknown_slot_240",
+          "address": "0x202b32a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x244",
+          "name": "unknown_slot_244",
+          "symbol": "native_gui_unknown_slot_244",
+          "address": "0x202b41a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x248",
+          "name": "unknown_slot_248",
+          "symbol": "native_gui_unknown_slot_248",
+          "address": "0x202b374",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x24c",
+          "name": "unknown_slot_24c",
+          "symbol": "native_gui_unknown_slot_24c",
+          "address": "0x202b38e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x250",
+          "name": "unknown_slot_250",
+          "symbol": "native_gui_unknown_slot_250",
+          "address": "0x202b3d6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x254",
+          "name": "unknown_slot_254",
+          "symbol": "native_gui_unknown_slot_254",
+          "address": "0x202b6c2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x258",
+          "name": "unknown_slot_258",
+          "symbol": "native_gui_unknown_slot_258",
+          "address": "0x202b57c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x25c",
+          "name": "unknown_slot_25c",
+          "symbol": "native_gui_unknown_slot_25c",
+          "address": "0x202b5a8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x260",
+          "name": "unknown_slot_260",
+          "symbol": "native_gui_unknown_slot_260",
+          "address": "0x202b662",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x264",
+          "name": "unknown_slot_264",
+          "symbol": "native_gui_unknown_slot_264",
+          "address": "0x202b4b4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x268",
+          "name": "unknown_slot_268",
+          "symbol": "native_gui_unknown_slot_268",
+          "address": "0x2029744",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x26c",
+          "name": "unknown_slot_26c",
+          "symbol": "native_gui_unknown_slot_26c",
+          "address": "0x2029860",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x270",
+          "name": "DialogBoxIndirectParam",
+          "symbol": "native_gui_DialogBoxIndirectParam",
+          "address": "0x2029888",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x274",
+          "name": "EndDialog",
+          "symbol": "native_gui_EndDialog",
+          "address": "0x2029a1e",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x278",
+          "name": "unknown_slot_278",
+          "symbol": "native_gui_unknown_slot_278",
+          "address": "0x2029726",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x27c",
+          "name": "DefaultDialogProc",
+          "symbol": "native_gui_DefaultDialogProc",
+          "address": "0x2029a46",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x280",
+          "name": "unknown_slot_280",
+          "symbol": "native_gui_unknown_slot_280",
+          "address": "0x2029d68",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x284",
+          "name": "unknown_slot_284",
+          "symbol": "native_gui_unknown_slot_284",
+          "address": "0x2029d3c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x288",
+          "name": "GetDlgItem",
+          "symbol": "native_gui_GetDlgItem",
+          "address": "0x2029d48",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x28c",
+          "name": "unknown_slot_28c",
+          "symbol": "native_gui_unknown_slot_28c",
+          "address": "0x2029fca",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x290",
+          "name": "unknown_slot_290",
+          "symbol": "native_gui_unknown_slot_290",
+          "address": "0x202a096",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x294",
+          "name": "unknown_slot_294",
+          "symbol": "native_gui_unknown_slot_294",
+          "address": "0x202a0be",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x298",
+          "name": "unknown_slot_298",
+          "symbol": "native_gui_unknown_slot_298",
+          "address": "0x2029d9c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x29c",
+          "name": "unknown_slot_29c",
+          "symbol": "native_gui_unknown_slot_29c",
+          "address": "0x2029ec8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2a0",
+          "name": "unknown_slot_2a0",
+          "symbol": "native_gui_unknown_slot_2a0",
+          "address": "0x2029fa4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2a4",
+          "name": "unknown_slot_2a4",
+          "symbol": "native_gui_unknown_slot_2a4",
+          "address": "0x202a02e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2a8",
+          "name": "unknown_slot_2a8",
+          "symbol": "native_gui_unknown_slot_2a8",
+          "address": "0x202a112",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2ac",
+          "name": "unknown_slot_2ac",
+          "symbol": "native_gui_unknown_slot_2ac",
+          "address": "0x202a13e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2b0",
+          "name": "unknown_slot_2b0",
+          "symbol": "native_gui_unknown_slot_2b0",
+          "address": "0x202a192",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2b4",
+          "name": "unknown_slot_2b4",
+          "symbol": "native_gui_unknown_slot_2b4",
+          "address": "0x202a1b0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2b8",
+          "name": "MessageBox",
+          "symbol": "native_gui_MessageBox",
+          "address": "0x202a60a",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2bc",
+          "name": "unknown_slot_2bc",
+          "symbol": "native_gui_unknown_slot_2bc",
+          "address": "0x202ac2c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2c0",
+          "name": "unknown_slot_2c0",
+          "symbol": "native_gui_unknown_slot_2c0",
+          "address": "0x202ac46",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2c4",
+          "name": "unknown_slot_2c4",
+          "symbol": "native_gui_unknown_slot_2c4",
+          "address": "0x20334fc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2c8",
+          "name": "unknown_slot_2c8",
+          "symbol": "native_gui_unknown_slot_2c8",
+          "address": "0x203350c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2cc",
+          "name": "unknown_slot_2cc",
+          "symbol": "native_gui_unknown_slot_2cc",
+          "address": "0x20335c2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2d0",
+          "name": "unknown_slot_2d0",
+          "symbol": "native_gui_unknown_slot_2d0",
+          "address": "0x2033630",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2d4",
+          "name": "unknown_slot_2d4",
+          "symbol": "native_gui_unknown_slot_2d4",
+          "address": "0x2033704",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2d8",
+          "name": "unknown_slot_2d8",
+          "symbol": "native_gui_unknown_slot_2d8",
+          "address": "0x20337e0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2dc",
+          "name": "unknown_slot_2dc",
+          "symbol": "native_gui_unknown_slot_2dc",
+          "address": "0x203385e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2e0",
+          "name": "unknown_slot_2e0",
+          "symbol": "native_gui_unknown_slot_2e0",
+          "address": "0x2033722",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2e4",
+          "name": "unknown_slot_2e4",
+          "symbol": "native_gui_unknown_slot_2e4",
+          "address": "0x2033732",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2e8",
+          "name": "unknown_slot_2e8",
+          "symbol": "native_gui_unknown_slot_2e8",
+          "address": "0x203379c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2ec",
+          "name": "unknown_slot_2ec",
+          "symbol": "native_gui_unknown_slot_2ec",
+          "address": "0x20337aa",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2f0",
+          "name": "unknown_slot_2f0",
+          "symbol": "native_gui_unknown_slot_2f0",
+          "address": "0x2033918",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2f4",
+          "name": "unknown_slot_2f4",
+          "symbol": "native_gui_unknown_slot_2f4",
+          "address": "0x2033982",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2f8",
+          "name": "unknown_slot_2f8",
+          "symbol": "native_gui_unknown_slot_2f8",
+          "address": "0x20339e2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x2fc",
+          "name": "unknown_slot_2fc",
+          "symbol": "native_gui_unknown_slot_2fc",
+          "address": "0x2024efc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x300",
+          "name": "unknown_slot_300",
+          "symbol": "native_gui_unknown_slot_300",
+          "address": "0x202507a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x304",
+          "name": "GetDC",
+          "symbol": "native_gui_GetDC",
+          "address": "0x2025874",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x308",
+          "name": "GetClientDC",
+          "symbol": "native_gui_GetClientDC",
+          "address": "0x202580e",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x30c",
+          "name": "ReleaseDC",
+          "symbol": "native_gui_ReleaseDC",
+          "address": "0x20259e6",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x310",
+          "name": "CreateCompatibleDC",
+          "symbol": "native_gui_CreateCompatibleDC",
+          "address": "0x2025a86",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x314",
+          "name": "unknown_slot_314",
+          "symbol": "native_gui_unknown_slot_314",
+          "address": "0x2025b82",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x318",
+          "name": "unknown_slot_318",
+          "symbol": "native_gui_unknown_slot_318",
+          "address": "0x2025c0e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x31c",
+          "name": "CreatePrivateClientDC",
+          "symbol": "native_gui_CreatePrivateClientDC",
+          "address": "0x2025c6e",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x320",
+          "name": "GetPrivateClientDC",
+          "symbol": "native_gui_GetPrivateClientDC",
+          "address": "0x2025cfe",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x324",
+          "name": "DeletePrivateDC",
+          "symbol": "native_gui_DeletePrivateDC",
+          "address": "0x2025ccc",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x328",
+          "name": "unknown_slot_328",
+          "symbol": "native_gui_unknown_slot_328",
+          "address": "0x201d10e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x32c",
+          "name": "unknown_slot_32c",
+          "symbol": "native_gui_unknown_slot_32c",
+          "address": "0x201d11e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x330",
+          "name": "unknown_slot_330",
+          "symbol": "native_gui_unknown_slot_330",
+          "address": "0x201d12e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x334",
+          "name": "unknown_slot_334",
+          "symbol": "native_gui_unknown_slot_334",
+          "address": "0x201d13e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x338",
+          "name": "SetBkMode",
+          "symbol": "native_gui_SetBkMode",
+          "address": "0x201d152",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x33c",
+          "name": "SetTextColor",
+          "symbol": "native_gui_SetTextColor",
+          "address": "0x201d166",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x340",
+          "name": "unknown_slot_340",
+          "symbol": "native_gui_unknown_slot_340",
+          "address": "0x201d17a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x344",
+          "name": "unknown_slot_344",
+          "symbol": "native_gui_unknown_slot_344",
+          "address": "0x201d18a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x348",
+          "name": "unknown_slot_348",
+          "symbol": "native_gui_unknown_slot_348",
+          "address": "0x201d19e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x34c",
+          "name": "unknown_slot_34c",
+          "symbol": "native_gui_unknown_slot_34c",
+          "address": "0x201d1ae",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x350",
+          "name": "unknown_slot_350",
+          "symbol": "native_gui_unknown_slot_350",
+          "address": "0x201d1be",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x354",
+          "name": "unknown_slot_354",
+          "symbol": "native_gui_unknown_slot_354",
+          "address": "0x201d1ce",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x358",
+          "name": "unknown_slot_358",
+          "symbol": "native_gui_unknown_slot_358",
+          "address": "0x201d1de",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x35c",
+          "name": "SetBrushColor",
+          "symbol": "native_gui_SetBrushColor",
+          "address": "0x201d1f2",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x360",
+          "name": "unknown_slot_360",
+          "symbol": "native_gui_unknown_slot_360",
+          "address": "0x201d206",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x364",
+          "name": "unknown_slot_364",
+          "symbol": "native_gui_unknown_slot_364",
+          "address": "0x201d21a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x368",
+          "name": "unknown_slot_368",
+          "symbol": "native_gui_unknown_slot_368",
+          "address": "0x201ff4e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x36c",
+          "name": "unknown_slot_36c",
+          "symbol": "native_gui_unknown_slot_36c",
+          "address": "0x20200ce",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x370",
+          "name": "unknown_slot_370",
+          "symbol": "native_gui_unknown_slot_370",
+          "address": "0x2020274",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x374",
+          "name": "unknown_slot_374",
+          "symbol": "native_gui_unknown_slot_374",
+          "address": "0x20203c0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x378",
+          "name": "RGB2Pixel",
+          "symbol": "native_gui_RGB2Pixel",
+          "address": "0x202053c",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x37c",
+          "name": "unknown_slot_37c",
+          "symbol": "native_gui_unknown_slot_37c",
+          "address": "0x2020590",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x380",
+          "name": "unknown_slot_380",
+          "symbol": "native_gui_unknown_slot_380",
+          "address": "0x202057c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x384",
+          "name": "unknown_slot_384",
+          "symbol": "native_gui_unknown_slot_384",
+          "address": "0x2020800",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x388",
+          "name": "unknown_slot_388",
+          "symbol": "native_gui_unknown_slot_388",
+          "address": "0x202083a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x38c",
+          "name": "unknown_slot_38c",
+          "symbol": "native_gui_unknown_slot_38c",
+          "address": "0x20209c8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x390",
+          "name": "unknown_slot_390",
+          "symbol": "native_gui_unknown_slot_390",
+          "address": "0x20211c8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x394",
+          "name": "unknown_slot_394",
+          "symbol": "native_gui_unknown_slot_394",
+          "address": "0x2021e00",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x398",
+          "name": "unknown_slot_398",
+          "symbol": "native_gui_unknown_slot_398",
+          "address": "0x2021fa8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x39c",
+          "name": "unknown_slot_39c",
+          "symbol": "native_gui_unknown_slot_39c",
+          "address": "0x2020bd0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3a0",
+          "name": "unknown_slot_3a0",
+          "symbol": "native_gui_unknown_slot_3a0",
+          "address": "0x2026670",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3a4",
+          "name": "unknown_slot_3a4",
+          "symbol": "native_gui_unknown_slot_3a4",
+          "address": "0x2026680",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3a8",
+          "name": "unknown_slot_3a8",
+          "symbol": "native_gui_unknown_slot_3a8",
+          "address": "0x202669a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3ac",
+          "name": "unknown_slot_3ac",
+          "symbol": "native_gui_unknown_slot_3ac",
+          "address": "0x20266b4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3b0",
+          "name": "unknown_slot_3b0",
+          "symbol": "native_gui_unknown_slot_3b0",
+          "address": "0x20266ce",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3b4",
+          "name": "unknown_slot_3b4",
+          "symbol": "native_gui_unknown_slot_3b4",
+          "address": "0x20266e8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3b8",
+          "name": "unknown_slot_3b8",
+          "symbol": "native_gui_unknown_slot_3b8",
+          "address": "0x20266f2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3bc",
+          "name": "unknown_slot_3bc",
+          "symbol": "native_gui_unknown_slot_3bc",
+          "address": "0x2026706",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3c0",
+          "name": "unknown_slot_3c0",
+          "symbol": "native_gui_unknown_slot_3c0",
+          "address": "0x202671a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3c4",
+          "name": "unknown_slot_3c4",
+          "symbol": "native_gui_unknown_slot_3c4",
+          "address": "0x202672e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3c8",
+          "name": "unknown_slot_3c8",
+          "symbol": "native_gui_unknown_slot_3c8",
+          "address": "0x201fd76",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3cc",
+          "name": "unknown_slot_3cc",
+          "symbol": "native_gui_unknown_slot_3cc",
+          "address": "0x201fdf8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3d0",
+          "name": "unknown_slot_3d0",
+          "symbol": "native_gui_unknown_slot_3d0",
+          "address": "0x201feea",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3d4",
+          "name": "unknown_slot_3d4",
+          "symbol": "native_gui_unknown_slot_3d4",
+          "address": "0x201fe86",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3d8",
+          "name": "unknown_slot_3d8",
+          "symbol": "native_gui_unknown_slot_3d8",
+          "address": "0x201f64e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3dc",
+          "name": "unknown_slot_3dc",
+          "symbol": "native_gui_unknown_slot_3dc",
+          "address": "0x201f7c8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3e0",
+          "name": "unknown_slot_3e0",
+          "symbol": "native_gui_unknown_slot_3e0",
+          "address": "0x201f962",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3e4",
+          "name": "unknown_slot_3e4",
+          "symbol": "native_gui_unknown_slot_3e4",
+          "address": "0x201faaa",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3e8",
+          "name": "unknown_slot_3e8",
+          "symbol": "native_gui_unknown_slot_3e8",
+          "address": "0x201fc4e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3ec",
+          "name": "unknown_slot_3ec",
+          "symbol": "native_gui_unknown_slot_3ec",
+          "address": "0x201fcba",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3f0",
+          "name": "unknown_slot_3f0",
+          "symbol": "native_gui_unknown_slot_3f0",
+          "address": "0x201fcd8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3f4",
+          "name": "unknown_slot_3f4",
+          "symbol": "native_gui_unknown_slot_3f4",
+          "address": "0x201fd24",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3f8",
+          "name": "unknown_slot_3f8",
+          "symbol": "native_gui_unknown_slot_3f8",
+          "address": "0x2026f1a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x3fc",
+          "name": "unknown_slot_3fc",
+          "symbol": "native_gui_unknown_slot_3fc",
+          "address": "0x2026f44",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x400",
+          "name": "unknown_slot_400",
+          "symbol": "native_gui_unknown_slot_400",
+          "address": "0x2026f8a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x404",
+          "name": "unknown_slot_404",
+          "symbol": "native_gui_unknown_slot_404",
+          "address": "0x201dae4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x408",
+          "name": "unknown_slot_408",
+          "symbol": "native_gui_unknown_slot_408",
+          "address": "0x201ea58",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x40c",
+          "name": "FillBox",
+          "symbol": "native_gui_FillBox",
+          "address": "0x201d29a",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x410",
+          "name": "FillBoxWithBitmap",
+          "symbol": "native_gui_FillBoxWithBitmap",
+          "address": "0x201d4dc",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x414",
+          "name": "unknown_slot_414",
+          "symbol": "native_gui_unknown_slot_414",
+          "address": "0x201d7d8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x418",
+          "name": "unknown_slot_418",
+          "symbol": "native_gui_unknown_slot_418",
+          "address": "0x201ddfe",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x41c",
+          "name": "unknown_slot_41c",
+          "symbol": "native_gui_unknown_slot_41c",
+          "address": "0x201e076",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x420",
+          "name": "unknown_slot_420",
+          "symbol": "native_gui_unknown_slot_420",
+          "address": "0x2025d04",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x424",
+          "name": "unknown_slot_424",
+          "symbol": "native_gui_unknown_slot_424",
+          "address": "0x2025f16",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x428",
+          "name": "unknown_slot_428",
+          "symbol": "native_gui_unknown_slot_428",
+          "address": "0x2026064",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x42c",
+          "name": "unknown_slot_42c",
+          "symbol": "native_gui_unknown_slot_42c",
+          "address": "0x202608a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x430",
+          "name": "unknown_slot_430",
+          "symbol": "native_gui_unknown_slot_430",
+          "address": "0x2026a8c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x434",
+          "name": "unknown_slot_434",
+          "symbol": "native_gui_unknown_slot_434",
+          "address": "0x2026a9e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x438",
+          "name": "unknown_slot_438",
+          "symbol": "native_gui_unknown_slot_438",
+          "address": "0x2026aaa",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x43c",
+          "name": "unknown_slot_43c",
+          "symbol": "native_gui_unknown_slot_43c",
+          "address": "0x2026ab4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x440",
+          "name": "unknown_slot_440",
+          "symbol": "native_gui_unknown_slot_440",
+          "address": "0x2026ad2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x444",
+          "name": "unknown_slot_444",
+          "symbol": "native_gui_unknown_slot_444",
+          "address": "0x2026b08",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x448",
+          "name": "unknown_slot_448",
+          "symbol": "native_gui_unknown_slot_448",
+          "address": "0x2026b64",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x44c",
+          "name": "unknown_slot_44c",
+          "symbol": "native_gui_unknown_slot_44c",
+          "address": "0x2026b2e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x450",
+          "name": "unknown_slot_450",
+          "symbol": "native_gui_unknown_slot_450",
+          "address": "0x2026bc0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x454",
+          "name": "unknown_slot_454",
+          "symbol": "native_gui_unknown_slot_454",
+          "address": "0x2026c02",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x458",
+          "name": "unknown_slot_458",
+          "symbol": "native_gui_unknown_slot_458",
+          "address": "0x2026d22",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x45c",
+          "name": "unknown_slot_45c",
+          "symbol": "native_gui_unknown_slot_45c",
+          "address": "0x2026d90",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x460",
+          "name": "unknown_slot_460",
+          "symbol": "native_gui_unknown_slot_460",
+          "address": "0x2026e6e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x464",
+          "name": "unknown_slot_464",
+          "symbol": "native_gui_unknown_slot_464",
+          "address": "0x2026e9c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x468",
+          "name": "unknown_slot_468",
+          "symbol": "native_gui_unknown_slot_468",
+          "address": "0x2026ec2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x46c",
+          "name": "unknown_slot_46c",
+          "symbol": "native_gui_unknown_slot_46c",
+          "address": "0x2026ef0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x470",
+          "name": "unknown_slot_470",
+          "symbol": "native_gui_unknown_slot_470",
+          "address": "0x2032e4a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x474",
+          "name": "unknown_slot_474",
+          "symbol": "native_gui_unknown_slot_474",
+          "address": "0x2032ecc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x478",
+          "name": "unknown_slot_478",
+          "symbol": "native_gui_unknown_slot_478",
+          "address": "0x2032ee6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x47c",
+          "name": "unknown_slot_47c",
+          "symbol": "native_gui_unknown_slot_47c",
+          "address": "0x2032f22",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x480",
+          "name": "unknown_slot_480",
+          "symbol": "native_gui_unknown_slot_480",
+          "address": "0x20330b6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x484",
+          "name": "unknown_slot_484",
+          "symbol": "native_gui_unknown_slot_484",
+          "address": "0x20330c4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x488",
+          "name": "unknown_slot_488",
+          "symbol": "native_gui_unknown_slot_488",
+          "address": "0x20330d2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x48c",
+          "name": "unknown_slot_48c",
+          "symbol": "native_gui_unknown_slot_48c",
+          "address": "0x20330e0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x490",
+          "name": "unknown_slot_490",
+          "symbol": "native_gui_unknown_slot_490",
+          "address": "0x20265bc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x494",
+          "name": "unknown_slot_494",
+          "symbol": "native_gui_unknown_slot_494",
+          "address": "0x2026596",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x498",
+          "name": "DestroyLogFont",
+          "symbol": "native_gui_DestroyLogFont",
+          "address": "0x202660a",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x49c",
+          "name": "unknown_slot_49c",
+          "symbol": "native_gui_unknown_slot_49c",
+          "address": "0x2026652",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4a0",
+          "name": "unknown_slot_4a0",
+          "symbol": "native_gui_unknown_slot_4a0",
+          "address": "0x202664a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4a4",
+          "name": "unknown_slot_4a4",
+          "symbol": "native_gui_unknown_slot_4a4",
+          "address": "0x2026612",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4a8",
+          "name": "SelectFont",
+          "symbol": "native_gui_SelectFont",
+          "address": "0x2026622",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4ac",
+          "name": "unknown_slot_4ac",
+          "symbol": "native_gui_unknown_slot_4ac",
+          "address": "0x2031fd2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4b0",
+          "name": "unknown_slot_4b0",
+          "symbol": "native_gui_unknown_slot_4b0",
+          "address": "0x2031fd4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4b4",
+          "name": "unknown_slot_4b4",
+          "symbol": "native_gui_unknown_slot_4b4",
+          "address": "0x2031fd6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4b8",
+          "name": "unknown_slot_4b8",
+          "symbol": "native_gui_unknown_slot_4b8",
+          "address": "0x2031fd8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4bc",
+          "name": "unknown_slot_4bc",
+          "symbol": "native_gui_unknown_slot_4bc",
+          "address": "0x2027c98",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4c0",
+          "name": "unknown_slot_4c0",
+          "symbol": "native_gui_unknown_slot_4c0",
+          "address": "0x2027d08",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4c4",
+          "name": "unknown_slot_4c4",
+          "symbol": "native_gui_unknown_slot_4c4",
+          "address": "0x2027e12",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4c8",
+          "name": "unknown_slot_4c8",
+          "symbol": "native_gui_unknown_slot_4c8",
+          "address": "0x2027e4c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4cc",
+          "name": "unknown_slot_4cc",
+          "symbol": "native_gui_unknown_slot_4cc",
+          "address": "0x2027ebc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4d0",
+          "name": "FontHeight",
+          "symbol": "native_gui_FontHeight",
+          "address": "0x20274c6",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4d4",
+          "name": "unknown_slot_4d4",
+          "symbol": "native_gui_unknown_slot_4d4",
+          "address": "0x20274da",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4d8",
+          "name": "GetTextExtent",
+          "symbol": "native_gui_GetTextExtent",
+          "address": "0x2027520",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4dc",
+          "name": "unknown_slot_4dc",
+          "symbol": "native_gui_unknown_slot_4dc",
+          "address": "0x201d22e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4e0",
+          "name": "unknown_slot_4e0",
+          "symbol": "native_gui_unknown_slot_4e0",
+          "address": "0x201d252",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4e4",
+          "name": "unknown_slot_4e4",
+          "symbol": "native_gui_unknown_slot_4e4",
+          "address": "0x201d262",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4e8",
+          "name": "unknown_slot_4e8",
+          "symbol": "native_gui_unknown_slot_4e8",
+          "address": "0x201d276",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4ec",
+          "name": "unknown_slot_4ec",
+          "symbol": "native_gui_unknown_slot_4ec",
+          "address": "0x201d286",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4f0",
+          "name": "TextOutLen",
+          "symbol": "native_gui_TextOutLen",
+          "address": "0x2027574",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4f4",
+          "name": "unknown_slot_4f4",
+          "symbol": "native_gui_unknown_slot_4f4",
+          "address": "0x202755a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4f8",
+          "name": "unknown_slot_4f8",
+          "symbol": "native_gui_unknown_slot_4f8",
+          "address": "0x202773a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x4fc",
+          "name": "unknown_slot_4fc",
+          "symbol": "native_gui_unknown_slot_4fc",
+          "address": "0x2028146",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x500",
+          "name": "LoadBitmapFromMem",
+          "symbol": "native_gui_LoadBitmapFromMem",
+          "address": "0x2028238",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x504",
+          "name": "unknown_slot_504",
+          "symbol": "native_gui_unknown_slot_504",
+          "address": "0x20284c2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x508",
+          "name": "unknown_slot_508",
+          "symbol": "native_gui_unknown_slot_508",
+          "address": "0x2028eaa",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x50c",
+          "name": "UnloadBitmap",
+          "symbol": "native_gui_UnloadBitmap",
+          "address": "0x2026a80",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x510",
+          "name": "unknown_slot_510",
+          "symbol": "native_gui_unknown_slot_510",
+          "address": "0x20268c2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x514",
+          "name": "unknown_slot_514",
+          "symbol": "native_gui_unknown_slot_514",
+          "address": "0x201e450",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x518",
+          "name": "unknown_slot_518",
+          "symbol": "native_gui_unknown_slot_518",
+          "address": "0x201ebc0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x51c",
+          "name": "unknown_slot_51c",
+          "symbol": "native_gui_unknown_slot_51c",
+          "address": "0x201e570",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x520",
+          "name": "unknown_slot_520",
+          "symbol": "native_gui_unknown_slot_520",
+          "address": "0x201e6ca",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x524",
+          "name": "unknown_slot_524",
+          "symbol": "native_gui_unknown_slot_524",
+          "address": "0x201e80c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x528",
+          "name": "unknown_slot_528",
+          "symbol": "native_gui_unknown_slot_528",
+          "address": "0x201e934",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x52c",
+          "name": "unknown_slot_52c",
+          "symbol": "native_gui_unknown_slot_52c",
+          "address": "0x203ae0c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x530",
+          "name": "unknown_slot_530",
+          "symbol": "native_gui_unknown_slot_530",
+          "address": "0x203b0ea",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x534",
+          "name": "unknown_slot_534",
+          "symbol": "native_gui_unknown_slot_534",
+          "address": "0x203b1be",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x538",
+          "name": "unknown_slot_538",
+          "symbol": "native_gui_unknown_slot_538",
+          "address": "0x0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x53c",
+          "name": "unknown_slot_53c",
+          "symbol": "native_gui_unknown_slot_53c",
+          "address": "0x0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x540",
+          "name": "unknown_slot_540",
+          "symbol": "native_gui_unknown_slot_540",
+          "address": "0x2022c3c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x544",
+          "name": "SetHdcFont",
+          "symbol": "native_gui_SetHdcFont",
+          "address": "0x2039ed6",
+          "name_verified": true,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x548",
+          "name": "unknown_slot_548",
+          "symbol": "native_gui_unknown_slot_548",
+          "address": "0x2039ece",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x54c",
+          "name": "unknown_slot_54c",
+          "symbol": "native_gui_unknown_slot_54c",
+          "address": "0x2032ff0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x550",
+          "name": "unknown_slot_550",
+          "symbol": "native_gui_unknown_slot_550",
+          "address": "0x200703a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x554",
+          "name": "unknown_slot_554",
+          "symbol": "native_gui_unknown_slot_554",
+          "address": "0x203e14e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x558",
+          "name": "unknown_slot_558",
+          "symbol": "native_gui_unknown_slot_558",
+          "address": "0x203e4b2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x55c",
+          "name": "unknown_slot_55c",
+          "symbol": "native_gui_unknown_slot_55c",
+          "address": "0x203e5da",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x560",
+          "name": "unknown_slot_560",
+          "symbol": "native_gui_unknown_slot_560",
+          "address": "0x203e1f8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x564",
+          "name": "unknown_slot_564",
+          "symbol": "native_gui_unknown_slot_564",
+          "address": "0x203e5f4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x568",
+          "name": "unknown_slot_568",
+          "symbol": "native_gui_unknown_slot_568",
+          "address": "0x203e1f0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x56c",
+          "name": "unknown_slot_56c",
+          "symbol": "native_gui_unknown_slot_56c",
+          "address": "0x203e5fc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x570",
+          "name": "unknown_slot_570",
+          "symbol": "native_gui_unknown_slot_570",
+          "address": "0x203e604",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x574",
+          "name": "unknown_slot_574",
+          "symbol": "native_gui_unknown_slot_574",
+          "address": "0x2004794",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x578",
+          "name": "unknown_slot_578",
+          "symbol": "native_gui_unknown_slot_578",
+          "address": "0x2004ec0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x57c",
+          "name": "unknown_slot_57c",
+          "symbol": "native_gui_unknown_slot_57c",
+          "address": "0x2004f34",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x580",
+          "name": "unknown_slot_580",
+          "symbol": "native_gui_unknown_slot_580",
+          "address": "0x0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x584",
+          "name": "unknown_slot_584",
+          "symbol": "native_gui_unknown_slot_584",
+          "address": "0x2005068",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x588",
+          "name": "unknown_slot_588",
+          "symbol": "native_gui_unknown_slot_588",
+          "address": "0x2004d62",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x58c",
+          "name": "unknown_slot_58c",
+          "symbol": "native_gui_unknown_slot_58c",
+          "address": "0x2039322",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x590",
+          "name": "unknown_slot_590",
+          "symbol": "native_gui_unknown_slot_590",
+          "address": "0x20393fc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x594",
+          "name": "unknown_slot_594",
+          "symbol": "native_gui_unknown_slot_594",
+          "address": "0x20394d8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x598",
+          "name": "unknown_slot_598",
+          "symbol": "native_gui_unknown_slot_598",
+          "address": "0x2039c40",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x59c",
+          "name": "unknown_slot_59c",
+          "symbol": "native_gui_unknown_slot_59c",
+          "address": "0x2039630",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5a0",
+          "name": "unknown_slot_5a0",
+          "symbol": "native_gui_unknown_slot_5a0",
+          "address": "0x20396ac",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5a4",
+          "name": "unknown_slot_5a4",
+          "symbol": "native_gui_unknown_slot_5a4",
+          "address": "0x20397a6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5a8",
+          "name": "unknown_slot_5a8",
+          "symbol": "native_gui_unknown_slot_5a8",
+          "address": "0x20398ac",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5ac",
+          "name": "unknown_slot_5ac",
+          "symbol": "native_gui_unknown_slot_5ac",
+          "address": "0x20399e6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5b0",
+          "name": "unknown_slot_5b0",
+          "symbol": "native_gui_unknown_slot_5b0",
+          "address": "0x2039ae8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5b4",
+          "name": "unknown_slot_5b4",
+          "symbol": "native_gui_unknown_slot_5b4",
+          "address": "0x2039c80",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5b8",
+          "name": "unknown_slot_5b8",
+          "symbol": "native_gui_unknown_slot_5b8",
+          "address": "0x2039c8a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5bc",
+          "name": "unknown_slot_5bc",
+          "symbol": "native_gui_unknown_slot_5bc",
+          "address": "0x2038ff0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5c0",
+          "name": "FileDialog",
+          "symbol": "native_gui_FileDialog",
+          "address": "0x205b958",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x5c4",
+          "name": "unknown_slot_5c4",
+          "symbol": "native_gui_unknown_slot_5c4",
+          "address": "0x205cb50",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5c8",
+          "name": "unknown_slot_5c8",
+          "symbol": "native_gui_unknown_slot_5c8",
+          "address": "0x205d9f0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5cc",
+          "name": "unknown_slot_5cc",
+          "symbol": "native_gui_unknown_slot_5cc",
+          "address": "0x205d9fa",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5d0",
+          "name": "unknown_slot_5d0",
+          "symbol": "native_gui_unknown_slot_5d0",
+          "address": "0x205da16",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5d4",
+          "name": "unknown_slot_5d4",
+          "symbol": "native_gui_unknown_slot_5d4",
+          "address": "0x205da4c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5d8",
+          "name": "unknown_slot_5d8",
+          "symbol": "native_gui_unknown_slot_5d8",
+          "address": "0x205daac",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5dc",
+          "name": "unknown_slot_5dc",
+          "symbol": "native_gui_unknown_slot_5dc",
+          "address": "0x205db38",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5e0",
+          "name": "unknown_slot_5e0",
+          "symbol": "native_gui_unknown_slot_5e0",
+          "address": "0x205db4a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5e4",
+          "name": "unknown_slot_5e4",
+          "symbol": "native_gui_unknown_slot_5e4",
+          "address": "0x205db82",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5e8",
+          "name": "unknown_slot_5e8",
+          "symbol": "native_gui_unknown_slot_5e8",
+          "address": "0x205db94",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5ec",
+          "name": "unknown_slot_5ec",
+          "symbol": "native_gui_unknown_slot_5ec",
+          "address": "0x205e13c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5f0",
+          "name": "unknown_slot_5f0",
+          "symbol": "native_gui_unknown_slot_5f0",
+          "address": "0x205e35c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5f4",
+          "name": "unknown_slot_5f4",
+          "symbol": "native_gui_unknown_slot_5f4",
+          "address": "0x2042630",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5f8",
+          "name": "unknown_slot_5f8",
+          "symbol": "native_gui_unknown_slot_5f8",
+          "address": "0x2039d62",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x5fc",
+          "name": "unknown_slot_5fc",
+          "symbol": "native_gui_unknown_slot_5fc",
+          "address": "0x2039e20",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x600",
+          "name": "unknown_slot_600",
+          "symbol": "native_gui_unknown_slot_600",
+          "address": "0x20083b0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x604",
+          "name": "unknown_slot_604",
+          "symbol": "native_gui_unknown_slot_604",
+          "address": "0x20083ce",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x608",
+          "name": "unknown_slot_608",
+          "symbol": "native_gui_unknown_slot_608",
+          "address": "0x2022e50",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x60c",
+          "name": "unknown_slot_60c",
+          "symbol": "native_gui_unknown_slot_60c",
+          "address": "0x2036904",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x610",
+          "name": "unknown_slot_610",
+          "symbol": "native_gui_unknown_slot_610",
+          "address": "0x203f846",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x614",
+          "name": "unknown_slot_614",
+          "symbol": "native_gui_unknown_slot_614",
+          "address": "0x0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x618",
+          "name": "unknown_slot_618",
+          "symbol": "native_gui_unknown_slot_618",
+          "address": "0x2039c94",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x61c",
+          "name": "unknown_slot_61c",
+          "symbol": "native_gui_unknown_slot_61c",
+          "address": "0x205f1a6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x620",
+          "name": "unknown_slot_620",
+          "symbol": "native_gui_unknown_slot_620",
+          "address": "0x20625f8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x624",
+          "name": "unknown_slot_624",
+          "symbol": "native_gui_unknown_slot_624",
+          "address": "0x206294e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x628",
+          "name": "unknown_slot_628",
+          "symbol": "native_gui_unknown_slot_628",
+          "address": "0x206572a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x62c",
+          "name": "unknown_slot_62c",
+          "symbol": "native_gui_unknown_slot_62c",
+          "address": "0x2065ac0",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x630",
+          "name": "unknown_slot_630",
+          "symbol": "native_gui_unknown_slot_630",
+          "address": "0x2061f32",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x634",
+          "name": "unknown_slot_634",
+          "symbol": "native_gui_unknown_slot_634",
+          "address": "0x2062064",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x638",
+          "name": "unknown_slot_638",
+          "symbol": "native_gui_unknown_slot_638",
+          "address": "0x20620a6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x63c",
+          "name": "unknown_slot_63c",
+          "symbol": "native_gui_unknown_slot_63c",
+          "address": "0x20620ae",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x640",
+          "name": "unknown_slot_640",
+          "symbol": "native_gui_unknown_slot_640",
+          "address": "0x2062186",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x644",
+          "name": "unknown_slot_644",
+          "symbol": "native_gui_unknown_slot_644",
+          "address": "0x206218e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x648",
+          "name": "unknown_slot_648",
+          "symbol": "native_gui_unknown_slot_648",
+          "address": "0x20621c6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x64c",
+          "name": "unknown_slot_64c",
+          "symbol": "native_gui_unknown_slot_64c",
+          "address": "0x20621ce",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x650",
+          "name": "unknown_slot_650",
+          "symbol": "native_gui_unknown_slot_650",
+          "address": "0x2062212",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x654",
+          "name": "unknown_slot_654",
+          "symbol": "native_gui_unknown_slot_654",
+          "address": "0x2062290",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x658",
+          "name": "unknown_slot_658",
+          "symbol": "native_gui_unknown_slot_658",
+          "address": "0x20622aa",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x65c",
+          "name": "unknown_slot_65c",
+          "symbol": "native_gui_unknown_slot_65c",
+          "address": "0x20622b2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x660",
+          "name": "unknown_slot_660",
+          "symbol": "native_gui_unknown_slot_660",
+          "address": "0x20622cc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x664",
+          "name": "unknown_slot_664",
+          "symbol": "native_gui_unknown_slot_664",
+          "address": "0x2062338",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x668",
+          "name": "unknown_slot_668",
+          "symbol": "native_gui_unknown_slot_668",
+          "address": "0x2062386",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x66c",
+          "name": "unknown_slot_66c",
+          "symbol": "native_gui_unknown_slot_66c",
+          "address": "0x206238e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x670",
+          "name": "unknown_slot_670",
+          "symbol": "native_gui_unknown_slot_670",
+          "address": "0x20623d4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x674",
+          "name": "unknown_slot_674",
+          "symbol": "native_gui_unknown_slot_674",
+          "address": "0x20622f6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x678",
+          "name": "unknown_slot_678",
+          "symbol": "native_gui_unknown_slot_678",
+          "address": "0x2062340",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x67c",
+          "name": "unknown_slot_67c",
+          "symbol": "native_gui_unknown_slot_67c",
+          "address": "0x2061f40",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x680",
+          "name": "unknown_slot_680",
+          "symbol": "native_gui_unknown_slot_680",
+          "address": "0x20622d4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x684",
+          "name": "unknown_slot_684",
+          "symbol": "native_gui_unknown_slot_684",
+          "address": "0x20622ee",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x688",
+          "name": "unknown_slot_688",
+          "symbol": "native_gui_unknown_slot_688",
+          "address": "0x2066cc6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x68c",
+          "name": "unknown_slot_68c",
+          "symbol": "native_gui_unknown_slot_68c",
+          "address": "0x200824a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x690",
+          "name": "unknown_slot_690",
+          "symbol": "native_gui_unknown_slot_690",
+          "address": "0x205e9ae",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x694",
+          "name": "unknown_slot_694",
+          "symbol": "native_gui_unknown_slot_694",
+          "address": "0x205ea14",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x698",
+          "name": "unknown_slot_698",
+          "symbol": "native_gui_unknown_slot_698",
+          "address": "0x20686ba",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x69c",
+          "name": "unknown_slot_69c",
+          "symbol": "native_gui_unknown_slot_69c",
+          "address": "0x20687f2",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6a0",
+          "name": "unknown_slot_6a0",
+          "symbol": "native_gui_unknown_slot_6a0",
+          "address": "0x2068834",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6a4",
+          "name": "unknown_slot_6a4",
+          "symbol": "native_gui_unknown_slot_6a4",
+          "address": "0x2068900",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6a8",
+          "name": "unknown_slot_6a8",
+          "symbol": "native_gui_unknown_slot_6a8",
+          "address": "0x2068824",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6ac",
+          "name": "unknown_slot_6ac",
+          "symbol": "native_gui_unknown_slot_6ac",
+          "address": "0x206882c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6b0",
+          "name": "unknown_slot_6b0",
+          "symbol": "native_gui_unknown_slot_6b0",
+          "address": "0x203a008",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6b4",
+          "name": "unknown_slot_6b4",
+          "symbol": "native_gui_unknown_slot_6b4",
+          "address": "0x203f400",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6b8",
+          "name": "unknown_slot_6b8",
+          "symbol": "native_gui_unknown_slot_6b8",
+          "address": "0x2067a42",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6bc",
+          "name": "unknown_slot_6bc",
+          "symbol": "native_gui_unknown_slot_6bc",
+          "address": "0x2067a58",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6c0",
+          "name": "unknown_slot_6c0",
+          "symbol": "native_gui_unknown_slot_6c0",
+          "address": "0x2067a6e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6c4",
+          "name": "unknown_slot_6c4",
+          "symbol": "native_gui_unknown_slot_6c4",
+          "address": "0x205e672",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6c8",
+          "name": "unknown_slot_6c8",
+          "symbol": "native_gui_unknown_slot_6c8",
+          "address": "0x2062600",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6cc",
+          "name": "unknown_slot_6cc",
+          "symbol": "native_gui_unknown_slot_6cc",
+          "address": "0x20369e4",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6d0",
+          "name": "unknown_slot_6d0",
+          "symbol": "native_gui_unknown_slot_6d0",
+          "address": "0x2036a6a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6d4",
+          "name": "unknown_slot_6d4",
+          "symbol": "native_gui_unknown_slot_6d4",
+          "address": "0x2036b12",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6d8",
+          "name": "unknown_slot_6d8",
+          "symbol": "native_gui_unknown_slot_6d8",
+          "address": "0x2036b1a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6dc",
+          "name": "unknown_slot_6dc",
+          "symbol": "native_gui_unknown_slot_6dc",
+          "address": "0x2031a72",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6e0",
+          "name": "unknown_slot_6e0",
+          "symbol": "native_gui_unknown_slot_6e0",
+          "address": "0x203b9ba",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6e4",
+          "name": "unknown_slot_6e4",
+          "symbol": "native_gui_unknown_slot_6e4",
+          "address": "0x2067f9a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6e8",
+          "name": "unknown_slot_6e8",
+          "symbol": "native_gui_unknown_slot_6e8",
+          "address": "0x203fb08",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6ec",
+          "name": "unknown_slot_6ec",
+          "symbol": "native_gui_unknown_slot_6ec",
+          "address": "0x2026fd6",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6f0",
+          "name": "unknown_slot_6f0",
+          "symbol": "native_gui_unknown_slot_6f0",
+          "address": "0x2036b2c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6f4",
+          "name": "unknown_slot_6f4",
+          "symbol": "native_gui_unknown_slot_6f4",
+          "address": "0x2036b22",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6f8",
+          "name": "unknown_slot_6f8",
+          "symbol": "native_gui_unknown_slot_6f8",
+          "address": "0x2067fbc",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x6fc",
+          "name": "unknown_slot_6fc",
+          "symbol": "native_gui_unknown_slot_6fc",
+          "address": "0x200507c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x700",
+          "name": "unknown_slot_700",
+          "symbol": "native_gui_unknown_slot_700",
+          "address": "0x203909e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x704",
+          "name": "unknown_slot_704",
+          "symbol": "native_gui_unknown_slot_704",
+          "address": "0x2068d5c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x708",
+          "name": "unknown_slot_708",
+          "symbol": "native_gui_unknown_slot_708",
+          "address": "0x2068e1c",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x70c",
+          "name": "unknown_slot_70c",
+          "symbol": "native_gui_unknown_slot_70c",
+          "address": "0x2068e48",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x710",
+          "name": "unknown_slot_710",
+          "symbol": "native_gui_unknown_slot_710",
+          "address": "0x2068e62",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x714",
+          "name": "unknown_slot_714",
+          "symbol": "native_gui_unknown_slot_714",
+          "address": "0x2024e8e",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x718",
+          "name": "unknown_slot_718",
+          "symbol": "native_gui_unknown_slot_718",
+          "address": "0x2067a30",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x71c",
+          "name": "unknown_slot_71c",
+          "symbol": "native_gui_unknown_slot_71c",
+          "address": "0x2062dee",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x720",
+          "name": "unknown_slot_720",
+          "symbol": "native_gui_unknown_slot_720",
+          "address": "0x2043974",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x724",
+          "name": "unknown_slot_724",
+          "symbol": "native_gui_unknown_slot_724",
+          "address": "0x20679ea",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x728",
+          "name": "unknown_slot_728",
+          "symbol": "native_gui_unknown_slot_728",
+          "address": "0x2062608",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x72c",
+          "name": "unknown_slot_72c",
+          "symbol": "native_gui_unknown_slot_72c",
+          "address": "0x2008428",
+          "name_verified": false,
+          "owner": "desktop"
+        },
+        {
+          "offset": "0x730",
+          "name": "unknown_slot_730",
+          "symbol": "native_gui_unknown_slot_730",
+          "address": "0x204380e",
+          "name_verified": false,
+          "owner": "desktop"
+        },
+        {
+          "offset": "0x734",
+          "name": "unknown_slot_734",
+          "symbol": "native_gui_unknown_slot_734",
+          "address": "0x203f8b2",
+          "name_verified": false,
+          "owner": "desktop"
+        },
+        {
+          "offset": "0x738",
+          "name": "TimeSetup",
+          "symbol": "native_gui_TimeSetup",
+          "address": "0x206b0fa",
+          "name_verified": true,
+          "owner": "system_settings"
+        },
+        {
+          "offset": "0x73c",
+          "name": "unknown_slot_73c",
+          "symbol": "native_gui_unknown_slot_73c",
+          "address": "0x2036b4a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x740",
+          "name": "unknown_slot_740",
+          "symbol": "native_gui_unknown_slot_740",
+          "address": "0x205e7f8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x744",
+          "name": "unknown_slot_744",
+          "symbol": "native_gui_unknown_slot_744",
+          "address": "0x205e89a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x748",
+          "name": "unknown_slot_748",
+          "symbol": "native_gui_unknown_slot_748",
+          "address": "0x205e868",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x74c",
+          "name": "unknown_slot_74c",
+          "symbol": "native_gui_unknown_slot_74c",
+          "address": "0x20680b8",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x750",
+          "name": "unknown_slot_750",
+          "symbol": "native_gui_unknown_slot_750",
+          "address": "0x2036c3a",
+          "name_verified": false,
+          "owner": "ui_controls"
+        },
+        {
+          "offset": "0x754",
+          "name": "unknown_slot_754",
+          "symbol": "native_gui_unknown_slot_754",
+          "address": "0x2068634",
+          "name_verified": false,
+          "owner": "ui_controls"
+        }
+      ]
+    },
+    {
+      "id": "ros",
+      "address": "0x2000a7c",
+      "count": 57,
+      "module": "background_tasks",
+      "entries": [
+        {
+          "offset": "0x0",
+          "name": "sta_tsk",
+          "symbol": "native_ros_sta_tsk",
+          "address": "0x20938e2",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x4",
+          "name": "ext_tsk",
+          "symbol": "native_ros_ext_tsk",
+          "address": "0x20939a6",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x8",
+          "name": "ter_tsk",
+          "symbol": "native_ros_ter_tsk",
+          "address": "0x20939d4",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xc",
+          "name": "dis_dsp",
+          "symbol": "native_ros_dis_dsp",
+          "address": "0x2093a50",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x10",
+          "name": "ena_dsp",
+          "symbol": "native_ros_ena_dsp",
+          "address": "0x2093a84",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x14",
+          "name": "chg_pri",
+          "symbol": "native_ros_chg_pri",
+          "address": "0x2093ac8",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x18",
+          "name": "rot_rdq",
+          "symbol": "native_ros_rot_rdq",
+          "address": "0x2093b7a",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x1c",
+          "name": "rel_wai",
+          "symbol": "native_ros_rel_wai",
+          "address": "0x2093bc8",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x20",
+          "name": "get_tid",
+          "symbol": "native_ros_get_tid",
+          "address": "0x2093c72",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x24",
+          "name": "sus_tsk",
+          "symbol": "native_ros_sus_tsk",
+          "address": "0x2093d90",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x28",
+          "name": "rsm_tsk",
+          "symbol": "native_ros_rsm_tsk",
+          "address": "0x2093e02",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x2c",
+          "name": "tslp_tsk",
+          "symbol": "native_ros_tslp_tsk",
+          "address": "0x2093e74",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x30",
+          "name": "wup_tsk",
+          "symbol": "native_ros_wup_tsk",
+          "address": "0x2093f44",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x34",
+          "name": "can_wup",
+          "symbol": "native_ros_can_wup",
+          "address": "0x2094018",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x38",
+          "name": "sig_sem",
+          "symbol": "native_ros_sig_sem",
+          "address": "0x2093274",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x3c",
+          "name": "twai_sem",
+          "symbol": "native_ros_twai_sem",
+          "address": "0x209331c",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x40",
+          "name": "set_flg",
+          "symbol": "native_ros_set_flg",
+          "address": "0x209252a",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x44",
+          "name": "clr_flg",
+          "symbol": "native_ros_clr_flg",
+          "address": "0x2092600",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x48",
+          "name": "twai_flg",
+          "symbol": "native_ros_twai_flg",
+          "address": "0x2092644",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x4c",
+          "name": "snd_msg",
+          "symbol": "native_ros_snd_msg",
+          "address": "0x2092842",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x50",
+          "name": "trcv_msg",
+          "symbol": "native_ros_trcv_msg",
+          "address": "0x2092900",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x54",
+          "name": "ret_int",
+          "symbol": "native_ros_ret_int",
+          "address": "0x2094f34",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x58",
+          "name": "ent_int",
+          "symbol": "native_ros_ent_int",
+          "address": "0x2092c98",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x5c",
+          "name": "loc_cpu",
+          "symbol": "native_ros_loc_cpu",
+          "address": "0x20927de",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x60",
+          "name": "unl_cpu",
+          "symbol": "native_ros_unl_cpu",
+          "address": "0x2092808",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x64",
+          "name": "set_tim",
+          "symbol": "native_ros_set_tim",
+          "address": "0x2093466",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x68",
+          "name": "get_tim",
+          "symbol": "native_ros_get_tim",
+          "address": "0x2093498",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x6c",
+          "name": "dly_tsk",
+          "symbol": "native_ros_dly_tsk",
+          "address": "0x20934be",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x70",
+          "name": "def_cyc",
+          "symbol": "native_ros_def_cyc",
+          "address": "0x209355a",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x74",
+          "name": "act_cyc",
+          "symbol": "native_ros_act_cyc",
+          "address": "0x2093636",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x78",
+          "name": "def_alm",
+          "symbol": "native_ros_def_alm",
+          "address": "0x20936e0",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x7c",
+          "name": "ret_tmr",
+          "symbol": "native_ros_ret_tmr",
+          "address": "0x2094fec",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x80",
+          "name": "get_ver",
+          "symbol": "native_ros_get_ver",
+          "address": "0x2092bf0",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x84",
+          "name": "tsnd_mbf",
+          "symbol": "native_ros_tsnd_mbf",
+          "address": "0x209409c",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x88",
+          "name": "trcv_mbf",
+          "symbol": "native_ros_trcv_mbf",
+          "address": "0x2094226",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x8c",
+          "name": "tget_blk",
+          "symbol": "native_ros_tget_blk",
+          "address": "0x209459c",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x90",
+          "name": "rel_blk",
+          "symbol": "native_ros_rel_blk",
+          "address": "0x20946b8",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x94",
+          "name": "tget_blf",
+          "symbol": "native_ros_tget_blf",
+          "address": "0x2094784",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x98",
+          "name": "rel_blf",
+          "symbol": "native_ros_rel_blf",
+          "address": "0x2094882",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0x9c",
+          "name": "iwup_tsk",
+          "symbol": "native_ros_iwup_tsk",
+          "address": "0x2094b28",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xa0",
+          "name": "isig_sem",
+          "symbol": "native_ros_isig_sem",
+          "address": "0x2094b40",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xa4",
+          "name": "iset_flg",
+          "symbol": "native_ros_iset_flg",
+          "address": "0x2094b30",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xa8",
+          "name": "isnd_msg",
+          "symbol": "native_ros_isnd_msg",
+          "address": "0x2094b38",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xac",
+          "name": "ipsnd_mbf",
+          "symbol": "native_ros_ipsnd_mbf",
+          "address": "0x2094b48",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xb0",
+          "name": "ipget_blk",
+          "symbol": "native_ros_ipget_blk",
+          "address": "0x2094b52",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xb4",
+          "name": "ipget_blf",
+          "symbol": "native_ros_ipget_blf",
+          "address": "0x2094b64",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xb8",
+          "name": "irel_blk",
+          "symbol": "native_ros_irel_blk",
+          "address": "0x2094b5c",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xbc",
+          "name": "irel_blf",
+          "symbol": "native_ros_irel_blf",
+          "address": "0x2094b6e",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xc0",
+          "name": "vcre_tsk",
+          "symbol": "native_ros_vcre_tsk",
+          "address": "0x2092c36",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xc4",
+          "name": "vcre_mbf",
+          "symbol": "native_ros_vcre_mbf",
+          "address": "0x2093116",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xc8",
+          "name": "vcre_mpl",
+          "symbol": "native_ros_vcre_mpl",
+          "address": "0x20931be",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xcc",
+          "name": "vcre_mpf",
+          "symbol": "native_ros_vcre_mpf",
+          "address": "0x209320e",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xd0",
+          "name": "vchg_semcnt",
+          "symbol": "native_ros_vchg_semcnt",
+          "address": "0x209316e",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xd4",
+          "name": "vchk_timer",
+          "symbol": "native_ros_vchk_timer",
+          "address": "0x20931a4",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xd8",
+          "name": "sys_clk",
+          "symbol": "native_ros_sys_clk",
+          "address": "0x20950ec",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xdc",
+          "name": "sys_sta",
+          "symbol": "native_ros_sys_sta",
+          "address": "0x20930f6",
+          "name_verified": true,
+          "owner": "background_tasks"
+        },
+        {
+          "offset": "0xe0",
+          "name": "sys_ini",
+          "symbol": "native_ros_sys_ini",
+          "address": "0x2092cde",
+          "name_verified": true,
+          "owner": "background_tasks"
+        }
+      ]
+    },
+    {
+      "id": "fs",
+      "address": "0x20002ac",
+      "count": 30,
+      "module": "resource_manager",
+      "entries": [
+        {
+          "offset": "0x0",
+          "name": "fopen",
+          "symbol": "native_fs_fopen",
+          "address": "0x2078c56",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x4",
+          "name": "fclose",
+          "symbol": "native_fs_fclose",
+          "address": "0x2078d34",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x8",
+          "name": "fread",
+          "symbol": "native_fs_fread",
+          "address": "0x2078f26",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0xc",
+          "name": "fwrite",
+          "symbol": "native_fs_fwrite",
+          "address": "0x207905e",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x10",
+          "name": "fseek",
+          "symbol": "native_fs_fseek",
+          "address": "0x20790a6",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x14",
+          "name": "ftell",
+          "symbol": "native_fs_ftell",
+          "address": "0x20791f6",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x18",
+          "name": "feof",
+          "symbol": "native_fs_feof",
+          "address": "0x2079212",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x1c",
+          "name": "ferror",
+          "symbol": "native_fs_ferror",
+          "address": "0x207923c",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x20",
+          "name": "clearerr",
+          "symbol": "native_fs_clearerr",
+          "address": "0x207925c",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x24",
+          "name": "remove",
+          "symbol": "native_fs_remove",
+          "address": "0x207943c",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x28",
+          "name": "rename",
+          "symbol": "native_fs_rename",
+          "address": "0x207975a",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x2c",
+          "name": "chdir",
+          "symbol": "native_fs_chdir",
+          "address": "0x2078568",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x30",
+          "name": "mkdir",
+          "symbol": "native_fs_mkdir",
+          "address": "0x207988e",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x34",
+          "name": "rmdir",
+          "symbol": "native_fs_rmdir",
+          "address": "0x2079c08",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x38",
+          "name": "getfn",
+          "symbol": "native_fs_getfn",
+          "address": "0x2079e02",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x3c",
+          "name": "findfirst",
+          "symbol": "native_fs_findfirst",
+          "address": "0x2079c92",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x40",
+          "name": "findnext",
+          "symbol": "native_fs_findnext",
+          "address": "0x2079cfc",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x44",
+          "name": "findclose",
+          "symbol": "native_fs_findclose",
+          "address": "0x2079d38",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x48",
+          "name": "get_free",
+          "symbol": "native_fs_get_free",
+          "address": "0x2079d74",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x4c",
+          "name": "getcwd",
+          "symbol": "native_fs_getcwd",
+          "address": "0x20785fc",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x50",
+          "name": "getcwd2",
+          "symbol": "native_fs_getcwd2",
+          "address": "0x2078800",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x54",
+          "name": "stat",
+          "symbol": "native_fs_stat",
+          "address": "0x207db30",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x58",
+          "name": "init",
+          "symbol": "native_fs_init",
+          "address": "0x207d56e",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x5c",
+          "name": "format",
+          "symbol": "native_fs_format",
+          "address": "0x207d252",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x60",
+          "name": "refresh_cache",
+          "symbol": "native_fs_refresh_cache",
+          "address": "0x207d038",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x64",
+          "name": "read_cluster",
+          "symbol": "native_fs_read_cluster",
+          "address": "0x207dbc2",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x68",
+          "name": "abs_read",
+          "symbol": "native_fs_abs_read",
+          "address": "0x207dc1e",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x6c",
+          "name": "access",
+          "symbol": "native_fs_access",
+          "address": "0x207deb6",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x70",
+          "name": "update",
+          "symbol": "native_fs_update",
+          "address": "0x2079014",
+          "name_verified": true,
+          "owner": "resource_manager"
+        },
+        {
+          "offset": "0x74",
+          "name": "flush_cache",
+          "symbol": "native_fs_flush_cache",
+          "address": "0x207cfc6",
+          "name_verified": true,
+          "owner": "resource_manager"
+        }
+      ]
+    }
+  ],
+  "globals": {
+    "native_home_hwnd": "0x238066c",
+    "native_status_hwnd": "0x2380668",
+    "native_category": "0x22a6dd4",
+    "native_application_list": "0x22a42a4",
+    "native_application_count": "0x23808f8",
+    "native_active_hwnd": "0x22931dc",
+    "native_desktop_queue": "0x2293138",
+    "native_hosted_root": "0x22931e4",
+    "native_settings_list": "0x22f8574",
+    "native_tcb_base": "0x22523f8",
+    "native_current_tcb": "0x2319df8",
+    "native_cpu_lock_depth": "0x2319e00",
+    "native_ros_status": "0x2319e01",
+    "native_system_tick": "0x2319e08",
+    "native_usb_busy": "0x2308c08",
+    "native_usb_ui": "0x238f168",
+    "native_usb_connected": "0x238086c",
+    "native_fs_ready": "0x2391888",
+    "native_fs_error": "0x2308aa0",
+    "native_usb_cbw_buffer": "0x2308d8c"
+  },
+  "class_snapshot_sha256": "6dd770e76a912460b0f19b55dd049f713d975e03e395a11afe55929769a83e9f",
+  "class_callback_source": "native exported query on original GUI1, see abi-inspection/native-abi.json",
+  "scope": "fixed-address assembly recovery and partial typed ABI; unknown GUI slot names are not inferred from mismatching SDK offsets",
+  "manual_jump_tables": [],
+  "executable_end": "0x02099016",
+  "boundary_evidence": "last unsigned-remainder helper 02098FF8..02099016 ends ret.d/ALR read; following FFFF and keyboard/lookup data. Keep the larger stage1 word view for raw preservation.",
+  "runtime_verified_callbacks": {
+    "native_resource_window_proc": {
+      "address": "0x206da0c",
+      "evidence": "stage2-resource/subsystems-runtime-validation.json; original icon touch, GetActiveWindow/GetWindowCallbackProc, titlebar close"
+    },
+    "native_settings_proc": {
+      "address": "0x205f73a",
+      "evidence": "stage2-settings/subsystems-runtime-validation.json; original icon touch, GetActiveWindow/GetWindowCallbackProc, titlebar close"
+    }
+  },
+  "message_API_name_evidence": "RT_GUI.h prefix layout matches actual ROM through 0x5c; HavePending/PeekPost/Notify/Broadcast semantics independently traced; gui_dispatch.c and three-way oracle cover recovered entries."
+}
