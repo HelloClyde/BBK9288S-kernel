@@ -1,175 +1,177 @@
 {
-  "schema": 3,
-  "checkpoint": "C1649",
-  "result": "PASS_DIRECT_PORTABLE_SOURCE_MAIN_BUILD_AND_DECLARED_SCOPED_GATES",
-  "recorded_utc": "2026-12-12T22:28:42.565152+00:00",
-  "original_source_sha256": "9e28fde58c7fe1dd73cbdf6936e0937983d6ce5122b297a498da535fbc9e6ce7",
-  "frozen_C_ASM_headers_profiles_byte_identical": 509,
-  "publication_tree_main_build": true,
-  "publication_tree_main_products_and_objects_equal_frozen_source": 342,
-  "publication_tree_moved_build_or_runtime_executed": false,
-  "only_qualified_opcode_cache_reused": true,
-  "compiled_C_or_native_objects_reused": false,
-  "kernel_sha256": "33f4bb701ed103e354d4a2ff131517d7de94dd80ca171df5a909b2e032dc19f9",
-  "module_sha256": "08e3dbe238c4b7dd1c33616026b7e60420f031a554e5c7aea98a395cd083636a",
-  "direct_build_steps": [
+  "result": "PASS_DIRECT_STANDALONE_C1741_PUBLICATION_EIGHT_GATES_AUDIO_SDK_MAIN_MOVED_ALL806_TARGET_PRODUCTS_EXACT",
+  "source": "<local-evidence>/source",
+  "workspace": "<local-evidence>/BBK9288S-PublicationC1741-e98gr9_u",
+  "profile_sha256": "8a131f37ace5c6f7ac778cf65d27a89a36f3da5bbfdf2142df8b8f5cc2f6b13e",
+  "product_files_exact": 555,
+  "syntax_checked_Python": 551,
+  "steps": [
+    {
+      "label": "fresh-opcodes",
+      "argv": [
+        "firmware-rebuild/tools/rebuild_native.py",
+        "--refresh-opcodes"
+      ],
+      "exit": 0,
+      "seconds": 13.875,
+      "log": "<local-evidence>/fresh-opcodes.log",
+      "sha256": "e1c81aac7d3e23ef11fa4b28f445bfb562fce1a64309ec4fc1dd9b415ead98f6"
+    },
+    {
+      "label": "subsystems",
+      "argv": [
+        "firmware-rebuild/tools/rebuild_subsystems.py"
+      ],
+      "exit": 0,
+      "seconds": 20.54699999999866,
+      "log": "<local-evidence>/subsystems.log",
+      "sha256": "27446e170d33956f87cd2989af4a3aa07f8a63b4664811ac758995119db1fe7c"
+    },
     {
       "label": "main",
-      "tool": "build_system_c.py",
+      "argv": [
+        "firmware-rebuild/tools/build_system_c.py"
+      ],
       "exit": 0,
-      "seconds": 193.85899999999674,
-      "sha256": "1574cee9aae619063b5694c6f45ff1bbcd2dde397f2b6dac49810dc8431f61f8"
+      "seconds": 140.01499999999942,
+      "log": "<local-evidence>/main.log",
+      "sha256": "2a7b96667ea42079a304344b199d2d47e7993d39eeaeeda727071fdf06447dae"
     },
     {
       "label": "typed",
-      "tool": "verify_typed_callbacks_runtime.py",
+      "argv": [
+        "firmware-rebuild/tools/verify_typed_callbacks_runtime.py"
+      ],
       "exit": 0,
-      "seconds": 2.8439999999827705,
-      "sha256": "2b7ceae326db3ecb8661d4efdf96e74a0e89665aa7c40689ebd7ce533e4bc6e5"
+      "seconds": 2.6090000000003783,
+      "log": "<local-evidence>/typed.log",
+      "sha256": "c6a044af6b86bcce4cde691b336f3c010a37337853d51d3a2ba3b1ffcb1d114f"
     },
     {
       "label": "own-stack",
-      "tool": "audit_c_stack.py",
+      "argv": [
+        "firmware-rebuild/tools/audit_c_stack.py"
+      ],
       "exit": 0,
-      "seconds": 49.60999999998603,
-      "sha256": "88b1060c611b58e442391d5c8fef9870af586b8e18b053bf8e5f081fbba19716"
+      "seconds": 34.67199999999866,
+      "log": "<local-evidence>/own-stack.log",
+      "sha256": "b676007a87c41dc416457f1bb586ba5df884a287a25110819b44f146fb0d8f19"
+    },
+    {
+      "label": "metadata",
+      "argv": [
+        "firmware-rebuild/tools/preflight_oracle_metadata.py"
+      ],
+      "exit": 0,
+      "seconds": 1.375,
+      "log": "<local-evidence>/metadata.log",
+      "sha256": "98b70398b17d7a8587ef49e296df4dc891e3a11ecbf527f2931c1f0c71d49a35"
     },
     {
       "label": "ROS-audit",
-      "tool": "audit_ros_core.py",
+      "argv": [
+        "firmware-rebuild/tools/audit_ros_core.py"
+      ],
       "exit": 0,
-      "seconds": 2.172000000020489,
-      "sha256": "5638543cb5c44abc7298a6a5db7205a9f9c1b7876fc3f93b51b5199eacf2ead9"
+      "seconds": 1.4059999999990396,
+      "log": "<local-evidence>/ROS-audit.log",
+      "sha256": "aaeadfd5f4c79dc6bd9e1c44c096fefd15881ab4bbf573f8caf4c1071516e48e"
     },
     {
       "label": "Open-contracts",
-      "tool": "verify_dictionary_methods.py",
+      "argv": [
+        "firmware-rebuild/tools/verify_dictionary_methods.py"
+      ],
       "exit": 0,
-      "seconds": 8.35899999999674,
-      "sha256": "92da1e31390db06096c991e8ea51ce8c6e34816014377384e5640834c3db627f"
+      "seconds": 10.579000000001543,
+      "log": "<local-evidence>/Open-contracts.log",
+      "sha256": "b0c1efed5e5fa94a0bf18f415cfd4aa3eb9c90adb0f9b9b4fbeea67535c662f0"
     },
     {
       "label": "Count-contracts",
-      "tool": "verify_dictionary_count_methods.py",
+      "argv": [
+        "firmware-rebuild/tools/verify_dictionary_count_methods.py"
+      ],
       "exit": 0,
-      "seconds": 3.139999999955762,
-      "sha256": "f56a33ab03196d38ccc2df065f003fb9829c3863e12ed57fb51343590b16ac34"
+      "seconds": 2.514999999999418,
+      "log": "<local-evidence>/Count-contracts.log",
+      "sha256": "f4a1a312ccfce358b4721038b4c9dca9e940b7769f9e1eee399c7e5f5fba4ae2"
     },
     {
-      "label": "apps-SDK",
-      "tool": "verify_dictionary_app_sdk.py",
+      "label": "Audio-SDK",
+      "argv": [
+        "firmware-rebuild/tools/verify_audio_control_sdk.py"
+      ],
       "exit": 0,
-      "seconds": 0.9220000000204891,
-      "sha256": "c3e13b1efc58482e5d1e8d6ed65c0ce088401575f224397e9db8fae55582fbb9"
+      "seconds": 0.6720000000022992,
+      "log": "<local-evidence>/Audio-SDK.log",
+      "sha256": "6bcd6e48028b5718fc26304acf6aee79dabf6f4d587d0cb5bb1c0991676a035e"
     },
     {
-      "label": "data-SDK",
-      "tool": "verify_dictionary_data_sdk.py",
+      "label": "moved",
+      "argv": [
+        "firmware-rebuild/tools/build_system_c.py",
+        "--out",
+        "<local-evidence>/system-moved",
+        "--c-address",
+        "0x2397000"
+      ],
       "exit": 0,
-      "seconds": 5.4689999999827705,
-      "sha256": "f067dcbd5fd7adf8893b5726cb90c73180713a90a3c6203928bf4a933699ec3b"
-    },
-    {
-      "label": "selector-SDK",
-      "tool": "verify_dictionary_selector_sdk.py",
-      "exit": 0,
-      "seconds": 6.952999999979511,
-      "sha256": "8e940b789a8858f366d595c29e7ee34723a9393cd189db34d9a88f5f5b649ddf"
+      "seconds": 156.67199999999866,
+      "log": "<local-evidence>/moved.log",
+      "sha256": "ee1b44d765ab0d598e3f84d4fc63f17ef865aaf837d264ea3e298730e643fe07"
     }
   ],
-  "independent_host_checks": {
-    "status": "PASS_INDEPENDENT_C1649_PUBLICATION_HOST_CHECKS",
-    "static_result": "PASS_STATIC_SYNTAX_AND_NO_LEGACY_UPGRADE_IMPORT",
-    "Python_AST_files": 543,
-    "syntax_errors": [],
-    "upgrade_imports": [],
-    "legacy_helper_literals": [],
-    "neutral_helpers": [
-      {
-        "file": "firmware-rebuild/tools/config.py",
-        "sha256": "d0d7f3c355c105fbdc5b87a1963755c7362d0238d989c78273e98a02e677ce58",
-        "prior_branch_inventory_sha256": "d0d7f3c355c105fbdc5b87a1963755c7362d0238d989c78273e98a02e677ce58",
-        "equal": true
-      },
-      {
-        "file": "firmware-rebuild/tools/knl_format.py",
-        "sha256": "1647c24bbcb05625c7b684489a188a273871fa90fb5b5cb3582d62301b3097e2",
-        "prior_branch_inventory_sha256": "1647c24bbcb05625c7b684489a188a273871fa90fb5b5cb3582d62301b3097e2",
-        "equal": true
-      },
-      {
-        "file": "firmware-rebuild/tools/rsp_transport.py",
-        "sha256": "2984b17ea0d753ded3bb98f8bb07ad592ae8c22a4a7c35297c3249b06e2ff7df",
-        "prior_branch_inventory_sha256": "2984b17ea0d753ded3bb98f8bb07ad592ae8c22a4a7c35297c3249b06e2ff7df",
-        "equal": true
-      }
-    ],
-    "modules": [
-      "test_rsp_transport",
-      "test_remote_packet_protocol",
-      "test_timeout_observer",
-      "test_oracle_reuse",
-      "test_oracle_C693_noreturn_reuse",
-      "test_oracle_shadow_record_reuse",
-      "test_package_promotion",
-      "test_settings_observer_rearm",
-      "test_settings_direct_subjects",
-      "test_gui_provider_trace",
-      "test_baseline",
-      "test_subsystems"
-    ],
-    "tests_run": 74,
-    "skipped": [
-      {
-        "test": "test_C_registry_uses_named_relocations_and_size_assertions (test_baseline.BaselineTests.test_C_registry_uses_named_relocations_and_size_assertions)",
-        "reason": "run rebuild_native.py first"
-      },
-      {
-        "test": "test_linked_ELF_body_and_new_KNL_header_match_original (test_baseline.BaselineTests.test_linked_ELF_body_and_new_KNL_header_match_original)",
-        "reason": "run rebuild_native.py first"
-      },
-      {
-        "test": "setUpClass (test_subsystems.NativeSubsystemTests)",
-        "reason": "run rebuild_subsystems.py to enable modular-image checks"
-      }
-    ],
-    "failures": [],
-    "errors": [],
-    "unexpected_successes": [],
-    "product_files_checked": 509,
-    "product_sources_headers_profiles_unchanged": true,
-    "source_Python_unchanged": true,
-    "no_VM_wholebuild_or_other_stage_products": true,
-    "no_test_assertion_or_publication_product_edits": true,
-    "runtime_neutral_helpers": [
-      {
-        "module": "config",
-        "sha256": "d0d7f3c355c105fbdc5b87a1963755c7362d0238d989c78273e98a02e677ce58",
-        "from_this_publication_tree": true
-      },
-      {
-        "module": "knl_format",
-        "sha256": "1647c24bbcb05625c7b684489a188a273871fa90fb5b5cb3582d62301b3097e2",
-        "from_this_publication_tree": true
-      },
-      {
-        "module": "rsp_transport",
-        "sha256": "2984b17ea0d753ded3bb98f8bb07ad592ae8c22a4a7c35297c3249b06e2ff7df",
-        "from_this_publication_tree": true
-      }
-    ],
-    "evidence_record_sha256": {
-      "static-checks.json": "5d48316e2cf1c1e8d6962ee1fdbda1909ea60ca7dbbab8a3127e5e9c98763a45",
-      "all-imports.json": "ec4149e5d85d645218b5da1a503589245fcecb491781b3c9cc7b3dbfd32fc214",
-      "host-tests.log": "b2d3af32e9a3aece136c7545464b518f1cf0f4fdf9c2397753d4d84168331ea7",
-      "host-results.json": "a590e494ad193b47445b989e5a3f74b899e66bc495bee21e200c1fd582946564",
-      "product-before.json": "43cf7a0fcd4ec41431a0ece80d8d75ec91f317f96418be8d1e85d49cf406634e",
-      "runner-console.log": "f3e74e42c737b48883f435aafd459e27e71fdae056e4b7947186fd78db0efe54"
-    },
-    "host_module_list_taken_from_checkpoint": "C1571; all modules executed against this C1649 publication tree"
-  },
-  "preserved_historical_failures": "RECOVERY_STATUS.json",
+  "old_compiled_objects_or_opcodes_reused": false,
   "whole_system_C_complete": false,
   "physical_device_validated": false,
-  "upgrade_features_included": false
+  "active_step": "moved",
+  "active_child_PID": 30348,
+  "active_log": "<local-evidence>/moved.log",
+  "error": null,
+  "comparisons": {
+    "system-linked": {
+      "target_products": 403,
+      "C_objects": 358,
+      "all_exact": true,
+      "extra_qualification_diagnostics": 1
+    },
+    "system-moved": {
+      "target_products": 403,
+      "C_objects": 358,
+      "all_exact": true,
+      "extra_qualification_diagnostics": 1
+    }
+  },
+  "products_exact": 806,
+  "additional_diagnostic_objects": [
+    {
+      "role": "system-linked",
+      "path": "native/opcode-probe.o",
+      "sha256": "783b3109bc1f2d069ac3e84eef87a3238ff44e4322f92d9c3a3730b38c0df3d8",
+      "purpose": "65536 exact instruction-word decoder qualification, not a firmware object",
+      "text_exact_all_unsigned_halfwords": true
+    },
+    {
+      "role": "system-moved",
+      "path": "native/opcode-probe.o",
+      "sha256": "783b3109bc1f2d069ac3e84eef87a3238ff44e4322f92d9c3a3730b38c0df3d8",
+      "purpose": "65536 exact instruction-word decoder qualification, not a firmware object",
+      "text_exact_all_unsigned_halfwords": true
+    }
+  ],
+  "initial_artifact_accounting_failure_retained": "<local-evidence>/DIRECT-PUBLICATION-VALIDATION-initial-extra-qualification-object.json",
+  "kernel_sha256": "a35d28733b01daceb22a67542d6660c9a365313cf46874ecdb8395366cc3abbd",
+  "module_sha256": "09e1214fca4e9b3c405aece89e64e70dca3fb65fb1a173f4e70c263380f30cc1",
+  "product_inputs_after_unchanged": 555,
+  "new_Codec_runtime_in_publication_tree_executed": true,
+  "checkpoint": "C1741",
+  "original_receipt_sha256": "db51381bd4bca1a1b6822dc5575c1461c961c170d01b0100e946d3fb900809b4",
+  "scope": "Direct standalone publication tree compile/link/SDK gates; target806 exactly match frozen C1741. Portable Codec runtime is recorded separately after actual execution.",
+  "portable_Codec_runtime_cases": 306,
+  "portable_Codec_runtime_scope": "actual typed callback caller and three complete images, test-owned inputs; Status8 and selected Close domains only",
+  "portable_Codec_runtime_receipt": "validation/C1741_PUBLICATION_CODEC_RUNTIME.json",
+  "portable_driver_sha256": "ff2cea0ed574d8fe461f4416f09d18cc2b316ba646146d6738785ce510291eee",
+  "portable_launcher_sha256": "ddfca6ceccb20729898ab86202a202c3b0294482c45884d92337f80bfee59049",
+  "portable_missing_legacy_import_failure_preserved": true
 }

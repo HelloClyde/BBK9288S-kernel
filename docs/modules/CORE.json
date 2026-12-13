@@ -1,0 +1,1695 @@
+{
+  "status": "READONLY_C1741_CORE_SOURCE_AND_RETAINED_VALIDATION_AUDIT_NOT_PERCENT_COMPLETION",
+  "date": "2026-12-13",
+  "input_pins": {
+    "sourceZIP": {
+      "path": "<local-evidence>/C1741-frozen-source-WIP-r1.zip",
+      "exists": true,
+      "bytes": 3457941,
+      "sha256": "c7dd6e42c50bb75e6d567ea77dc9f85500e5502639cf4916f1b17d0e23331ec1"
+    },
+    "profile": {
+      "path": "<frozen-source>/firmware-rebuild/profiles/system-c-recovery-9288s.json",
+      "exists": true,
+      "bytes": 439676,
+      "sha256": "8a131f37ace5c6f7ac778cf65d27a89a36f3da5bbfdf2142df8b8f5cc2f6b13e"
+    },
+    "source_inventory": {
+      "path": "<local-evidence>/SOURCE-INVENTORY.json",
+      "exists": true,
+      "bytes": 313084,
+      "sha256": "e2399456b849b201130919ab27d936c3a9da4e287735e7e1652394449b4a282a"
+    },
+    "unified": {
+      "path": "docs/validation/C1741_UNIFIED_BUILD.json",
+      "exists": true,
+      "bytes": 4745,
+      "sha256": "84b497a2e43a9cf13a1f599e0b73e922e9a77b9c66cc726a42572e8cde6d50cb"
+    },
+    "fresh": {
+      "path": "docs/validation/C1741_FROZEN_FRESH.json",
+      "exists": true,
+      "bytes": 145670,
+      "sha256": "954a571587f192f5164b06e493a24445a85eeaabb08ba9dc1334b55011b5b3e7"
+    },
+    "fresh_reference": {
+      "path": "<local-evidence>/SEALED-ROOT-REFERENCE.json",
+      "exists": true,
+      "bytes": 129458,
+      "sha256": "e7adb0ed624cb7d88368a4b03a4cbc3cdb3f00c57528f4fa261d3f7284299e41"
+    },
+    "runtime_R2": {
+      "path": "docs/validation/C1741_CODEC_SCOPED_RUNTIME.json",
+      "exists": true,
+      "bytes": 1072,
+      "sha256": "03e13cf3f1290f64635822701b6d982c82483cd1773b27ca8eb8e63c27c0b63e"
+    },
+    "runtime_driver_R2": {
+      "path": "<local-evidence>/run_codec1741_scoped.py",
+      "exists": true,
+      "bytes": 13529,
+      "sha256": "dd42406d2ea095a65569b42f9cd97a1ef25f0a9fdc2eee8e3e1c16dbd26d3566"
+    },
+    "ROS_audit": {
+      "path": "<frozen-source>/firmware-rebuild/build/ros-core-audit/ROS-core-recovery-audit.json",
+      "exists": true,
+      "bytes": 50652,
+      "sha256": "dcd2ac7bb0e0726085d406efe9e873b55e77171f3d0cf135364ad21fbd214e38"
+    },
+    "own_stack": {
+      "path": "<frozen-source>/firmware-rebuild/build/c-stack-audit/C-own-stack-audit.json",
+      "exists": true,
+      "bytes": 1412430,
+      "sha256": "c3266daa7f7888c0835d004bd30764731d19ec3b08dd9e9c12bf701b29e8bf02"
+    },
+    "build_receipt": {
+      "path": "<frozen-source>/firmware-rebuild/build/system-linked/system-C-build-validation.json",
+      "exists": true,
+      "bytes": 2999345,
+      "sha256": "a84d7ff28b1ca42f89124288e7f57e34c4542c533f6de2ed4dbe654889deb609"
+    },
+    "original": {
+      "path": "<local-evidence>/9288s-kernel.bin",
+      "exists": true,
+      "bytes": 2523332,
+      "sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b"
+    }
+  },
+  "checks": [
+    {
+      "name": "sourceZIP_sha",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sourceZIP_members",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "profile_sha",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sourceZIP_all_members_match_inventory",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "frozen_source_all1276_unchanged",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "fresh_all1276_source_inputs_match",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "unified_all8_pass",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "unified_all8_log_SHAs",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "fresh_pass806",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "fresh_all11_log_SHAs",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "fresh_actual806_product_files_still_exact",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "R2_runtime_pass",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "R2_driver_sha",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "R2_all306_rows_present_and_three_roles_equal",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "R2_domains64_32_6",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "R2_cleanup_and_identity",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "R2_factory_IRQ_file_empty",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "R2_main_IRQ_file_empty",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "R2_moved_IRQ_file_empty",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "19imports_16code_names_14targets_3data",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "all_checks_pass": true,
+  "counts": {
+    "source_archive_files": 1276,
+    "selected_original_entries": 1741,
+    "function_source_TUs": 357,
+    "readonly_data_TUs": 1,
+    "compiled_C_objects_per_layout": 358,
+    "ordinary_C_support_adapters": 5,
+    "CPU_support_entries": 1,
+    "profile_CPU_boundary_entries": 101,
+    "unmarked_CPU_boundary_entries": 1640,
+    "source_family_definition": "One selected source filename is one family/TU; counts are inventory, not completion denominators."
+  },
+  "exclusive_source_groups": [
+    {
+      "family": "RTC／闹钟基础服务",
+      "function_source_TUs": 6,
+      "selected_original_entries": 25,
+      "sources": {
+        "alarm_calendar.c": 3,
+        "alarm_file_service.c": 6,
+        "alarm_select.c": 1,
+        "rtc_calendar.c": 5,
+        "rtc_counters.c": 6,
+        "rtc_datetime.c": 4
+      }
+    },
+    {
+      "family": "音频控制／音量／Codec回调",
+      "function_source_TUs": 3,
+      "selected_original_entries": 25,
+      "sources": {
+        "audio_control.c": 7,
+        "audio_volume.c": 2,
+        "codec_close_status.c": 16
+      }
+    },
+    {
+      "family": "输入／笔迹／背光基础",
+      "function_source_TUs": 12,
+      "selected_original_entries": 32,
+      "sources": {
+        "backlight.c": 2,
+        "input_calibration_math.c": 1,
+        "input_calibration_pixels.c": 5,
+        "input_irq70.c": 1,
+        "keyboard_override.c": 1,
+        "lcd_brightness.c": 4,
+        "pen_capture.c": 5,
+        "pen_evaluator.c": 1,
+        "pen_features.c": 1,
+        "pen_math.c": 3,
+        "pen_model.c": 7,
+        "pen_normalizer.c": 1
+      }
+    },
+    {
+      "family": "GUI／桌面／控件／状态栏",
+      "function_source_TUs": 182,
+      "selected_original_entries": 874,
+      "sources": {
+        "basic_registration.c": 4,
+        "basic_state_support.c": 7,
+        "button_content.c": 1,
+        "button_frames.c": 5,
+        "button_geometry.c": 2,
+        "button_invert.c": 1,
+        "button_proc.c": 1,
+        "button_radio.c": 1,
+        "combo_edit_paint.c": 2,
+        "combo_edit_registration.c": 4,
+        "combobox_messages.c": 1,
+        "combobox_proc.c": 1,
+        "desktop_damage.c": 7,
+        "desktop_filters.c": 12,
+        "desktop_lifecycle.c": 17,
+        "desktop_manager_dispatch.c": 2,
+        "desktop_menu.c": 4,
+        "desktop_mouse.c": 1,
+        "desktop_move.c": 1,
+        "desktop_proc.c": 1,
+        "desktop_scroll.c": 1,
+        "desktop_support.c": 25,
+        "desktop_timers.c": 6,
+        "edit_proc.c": 1,
+        "edit_viewport.c": 9,
+        "gui_bitblt_gal.c": 2,
+        "gui_bitblt_pixels.c": 6,
+        "gui_bitblt_window.c": 2,
+        "gui_bitmap_compile.c": 2,
+        "gui_bitmap_expand.c": 6,
+        "gui_bitmap_fill.c": 1,
+        "gui_bitmap_gal.c": 7,
+        "gui_bitmap_memory.c": 5,
+        "gui_bitmap_part.c": 2,
+        "gui_block_pool.c": 2,
+        "gui_caption_pool.c": 4,
+        "gui_caret_lifecycle.c": 4,
+        "gui_caret_resize.c": 2,
+        "gui_caret_visual.c": 3,
+        "gui_clip_regions.c": 13,
+        "gui_connection.c": 6,
+        "gui_control.c": 6,
+        "gui_control_text_helpers.c": 2,
+        "gui_dc_clip_selection.c": 2,
+        "gui_dc_lifecycle.c": 22,
+        "gui_default_dialog.c": 1,
+        "gui_default_proc.c": 2,
+        "gui_dialog.c": 3,
+        "gui_dialog_message.c": 1,
+        "gui_dialog_navigation.c": 3,
+        "gui_dialog_ops.c": 7,
+        "gui_dispatch.c": 10,
+        "gui_display_transfer.c": 1,
+        "gui_edit_support.c": 3,
+        "gui_empty_messages.c": 1,
+        "gui_event_hardware.c": 7,
+        "gui_event_input.c": 14,
+        "gui_event_queue.c": 7,
+        "gui_fb2_remaining.c": 10,
+        "gui_fillbox.c": 1,
+        "gui_focus.c": 7,
+        "gui_focus_rect.c": 1,
+        "gui_font_match.c": 4,
+        "gui_font_numbers.c": 3,
+        "gui_font_objects.c": 5,
+        "gui_font_parse.c": 12,
+        "gui_font_registry.c": 2,
+        "gui_frames.c": 7,
+        "gui_gal_color.c": 5,
+        "gui_gal_drawing.c": 5,
+        "gui_gal_properties.c": 3,
+        "gui_gal_transfer.c": 9,
+        "gui_gc_clipping.c": 3,
+        "gui_gc_lifecycle.c": 13,
+        "gui_gc_lines.c": 4,
+        "gui_gc_palette.c": 1,
+        "gui_gdi_outlines.c": 4,
+        "gui_gdi_pixel.c": 5,
+        "gui_get_message.c": 2,
+        "gui_gif_control.c": 1,
+        "gui_gif_image.c": 1,
+        "gui_gif_lzw.c": 2,
+        "gui_gif_paint.c": 1,
+        "gui_gif_stream.c": 3,
+        "gui_help.c": 3,
+        "gui_hw_copy.c": 1,
+        "gui_icon_draw.c": 1,
+        "gui_image_area.c": 2,
+        "gui_image_format.c": 1,
+        "gui_ime_characters.c": 10,
+        "gui_ime_host.c": 3,
+        "gui_ime_keyboard.c": 4,
+        "gui_ime_main.c": 1,
+        "gui_ime_open.c": 4,
+        "gui_ime_paint.c": 1,
+        "gui_ime_render.c": 2,
+        "gui_ime_selector.c": 1,
+        "gui_ime_state.c": 10,
+        "gui_key_translate.c": 2,
+        "gui_lifecycle.c": 8,
+        "gui_lifecycle_classes.c": 10,
+        "gui_lifecycle_colors.c": 2,
+        "gui_lifecycle_desktop.c": 5,
+        "gui_lifecycle_input.c": 10,
+        "gui_lifecycle_registries.c": 10,
+        "gui_lifecycle_vbf.c": 13,
+        "gui_main_window.c": 4,
+        "gui_mapping_points.c": 4,
+        "gui_menu_bar.c": 8,
+        "gui_menu_coordinates.c": 1,
+        "gui_menu_create.c": 11,
+        "gui_menu_paint.c": 3,
+        "gui_menu_popup_helpers.c": 9,
+        "gui_menu_popup_input.c": 6,
+        "gui_menu_popup_layout.c": 1,
+        "gui_menu_popup_paint.c": 2,
+        "gui_menu_query.c": 14,
+        "gui_menu_system.c": 1,
+        "gui_message_poll.c": 2,
+        "gui_messagebox.c": 1,
+        "gui_messagebox_geometry.c": 1,
+        "gui_messagebox_hook.c": 2,
+        "gui_messagebox_proc.c": 1,
+        "gui_messagebox_support.c": 8,
+        "gui_messages.c": 10,
+        "gui_multiedit_gdi.c": 2,
+        "gui_multiedit_lines.c": 4,
+        "gui_multiedit_metrics.c": 6,
+        "gui_multiedit_navigation.c": 5,
+        "gui_multiedit_paint.c": 2,
+        "gui_multiedit_proc.c": 1,
+        "gui_multiedit_text.c": 1,
+        "gui_multiedit_viewport.c": 3,
+        "gui_objects.c": 19,
+        "gui_packed_operations.c": 3,
+        "gui_packed_rows.c": 6,
+        "gui_paint_invalidation.c": 10,
+        "gui_power_status.c": 2,
+        "gui_progressbar.c": 3,
+        "gui_queue_lifecycle.c": 3,
+        "gui_raster_pixel.c": 10,
+        "gui_raw_event.c": 1,
+        "gui_rect_reverse.c": 1,
+        "gui_rectangles.c": 16,
+        "gui_saved_box.c": 2,
+        "gui_screen_restore.c": 2,
+        "gui_screen_save.c": 1,
+        "gui_system_charset.c": 1,
+        "gui_system_font_metrics.c": 2,
+        "gui_system_screen_stack.c": 4,
+        "gui_system_tabbed_text.c": 2,
+        "gui_text_byte_boundary.c": 1,
+        "gui_text_charset.c": 9,
+        "gui_text_core.c": 7,
+        "gui_text_draw.c": 5,
+        "gui_text_raw_font.c": 9,
+        "gui_text_word_charset.c": 8,
+        "gui_toolbar_items.c": 4,
+        "gui_toolbar_paint.c": 4,
+        "gui_toolbar_proc.c": 1,
+        "gui_treeview_items.c": 20,
+        "gui_treeview_ordinals.c": 4,
+        "gui_treeview_paint.c": 5,
+        "gui_treeview_proc.c": 1,
+        "gui_visible_regions.c": 10,
+        "gui_window_classes.c": 11,
+        "gui_window_default_core.c": 8,
+        "gui_window_geometry.c": 16,
+        "gui_window_input_scroll.c": 7,
+        "gui_window_paint_text.c": 8,
+        "listbox_geometry.c": 4,
+        "listbox_items.c": 9,
+        "listbox_paint.c": 1,
+        "listbox_proc.c": 1,
+        "listbox_registration.c": 2,
+        "listbox_scroll.c": 2,
+        "listbox_search.c": 2,
+        "static_control.c": 3,
+        "status_clock.c": 3,
+        "status_constructor.c": 2,
+        "status_window.c": 2,
+        "window_scroll_services.c": 10
+      }
+    },
+    {
+      "family": "启动数据／运行库初始化／开机标志",
+      "function_source_TUs": 3,
+      "selected_original_entries": 3,
+      "sources": {
+        "core_boot_warning.c": 1,
+        "runtime_console_startup.c": 1,
+        "runtime_initialized_data.c": 1
+      }
+    },
+    {
+      "family": "词典及其内置控制器",
+      "function_source_TUs": 23,
+      "selected_original_entries": 114,
+      "sources": {
+        "dictionary_application.c": 5,
+        "dictionary_classifier.c": 2,
+        "dictionary_classifier_builtin.c": 10,
+        "dictionary_configuration.c": 3,
+        "dictionary_configure_methods.c": 10,
+        "dictionary_count_methods.c": 4,
+        "dictionary_count_remainder.c": 7,
+        "dictionary_dialog.c": 3,
+        "dictionary_external_source.c": 4,
+        "dictionary_history_storage.c": 5,
+        "dictionary_key_list.c": 4,
+        "dictionary_open_methods.c": 11,
+        "dictionary_query_controllers.c": 3,
+        "dictionary_query_lookup.c": 1,
+        "dictionary_query_text.c": 7,
+        "dictionary_search_application.c": 12,
+        "dictionary_search_rows.c": 1,
+        "dictionary_snapshot.c": 2,
+        "dictionary_source_control.c": 2,
+        "dictionary_source_dispatch.c": 1,
+        "dictionary_source_selector.c": 3,
+        "dictionary_state_services.c": 11,
+        "dictionary_view_support.c": 3
+      }
+    },
+    {
+      "family": "资源管理／文件对话框",
+      "function_source_TUs": 16,
+      "selected_original_entries": 57,
+      "sources": {
+        "file_dialog_main.c": 1,
+        "file_dialog_paths.c": 15,
+        "file_dialog_pointer.c": 1,
+        "file_dialog_scan.c": 1,
+        "file_dialog_selection.c": 2,
+        "file_dialog_windows.c": 5,
+        "resource_directory_walk.c": 2,
+        "resource_filecopy.c": 1,
+        "resource_lists.c": 5,
+        "resource_main.c": 4,
+        "resource_paste.c": 1,
+        "resource_properties.c": 1,
+        "resource_rename_window.c": 1,
+        "resource_selection.c": 3,
+        "resource_shared_state.c": 5,
+        "resource_windows.c": 9
+      }
+    },
+    {
+      "family": "文件系统／NAND／物理操作",
+      "function_source_TUs": 41,
+      "selected_original_entries": 161,
+      "sources": {
+        "fs_attributes.c": 12,
+        "fs_block_dispatch.c": 2,
+        "fs_cache_writeback.c": 13,
+        "fs_component_names.c": 6,
+        "fs_device_format.c": 1,
+        "fs_directory_cache.c": 3,
+        "fs_directory_create.c": 8,
+        "fs_directory_delete.c": 4,
+        "fs_directory_entries.c": 3,
+        "fs_directory_iteration.c": 5,
+        "fs_directory_lfn.c": 2,
+        "fs_directory_mutation.c": 3,
+        "fs_directory_mutation_api.c": 4,
+        "fs_directory_rename.c": 1,
+        "fs_dma_copy.c": 1,
+        "fs_ecc_parity.c": 4,
+        "fs_fat_mutation.c": 3,
+        "fs_fat_next.c": 1,
+        "fs_find_directory.c": 1,
+        "fs_find_first.c": 3,
+        "fs_lfn_writer.c": 1,
+        "fs_match_component.c": 1,
+        "fs_name_codec.c": 10,
+        "fs_name_match.c": 2,
+        "fs_nand_checks.c": 10,
+        "fs_nand_read.c": 6,
+        "fs_nand_write.c": 8,
+        "fs_paths.c": 11,
+        "fs_paths_init.c": 3,
+        "fs_physical_allocator.c": 2,
+        "fs_physical_init.c": 1,
+        "fs_physical_map_scan.c": 1,
+        "fs_physical_sector_read.c": 1,
+        "fs_physical_write.c": 1,
+        "fs_position_read.c": 2,
+        "fs_stream_openclose.c": 5,
+        "fs_stream_read.c": 3,
+        "fs_stream_write.c": 3,
+        "fs_volume_format.c": 1,
+        "fs_volume_mount.c": 7,
+        "fs_volume_queries.c": 2
+      }
+    },
+    {
+      "family": "运行库／数值／格式化／堆内存",
+      "function_source_TUs": 16,
+      "selected_original_entries": 73,
+      "sources": {
+        "heap_statistics.c": 2,
+        "runtime_console.c": 2,
+        "runtime_ctype.c": 1,
+        "runtime_double_absolute.c": 1,
+        "runtime_format.c": 6,
+        "runtime_format_float.c": 2,
+        "runtime_heap.c": 8,
+        "runtime_integer.c": 4,
+        "runtime_memory.c": 14,
+        "runtime_memset.c": 1,
+        "runtime_quotrem_pair.c": 1,
+        "runtime_soft_arithmetic.c": 9,
+        "runtime_soft_comparisons.c": 14,
+        "runtime_soft_conversions.c": 6,
+        "runtime_soft_double_mul.c": 1,
+        "runtime_soft_normalizer.c": 1
+      }
+    },
+    {
+      "family": "启动器／原厂USB应用",
+      "function_source_TUs": 10,
+      "selected_original_entries": 43,
+      "sources": {
+        "launcher_daily_tip.c": 3,
+        "launcher_downloads.c": 1,
+        "launcher_flow_geometry.c": 3,
+        "launcher_font_reload.c": 1,
+        "launcher_home.c": 1,
+        "launcher_policy.c": 12,
+        "launcher_program_loader.c": 3,
+        "launcher_resource_access.c": 12,
+        "launcher_usb_panel.c": 6,
+        "stock_usb_application.c": 1
+      }
+    },
+    {
+      "family": "ROS调度／任务／同步／定时／资源池",
+      "function_source_TUs": 13,
+      "selected_original_entries": 81,
+      "sources": {
+        "ros_clock.c": 2,
+        "ros_flags_mailboxes.c": 9,
+        "ros_init_cpu.c": 3,
+        "ros_irq.c": 3,
+        "ros_memory_pools.c": 16,
+        "ros_message_buffers.c": 7,
+        "ros_misc_services.c": 3,
+        "ros_scheduler.c": 3,
+        "ros_sync.c": 7,
+        "ros_task_control.c": 10,
+        "ros_task_lifecycle.c": 5,
+        "ros_timer_services.c": 7,
+        "ros_wait.c": 6
+      }
+    },
+    {
+      "family": "设置／时间应用",
+      "function_source_TUs": 14,
+      "selected_original_entries": 120,
+      "sources": {
+        "settings_config.c": 21,
+        "settings_enabled_flags.c": 4,
+        "settings_option_helpers.c": 4,
+        "settings_options.c": 1,
+        "settings_persistence.c": 6,
+        "settings_slider_control.c": 8,
+        "settings_slider_object.c": 31,
+        "system_settings_main.c": 5,
+        "time_application.c": 1,
+        "time_calendar.c": 2,
+        "time_input.c": 13,
+        "time_paint.c": 5,
+        "time_state.c": 15,
+        "time_windows.c": 4
+      }
+    },
+    {
+      "family": "USB协议／控制器／USB任务",
+      "function_source_TUs": 18,
+      "selected_original_entries": 133,
+      "sources": {
+        "usb_bot_transport.c": 9,
+        "usb_bulk_endpoints.c": 7,
+        "usb_cbi_sense.c": 4,
+        "usb_cbi_status.c": 3,
+        "usb_class_requests.c": 4,
+        "usb_controller_lifecycle.c": 13,
+        "usb_cpu_boundaries.c": 3,
+        "usb_endpoint_configuration.c": 1,
+        "usb_ep0.c": 11,
+        "usb_gpio_status.c": 8,
+        "usb_irq_frontend.c": 9,
+        "usb_protocol.c": 2,
+        "usb_scsi_commands.c": 13,
+        "usb_scsi_modes.c": 4,
+        "usb_scsi_status.c": 17,
+        "usb_standard_requests.c": 14,
+        "usb_system_notifications.c": 2,
+        "usb_task_lifecycle.c": 9
+      }
+    }
+  ],
+  "core_subgroups": [
+    {
+      "family": "启动数据与初始化",
+      "source_TUs": 3,
+      "selected_entries": 3,
+      "sources": {
+        "core_boot_warning.c": 1,
+        "runtime_console_startup.c": 1,
+        "runtime_initialized_data.c": 1
+      }
+    },
+    {
+      "family": "ROS调度与任务",
+      "source_TUs": 3,
+      "selected_entries": 18,
+      "sources": {
+        "ros_scheduler.c": 3,
+        "ros_task_lifecycle.c": 5,
+        "ros_task_control.c": 10
+      }
+    },
+    {
+      "family": "ROS同步等待与IPC",
+      "source_TUs": 4,
+      "selected_entries": 29,
+      "sources": {
+        "ros_sync.c": 7,
+        "ros_wait.c": 6,
+        "ros_flags_mailboxes.c": 9,
+        "ros_message_buffers.c": 7
+      }
+    },
+    {
+      "family": "ROS时钟IRQ与CPU锁",
+      "source_TUs": 3,
+      "selected_entries": 8,
+      "sources": {
+        "ros_clock.c": 2,
+        "ros_irq.c": 3,
+        "ros_init_cpu.c": 3
+      }
+    },
+    {
+      "family": "ROS池与定时及杂项",
+      "source_TUs": 3,
+      "selected_entries": 26,
+      "sources": {
+        "ros_memory_pools.c": 16,
+        "ros_timer_services.c": 7,
+        "ros_misc_services.c": 3
+      }
+    },
+    {
+      "family": "普通堆与内存",
+      "source_TUs": 4,
+      "selected_entries": 25,
+      "sources": {
+        "runtime_heap.c": 8,
+        "runtime_memory.c": 14,
+        "runtime_memset.c": 1,
+        "heap_statistics.c": 2
+      }
+    }
+  ],
+  "all_selected_source_counts": {
+    "alarm_calendar.c": 3,
+    "alarm_file_service.c": 6,
+    "alarm_select.c": 1,
+    "audio_control.c": 7,
+    "audio_volume.c": 2,
+    "backlight.c": 2,
+    "basic_registration.c": 4,
+    "basic_state_support.c": 7,
+    "button_content.c": 1,
+    "button_frames.c": 5,
+    "button_geometry.c": 2,
+    "button_invert.c": 1,
+    "button_proc.c": 1,
+    "button_radio.c": 1,
+    "codec_close_status.c": 16,
+    "combo_edit_paint.c": 2,
+    "combo_edit_registration.c": 4,
+    "combobox_messages.c": 1,
+    "combobox_proc.c": 1,
+    "core_boot_warning.c": 1,
+    "desktop_damage.c": 7,
+    "desktop_filters.c": 12,
+    "desktop_lifecycle.c": 17,
+    "desktop_manager_dispatch.c": 2,
+    "desktop_menu.c": 4,
+    "desktop_mouse.c": 1,
+    "desktop_move.c": 1,
+    "desktop_proc.c": 1,
+    "desktop_scroll.c": 1,
+    "desktop_support.c": 25,
+    "desktop_timers.c": 6,
+    "dictionary_application.c": 5,
+    "dictionary_classifier.c": 2,
+    "dictionary_classifier_builtin.c": 10,
+    "dictionary_configuration.c": 3,
+    "dictionary_configure_methods.c": 10,
+    "dictionary_count_methods.c": 4,
+    "dictionary_count_remainder.c": 7,
+    "dictionary_dialog.c": 3,
+    "dictionary_external_source.c": 4,
+    "dictionary_history_storage.c": 5,
+    "dictionary_key_list.c": 4,
+    "dictionary_open_methods.c": 11,
+    "dictionary_query_controllers.c": 3,
+    "dictionary_query_lookup.c": 1,
+    "dictionary_query_text.c": 7,
+    "dictionary_search_application.c": 12,
+    "dictionary_search_rows.c": 1,
+    "dictionary_snapshot.c": 2,
+    "dictionary_source_control.c": 2,
+    "dictionary_source_dispatch.c": 1,
+    "dictionary_source_selector.c": 3,
+    "dictionary_state_services.c": 11,
+    "dictionary_view_support.c": 3,
+    "edit_proc.c": 1,
+    "edit_viewport.c": 9,
+    "file_dialog_main.c": 1,
+    "file_dialog_paths.c": 15,
+    "file_dialog_pointer.c": 1,
+    "file_dialog_scan.c": 1,
+    "file_dialog_selection.c": 2,
+    "file_dialog_windows.c": 5,
+    "fs_attributes.c": 12,
+    "fs_block_dispatch.c": 2,
+    "fs_cache_writeback.c": 13,
+    "fs_component_names.c": 6,
+    "fs_device_format.c": 1,
+    "fs_directory_cache.c": 3,
+    "fs_directory_create.c": 8,
+    "fs_directory_delete.c": 4,
+    "fs_directory_entries.c": 3,
+    "fs_directory_iteration.c": 5,
+    "fs_directory_lfn.c": 2,
+    "fs_directory_mutation.c": 3,
+    "fs_directory_mutation_api.c": 4,
+    "fs_directory_rename.c": 1,
+    "fs_dma_copy.c": 1,
+    "fs_ecc_parity.c": 4,
+    "fs_fat_mutation.c": 3,
+    "fs_fat_next.c": 1,
+    "fs_find_directory.c": 1,
+    "fs_find_first.c": 3,
+    "fs_lfn_writer.c": 1,
+    "fs_match_component.c": 1,
+    "fs_name_codec.c": 10,
+    "fs_name_match.c": 2,
+    "fs_nand_checks.c": 10,
+    "fs_nand_read.c": 6,
+    "fs_nand_write.c": 8,
+    "fs_paths.c": 11,
+    "fs_paths_init.c": 3,
+    "fs_physical_allocator.c": 2,
+    "fs_physical_init.c": 1,
+    "fs_physical_map_scan.c": 1,
+    "fs_physical_sector_read.c": 1,
+    "fs_physical_write.c": 1,
+    "fs_position_read.c": 2,
+    "fs_stream_openclose.c": 5,
+    "fs_stream_read.c": 3,
+    "fs_stream_write.c": 3,
+    "fs_volume_format.c": 1,
+    "fs_volume_mount.c": 7,
+    "fs_volume_queries.c": 2,
+    "gui_bitblt_gal.c": 2,
+    "gui_bitblt_pixels.c": 6,
+    "gui_bitblt_window.c": 2,
+    "gui_bitmap_compile.c": 2,
+    "gui_bitmap_expand.c": 6,
+    "gui_bitmap_fill.c": 1,
+    "gui_bitmap_gal.c": 7,
+    "gui_bitmap_memory.c": 5,
+    "gui_bitmap_part.c": 2,
+    "gui_block_pool.c": 2,
+    "gui_caption_pool.c": 4,
+    "gui_caret_lifecycle.c": 4,
+    "gui_caret_resize.c": 2,
+    "gui_caret_visual.c": 3,
+    "gui_clip_regions.c": 13,
+    "gui_connection.c": 6,
+    "gui_control.c": 6,
+    "gui_control_text_helpers.c": 2,
+    "gui_dc_clip_selection.c": 2,
+    "gui_dc_lifecycle.c": 22,
+    "gui_default_dialog.c": 1,
+    "gui_default_proc.c": 2,
+    "gui_dialog.c": 3,
+    "gui_dialog_message.c": 1,
+    "gui_dialog_navigation.c": 3,
+    "gui_dialog_ops.c": 7,
+    "gui_dispatch.c": 10,
+    "gui_display_transfer.c": 1,
+    "gui_edit_support.c": 3,
+    "gui_empty_messages.c": 1,
+    "gui_event_hardware.c": 7,
+    "gui_event_input.c": 14,
+    "gui_event_queue.c": 7,
+    "gui_fb2_remaining.c": 10,
+    "gui_fillbox.c": 1,
+    "gui_focus.c": 7,
+    "gui_focus_rect.c": 1,
+    "gui_font_match.c": 4,
+    "gui_font_numbers.c": 3,
+    "gui_font_objects.c": 5,
+    "gui_font_parse.c": 12,
+    "gui_font_registry.c": 2,
+    "gui_frames.c": 7,
+    "gui_gal_color.c": 5,
+    "gui_gal_drawing.c": 5,
+    "gui_gal_properties.c": 3,
+    "gui_gal_transfer.c": 9,
+    "gui_gc_clipping.c": 3,
+    "gui_gc_lifecycle.c": 13,
+    "gui_gc_lines.c": 4,
+    "gui_gc_palette.c": 1,
+    "gui_gdi_outlines.c": 4,
+    "gui_gdi_pixel.c": 5,
+    "gui_get_message.c": 2,
+    "gui_gif_control.c": 1,
+    "gui_gif_image.c": 1,
+    "gui_gif_lzw.c": 2,
+    "gui_gif_paint.c": 1,
+    "gui_gif_stream.c": 3,
+    "gui_help.c": 3,
+    "gui_hw_copy.c": 1,
+    "gui_icon_draw.c": 1,
+    "gui_image_area.c": 2,
+    "gui_image_format.c": 1,
+    "gui_ime_characters.c": 10,
+    "gui_ime_host.c": 3,
+    "gui_ime_keyboard.c": 4,
+    "gui_ime_main.c": 1,
+    "gui_ime_open.c": 4,
+    "gui_ime_paint.c": 1,
+    "gui_ime_render.c": 2,
+    "gui_ime_selector.c": 1,
+    "gui_ime_state.c": 10,
+    "gui_key_translate.c": 2,
+    "gui_lifecycle.c": 8,
+    "gui_lifecycle_classes.c": 10,
+    "gui_lifecycle_colors.c": 2,
+    "gui_lifecycle_desktop.c": 5,
+    "gui_lifecycle_input.c": 10,
+    "gui_lifecycle_registries.c": 10,
+    "gui_lifecycle_vbf.c": 13,
+    "gui_main_window.c": 4,
+    "gui_mapping_points.c": 4,
+    "gui_menu_bar.c": 8,
+    "gui_menu_coordinates.c": 1,
+    "gui_menu_create.c": 11,
+    "gui_menu_paint.c": 3,
+    "gui_menu_popup_helpers.c": 9,
+    "gui_menu_popup_input.c": 6,
+    "gui_menu_popup_layout.c": 1,
+    "gui_menu_popup_paint.c": 2,
+    "gui_menu_query.c": 14,
+    "gui_menu_system.c": 1,
+    "gui_message_poll.c": 2,
+    "gui_messagebox.c": 1,
+    "gui_messagebox_geometry.c": 1,
+    "gui_messagebox_hook.c": 2,
+    "gui_messagebox_proc.c": 1,
+    "gui_messagebox_support.c": 8,
+    "gui_messages.c": 10,
+    "gui_multiedit_gdi.c": 2,
+    "gui_multiedit_lines.c": 4,
+    "gui_multiedit_metrics.c": 6,
+    "gui_multiedit_navigation.c": 5,
+    "gui_multiedit_paint.c": 2,
+    "gui_multiedit_proc.c": 1,
+    "gui_multiedit_text.c": 1,
+    "gui_multiedit_viewport.c": 3,
+    "gui_objects.c": 19,
+    "gui_packed_operations.c": 3,
+    "gui_packed_rows.c": 6,
+    "gui_paint_invalidation.c": 10,
+    "gui_power_status.c": 2,
+    "gui_progressbar.c": 3,
+    "gui_queue_lifecycle.c": 3,
+    "gui_raster_pixel.c": 10,
+    "gui_raw_event.c": 1,
+    "gui_rect_reverse.c": 1,
+    "gui_rectangles.c": 16,
+    "gui_saved_box.c": 2,
+    "gui_screen_restore.c": 2,
+    "gui_screen_save.c": 1,
+    "gui_system_charset.c": 1,
+    "gui_system_font_metrics.c": 2,
+    "gui_system_screen_stack.c": 4,
+    "gui_system_tabbed_text.c": 2,
+    "gui_text_byte_boundary.c": 1,
+    "gui_text_charset.c": 9,
+    "gui_text_core.c": 7,
+    "gui_text_draw.c": 5,
+    "gui_text_raw_font.c": 9,
+    "gui_text_word_charset.c": 8,
+    "gui_toolbar_items.c": 4,
+    "gui_toolbar_paint.c": 4,
+    "gui_toolbar_proc.c": 1,
+    "gui_treeview_items.c": 20,
+    "gui_treeview_ordinals.c": 4,
+    "gui_treeview_paint.c": 5,
+    "gui_treeview_proc.c": 1,
+    "gui_visible_regions.c": 10,
+    "gui_window_classes.c": 11,
+    "gui_window_default_core.c": 8,
+    "gui_window_geometry.c": 16,
+    "gui_window_input_scroll.c": 7,
+    "gui_window_paint_text.c": 8,
+    "heap_statistics.c": 2,
+    "input_calibration_math.c": 1,
+    "input_calibration_pixels.c": 5,
+    "input_irq70.c": 1,
+    "keyboard_override.c": 1,
+    "launcher_daily_tip.c": 3,
+    "launcher_downloads.c": 1,
+    "launcher_flow_geometry.c": 3,
+    "launcher_font_reload.c": 1,
+    "launcher_home.c": 1,
+    "launcher_policy.c": 12,
+    "launcher_program_loader.c": 3,
+    "launcher_resource_access.c": 12,
+    "launcher_usb_panel.c": 6,
+    "lcd_brightness.c": 4,
+    "listbox_geometry.c": 4,
+    "listbox_items.c": 9,
+    "listbox_paint.c": 1,
+    "listbox_proc.c": 1,
+    "listbox_registration.c": 2,
+    "listbox_scroll.c": 2,
+    "listbox_search.c": 2,
+    "pen_capture.c": 5,
+    "pen_evaluator.c": 1,
+    "pen_features.c": 1,
+    "pen_math.c": 3,
+    "pen_model.c": 7,
+    "pen_normalizer.c": 1,
+    "resource_directory_walk.c": 2,
+    "resource_filecopy.c": 1,
+    "resource_lists.c": 5,
+    "resource_main.c": 4,
+    "resource_paste.c": 1,
+    "resource_properties.c": 1,
+    "resource_rename_window.c": 1,
+    "resource_selection.c": 3,
+    "resource_shared_state.c": 5,
+    "resource_windows.c": 9,
+    "ros_clock.c": 2,
+    "ros_flags_mailboxes.c": 9,
+    "ros_init_cpu.c": 3,
+    "ros_irq.c": 3,
+    "ros_memory_pools.c": 16,
+    "ros_message_buffers.c": 7,
+    "ros_misc_services.c": 3,
+    "ros_scheduler.c": 3,
+    "ros_sync.c": 7,
+    "ros_task_control.c": 10,
+    "ros_task_lifecycle.c": 5,
+    "ros_timer_services.c": 7,
+    "ros_wait.c": 6,
+    "rtc_calendar.c": 5,
+    "rtc_counters.c": 6,
+    "rtc_datetime.c": 4,
+    "runtime_console.c": 2,
+    "runtime_console_startup.c": 1,
+    "runtime_ctype.c": 1,
+    "runtime_double_absolute.c": 1,
+    "runtime_format.c": 6,
+    "runtime_format_float.c": 2,
+    "runtime_heap.c": 8,
+    "runtime_initialized_data.c": 1,
+    "runtime_integer.c": 4,
+    "runtime_memory.c": 14,
+    "runtime_memset.c": 1,
+    "runtime_quotrem_pair.c": 1,
+    "runtime_soft_arithmetic.c": 9,
+    "runtime_soft_comparisons.c": 14,
+    "runtime_soft_conversions.c": 6,
+    "runtime_soft_double_mul.c": 1,
+    "runtime_soft_normalizer.c": 1,
+    "settings_config.c": 21,
+    "settings_enabled_flags.c": 4,
+    "settings_option_helpers.c": 4,
+    "settings_options.c": 1,
+    "settings_persistence.c": 6,
+    "settings_slider_control.c": 8,
+    "settings_slider_object.c": 31,
+    "static_control.c": 3,
+    "status_clock.c": 3,
+    "status_constructor.c": 2,
+    "status_window.c": 2,
+    "stock_usb_application.c": 1,
+    "system_settings_main.c": 5,
+    "time_application.c": 1,
+    "time_calendar.c": 2,
+    "time_input.c": 13,
+    "time_paint.c": 5,
+    "time_state.c": 15,
+    "time_windows.c": 4,
+    "usb_bot_transport.c": 9,
+    "usb_bulk_endpoints.c": 7,
+    "usb_cbi_sense.c": 4,
+    "usb_cbi_status.c": 3,
+    "usb_class_requests.c": 4,
+    "usb_controller_lifecycle.c": 13,
+    "usb_cpu_boundaries.c": 3,
+    "usb_endpoint_configuration.c": 1,
+    "usb_ep0.c": 11,
+    "usb_gpio_status.c": 8,
+    "usb_irq_frontend.c": 9,
+    "usb_protocol.c": 2,
+    "usb_scsi_commands.c": 13,
+    "usb_scsi_modes.c": 4,
+    "usb_scsi_status.c": 17,
+    "usb_standard_requests.c": 14,
+    "usb_system_notifications.c": 2,
+    "usb_task_lifecycle.c": 9,
+    "window_scroll_services.c": 10
+  },
+  "startup": {
+    "data1": "native_runtime_initialize_data copies words from0x225270C to0x2380000..0x2395978.",
+    "runtime": "native_runtime_initialize initializes console/errno/heap and runtime flags.",
+    "warning": "native_boot_GetWarningFlag is a single flag getter.",
+    "OPEN": "Reset/bootloader/CPU clock-memory initialization, full power-on call graph and shutdown/suspend/wake are not accepted as C1741 C-only boot. Exit/spin deferred. Full original image remains a build dependency."
+  },
+  "ROS": {
+    "source_TUs": 13,
+    "selected_entries": 81,
+    "sources": {
+      "ros_clock.c": 2,
+      "ros_flags_mailboxes.c": 9,
+      "ros_init_cpu.c": 3,
+      "ros_irq.c": 3,
+      "ros_memory_pools.c": 16,
+      "ros_message_buffers.c": 7,
+      "ros_misc_services.c": 3,
+      "ros_scheduler.c": 3,
+      "ros_sync.c": 7,
+      "ros_task_control.c": 10,
+      "ros_task_lifecycle.c": 5,
+      "ros_timer_services.c": 7,
+      "ros_wait.c": 6
+    },
+    "CPU_boundary_entries": 57,
+    "static_audit": {
+      "C_functions_in_core": 81,
+      "static_references": 894,
+      "entry_references_checked_in_linked_image": 334,
+      "ROS_export_slots_verified": 57,
+      "existing_C_provider_API_slots_verified": 416,
+      "direct_outgoing_or_external_code_constructors": 0,
+      "register_call_or_jump_in_core": 0
+    },
+    "unresolved_native_ranges": [
+      {
+        "start": "0x2094e9a",
+        "end": "0x2094ea6",
+        "bytes": 12,
+        "classification": "CPU-only sequence without a known incoming static reference; unresolved cleanup candidate",
+        "instructions": [
+          {
+            "address": "0x2094e9a",
+            "word": "0xa404",
+            "EXT": [],
+            "instruction": "ld.w %r4, %psr"
+          },
+          {
+            "address": "0x2094e9c",
+            "word": "0xa405",
+            "EXT": [],
+            "instruction": "ld.w %r5, %psr"
+          },
+          {
+            "address": "0x2094e9e",
+            "word": "0x73f4",
+            "EXT": [
+              3
+            ],
+            "instruction": "and %r4, 0xffffffff"
+          },
+          {
+            "address": "0x2094ea2",
+            "word": "0xa040",
+            "EXT": [],
+            "instruction": "ld.w %psr, %r4"
+          },
+          {
+            "address": "0x2094ea4",
+            "word": "0xa050",
+            "EXT": [],
+            "instruction": "ld.w %psr, %r5"
+          }
+        ],
+        "aligned_raw_incoming_pointers": [],
+        "falls_through_to": "0x2094ea6",
+        "rewritten_or_claimed_necessary": false
+      }
+    ],
+    "dynamic_SCOPE": {
+      "description": "Audit original ROS coverage and the actual linked kernel's C providers.\n\nRead-only analysis of the pinned factory input, profiles, generated opcode\nmap, and linked image/metadata/receipt. No QEMU, NAND or device is opened.\nStatic references do not prove dynamic RETI contexts or whole-system C.\n",
+      "instruction_view": "linear native_flow decode 02000E54..02099016; not global code/data proof",
+      "immediates": "build_system_c.immediate_value",
+      "ROM_pointer_scan": "aligned 32-bit words outside candidate code view; unresolved gap additionally checked across all aligned words",
+      "RETI_and_return_targets": "dynamic stack/exception frames and callbacks; require existing runtime ABI tests",
+      "dynamic_indirect_targets_fully_proven": false,
+      "race_or_interrupt_nesting_proven": false,
+      "runtime_differential_tests_replaced_by_this_audit": false,
+      "NAND_opened": false,
+      "physical_device": false
+    },
+    "background_tasks": "Scheduler/TCB/wait/synchronization policy is C. This does not prove all system background task entry bodies/queues/callbacks/lifetimes or a task-manager application have been reconstructed."
+  },
+  "CPU_and_ASM": {
+    "declared_entries": 101,
+    "kinds": {
+      "gpio_adc_irq_register_frame": 1,
+      "usb_irq_register_frame": 4,
+      "usb_task_register_frame": 1,
+      "usb_halt3": 1,
+      "usb_ie_set": 1,
+      "usb_ie_clear": 1,
+      "service_reti": 42,
+      "service_reti_arg5": 1,
+      "cpu_lock": 1,
+      "cpu_unlock": 1,
+      "queue_psr": 4,
+      "irq_enter": 1,
+      "system_start": 1,
+      "schedule_entry": 1,
+      "schedule_save": 1,
+      "schedule_restore": 1,
+      "irq_entry": 2,
+      "clock_psr": 1,
+      "soft_register_frame": 31,
+      "integer_divmod_signed_registers": 2,
+      "integer_divmod_unsigned_registers": 2
+    },
+    "declared_primary_boundary_bytes": 3194,
+    "extra_irq_finish_bytes": 104,
+    "total_audited_declared_boundary_bytes": 3298,
+    "CPU_only_no_business_body_entries": 3,
+    "CPU_entries_with_C_policy_or_provider": 98,
+    "extra_support": [
+      {
+        "name": "native_ros_irq_finish",
+        "source": "ros_irq.c",
+        "section": ".cpu_native_ros_irq_finish",
+        "kind": "irq_finish"
+      }
+    ],
+    "additional_PS_R_helpers": "fs_dma_copy.c retains2 tiny PSR enter/restore helpers outside the original-entry boundary count.",
+    "scope": "3298B is the audited declared-boundary budget, not the byte total of every assembly instruction in the image and not proof that all retained original code is necessary CPU glue."
+  },
+  "runtime_memory": {
+    "sources": {
+      "heap_statistics.c": 2,
+      "runtime_console.c": 2,
+      "runtime_ctype.c": 1,
+      "runtime_double_absolute.c": 1,
+      "runtime_format.c": 6,
+      "runtime_format_float.c": 2,
+      "runtime_heap.c": 8,
+      "runtime_integer.c": 4,
+      "runtime_memory.c": 14,
+      "runtime_memset.c": 1,
+      "runtime_quotrem_pair.c": 1,
+      "runtime_soft_arithmetic.c": 9,
+      "runtime_soft_comparisons.c": 14,
+      "runtime_soft_conversions.c": 6,
+      "runtime_soft_double_mul.c": 1,
+      "runtime_soft_normalizer.c": 1
+    },
+    "selected_entry_count": 73,
+    "ordinary_heap_and_memory_subgroup": {
+      "family": "普通堆与内存",
+      "source_TUs": 4,
+      "selected_entries": 25,
+      "sources": {
+        "runtime_heap.c": 8,
+        "runtime_memory.c": 14,
+        "runtime_memset.c": 1,
+        "heap_statistics.c": 2
+      }
+    },
+    "C_support": [
+      {
+        "name": "native_time_settings_API",
+        "source": "time_application.c",
+        "owner": "native_time_settings",
+        "role": "slot_specific_API_adapter"
+      },
+      {
+        "name": "native_rtc_read_calendar_words",
+        "source": "rtc_datetime.c",
+        "owner": "native_rtc_GetCurrDateTime",
+        "role": "legacy_FS_word_pointer_adapter"
+      },
+      {
+        "name": "native_format_sprintf_words",
+        "source": "runtime_format.c",
+        "owner": "native_runtime_sprintf",
+        "role": "legacy_variadic_word_address_adapter"
+      },
+      {
+        "name": "native_usb_BlockReadCAdapter",
+        "source": "fs_block_dispatch.c",
+        "owner": "native_fs_block_read",
+        "role": "legacy_USB_unsigned_status_adapter"
+      },
+      {
+        "name": "native_usb_BlockWriteCAdapter",
+        "source": "fs_block_dispatch.c",
+        "owner": "native_fs_block_write",
+        "role": "legacy_USB_unsigned_status_adapter"
+      }
+    ],
+    "C_module": {
+      "address": "0x2396000",
+      "bytes": 339848,
+      "end": "0x23e8f88",
+      "heap_first": "0x2400000",
+      "initialized_RAM_end": "0x2395978"
+    },
+    "own_stack": {
+      "primary_entries": 1741,
+      "max_observed_own_bytes": 3168,
+      "max_observed_name": "native_filedlg_CommitSelection",
+      "complete_system_stack_bound_proven": false,
+      "ADP_close_own84_original76": true
+    },
+    "OPEN": "Recursion/callback/IRQ nesting, transitive calls, task stack assignment, complete heap/device resource lifetimes and real power-cycle persistence are outside own-frame proof."
+  },
+  "ABI_and_relocation": {
+    "C33": "Arguments R6..R9, full architectural frame where declared; pointers/int32/long32. RETI/PSR/SP/ALR/AHR wrappers remain explicit.",
+    "private_public": "Codec Close/Status int(int)/int(int,void*) differ from public Audio BOOL(short). GUI constructors52B with typed WNDPROC. Historical divider names are preserved; selected metadata/body contract determines signedness.",
+    "adapter_entries": [
+      {
+        "name": "native_time_settings_API",
+        "source": "time_application.c",
+        "owner": "native_time_settings",
+        "role": "slot_specific_API_adapter"
+      },
+      {
+        "name": "native_rtc_read_calendar_words",
+        "source": "rtc_datetime.c",
+        "owner": "native_rtc_GetCurrDateTime",
+        "role": "legacy_FS_word_pointer_adapter"
+      },
+      {
+        "name": "native_format_sprintf_words",
+        "source": "runtime_format.c",
+        "owner": "native_runtime_sprintf",
+        "role": "legacy_variadic_word_address_adapter"
+      },
+      {
+        "name": "native_usb_BlockReadCAdapter",
+        "source": "fs_block_dispatch.c",
+        "owner": "native_fs_block_read",
+        "role": "legacy_USB_unsigned_status_adapter"
+      },
+      {
+        "name": "native_usb_BlockWriteCAdapter",
+        "source": "fs_block_dispatch.c",
+        "owner": "native_fs_block_write",
+        "role": "legacy_USB_unsigned_status_adapter"
+      }
+    ],
+    "typed_Status": "9 actual FUNCs,2 constructors, exact callback ABS_H/M/L sites40/42, both final ELFs per layout.",
+    "typed_Codec": "16 actual FUNCs,8 named direct C suppliers, exact REL7/8/9 sites/opcode bits and repaired decoded call targets, both final ELFs per layout.",
+    "C_relative_calls_audited": 8084,
+    "C_relative_calls_corrected": 1,
+    "unapproved_native_branch_overflows": 0,
+    "ROM_pointer_slots_validated": 772,
+    "unclassified_ROM_value_matches_unchanged": 26,
+    "retained_legacy_soft_calls": 12,
+    "retained_legacy_soft_body_audits": 14,
+    "old_implementations_retained": true,
+    "new_entry_trampolines": 0,
+    "dynamic_indirect_closure_complete": false
+  },
+  "ordinary_legacy_dependencies": {
+    "import_names": {
+      "native_launcher_backend_refresh_resources": "0x2066f0c",
+      "native_launcher_backend_audio": "0x200867c",
+      "settings_backend_092ca": "0x20092ca",
+      "combo_edit_stderr": "0x2268270",
+      "combo_edit_desktop_bottom": "0x2293124",
+      "combo_edit_saved_background": "0x229251c",
+      "native_gui_event_backend_678C8": "0x20678c8",
+      "native_gui_event_backend_680B8": "0x20680b8",
+      "native_gui_event_backend_67A02": "0x2067a02",
+      "native_gui_event_backend_679F8": "0x20679f8",
+      "native_gui_boot_DisplayTransfer": "0x74",
+      "dictionary_query_RunDetail": "0x20484e0",
+      "dictionary_query_ApplyListAction": "0x204adaa",
+      "dictionary_query_SelectResult": "0x204efa8",
+      "dictionary_query_DeleteHistory": "0x204adaa",
+      "dictionary_query_RunViewer": "0x20484e0",
+      "dictionary_query_RunSearchView": "0x2044750",
+      "dictionary_query_RunSearchSelection": "0x204c05e",
+      "native_runtime_backend_exit": "0x209716e"
+    },
+    "ordinary_code_imports": {
+      "native_launcher_backend_refresh_resources": "0x2066f0c",
+      "native_launcher_backend_audio": "0x200867c",
+      "settings_backend_092ca": "0x20092ca",
+      "native_gui_event_backend_678C8": "0x20678c8",
+      "native_gui_event_backend_680B8": "0x20680b8",
+      "native_gui_event_backend_67A02": "0x2067a02",
+      "native_gui_event_backend_679F8": "0x20679f8",
+      "native_gui_boot_DisplayTransfer": "0x74",
+      "dictionary_query_RunDetail": "0x20484e0",
+      "dictionary_query_ApplyListAction": "0x204adaa",
+      "dictionary_query_SelectResult": "0x204efa8",
+      "dictionary_query_DeleteHistory": "0x204adaa",
+      "dictionary_query_RunViewer": "0x20484e0",
+      "dictionary_query_RunSearchView": "0x2044750",
+      "dictionary_query_RunSearchSelection": "0x204c05e",
+      "native_runtime_backend_exit": "0x209716e"
+    },
+    "ordinary_code_name_count": 16,
+    "distinct_code_addresses": 14,
+    "data_import_names": [
+      "combo_edit_desktop_bottom",
+      "combo_edit_saved_background",
+      "combo_edit_stderr"
+    ],
+    "additional_scope": "Explicit imports are only the declared named native dependencies; unselected original functions, unresolved dynamic callbacks/interior references, original startup and ROM/data classification remain.19 is not a total remaining-function count."
+  },
+  "validation": {
+    "unified8": "main,typed,own-stack,metadata,ROS-audit,Open-contracts,Count-contracts,moved all pass. Static/link/metadata contracts plus2 inherited real indirect typed calls; not an end-to-end cold boot or all function runtime.",
+    "fresh": {
+      "result": "PASS_C1741_SOURCEZIP_FRESH_EIGHT_GATES_ALL_BINARY_PRODUCTS_EXACT_NOT_NEW_FS_RUNTIME",
+      "source_files": 1276,
+      "C_objects_each": 358,
+      "products_each": 403,
+      "exact_products": 806,
+      "all_live_product_hashes_checked": true,
+      "opcode_qualification": "Same invocation --refresh-opcodes;65536 encodings, stopped decoder, no CPU execution in qualification.",
+      "new_business_runtime": false
+    },
+    "Codec306": {
+      "result": "PASS_CODEC16_TEST_OWNED_INPUTS_THREE_WHOLE_IMAGES_306_CASES_SCOPED",
+      "roles": 3,
+      "cases_each": 102,
+      "guards_each": 64,
+      "Status_success_each": 32,
+      "Close_success_each": 6,
+      "Close_domains": [
+        "PCM",
+        "MIX",
+        "MP3 external-source"
+      ],
+      "actual_Data1_ROS_heap": true,
+      "source128_unchanged_assertion": true,
+      "sem96_heap20_baselines": true,
+      "actual_supplier_calls_no_handlers": true,
+      "leases_code_owner_IRQ_emptycwd_cleanup": true,
+      "OPEN": [
+        "Other5 successful codec destructors",
+        "ADP/file I/O",
+        "AudioOpen and vector writer",
+        "Audio worker/lifecycle",
+        "DMA engine:64B provider call takes CPU copy branch",
+        "Negative handles allocation domain",
+        "Physical device behavior"
+      ]
+    },
+    "R1": "Failed harness receipt preserved and not counted as pass; R2 is the passing306-case run."
+  },
+  "publication": {
+    "suitable": [
+      "Frozen source archive contents: handwritten/recovered src/*.c/*.h, profiles, build/link/type/ownership/audit tools, portable config and dependency lock/license/docs.",
+      "Machine-independent test-source fixtures, including the inherited56B tests/fixtures/launcher-flow/app.bin fixture.",
+      "Validation summaries, input/tool hashes, all-source inventory, per-product SHA manifests and concise limitations."
+    ],
+    "exclude": [
+      ".deps toolchain/QEMU/DLL/vendor SDK payloads and original firmware/NAND/input backups.",
+      "Generated firmware binaries, original-body.bin, object/ELF images, generated native disassembly/incbin payloads, AST/decoder caches and large local logs.",
+      "Personal absolute host paths, personal disk contents or unrelated machine files."
+    ],
+    "absolute_path_source_files": [
+      {
+        "file": "C1119-MERGE-RESOLUTION.json",
+        "matching_line_count": 10,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "C1119-SOURCE-MERGE.json",
+        "matching_line_count": 6,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "LIFECYCLE-INSTALL.json",
+        "matching_line_count": 2,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/build_sd_candidate.py",
+        "matching_line_count": 4,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_calibration_qemu.py",
+        "matching_line_count": 2,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_debug_files_qemu.py",
+        "matching_line_count": 4,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_debug_runtime_ui_qemu.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_desktop_candidate_qemu.py",
+        "matching_line_count": 3,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_manager_candidate_qemu.py",
+        "matching_line_count": 11,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_manager_runtime_qemu.py",
+        "matching_line_count": 6,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_runtime_settings_qemu.py",
+        "matching_line_count": 16,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_runtime_settings_ui_qemu.py",
+        "matching_line_count": 22,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_sd_candidate_qemu.py",
+        "matching_line_count": 13,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_unified_model_qemu.py",
+        "matching_line_count": 2,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-600/tools/test_usb_candidate_qemu.py",
+        "matching_line_count": 4,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/profiles/typed-usb-vectors-9288s.json",
+        "matching_line_count": 2,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/src/dictionary_history_storage.c",
+        "matching_line_count": 3,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/src/gui_bitmap_compile.c",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/src/ros_irq.c",
+        "matching_line_count": 3,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/src/ros_scheduler.c",
+        "matching_line_count": 4,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/alarm_cases_files.py",
+        "matching_line_count": 2,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/alarm_cases_pure.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/dictionary_data_actual.py",
+        "matching_line_count": 2,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/file_dialog_extra_scenarios.py",
+        "matching_line_count": 5,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/file_dialog_oracle.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/file_dialog_scenarios.py",
+        "matching_line_count": 10,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/fixtures/multiedit-legacy1000.json",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/fixtures/resource-original-ordinary.py",
+        "matching_line_count": 27,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/fs_attributes_oracle.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/fs_directory_mutation_oracle.py",
+        "matching_line_count": 7,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/fs_read_query_oracle.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/fs_real_path_oracle.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/fs_stream_create_oracle.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/fs_stream_creation_entries_oracle.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/gui_connection_cases.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/irq70_probe.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/launcher_flow_oracle_common.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/launcher_home_policy_oracle.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/launcher_program_oracle.py",
+        "matching_line_count": 2,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/native_api_registry.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/oracle_shadow_record_reuse.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/resource_manager_cases.py",
+        "matching_line_count": 27,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/resource_manager_safety.py",
+        "matching_line_count": 5,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/test_dictionary_apps_actual.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/test_runtime_console.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/test_runtime_fs_first.py",
+        "matching_line_count": 5,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/test_runtime_fs_paths.py",
+        "matching_line_count": 4,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "firmware-rebuild/tools/test_subsystems_runtime.py",
+        "matching_line_count": 1,
+        "host_snippets_omitted": true
+      },
+      {
+        "file": "retention/C1144/merge_c1144.py",
+        "matching_line_count": 2,
+        "host_snippets_omitted": true
+      }
+    ],
+    "portability": "build/config/tools mostly derive ROOT and BBK9288S_*; strict fresh preparation and current local Codec R2 driver embed this machine reference paths. They require publication wrappers/CLI or relative manifest paths. Frozen forensic evidence should remain byte-preserved outside the portable source copy.",
+    "not_claimed": "Source-only publication is not a C-only firmware build; reconstruction still requires the pinned original image. Keep alpha.28 existing outcomes unchanged and do not present C1741 as its new-feature or real-hardware replacement."
+  },
+  "full_system_gaps": [
+    "Remove all ordinary native dependencies and unresolved dynamic/inner-entry references; complete original code/data classification.",
+    "Rebuild reset/boot/power/shutdown/suspend/wake and remaining builtin/background/audio producers in accepted unified C.",
+    "Prove all callback/vector/ABI initialization and lifetimes, not just selected static owners.",
+    "Fresh C-only final link without retained original business machine code; auditable data/BSS/heap/stack/bank budgets.",
+    "Meaningful full GUI/FS/USB/ROS/audio integrated workloads and power-cycle/cold-start/physical BBK9288S and BBK V600 validation.",
+    "Actual hardware and V600 compatibility are not established by the C1741 QEMU/scoped tests."
+  ],
+  "reviewer_actions": {
+    "recovery": false,
+    "compiler": false,
+    "linker": false,
+    "VM": false,
+    "git": false,
+    "frozen_source_modified": false,
+    "global_journal_modified": false
+  }
+}

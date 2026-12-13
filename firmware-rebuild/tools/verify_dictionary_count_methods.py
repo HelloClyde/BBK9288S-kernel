@@ -53,7 +53,7 @@ def verify_count_contracts(spec,body,base,memory,source_root,out,native=None):
         assert '.native_dictionary_open_methods'in linked and '.native_dictionary_count_methods'in linked
         assert '.native_rodata_tail_before_dictionary'in both and '.native_rodata_tail_before_count'in both and '.native_rodata_tail_after_count'in both
         assert '0x22066b0'in linked and '0x2206700'in linked
-        split_proof=dict(Open40_and_Count40_independent_sections=True,Configure40_not_selected_or_synthesized=True,full_link_byte_preservation_checked_by_real_builder=True)
+        split_proof=dict(Open40_and_Count40_independent_sections=True,Configure40_independent_contract_selected=bool(spec.get('ROM_dictionary_configure_method_slots')),full_link_byte_preservation_checked_by_real_builder=True)
     report=dict(result='PASS_INDEPENDENT_COUNT_PROVENANCE_TYPES_AND_REJECTIONS',methods=10,actual_C_types=types,forged_or_cast_rejections=rejected,compiler_type_rejections=compiler_rejected,split_layout_proof=split_proof,Count_callback_delayed=False,Open_contract_unchanged=True,VM=False,actual_Count_method_execution_claimed=False)
     (out/'validation.json').write_text(json.dumps(report,indent=2)+'\n');return report
 

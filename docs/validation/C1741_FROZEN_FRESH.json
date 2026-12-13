@@ -1,0 +1,3589 @@
+{
+  "result": "PASS_C1741_SOURCEZIP_FRESH_EIGHT_GATES_ALL_BINARY_PRODUCTS_EXACT_NOT_NEW_FS_RUNTIME",
+  "source": "<local-evidence>/source",
+  "workspace": "<local-evidence>/BBK9288S-FreshC1741-4rik4naz",
+  "source_archive_sha256": "c7dd6e42c50bb75e6d567ea77dc9f85500e5502639cf4916f1b17d0e23331ec1",
+  "profile_sha256": "8a131f37ace5c6f7ac778cf65d27a89a36f3da5bbfdf2142df8b8f5cc2f6b13e",
+  "source_files": 1276,
+  "steps": [
+    {
+      "label": "fresh-native-and-opcode-qualification",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/rebuild_native.py",
+        "--refresh-opcodes"
+      ],
+      "exit": 0,
+      "seconds": 10.84400000000096,
+      "log": "<local-evidence>/fresh-native-and-opcode-qualification.log",
+      "log_sha256": "e1c81aac7d3e23ef11fa4b28f445bfb562fce1a64309ec4fc1dd9b415ead98f6"
+    },
+    {
+      "label": "fresh-subsystems",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/rebuild_subsystems.py"
+      ],
+      "exit": 0,
+      "seconds": 6.6710000000002765,
+      "log": "<local-evidence>/fresh-subsystems.log",
+      "log_sha256": "27446e170d33956f87cd2989af4a3aa07f8a63b4664811ac758995119db1fe7c"
+    },
+    {
+      "label": "fresh-compatibility",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/rebuild_subsystems.py",
+        "--c-profile",
+        "firmware-rebuild/profiles/c-recovery-9288s.json",
+        "--out",
+        "<local-evidence>/c-recovery"
+      ],
+      "exit": 0,
+      "seconds": 7.20299999999952,
+      "log": "<local-evidence>/fresh-compatibility.log",
+      "log_sha256": "0b3428bb91dc8327e0f7d0057534cf642fb791622539fad7e692685790186f4f"
+    },
+    {
+      "label": "main",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/build_system_c.py"
+      ],
+      "exit": 0,
+      "seconds": 125.15699999999924,
+      "log": "<local-evidence>/main.log",
+      "log_sha256": "57a15195007f0e056ba9835557f1569415032c313ee16af215e574485791c23d"
+    },
+    {
+      "label": "typed",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/verify_typed_callbacks_runtime.py"
+      ],
+      "exit": 0,
+      "seconds": 1.6880000000001019,
+      "log": "<local-evidence>/typed.log",
+      "log_sha256": "60a7dafe956f2c7b2bb2c75c19aa54918659932aec31c4cb8c1ee398a8911b88"
+    },
+    {
+      "label": "own-stack",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/audit_c_stack.py"
+      ],
+      "exit": 0,
+      "seconds": 25.375,
+      "log": "<local-evidence>/own-stack.log",
+      "log_sha256": "b676007a87c41dc416457f1bb586ba5df884a287a25110819b44f146fb0d8f19"
+    },
+    {
+      "label": "metadata",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/preflight_oracle_metadata.py"
+      ],
+      "exit": 0,
+      "seconds": 1.015000000001237,
+      "log": "<local-evidence>/metadata.log",
+      "log_sha256": "98b70398b17d7a8587ef49e296df4dc891e3a11ecbf527f2931c1f0c71d49a35"
+    },
+    {
+      "label": "ROS-audit",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/audit_ros_core.py"
+      ],
+      "exit": 0,
+      "seconds": 1.0939999999991414,
+      "log": "<local-evidence>/ROS-audit.log",
+      "log_sha256": "3ba3add85ba97e01bcd5fcdab9c3d9b9c926f5c470e63f5a921f5edf30e2711a"
+    },
+    {
+      "label": "Open-contracts",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/verify_dictionary_methods.py"
+      ],
+      "exit": 0,
+      "seconds": 8.936999999999898,
+      "log": "<local-evidence>/Open-contracts.log",
+      "log_sha256": "b0c1efed5e5fa94a0bf18f415cfd4aa3eb9c90adb0f9b9b4fbeea67535c662f0"
+    },
+    {
+      "label": "Count-contracts",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/verify_dictionary_count_methods.py"
+      ],
+      "exit": 0,
+      "seconds": 1.9219999999986612,
+      "log": "<local-evidence>/Count-contracts.log",
+      "log_sha256": "f4a1a312ccfce358b4721038b4c9dca9e940b7769f9e1eee399c7e5f5fba4ae2"
+    },
+    {
+      "label": "moved",
+      "argv": [
+        "<local-evidence>/python.exe",
+        "firmware-rebuild/tools/build_system_c.py",
+        "--out",
+        "<local-evidence>/system-moved",
+        "--c-address",
+        "0x2397000"
+      ],
+      "exit": 0,
+      "seconds": 122.17200000000048,
+      "log": "<local-evidence>/moved.log",
+      "log_sha256": "b0d264f642e0e4e9b82119e03460f792687e65b6004fa2810d035fc03e414ed8"
+    }
+  ],
+  "comparisons": {
+    "system-linked": {
+      "artifacts": 403,
+      "C_objects": 358,
+      "all_names_sizes_SHA256_exact": true,
+      "files": {
+        "abi_checks.o": {
+          "sha256": "69a3903384a6047a4c89e6f0d2f37a36f9c1b3d3a181c5d6a2f323aa0f8a0f8b",
+          "bytes": 556
+        },
+        "background_tasks.o": {
+          "sha256": "1717a3b6a4321a1a272a78e11ca5ac4882c996805003c89bc6e63885de99082f",
+          "bytes": 552176
+        },
+        "data.o": {
+          "sha256": "eaa18cd8068a31f704937fbe6b0c272c1c46222e5e8aabc5852b85b1335a9fb9",
+          "bytes": 1894136
+        },
+        "desktop.o": {
+          "sha256": "610259ce4f0731e146e8e7ab41f5c15af0ecadfa1cd4e8773a51145ef7975c22",
+          "bytes": 613764
+        },
+        "dictionary_classifier_table.o": {
+          "sha256": "1620348758ce82087481e724585b8bc62a35b9348990ecb3483d26985a2077e7",
+          "bytes": 1424
+        },
+        "dictionary_configure_table.o": {
+          "sha256": "f002000363215491980e45e44137fed3de99cb6e7cd7ba470bd09697f0ee4788",
+          "bytes": 1400
+        },
+        "dictionary_count_table.o": {
+          "sha256": "41b86511fce1e22d35b702299f4306ad4e575fee3bcc36bac680422c0a2f9b28",
+          "bytes": 1352
+        },
+        "dictionary_method_table.o": {
+          "sha256": "817d3b4340a5d88533f8a002d7087b52e66a4f7afd74c7dd295aa7dd479c917b",
+          "bytes": 1344
+        },
+        "fs_physical_geometry.o": {
+          "sha256": "c52e87e81deebb47dd5e13abe578c54ef87ce38281297b0b9e1164dfd710787e",
+          "bytes": 892
+        },
+        "kernel-system-C.bin": {
+          "sha256": "a35d28733b01daceb22a67542d6660c9a365313cf46874ecdb8395366cc3abbd",
+          "bytes": 4100040
+        },
+        "native_api_tables.o": {
+          "sha256": "3ecb3b9f6743c28372dd7ef41c5ac0d4269218390b1f74e309f57698555cc0d9",
+          "bytes": 34044
+        },
+        "native_registry.o": {
+          "sha256": "e8f46828ad0844e7efb5dc077608eb487b68b60d022b4c948522d2b3528f2816",
+          "bytes": 8200
+        },
+        "native_runtime_table.o": {
+          "sha256": "960c136ef1b97c2ec2ad81ba4c0e906c89a6061c7b74bc99b9450d6356b867df",
+          "bytes": 964
+        },
+        "original-body.bin": {
+          "sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+          "bytes": 2523268
+        },
+        "prefix.o": {
+          "sha256": "6986b2e07bb7652a7d534b851c857487c3184eda9a66548f8f82abee7c420885",
+          "bytes": 1640
+        },
+        "prefix_tail.o": {
+          "sha256": "7893a10810f18455b9d0fa796ac2bcd68c50362cebbc2424afcecda75b161b49",
+          "bytes": 1068
+        },
+        "resource_manager.o": {
+          "sha256": "875dd1ded20cf4a1df90d2abf1ac0ebf9f013834ee3baf62ba63e53ebdbf1640",
+          "bytes": 569632
+        },
+        "shared.o": {
+          "sha256": "b5b986a1a06fdc323e858780ee53f7b24323d424ed4501a72c129c129ab77343",
+          "bytes": 572056
+        },
+        "system-C-body.bin": {
+          "sha256": "a8a5928568bb316d70407cfb5952446b1094583e651abf2be8ca266e128d4339",
+          "bytes": 4099976
+        },
+        "system-C.elf": {
+          "sha256": "e84bd7b3ce21b6873c18e1f59be8c5aa03f6908368bcd920e7d9897bbded56cc",
+          "bytes": 7962608
+        },
+        "system_settings.o": {
+          "sha256": "6c04fff760f6b039879fb16367ab6dd088ebe0c87211834e54ee4b3499ed6f9b",
+          "bytes": 541256
+        },
+        "ui_controls.o": {
+          "sha256": "a958d2b204213f37e26d7e1fe26cbe85ef8a68e9e3e39d7526db15e791b5b6aa",
+          "bytes": 742340
+        },
+        "unclassified.o": {
+          "sha256": "bda0957ba8d261822a1c31258c4d1c9943f7b97fff1f79a00a49ee0756ecfe4d",
+          "bytes": 758948
+        },
+        "usb.o": {
+          "sha256": "13e84ed9e3f5bfb9a640383cb69914a76bcdffdfbac3665c7c6a0c80b34275bf",
+          "bytes": 535552
+        },
+        "C/alarm_calendar.o": {
+          "sha256": "08cd61dcc9b4efda93fa2301999775cbb8d740cfad3d893267c67bff0963f2b1",
+          "bytes": 1600
+        },
+        "C/alarm_file_service.o": {
+          "sha256": "ac83a896531ec00d73636de33a643c506eff772710ea6662a1900a193a51d32d",
+          "bytes": 4300
+        },
+        "C/alarm_select.o": {
+          "sha256": "76bbf405102a0c034f08a25bfb31daf584177c5fcbde8bc9158a054fa0c52fee",
+          "bytes": 2312
+        },
+        "C/audio_control.o": {
+          "sha256": "d58ddc6935675a08800477cbde2abc490b45f694146ad63d7391fa85c64e1f3e",
+          "bytes": 3200
+        },
+        "C/audio_volume.o": {
+          "sha256": "1f3382562247698f4a794874948893aeebe1f2fa9ea57786a68df70181ac7b28",
+          "bytes": 1092
+        },
+        "C/backlight.o": {
+          "sha256": "0acb4f7c854cbdc7a7d7835ce18ddb8ea30fd5840c05226b3a910d72cddce538",
+          "bytes": 964
+        },
+        "C/basic_registration.o": {
+          "sha256": "606efb07a71982364cae1355254c3c9fce94f739343dc527d12c400dfc020901",
+          "bytes": 1876
+        },
+        "C/basic_state_support.o": {
+          "sha256": "1bb05db30eb09b4d7f14a370ca80d42118f7a2ab1a86196a5064ffedc4716d8a",
+          "bytes": 2468
+        },
+        "C/button_content.o": {
+          "sha256": "fbceccb8024391e3e57cf2a9e648b8ae0bd2cd503dea083dc2329524bc7302c3",
+          "bytes": 3280
+        },
+        "C/button_frames.o": {
+          "sha256": "70c0d3bd489a52a980432d6f7411b929b40fc068d4b7342a2f783b2963b1d1c3",
+          "bytes": 3344
+        },
+        "C/button_geometry.o": {
+          "sha256": "1f701bd256d98d4f496f3e362ce87c526146d107822f27192788a91a4da49aa0",
+          "bytes": 1888
+        },
+        "C/button_invert.o": {
+          "sha256": "5573e41c9f589dd687ccb3c77befb1496af87bcbd30af607b05b0d881205c816",
+          "bytes": 1344
+        },
+        "C/button_proc.o": {
+          "sha256": "9334cae2466c0d6d013165c13c66be1ffe549b4c2ddbd68152e54bd4a30f5e74",
+          "bytes": 8312
+        },
+        "C/button_radio.o": {
+          "sha256": "deab817b558a855c41b6a88777b736b7d79cda7fba045002f1018ed09d656698",
+          "bytes": 904
+        },
+        "C/C-probe.bin": {
+          "sha256": "09e1214fca4e9b3c405aece89e64e70dca3fb65fb1a173f4e70c263380f30cc1",
+          "bytes": 339848
+        },
+        "C/C-probe.elf": {
+          "sha256": "e3ca7a0c0091517bc6fb9aef874b85b615ed9e997e295af8ac6acc5e4fd41643",
+          "bytes": 1089200
+        },
+        "C/codec_close_status.o": {
+          "sha256": "1bd54ba9b2da8421efcc0f07ba22a2b8c9bdc35b6549497088b17ed4c9264bd1",
+          "bytes": 5384
+        },
+        "C/combo_edit_paint.o": {
+          "sha256": "73156365a152b0e3581498b652e98c6e5e09102c8055e1ad5259a8a85ec8d36d",
+          "bytes": 2256
+        },
+        "C/combo_edit_registration.o": {
+          "sha256": "85aed69e3d08335e27f1628010c2e823fc99780d92a7912ec3d9a471e5e9721f",
+          "bytes": 1848
+        },
+        "C/combobox_messages.o": {
+          "sha256": "168710233c9b01013d04963a8cdf94e9a1ca34390c20ca95c275b7395356a1f2",
+          "bytes": 2364
+        },
+        "C/combobox_proc.o": {
+          "sha256": "b4c7abd33ac193f595e04024220020fd93a8d9707c9171b8d06ec99251ce7acc",
+          "bytes": 4932
+        },
+        "C/core_boot_warning.o": {
+          "sha256": "22dfd30536f3eb2a611d9e023cabd6e5643edbe6f743a7fb898ab8fc97248c7b",
+          "bytes": 664
+        },
+        "C/desktop_damage.o": {
+          "sha256": "042c995f0850bc9bd03ccd7306dc85eb20cf08930b9a071176bd1f1961b0b011",
+          "bytes": 4764
+        },
+        "C/desktop_filters.o": {
+          "sha256": "32adcb060d1d213ee85b611def3abc0e387d3f0b35dc388cc4e6502e58baa134",
+          "bytes": 4928
+        },
+        "C/desktop_lifecycle.o": {
+          "sha256": "93b094a8c4fa54cdd4d9a3fd393a795943b17170e9a214a7c9620c65e700164b",
+          "bytes": 10152
+        },
+        "C/desktop_manager_dispatch.o": {
+          "sha256": "81bed020eeb9eb9876fb11eddb6a359c38e99dccd953d0d7a854ad0a22ccdb32",
+          "bytes": 4124
+        },
+        "C/desktop_menu.o": {
+          "sha256": "e1a324309cdcfc5e1feab300696ff29d953f6113e64199f171c382e014ce155a",
+          "bytes": 3208
+        },
+        "C/desktop_mouse.o": {
+          "sha256": "b230ef42f1862d0403e972edc88ad212fdcc4001a41e811e8f29130f78bd1754",
+          "bytes": 2976
+        },
+        "C/desktop_move.o": {
+          "sha256": "054f79b1982ea36e020e0e21526e915d6f20e7728bf5850496d6229a49b44941",
+          "bytes": 3496
+        },
+        "C/desktop_proc.o": {
+          "sha256": "e52ad7779121f572c4fb55d0f608a18a0c913661931a4bbf105bc451ddd9e600",
+          "bytes": 6416
+        },
+        "C/desktop_scroll.o": {
+          "sha256": "d51f0f0da97d3a2fad023de2038c82be172af5a12821b0f57d1b48f0b692e500",
+          "bytes": 2380
+        },
+        "C/desktop_support.o": {
+          "sha256": "5ab99f6eb0ba3ed00c0257d86cc17a723bbd1f63d60e8736da891f69347044bb",
+          "bytes": 8432
+        },
+        "C/desktop_timers.o": {
+          "sha256": "4ae70bc75c8e1c5da50a716ebab9c78f8b9dc85749502851b89d22a0273d66d5",
+          "bytes": 2972
+        },
+        "C/dictionary_application.o": {
+          "sha256": "4f62301671766cb8a0726999f18d7a76ef6d85627ecce7cb60cb4d9e3f5eff7c",
+          "bytes": 5284
+        },
+        "C/dictionary_classifier.o": {
+          "sha256": "5eca901948097d45440c3b15b7c1c198db697bebece13fd0585b6cda5d092e56",
+          "bytes": 1684
+        },
+        "C/dictionary_classifier_builtin.o": {
+          "sha256": "46cc6f5b38e3bdf3154b6eb584acd4efca214311b7f1774bc3eb41cac701a0e1",
+          "bytes": 1584
+        },
+        "C/dictionary_configuration.o": {
+          "sha256": "c9c009294395edf163ab3c7afc812aa38ba61bab6f73b41d3be7ed0a1def2d32",
+          "bytes": 4584
+        },
+        "C/dictionary_configure_methods.o": {
+          "sha256": "20960010e23bfa95780ae26e3aa047ce4d0dcce24fcc51b8325077cfd815634e",
+          "bytes": 11092
+        },
+        "C/dictionary_count_methods.o": {
+          "sha256": "5d78c66e4a6c25bbc4bea897d418fd272eb23b44bc8f039c343b3232936f1d16",
+          "bytes": 1980
+        },
+        "C/dictionary_count_remainder.o": {
+          "sha256": "67f3730c185a8b8b8a0fc97c6f0f983b7dbf09d3caffea66e2629b1e67f899dc",
+          "bytes": 2900
+        },
+        "C/dictionary_dialog.o": {
+          "sha256": "3f0f4102784dbea90e779e382a92d919a40f17ed564a7d881f7016b6c63aa4cd",
+          "bytes": 4988
+        },
+        "C/dictionary_external_source.o": {
+          "sha256": "d524156e3ef4b4d49ee56494b607472dea181a791e6871d18602523c0de6dbca",
+          "bytes": 3040
+        },
+        "C/dictionary_history_storage.o": {
+          "sha256": "6e6f0872df9632cb4d80dbfadd3e5dca0b475929e358bda890950f7f54bb4e48",
+          "bytes": 4120
+        },
+        "C/dictionary_key_list.o": {
+          "sha256": "d739ec7c2b53bbdbd5b461dde9f3a416721e1f7fe76a215d753d4dc94e40c5d5",
+          "bytes": 2928
+        },
+        "C/dictionary_open_methods.o": {
+          "sha256": "ccf92bee7b4d2aca381fd65f7c4d3635462564d5f70912d45d118d96da3ea0c4",
+          "bytes": 3484
+        },
+        "C/dictionary_query_controllers.o": {
+          "sha256": "c250fab8b3f601140b412e984ea93dce5029ccf6f7adbdbc6e8baf5b3ab62213",
+          "bytes": 6252
+        },
+        "C/dictionary_query_lookup.o": {
+          "sha256": "9a9acca947173bdb7e347bf115d919bdad95254361d73f5cb1896c0a229b9fce",
+          "bytes": 3480
+        },
+        "C/dictionary_query_text.o": {
+          "sha256": "5661dd8509fcdc23ded3402a12e1ffa4125275b09d0bc473da5d5146502ee3a6",
+          "bytes": 3140
+        },
+        "C/dictionary_search_application.o": {
+          "sha256": "8e46cfd3710a30cf5045863ab0b070356b43defb2abdc85209b3676dff094a0d",
+          "bytes": 5016
+        },
+        "C/dictionary_search_rows.o": {
+          "sha256": "1254f23a5c6ec385fb4558f12fd39ae23fe877e3b1b508186489e8cdd5c16024",
+          "bytes": 1340
+        },
+        "C/dictionary_snapshot.o": {
+          "sha256": "cd63628286af310de7a4ea734c2389e1901f6c617eedfe2f3d20f5b2236cbc82",
+          "bytes": 1172
+        },
+        "C/dictionary_source_control.o": {
+          "sha256": "3c5b0d4463a6533d592cd30a4ae151a34d307cb68a4e7a5e7b12bfb86c614ef1",
+          "bytes": 1224
+        },
+        "C/dictionary_source_dispatch.o": {
+          "sha256": "4d0b532e55f269e008c2dd102326a2f3704f2d2c2962328793d3faa1fe292400",
+          "bytes": 968
+        },
+        "C/dictionary_source_selector.o": {
+          "sha256": "47ef2af9207ccb73ff9140e462bdf3b78d1a8bb08ec566811c41366e335ca521",
+          "bytes": 2768
+        },
+        "C/dictionary_state_services.o": {
+          "sha256": "e3e5abfd968b6ed6530446d426f2e38fac95bf1d8f393cd23394c4c9364ad4e7",
+          "bytes": 5184
+        },
+        "C/dictionary_view_support.o": {
+          "sha256": "e77e388f95d08501b25ae3186827664656f97ef2ed878915b831cd4e6be88042",
+          "bytes": 1232
+        },
+        "C/edit_proc.o": {
+          "sha256": "d2a60921ddc4069df987690005a1be633c33b96857e6c0784d0a04fed52163e4",
+          "bytes": 10596
+        },
+        "C/edit_viewport.o": {
+          "sha256": "3852a666732750d09a541eeaf66ea68680b7d0a69df7b2120317dada650848d0",
+          "bytes": 2892
+        },
+        "C/file_dialog_main.o": {
+          "sha256": "2ef1a2a42f3eb1b9810ea5f25d63c93b42b47d5382c250d0b10f976e90330f49",
+          "bytes": 8036
+        },
+        "C/file_dialog_paths.o": {
+          "sha256": "dfef8bc94db2a40704e343cd4fc71f8737f5f88c3edc8831262f7edc561c5489",
+          "bytes": 4140
+        },
+        "C/file_dialog_pointer.o": {
+          "sha256": "5077e1d9787e47d053930bb8b820f4643c8077a09d9869f9c704c946ddf3545c",
+          "bytes": 5540
+        },
+        "C/file_dialog_scan.o": {
+          "sha256": "d16dfbfe62d1f3a00cd6123f8f4c71a1bc8b1f7bb0b12af66cbc7423b72c4b82",
+          "bytes": 4392
+        },
+        "C/file_dialog_selection.o": {
+          "sha256": "d0aa18058cfe41afe1101b664dbe38a590dd9f8faa698fceef3c535f26d3ebd4",
+          "bytes": 6864
+        },
+        "C/file_dialog_windows.o": {
+          "sha256": "0f7351f707b17338fa4c54359ff8549982ee6646d7f7a400f8efc3d350dbb4fb",
+          "bytes": 5796
+        },
+        "C/fs_attributes.o": {
+          "sha256": "e485f9e0527100a48899f0fc29a8c66558dd056ecf587e0519cb2eab0aed35fb",
+          "bytes": 5960
+        },
+        "C/fs_block_dispatch.o": {
+          "sha256": "511d49a2b33e2eac187012ec0d673e0a3757b5b1000b67364d8666f1d3bc1f58",
+          "bytes": 2120
+        },
+        "C/fs_cache_writeback.o": {
+          "sha256": "6641a02a8bb25c5b28c8f819d90be975b29846d83f7b20506f4f9c8c58abe497",
+          "bytes": 7452
+        },
+        "C/fs_component_names.o": {
+          "sha256": "90b572cefcf234517e6d989602b884a4c63db9fa163fa768dc646b328e9fa193",
+          "bytes": 2280
+        },
+        "C/fs_device_format.o": {
+          "sha256": "fa6cef3ca37184db175f6db1b632f607cb963b8f35a1881e64372f2e3c38888f",
+          "bytes": 1424
+        },
+        "C/fs_directory_cache.o": {
+          "sha256": "53e7d2b88ce3309bc70a1ff5384f826446e22e6a572f1a138375a1cb496b0490",
+          "bytes": 3044
+        },
+        "C/fs_directory_create.o": {
+          "sha256": "cc18366425c338bb2f834bc627851bcd7f36ad51c1bc4165940eb0c6b7a11dd1",
+          "bytes": 6444
+        },
+        "C/fs_directory_delete.o": {
+          "sha256": "9136ba040be31e49ea68ae577894cc2f4e56c43f2a741afa6b2a04638d104612",
+          "bytes": 3224
+        },
+        "C/fs_directory_entries.o": {
+          "sha256": "e1a1a051cd97690820cf00a9c0e5b0d4418327f2e785970a1cc425943759c085",
+          "bytes": 2176
+        },
+        "C/fs_directory_iteration.o": {
+          "sha256": "a3ce534ea382a41ad30d4dc8350de4aaeff359c2ba143990f8724062e5db1f41",
+          "bytes": 4968
+        },
+        "C/fs_directory_lfn.o": {
+          "sha256": "ce178e8200115ebfd6c4721f7e25cc0c18528fc78a770756fcd401344d04ea0d",
+          "bytes": 5044
+        },
+        "C/fs_directory_mutation.o": {
+          "sha256": "9d8dc85653747470024e1edfc4c31e9d9c7690febbd84a55a06995bf9bfbcc84",
+          "bytes": 5892
+        },
+        "C/fs_directory_mutation_api.o": {
+          "sha256": "6c080a0eb393b54be16fa8a0c564c072bea558cda190f61c546ffe5439e7d3f3",
+          "bytes": 4016
+        },
+        "C/fs_directory_rename.o": {
+          "sha256": "04764e56b1c73aa1db1d58528e48d059f01d2240ee0581689827284ff83c0189",
+          "bytes": 3980
+        },
+        "C/fs_dma_copy.o": {
+          "sha256": "a7627938cc54fc274c48fbdda10b3c734319f2d56b6743be0009522f28c729e8",
+          "bytes": 1264
+        },
+        "C/fs_ecc_parity.o": {
+          "sha256": "efb72c1aabc2e8bfcf67a677dc0f99d3120203b296e6bc9760992bb6a9e5ca7a",
+          "bytes": 1424
+        },
+        "C/fs_fat_mutation.o": {
+          "sha256": "0d82b663e947a11c16d6c48bc764d28ae2fee789dd3bcb77dbef248151d6b439",
+          "bytes": 3488
+        },
+        "C/fs_fat_next.o": {
+          "sha256": "a90198aeeb1ff4c37e92f3bb9d6caf4800da789b0b0dd2ad9465db7d0b7ff60a",
+          "bytes": 2416
+        },
+        "C/fs_find_directory.o": {
+          "sha256": "a86b9747607b64a6ef4421cb1e012091f79ae481daec587a566fb02576e4dada",
+          "bytes": 4940
+        },
+        "C/fs_find_first.o": {
+          "sha256": "241657fc483bb8d54ad1361164ffd1fee7681ee0c75700f35c82550ef3101780",
+          "bytes": 6324
+        },
+        "C/fs_lfn_writer.o": {
+          "sha256": "c7e24429c0ccee9df2922b1f877286ff36c1ed01149486a4186036ca39d5b67f",
+          "bytes": 2332
+        },
+        "C/fs_match_component.o": {
+          "sha256": "a5fbd56a85d5cb45a6b23960dd657572e628c8c9135498fa18c52c308e3b96e6",
+          "bytes": 1928
+        },
+        "C/fs_name_codec.o": {
+          "sha256": "5f86c35e0317090811c6d2e3404193b3048c2380d7c7814c603cc72c7f0bc40d",
+          "bytes": 3192
+        },
+        "C/fs_name_match.o": {
+          "sha256": "6a14c1a39efa3d2ee52c9da6dc438ee7bab32c4db65c534dd21ef43b1d659c3c",
+          "bytes": 1848
+        },
+        "C/fs_nand_checks.o": {
+          "sha256": "8b26ff3308c78da76ea7c3e16d29cd527a45a1ca3e86ca49464114f2aa8b92cc",
+          "bytes": 2444
+        },
+        "C/fs_nand_read.o": {
+          "sha256": "a0e7f9244be618bfcdf1f98e04ddec1f5aac16046b465bed081752decc0fbd78",
+          "bytes": 2228
+        },
+        "C/fs_nand_write.o": {
+          "sha256": "f04dd469aa35622456792cb0ca8a37d4b4f106b21e8bf04c248806e655755628",
+          "bytes": 4380
+        },
+        "C/fs_paths.o": {
+          "sha256": "13904fbe1e52ec6e3efaee8bbdf96d79dd76ff395abdb754b77b2eb166b7289e",
+          "bytes": 5268
+        },
+        "C/fs_paths_init.o": {
+          "sha256": "4f1ffba6065594b9424e63fd184ec634111fb89e5dfce5820b0db123502370b5",
+          "bytes": 1524
+        },
+        "C/fs_physical_allocator.o": {
+          "sha256": "36f6cf5663639f1f014dabb9a81d6a95676547949cad2db5805d505ec2884d5a",
+          "bytes": 1284
+        },
+        "C/fs_physical_init.o": {
+          "sha256": "0e557bc166a71427e4ef6f46bf5bf2f92ea24ee03d615068eb1e4fe33140336d",
+          "bytes": 2124
+        },
+        "C/fs_physical_map_scan.o": {
+          "sha256": "c39f6a5a427c909d8fa80070d5748b49f126ea09c076607a05bee4067d9e7f7d",
+          "bytes": 1812
+        },
+        "C/fs_physical_operations.o": {
+          "sha256": "3b16d180c4c038097abe4a8a71057d30428483502835261cfc0fc7f3b7d956c4",
+          "bytes": 1864
+        },
+        "C/fs_physical_sector_read.o": {
+          "sha256": "09b81ae5704cc92e1766eee88a74cd939962537b8a48433cdfa5f7278145f936",
+          "bytes": 1172
+        },
+        "C/fs_physical_write.o": {
+          "sha256": "7c1dec6c8fd9d5158510b2bb0013baedecf8ed31c6c7cb0eb5eefb8dc5f064e6",
+          "bytes": 4676
+        },
+        "C/fs_position_read.o": {
+          "sha256": "26325f352ca96190249a39c54795eb2a2fd97f197a9c663b6b82b4ddd14fc9f2",
+          "bytes": 2588
+        },
+        "C/fs_stream_openclose.o": {
+          "sha256": "5d06443bbf5dad1c774f1123ad55b9360c89ba6d1a9b4df015c51996884467c8",
+          "bytes": 4872
+        },
+        "C/fs_stream_read.o": {
+          "sha256": "b8c373be1f7f3bfb4f671bb36169f22f7bc2f9cc3a6f1231ae720d87f56d572b",
+          "bytes": 3204
+        },
+        "C/fs_stream_write.o": {
+          "sha256": "56c6589e7573b4d33658889c9dda7fc969ecc626cde61bbe30823c7573754c78",
+          "bytes": 4092
+        },
+        "C/fs_volume_format.o": {
+          "sha256": "df38b680c06e329c91c896323acadaa6f9e15627118964f73247bf07ad946d9c",
+          "bytes": 3976
+        },
+        "C/fs_volume_mount.o": {
+          "sha256": "503290e3dbf0a3449e728d1ac40172bfd68d0db5a81dc30433b70efbaad7224d",
+          "bytes": 6120
+        },
+        "C/fs_volume_queries.o": {
+          "sha256": "19c7ababde7c8820620c7333026798f4b7373382d3845eaf9a0318c689bbe701",
+          "bytes": 2572
+        },
+        "C/gui_bitblt_gal.o": {
+          "sha256": "07aff6e6457df33129c0276fd72ebf31d218ccb4b45c37459b4c4b6ee1f40233",
+          "bytes": 1832
+        },
+        "C/gui_bitblt_pixels.o": {
+          "sha256": "eb84a3a40904e9aa8229344e591dc6694f356d273243779dd446986f78179ac2",
+          "bytes": 3236
+        },
+        "C/gui_bitblt_window.o": {
+          "sha256": "4f29acad9243aad1ee1bff7ef8f5b04d671981b165fc4e752b29ae7063c9fa63",
+          "bytes": 3340
+        },
+        "C/gui_bitmap_compile.o": {
+          "sha256": "7577aeb621ca041e174de405a397de83003e742d8146a3f3a734190e486c84b9",
+          "bytes": 1924
+        },
+        "C/gui_bitmap_expand.o": {
+          "sha256": "72ee3e097584b86d11b06ed65b40fc6932bf480793c0547361faad3f2e2bcc47",
+          "bytes": 3296
+        },
+        "C/gui_bitmap_fill.o": {
+          "sha256": "d56ad6e654c6937ce7a798a49dd8f53d0491d749c6bceb68cf47e3e0f37c64fc",
+          "bytes": 2280
+        },
+        "C/gui_bitmap_gal.o": {
+          "sha256": "27091946431ad8a86cda819cf37e4071cbb1121c764d4edbbe3ef40bad092455",
+          "bytes": 3148
+        },
+        "C/gui_bitmap_memory.o": {
+          "sha256": "38ac5304e20d967b18fbc2f9046d2e6c0295437cce14df48b2f91ee3970c37c6",
+          "bytes": 3360
+        },
+        "C/gui_bitmap_part.o": {
+          "sha256": "1c252d612c22e99386613522b3a61e180d55f5c075f5d412629d70c1af90736d",
+          "bytes": 2724
+        },
+        "C/gui_block_pool.o": {
+          "sha256": "6a57e6ca30ded9e7159db53b5c6f930e7c317d3a150829f99ad998c70264ab2c",
+          "bytes": 1452
+        },
+        "C/gui_caption_pool.o": {
+          "sha256": "cda40e416f528054fa4d3e110a1ed5b46fee807a33a44ab2d4fce1b74bd6c16e",
+          "bytes": 2544
+        },
+        "C/gui_caret_lifecycle.o": {
+          "sha256": "32b2cb17e32451fc24832a28ea6d98aa76c5b93204048853bb4729c0dab86215",
+          "bytes": 2120
+        },
+        "C/gui_caret_resize.o": {
+          "sha256": "dd017b897caf776ed0ab41dc9701f0e7799dd9efae23b027bcecc85acca1b6d4",
+          "bytes": 2200
+        },
+        "C/gui_caret_visual.o": {
+          "sha256": "29136d8d2fe1e172e3cc896068cee15e221007f72c7918af2ca3962d1af239c2",
+          "bytes": 2620
+        },
+        "C/gui_clip_regions.o": {
+          "sha256": "019fabdd74cbc483e0679eb2b6afbafba4351f7d10f1e7fa2a868bd89291ad09",
+          "bytes": 6076
+        },
+        "C/gui_connection.o": {
+          "sha256": "18d0d96319c3ec47675c1d32d19cbc2a5ca31f17cf6c10ad4d9bd0eabe15d5f5",
+          "bytes": 2236
+        },
+        "C/gui_control.o": {
+          "sha256": "0df84979ffcf73a56334c0e8bd6f00a1cc292c6214e32a73080fbc347c40c373",
+          "bytes": 4776
+        },
+        "C/gui_control_text_helpers.o": {
+          "sha256": "c14a1f6bba1d89cd66d36adc75e8e1a9be1e7fe1569c8b19a6b44d7e41d29034",
+          "bytes": 1652
+        },
+        "C/gui_dc_clip_selection.o": {
+          "sha256": "2eae17b6c67fb7dbb2feb66f70cb63f0b23f1a554bce83ff6f68ab7733d80d1c",
+          "bytes": 2664
+        },
+        "C/gui_dc_lifecycle.o": {
+          "sha256": "f90e3919eee56162ddb3c167b175c5df1d0d2a25a65322e08c7deab9fa7c75b3",
+          "bytes": 10972
+        },
+        "C/gui_default_dialog.o": {
+          "sha256": "60d2798a2f08df6d91b641bcf91305b3d87956bffdaacc6ba6050d5252490fb5",
+          "bytes": 3268
+        },
+        "C/gui_default_proc.o": {
+          "sha256": "62437434b19042b6c7d533068a7b4ea474ddeca9bd2aab74ed09b384c79e700a",
+          "bytes": 2008
+        },
+        "C/gui_dialog.o": {
+          "sha256": "986e329d2eeb5aba7c232ba20771d02ba56ee7c0e3b564ce61fd282cc532cca4",
+          "bytes": 3640
+        },
+        "C/gui_dialog_message.o": {
+          "sha256": "1b566258560025ddfde569c5373846a447d64836d28decc50323d13b899e751f",
+          "bytes": 888
+        },
+        "C/gui_dialog_navigation.o": {
+          "sha256": "42c771147e11b51a97e81085da886dc5b2499b1add8ece3af15959f45de4d8c5",
+          "bytes": 1276
+        },
+        "C/gui_dialog_ops.o": {
+          "sha256": "1a0ba9589485641fbf3140d3b0ef8b426422a0b350659649e3fdc212b4c2931f",
+          "bytes": 2096
+        },
+        "C/gui_dispatch.o": {
+          "sha256": "8bc2008fa0877e1dcbcb1aa44621ef21b8e75efbbeec186d443a213e7e4d77c4",
+          "bytes": 3260
+        },
+        "C/gui_display_transfer.o": {
+          "sha256": "9034b06ce56cd517dd020c3fc407021dac576a0caaaeea9efcfb700d4f250ecf",
+          "bytes": 920
+        },
+        "C/gui_edit_support.o": {
+          "sha256": "6c04723733296fe81078039e5fa54870c5ba572dc5c43a1f137c755f6f0a9763",
+          "bytes": 1900
+        },
+        "C/gui_empty_messages.o": {
+          "sha256": "edc210c6f2c6f3dc3d8d8e8ff920735fcd33e81561b692bd1ecb7b35b00f2575",
+          "bytes": 1052
+        },
+        "C/gui_event_hardware.o": {
+          "sha256": "d98ec57714b05541eee5a4d99e2b13baee4e522c8ea9b5758bb8fa206ca21f1f",
+          "bytes": 2692
+        },
+        "C/gui_event_input.o": {
+          "sha256": "6b5ba0120bce5ed9ca644667989a7ea9d2fdcd8e669ceec996f723004d329b29",
+          "bytes": 4080
+        },
+        "C/gui_event_queue.o": {
+          "sha256": "e52cedcdf2956fc4b67d162384892a3fc2ab273400b6b777235b7b89debaae2d",
+          "bytes": 3448
+        },
+        "C/gui_fb2_remaining.o": {
+          "sha256": "e71af6d2a01ec4f60b0af1a9696798bd7ce7450d8fab9a653de4fb80e7df4b4a",
+          "bytes": 4412
+        },
+        "C/gui_fillbox.o": {
+          "sha256": "0aa3d0e0a142e85c701060f164a09e5d4f25713928b17e56aca6a664d54706f8",
+          "bytes": 1868
+        },
+        "C/gui_focus.o": {
+          "sha256": "7e5f83899e6189ff5fb0b1762b24f5cf85e245e9e3c9f524f733a40403614d32",
+          "bytes": 2656
+        },
+        "C/gui_focus_rect.o": {
+          "sha256": "d4d911b37466d0f9e4e55e661ff9c54d8835c729cee32b92d2a9e2175fcb3404",
+          "bytes": 2672
+        },
+        "C/gui_font_match.o": {
+          "sha256": "a69a621a7f24684eb6b095d818bb1a98be40301bbd762302f1ef2f533bea6c71",
+          "bytes": 3468
+        },
+        "C/gui_font_numbers.o": {
+          "sha256": "e6d7d00121c8b6c86536450f4be7bda2eb1c03e0e8db25d09b06a6802643fce3",
+          "bytes": 1828
+        },
+        "C/gui_font_objects.o": {
+          "sha256": "3ac5a738ad179260be20035bf0b0822cb0bd12acf0f26d2236e77b958752e2d1",
+          "bytes": 3496
+        },
+        "C/gui_font_parse.o": {
+          "sha256": "461096525a03569589132893684bc08791841e2b84f80e4815e688cb7de0cbc7",
+          "bytes": 4460
+        },
+        "C/gui_font_registry.o": {
+          "sha256": "f8308afc46601d3fb2efc83b14110d5533dc779ff2dc957d30175a7d8c4df046",
+          "bytes": 3748
+        },
+        "C/gui_frames.o": {
+          "sha256": "aa1cf49280eef06f4df37d3cb69c91bf3519a4ef02df366057ca4a6d9fb7c637",
+          "bytes": 6640
+        },
+        "C/gui_gal_color.o": {
+          "sha256": "112faff602a3a2275d30a7f0a027175d1119eedb54509a5448383ccceaf944f7",
+          "bytes": 1720
+        },
+        "C/gui_gal_drawing.o": {
+          "sha256": "6f730de25bbb535c59a1cef09c121bc35d618806f64213de45314799eb51c01f",
+          "bytes": 2260
+        },
+        "C/gui_gal_properties.o": {
+          "sha256": "50b1e4da4d5888291ce97bd58f3f3fd98ab8f0be2b1164a54248b3db96a34f26",
+          "bytes": 824
+        },
+        "C/gui_gal_transfer.o": {
+          "sha256": "e5ee9157311f5eed0f1bbfbdf46b888b62f90a5cc68cf57e910d0047d514dc10",
+          "bytes": 2536
+        },
+        "C/gui_gc_clipping.o": {
+          "sha256": "f4553e25b9cce1557de182c5417fce45578724295ae1ce154aad74c57c3905ad",
+          "bytes": 1884
+        },
+        "C/gui_gc_lifecycle.o": {
+          "sha256": "4e298e7c0677ceeda0e3b882c16a30b51607ebaf64e334571873c3499870ccd1",
+          "bytes": 4724
+        },
+        "C/gui_gc_lines.o": {
+          "sha256": "d73a33fc045e9619b8f478dfb8fcf08e17bb466cc7e8c76de65eae63f11710c9",
+          "bytes": 2084
+        },
+        "C/gui_gc_palette.o": {
+          "sha256": "e1d9713c4bb0fded982c0fea101f5293a308874ef898aa49654b19da87b35609",
+          "bytes": 1036
+        },
+        "C/gui_gdi_outlines.o": {
+          "sha256": "4f95c7db934bdac64c0950fa80d60cfa8b6756f9fcc686c0cc0b8263b26981d6",
+          "bytes": 3176
+        },
+        "C/gui_gdi_pixel.o": {
+          "sha256": "a40167164de6d7f211767bde36d106817fcf50e99a6540d0b2bae097c90930e5",
+          "bytes": 4000
+        },
+        "C/gui_get_message.o": {
+          "sha256": "0e80567b9d874d771f3462fb0776672e1ac5d56ea8c70fe24b74d82528d64ad4",
+          "bytes": 3188
+        },
+        "C/gui_gif_control.o": {
+          "sha256": "770bd44f2a4da45a7b8257d91b108156bf4165893449eafcb362ee73c29524ec",
+          "bytes": 2204
+        },
+        "C/gui_gif_image.o": {
+          "sha256": "4e328fa1033f47557dd0e1b23f538c6edee3d9d8de4aeae2ae72cdc3f78a0498",
+          "bytes": 1512
+        },
+        "C/gui_gif_lzw.o": {
+          "sha256": "a02559928fef63af2d5d9d12b2415bf8a8aae5efb60c5432bcf82817c65c38bf",
+          "bytes": 3008
+        },
+        "C/gui_gif_paint.o": {
+          "sha256": "b529db03ec662697b405b57d52c9671cabf67c2f3135b0af1906e48322b3e398",
+          "bytes": 3056
+        },
+        "C/gui_gif_stream.o": {
+          "sha256": "7fd1db84ce3e18b6323785af34aa7abd2c6698affb13be8c7c23ae0fa4476841",
+          "bytes": 1668
+        },
+        "C/gui_help.o": {
+          "sha256": "2b1033a1f2c00969fa08f1bf01ba044191fcf807e746844f954cbb94ebdb84e1",
+          "bytes": 3176
+        },
+        "C/gui_hw_copy.o": {
+          "sha256": "63a66716357279d56fa5e12b34e334cdb07394e30886ac26d237f3ed43a39f7b",
+          "bytes": 940
+        },
+        "C/gui_icon_draw.o": {
+          "sha256": "3eb74775b846c83d0a8b76a983ddd00415985c367ce31e58a638204c47b9f9a6",
+          "bytes": 2472
+        },
+        "C/gui_image_area.o": {
+          "sha256": "89f242c381a2d8ba4d11472d499aadc54e61fca0d68e860593c4092461327a11",
+          "bytes": 2724
+        },
+        "C/gui_image_format.o": {
+          "sha256": "e199a1b185bc5fa836a2259330dd543fa9963b46d2a8f1d40436375f62c045bc",
+          "bytes": 688
+        },
+        "C/gui_ime_characters.o": {
+          "sha256": "a10502e662fc402a80bbe1f6a3ea18117cea9f089cf489e6145339db5b2b916a",
+          "bytes": 4760
+        },
+        "C/gui_ime_host.o": {
+          "sha256": "a4f9b8247971b1af890bc34a0d4819d3c5989efc93eef131fa1e2eebb60ee870",
+          "bytes": 2748
+        },
+        "C/gui_ime_keyboard.o": {
+          "sha256": "bafd97c72a67a2092d7b2d941efd8881057711e3fc6fa9b87fd60a620339254b",
+          "bytes": 3812
+        },
+        "C/gui_ime_main.o": {
+          "sha256": "98208d4a3a116b19187dcdddf33d4aaa310619b75990ab571716081316e1ff8e",
+          "bytes": 8588
+        },
+        "C/gui_ime_open.o": {
+          "sha256": "07f7dc4227c212a2f4331ce5520b926dfdc4710bbbe07247a65c5982bd203432",
+          "bytes": 3912
+        },
+        "C/gui_ime_paint.o": {
+          "sha256": "f42801b9a78aa12aa44377dcd6a95dfe43c44343d1a1121784d9f57bb030ea4b",
+          "bytes": 4584
+        },
+        "C/gui_ime_render.o": {
+          "sha256": "76b4ad2643b1dcec8aabdb4ed805578f377070fc35e50492b27e2808b809be81",
+          "bytes": 3132
+        },
+        "C/gui_ime_selector.o": {
+          "sha256": "4f812fea772964a51245f3e8c151b4056d23b111257b99bf37696c030953811e",
+          "bytes": 4164
+        },
+        "C/gui_ime_state.o": {
+          "sha256": "33edcd42e83c2a9359a8fb1be62b5153ab662f40a25fb0645eef50840b2abf26",
+          "bytes": 2044
+        },
+        "C/gui_key_translate.o": {
+          "sha256": "75992c7b16f3b34a9dcfb79f2f92d62d638771653db39bb7a3ffe72b6c0ecc46",
+          "bytes": 1964
+        },
+        "C/gui_lifecycle.o": {
+          "sha256": "9d54cab4a1ff195a055fe0bafda9980a2bc846c2ae05f552fb0c66114114f904",
+          "bytes": 4596
+        },
+        "C/gui_lifecycle_classes.o": {
+          "sha256": "40f5bf2a0d004edb801a3463ea01f743bf25307f22876a26408f8587132da105",
+          "bytes": 3476
+        },
+        "C/gui_lifecycle_colors.o": {
+          "sha256": "060442dcb8ed23de3f77e07f6b340f3e4d95a8f37251a44133a406af7b8cae0b",
+          "bytes": 1920
+        },
+        "C/gui_lifecycle_desktop.o": {
+          "sha256": "ce8e2a22110177f1497c33a5794c4acebc41bc5b1a305b76c81b4ea5f7d4234b",
+          "bytes": 1984
+        },
+        "C/gui_lifecycle_input.o": {
+          "sha256": "dbf7ac03172f889a44a6cee1669b7bc4245ac43e8c8a7ffb3df7ee9b4d8e5e1d",
+          "bytes": 2796
+        },
+        "C/gui_lifecycle_registries.o": {
+          "sha256": "2be5d7ce1411991cafd0aadf21f252d46257bc87bf6ccfca168493f5d6e2575e",
+          "bytes": 3548
+        },
+        "C/gui_lifecycle_vbf.o": {
+          "sha256": "2cda3fe18ce32931d897cc048579435a46e5035f493b36eb9a6e31d124fe0897",
+          "bytes": 2696
+        },
+        "C/gui_main_window.o": {
+          "sha256": "fc7bb0c13d0ab1787170f2ae20efb4ffdc940351bc372409d192b7cce427df0a",
+          "bytes": 3968
+        },
+        "C/gui_mapping_points.o": {
+          "sha256": "169173765fd625e8e46a2fd4feadbba7163aff2b00b25dafd6bbeacbad63eeb5",
+          "bytes": 984
+        },
+        "C/gui_menu_bar.o": {
+          "sha256": "d862d194fbca8efcb007951341c5b13c5d8114738e90a9da965cc799913fc0b4",
+          "bytes": 4456
+        },
+        "C/gui_menu_coordinates.o": {
+          "sha256": "7bd24b13fd5fead24a95a1c58bd75190a77996c911da8693921eb685de046865",
+          "bytes": 692
+        },
+        "C/gui_menu_create.o": {
+          "sha256": "b5070c2a8c3b30dfb055c0453d424d282523a30df8c547ac07e08aab3f4ef319",
+          "bytes": 4176
+        },
+        "C/gui_menu_paint.o": {
+          "sha256": "2b89b6acaf4653bf05bd2fb33e6b52e4a3caaa66b403764542f9b128e8c84aff",
+          "bytes": 3832
+        },
+        "C/gui_menu_popup_helpers.o": {
+          "sha256": "65445e60dbfeb9a72070f08c58faa747db0f8921b3a2dee61460101f77634233",
+          "bytes": 2824
+        },
+        "C/gui_menu_popup_input.o": {
+          "sha256": "43f1ec16a91a98f3007827d382b14248f88409036d9466a8cc1257ad025e8287",
+          "bytes": 6784
+        },
+        "C/gui_menu_popup_layout.o": {
+          "sha256": "1cc072ff9f1a7aaed1a04a643f4563c76fd9b83d5e32bf3e2cc2c7d881f2c4eb",
+          "bytes": 1960
+        },
+        "C/gui_menu_popup_paint.o": {
+          "sha256": "fc8cea00f951f2ee9575359c055613673e3cbb6ec0f02bb80343167ebadd8888",
+          "bytes": 5392
+        },
+        "C/gui_menu_query.o": {
+          "sha256": "e7c80ec08ba6b869adabebcee9f160f556c3a437dc7d2671435594f3bd3be94d",
+          "bytes": 3884
+        },
+        "C/gui_menu_system.o": {
+          "sha256": "65e548bde5f8e11996db8fb4317ac0c2f0ba001e432bc5d2c5b7c524b9f1887e",
+          "bytes": 1816
+        },
+        "C/gui_message_poll.o": {
+          "sha256": "90269aeaf4ef5e4b615be58629ead096118bd0afcd1b6d06027d5370f6cd7fb1",
+          "bytes": 3316
+        },
+        "C/gui_messagebox.o": {
+          "sha256": "a5885cf60d32f1ab16cbdd69e06d0986c2e6b54ed7df05c70a0169da05f3d5cb",
+          "bytes": 3876
+        },
+        "C/gui_messagebox_geometry.o": {
+          "sha256": "df2a014014f0286eadc588eb7638e920672cedac99856a4794c7dbeee40752ac",
+          "bytes": 1064
+        },
+        "C/gui_messagebox_hook.o": {
+          "sha256": "aa180ae06a9122867a372120f57ab5a0207fa74c50572941bf59fb53aea26fe1",
+          "bytes": 1228
+        },
+        "C/gui_messagebox_proc.o": {
+          "sha256": "f49ce48e80fefedbb16e966f0c1f569f79e9b11fd6e846211ab19bff6da64522",
+          "bytes": 3284
+        },
+        "C/gui_messagebox_support.o": {
+          "sha256": "4ae65d19100aeff9afdb83ac2211aa9e5d89d4823cd602f7d589d301d244e345",
+          "bytes": 2016
+        },
+        "C/gui_messages.o": {
+          "sha256": "fb832595f11df30fa250192e23ac207e5d15926441e053dbe03eb15f84f9d151",
+          "bytes": 2492
+        },
+        "C/gui_multiedit_gdi.o": {
+          "sha256": "86590e923dfcac63085a5f12364f8e26dcec83a785723738b204615920c8ad27",
+          "bytes": 2628
+        },
+        "C/gui_multiedit_lines.o": {
+          "sha256": "41b7f7fd739509c32d7aefd5d2efcc54be67e5dd0379dba00beb03cf5b3b447b",
+          "bytes": 1336
+        },
+        "C/gui_multiedit_metrics.o": {
+          "sha256": "fa6e431d03f0562c6376978c1b84f8626af0aa877c1d3e20d2ab7d8c804a665d",
+          "bytes": 2872
+        },
+        "C/gui_multiedit_navigation.o": {
+          "sha256": "c00de024aaa7242e605cb8dc97ce31111af89552fe9c7a711955e58612bd7ec6",
+          "bytes": 3900
+        },
+        "C/gui_multiedit_paint.o": {
+          "sha256": "30b1f4917d329b42d4d10c4e6fdec86eaca1f16449b54effb815964206794b31",
+          "bytes": 2256
+        },
+        "C/gui_multiedit_proc.o": {
+          "sha256": "dd745f21444a7a8011bc30d4c56383b7ca6596f657bf6fd650f1777993ec7b10",
+          "bytes": 27052
+        },
+        "C/gui_multiedit_text.o": {
+          "sha256": "1927d2e0f23b1f533cb7095da713528c6f1008f5c9aa3acec0206f25c3272eb4",
+          "bytes": 2448
+        },
+        "C/gui_multiedit_viewport.o": {
+          "sha256": "a4c081b4ff7a7809838e8344fd656a12a8ce3dc3443d7b36b28e849b3bf26540",
+          "bytes": 3120
+        },
+        "C/gui_objects.o": {
+          "sha256": "5d9b219463e0acfcf3e2d651570c832891c58f70dd89f7480808547fea412078",
+          "bytes": 3568
+        },
+        "C/gui_packed_operations.o": {
+          "sha256": "8e00ffad8731ebffd2b58a6bb4d15db27106a5312e9b6da176035bb17d259f9e",
+          "bytes": 1820
+        },
+        "C/gui_packed_rows.o": {
+          "sha256": "bf41e6e52adce990635e954c4371d0a82935a68bc86013be92a33cfc75fff9aa",
+          "bytes": 4076
+        },
+        "C/gui_paint_invalidation.o": {
+          "sha256": "97b7a2b0c3f67b6227915e6428e85eb4edb95a5cd715fccda24a163e25d875d7",
+          "bytes": 6152
+        },
+        "C/gui_power_status.o": {
+          "sha256": "f45918ec51b58db546e106bd76b390c656ec2a0f48c8daf0422cbef9b0fac86e",
+          "bytes": 1124
+        },
+        "C/gui_progressbar.o": {
+          "sha256": "c2a8fcd23ec8e4b40f4b1fbf97f670147500d5a1a63fcd2c4d8fbc93bf4a623c",
+          "bytes": 4608
+        },
+        "C/gui_queue_lifecycle.o": {
+          "sha256": "fb3d65efcdf8cfe106c86470386f6d098a54893ad351d050a8dada0de0b57b0b",
+          "bytes": 1868
+        },
+        "C/gui_raster_pixel.o": {
+          "sha256": "c514625b56c7836d5d800d6f8592a68ab4eff74b927350c85a2b59fb62d3ebe3",
+          "bytes": 2752
+        },
+        "C/gui_raw_event.o": {
+          "sha256": "c4f3179a329fd39e43e709d5502e71a84561989757ca419ebe86ca4b780cdbc9",
+          "bytes": 1184
+        },
+        "C/gui_rect_reverse.o": {
+          "sha256": "7b67debe9fe800fb435ae99f931a082db3edcd49321cc24c59be33523df42306",
+          "bytes": 2444
+        },
+        "C/gui_rectangles.o": {
+          "sha256": "201aac8016d7f97a22b301aceff9417dc666578dea53db114dd13cac1a1b30cf",
+          "bytes": 3660
+        },
+        "C/gui_saved_box.o": {
+          "sha256": "d12c2a90e9dfe58236a0831e512922f5615a54038c9990cf872348df5e3e8e56",
+          "bytes": 2620
+        },
+        "C/gui_screen_restore.o": {
+          "sha256": "b8e1a190b3a8acef31ea1cd11976e7b316d0a37ed5c6fa647f8aa3c891fd805a",
+          "bytes": 1248
+        },
+        "C/gui_screen_save.o": {
+          "sha256": "53a81621c525fb1897838a2cc1942ea1989224c41dce45a4f3994194e489d6fd",
+          "bytes": 812
+        },
+        "C/gui_system_charset.o": {
+          "sha256": "0599ec775e4ed3b7191b835f33e03cb44595d6b1b9e24673e5c632345d886119",
+          "bytes": 676
+        },
+        "C/gui_system_font_metrics.o": {
+          "sha256": "a9283c482f6362b0adb9f3b01025520732cdddae79483dc8627463e27d38b578",
+          "bytes": 1140
+        },
+        "C/gui_system_screen_stack.o": {
+          "sha256": "b6916cb6e0c2fb684570a76b3e47cf3788d5bb81f8d397611a444216842286c7",
+          "bytes": 2156
+        },
+        "C/gui_system_tabbed_text.o": {
+          "sha256": "9dce89598d9e8aa1943594ca9ae05e2ddb90b1fa02d9fd6365a0c2207de96acf",
+          "bytes": 1600
+        },
+        "C/gui_text_byte_boundary.o": {
+          "sha256": "1a2c2cab9cf32dbbe8abd2b98f8bca457fb6e45eb278c5ff2cc156b0bfb0371a",
+          "bytes": 840
+        },
+        "C/gui_text_charset.o": {
+          "sha256": "d30a3fe1af824e9c84d0c246fc4b69ffefc50c2f7419e1353db3868d0f8424d6",
+          "bytes": 1852
+        },
+        "C/gui_text_core.o": {
+          "sha256": "4c24853f31eda143a22bd7a1fd2285ec746f4862e095a7336577a5ef1fcf9301",
+          "bytes": 4456
+        },
+        "C/gui_text_draw.o": {
+          "sha256": "0caa353e89d49fd0506aa26c93b57404e38eb940e1f1138da51447316802d345",
+          "bytes": 5060
+        },
+        "C/gui_text_raw_font.o": {
+          "sha256": "4da763e241648e7bda4c931ef29df9b053616833f61b2a84c0a33d1a31ccbcbf",
+          "bytes": 3556
+        },
+        "C/gui_text_word_charset.o": {
+          "sha256": "4001b8cb1050f26d53b84ff5ae103b767fbc4aee79fa3daec66f158418df8675",
+          "bytes": 2172
+        },
+        "C/gui_toolbar_items.o": {
+          "sha256": "e4a3eae1ee9688a11034eaf863a0f9428255c204be3b754e2e2756db1c615a09",
+          "bytes": 1652
+        },
+        "C/gui_toolbar_paint.o": {
+          "sha256": "69b52d0a53dca5a96130278bb5f641111ac8f67d059e62059e4e0014841cb109",
+          "bytes": 4908
+        },
+        "C/gui_toolbar_proc.o": {
+          "sha256": "fd249b9753c2ad739dd9c7d2b98bb805b9d6e4c6b5279c41af3c1f73593134ed",
+          "bytes": 4724
+        },
+        "C/gui_treeview_items.o": {
+          "sha256": "f4194eaffce69be26145e2514d4782f039d54092ef7f4bb5833298a76b58f62d",
+          "bytes": 6952
+        },
+        "C/gui_treeview_ordinals.o": {
+          "sha256": "35101a1a922ac66a19dc51b75e548f3b4ff405c2d6925c6a735e22cfa16e41c6",
+          "bytes": 1636
+        },
+        "C/gui_treeview_paint.o": {
+          "sha256": "d9174bceabb8f767f4e78d09f3c756b2472f59fa335dc2347992157fd288a749",
+          "bytes": 5740
+        },
+        "C/gui_treeview_proc.o": {
+          "sha256": "71b7d087e31fd4e058e42c72df6918496d26d1e66ac324f2f3d05bff8678f79b",
+          "bytes": 10976
+        },
+        "C/gui_visible_regions.o": {
+          "sha256": "2a4e02c96aa2575e1d6b8b5b3da059f68ac92bf16652d38d491dfa767fcf1538",
+          "bytes": 6148
+        },
+        "C/gui_window_classes.o": {
+          "sha256": "871fefbdc15497ef10edda29280b1333ceb6546bd22ddba4513ae96b19176542",
+          "bytes": 5988
+        },
+        "C/gui_window_default_core.o": {
+          "sha256": "b29849ea6b90f2890886717f68c657ee559b6676ecfc988f3ec35cd0afa6d30e",
+          "bytes": 4448
+        },
+        "C/gui_window_geometry.o": {
+          "sha256": "25f20e019fa3a64bc8ad6ee4b899756f9387c80fc91e3ea68b784adbee9ba06d",
+          "bytes": 11724
+        },
+        "C/gui_window_input_scroll.o": {
+          "sha256": "54e8f227ac4d5a97bc7aa97d6ba1ee84f099cc419b1f544c70f71be68c27c2eb",
+          "bytes": 8680
+        },
+        "C/gui_window_paint_text.o": {
+          "sha256": "6873ecc2c1fc6b49fec7236118eacb1c43e58667f96f3314b9359d078a87e93b",
+          "bytes": 9208
+        },
+        "C/heap_statistics.o": {
+          "sha256": "132dfc6d94f737ee6435b90b1f29127242462c55efaff1ee078aba8c0ae6cffb",
+          "bytes": 928
+        },
+        "C/input_calibration_math.o": {
+          "sha256": "7a27875a4b5b65d250135a869d989419851bab4135769bcd8698d3fb2f72ea71",
+          "bytes": 4264
+        },
+        "C/input_calibration_pixels.o": {
+          "sha256": "3177663de12831a51167c48407747d3977eb22504562bafb1110dfa43de65e8a",
+          "bytes": 2164
+        },
+        "C/input_irq70.o": {
+          "sha256": "d668a88c76290b7a6294d4de71899c03513672ece756ae3e337fc7549ea64323",
+          "bytes": 1740
+        },
+        "C/keyboard_override.o": {
+          "sha256": "0c100c14cccee7efcf5188b60796bc7ce71144a1f2561888498828853e28db70",
+          "bytes": 664
+        },
+        "C/launcher_daily_tip.o": {
+          "sha256": "ac73954931f91e3fe1160a3079b889d287e0f85c2f76f39ec1f22038bc83e535",
+          "bytes": 5300
+        },
+        "C/launcher_downloads.o": {
+          "sha256": "64fc8626ed2966cd425039483f478eb56f1a267e20f98d543a96fd80f0b8ea21",
+          "bytes": 3252
+        },
+        "C/launcher_flow_geometry.o": {
+          "sha256": "d2e29ad4762ccf77ea6906bdb976f305fa4fcb3f1b6c69301e5cad4a4f04b69f",
+          "bytes": 1548
+        },
+        "C/launcher_font_reload.o": {
+          "sha256": "fa5a3c2716c1d73c2c1a773c1cc9f20bafbb10cd87dfa6eb65fda5d0502af4ad",
+          "bytes": 1380
+        },
+        "C/launcher_home.o": {
+          "sha256": "170f858ebb31d63cb9f7da40545082441756bf2f291dcbea5c958cc29afefcee",
+          "bytes": 7264
+        },
+        "C/launcher_policy.o": {
+          "sha256": "214f0a78654b3a6f308214ac70bdc040bbce621a6645f7bec0314185ecbe7546",
+          "bytes": 6364
+        },
+        "C/launcher_program_loader.o": {
+          "sha256": "4f04b15b48f28bcdeafc78f9a86b28b56ca20701cbf1efcee8dc91527fd123b8",
+          "bytes": 2652
+        },
+        "C/launcher_resource_access.o": {
+          "sha256": "65a0c0c03875b1d61eba0961fc5b5618790d6c82060842da7bcf1a706c0bb650",
+          "bytes": 6748
+        },
+        "C/launcher_usb_panel.o": {
+          "sha256": "bbdb27e83cf745c7be210ef6a9b505ce17082231f8822a0c04f22b7b074aa38e",
+          "bytes": 4908
+        },
+        "C/lcd_brightness.o": {
+          "sha256": "3973a18db5baba55ffec0510d14a07f687408faad3eed800e1d7ae04d0d3bc57",
+          "bytes": 1540
+        },
+        "C/listbox_geometry.o": {
+          "sha256": "f610a268975886806e7f7d2732d9937e8eb13e791b1f38381be6465e9e38c5e0",
+          "bytes": 2428
+        },
+        "C/listbox_items.o": {
+          "sha256": "6d61ce2478ce880343ac752cd86e0d749640c244ba62b2262f6bbf1db7a95320",
+          "bytes": 3044
+        },
+        "C/listbox_paint.o": {
+          "sha256": "e715f519d345c201c562e1e41503824874e0f9b4c55819f884835ed6aa326f10",
+          "bytes": 4076
+        },
+        "C/listbox_proc.o": {
+          "sha256": "3973ea6536d23c06722b9ac7c7db29f6b53620d98161b5950b38a94063f4791e",
+          "bytes": 13984
+        },
+        "C/listbox_registration.o": {
+          "sha256": "a59b8098d722c8e67329f535fcbc1cc88a08a46ee39389bde96c528115573cea",
+          "bytes": 1316
+        },
+        "C/listbox_scroll.o": {
+          "sha256": "6dc62a94cea310fb373129bc432df256c2ef9c8917eb6bc11826a934ee2cbf3b",
+          "bytes": 2224
+        },
+        "C/listbox_search.o": {
+          "sha256": "463d7d4693339648bce2be9ca6aafb4992521797a08f7946c63feee9bcfee17a",
+          "bytes": 1684
+        },
+        "C/pen_capture.o": {
+          "sha256": "c4a75ce026969c7ced157d910bfbc1af33e07ebba40cbf1c89614bf919080a25",
+          "bytes": 3500
+        },
+        "C/pen_evaluator.o": {
+          "sha256": "bc3e7ad98a2fa8ec5a00d63fab7110758469ad9a1d02b97db192eb5c29de40dd",
+          "bytes": 2740
+        },
+        "C/pen_features.o": {
+          "sha256": "228dd402933fff8eb77b0b28a8cb5b86d5bee2f7e19d9ee59e7745fda7d1649d",
+          "bytes": 2812
+        },
+        "C/pen_math.o": {
+          "sha256": "03ed1dc48a2dde7765027fb7526f1a544d279e91045371476dda79b38ed48d63",
+          "bytes": 1416
+        },
+        "C/pen_model.o": {
+          "sha256": "cfb6f1089341adeeba28efa15876a18ae4993f1f922d4fdefc6c5e2e2b6f3d51",
+          "bytes": 3096
+        },
+        "C/pen_normalizer.o": {
+          "sha256": "cf122fa6581d9f5fe285726bf66300bb97fd8818648026801b48df1bf540f295",
+          "bytes": 2032
+        },
+        "C/resource_directory_walk.o": {
+          "sha256": "abca7d3d18c86d1dc2195e77975daccfa56895c811b4a0a658dfc2eb2d0ab05d",
+          "bytes": 6068
+        },
+        "C/resource_filecopy.o": {
+          "sha256": "a76740d8440fc0b83608b1ea63dc8545ae71a59e37e3e30aa533e7975e0941ae",
+          "bytes": 3528
+        },
+        "C/resource_lists.o": {
+          "sha256": "e569ea0559dd16eae05d473940035c6dd62b36bf79e97811c3433d3558de2fd9",
+          "bytes": 6676
+        },
+        "C/resource_main.o": {
+          "sha256": "55a391881c9fe1e8ee66d52e3052537406a6275856ca270f059c21e2731a6791",
+          "bytes": 6764
+        },
+        "C/resource_paste.o": {
+          "sha256": "8d0c89e7bdb6ee0495a9883204e4c9c4c3ce68a53179c36914ba3c05753048ab",
+          "bytes": 3964
+        },
+        "C/resource_properties.o": {
+          "sha256": "4271202183bc3d3172bb8a11ea37dd198cd551608d09de93fafeb2b4f0d78336",
+          "bytes": 6384
+        },
+        "C/resource_rename_window.o": {
+          "sha256": "6fbc22834d94d7416f1307a5cbfedeaed0ac861e717628b7a544c0c2c2037374",
+          "bytes": 3700
+        },
+        "C/resource_selection.o": {
+          "sha256": "3e6d3db373c194ca7a97f6b0300c881ee5ca0bb75e3be05a9ac4750008a17214",
+          "bytes": 5604
+        },
+        "C/resource_shared_state.o": {
+          "sha256": "8db488af559f2b3e6df0844c789d0a3139fa57b008bd6d6a93288468228a9d55",
+          "bytes": 1376
+        },
+        "C/resource_windows.o": {
+          "sha256": "0b5f1af55b7bd4faced1ac8f8e5add5396052d3500e8e0eb8600c0c39dfd3d64",
+          "bytes": 4316
+        },
+        "C/ros_clock.o": {
+          "sha256": "af973ae11dab42a312efd89cd3bdde97a05d79aaa20da4f77044322d9d019785",
+          "bytes": 2388
+        },
+        "C/ros_flags_mailboxes.o": {
+          "sha256": "e3cee96d0f1e9bb4f2ee3184dcde62fccd6141c33f76986473afdc023c55ac38",
+          "bytes": 6292
+        },
+        "C/ros_init_cpu.o": {
+          "sha256": "dee9ef77b7dfc658669b911de8a4dcff34a072ac48b6cee75378353a1492a928",
+          "bytes": 3920
+        },
+        "C/ros_irq.o": {
+          "sha256": "b0d479dfb18187d5534b228e0646f7199a43c0461290cce98c7f139bddf094a2",
+          "bytes": 3664
+        },
+        "C/ros_memory_pools.o": {
+          "sha256": "1f148edaa02b14f073e9a6d90b43ba67a7b599ad058939427a17919b828c4373",
+          "bytes": 8016
+        },
+        "C/ros_message_buffers.o": {
+          "sha256": "90fce6072979f913bc6dc8efc87e81637563faf52c020aafd43b24801c95fe31",
+          "bytes": 5420
+        },
+        "C/ros_misc_services.o": {
+          "sha256": "abc3f58641509eb0428a77e58a9ad584b2d2337f10320b5735ac199e74728447",
+          "bytes": 1556
+        },
+        "C/ros_scheduler.o": {
+          "sha256": "7b00202e7edd621dbd7887a19cfea66dd0cd14177e9e7b6b2b31c1d7f0321714",
+          "bytes": 2296
+        },
+        "C/ros_sync.o": {
+          "sha256": "af37e342a979179e4f36b47b9e4275d7ade31ae2dd354cd8b6cb8a4a1e8aac5c",
+          "bytes": 4100
+        },
+        "C/ros_task_control.o": {
+          "sha256": "7322fb1e1e9d83d162764adb089ece689e883c162caba76cbc17c3936d88e7e4",
+          "bytes": 6708
+        },
+        "C/ros_task_lifecycle.o": {
+          "sha256": "2bcfcdd7f8f4e78c756e331b0e57fb04467964000b4ea522cbe0707b25bdc863",
+          "bytes": 3500
+        },
+        "C/ros_timer_services.o": {
+          "sha256": "dbe5191a7c69e2d9d48350c4a34218af1633bd184ebc33c8932b9211fd356e0d",
+          "bytes": 4752
+        },
+        "C/ros_wait.o": {
+          "sha256": "bffc49952be994d20470e4b1ad06710ceb82d09f4eb7d13575dc27564e262711",
+          "bytes": 4780
+        },
+        "C/rtc_calendar.o": {
+          "sha256": "4049f62bb2a06207511e82a67e0f75b6c500455948c176b111c3764d8858de9f",
+          "bytes": 2464
+        },
+        "C/rtc_counters.o": {
+          "sha256": "9a604a0047ac0317600babfd99539c9e38ddf03a4b6221950bbfc8aeb81080bb",
+          "bytes": 1316
+        },
+        "C/rtc_datetime.o": {
+          "sha256": "79d458548808fc24765ba418008eef73b318d8967e344be1fea7b22be2e185df",
+          "bytes": 2620
+        },
+        "C/runtime_console.o": {
+          "sha256": "60f7f7beb8873600ce0c0a931f18234bde82e97e1c15007e6c8da19f33a48b5a",
+          "bytes": 1192
+        },
+        "C/runtime_console_startup.o": {
+          "sha256": "b0cb8e2dbadd42fb1d1c40fbaa3dc82fb7c03330f363af6528f608e198a16912",
+          "bytes": 1464
+        },
+        "C/runtime_ctype.o": {
+          "sha256": "642b9b5fe941741a212cc0cb14d5b55451dea418074de5a6162bf8bdd293b2c3",
+          "bytes": 664
+        },
+        "C/runtime_double_absolute.o": {
+          "sha256": "6daa6244536a21fc6a7cc37d771dc9685a7aaef0981bb4507049507c1d0958c4",
+          "bytes": 676
+        },
+        "C/runtime_format.o": {
+          "sha256": "9f1049610a2f254b8d3f9c2be89a908770044f0b28ac423884bd2d37165a6d55",
+          "bytes": 4260
+        },
+        "C/runtime_format_float.o": {
+          "sha256": "72272d46cadd76da662766970a57746af0ddafdbcf33f899f057d4a90c09a9d3",
+          "bytes": 4400
+        },
+        "C/runtime_heap.o": {
+          "sha256": "8c2e19a87ad14886b1d7fcbf3b28291d2edf3db95d0dd2ed86166dd0310a243e",
+          "bytes": 4112
+        },
+        "C/runtime_initialized_data.o": {
+          "sha256": "0faddcd81df2e7b2be7b7d61f3cc79245190f811c2cfd03fecdcb12d14e9fd97",
+          "bytes": 688
+        },
+        "C/runtime_integer.o": {
+          "sha256": "af3844f69020b7a0dbc1af53449e8bbe8a6c73006c8e65ac118b8024168a04e8",
+          "bytes": 2596
+        },
+        "C/runtime_memory.o": {
+          "sha256": "21c5b6a9d271c17e2983f2733462c98dd237702cda5fb84c8caf98d3de8cbd47",
+          "bytes": 2148
+        },
+        "C/runtime_memset.o": {
+          "sha256": "66aeb540943d2f533bfed1cd10d49b9f95c684ee51111b619adfbf585adc9675",
+          "bytes": 664
+        },
+        "C/runtime_quotrem_pair.o": {
+          "sha256": "3f171779002e07ff0c4175c72b2af0e057054fdeb1a486a0c8c281fe14d765ed",
+          "bytes": 1068
+        },
+        "C/runtime_soft_arithmetic.o": {
+          "sha256": "6d6ce1612358d581d6cd8b4917e99998c3710898d38e06d37963230bd9923fe3",
+          "bytes": 9304
+        },
+        "C/runtime_soft_comparisons.o": {
+          "sha256": "00ef33f3f2e699a42010c3632a6cbd56a14e61f0f5045602dcfb9517b35a034b",
+          "bytes": 9360
+        },
+        "C/runtime_soft_conversions.o": {
+          "sha256": "fb5050843616bcf50f1ba6fb15514900cee99569a88bc8bd5a79ad3434bfa4e0",
+          "bytes": 3956
+        },
+        "C/runtime_soft_double_mul.o": {
+          "sha256": "91a0ac46bae7bf99f825aa36d629486ead6b16846b24b7ee5d885eb92bd7c701",
+          "bytes": 1672
+        },
+        "C/runtime_soft_normalizer.o": {
+          "sha256": "52d9a1dd8d3044d475b10247fed7ffa54d61eed4e7841f3f2c3965982a25fc37",
+          "bytes": 1024
+        },
+        "C/settings_config.o": {
+          "sha256": "2edd641fd1415d495a542d2bd8bcfbb3f7663e2f0c13777972a5c45d7941457b",
+          "bytes": 5988
+        },
+        "C/settings_enabled_flags.o": {
+          "sha256": "b8560e3193c0bfa9b1432655d87935801e7115c7790ef56493604a6a3468205d",
+          "bytes": 1580
+        },
+        "C/settings_option_helpers.o": {
+          "sha256": "3720a49635c7569503386388664e30309865c83e7fa21a65e0f2b5fae1b76a5c",
+          "bytes": 2300
+        },
+        "C/settings_options.o": {
+          "sha256": "3a03cd9721eae1dc4fa6a3a990aa437233999a81e63612d25656a8be608c2fce",
+          "bytes": 13120
+        },
+        "C/settings_persistence.o": {
+          "sha256": "9b8cccdb6ee384c3f63c3fe861c32ba200f8161a36c3a29cd8f0b1b124099494",
+          "bytes": 5580
+        },
+        "C/settings_slider_control.o": {
+          "sha256": "1edc38d128513bbbe8acfba3250f4eb4fc4e825c3097c1cdc319426a2089b16e",
+          "bytes": 5616
+        },
+        "C/settings_slider_object.o": {
+          "sha256": "b9e4f177be6d026288a156a948e02601cdd30cbbb6f14bf89da39c3fa0be8de4",
+          "bytes": 7236
+        },
+        "C/static_control.o": {
+          "sha256": "102ecf7c4ef2a2d8c5526ea6f461c9d2825891b9ecfb4fe0db2ae73e2ccdad0a",
+          "bytes": 7936
+        },
+        "C/status_clock.o": {
+          "sha256": "e1e04c67643142ca9450b0489c4f153f0bb166e9effa2b30ed783bbb5c618a05",
+          "bytes": 3972
+        },
+        "C/status_constructor.o": {
+          "sha256": "4335d8438cba582de3678b66573fb481427eca96639da3a4382e5a9e37a23b7d",
+          "bytes": 1232
+        },
+        "C/status_window.o": {
+          "sha256": "0c091b1b22de4fca95f7411b1f80ebdaef6d942558c07021dc0aed8d38e8ae19",
+          "bytes": 11160
+        },
+        "C/stock_usb_application.o": {
+          "sha256": "3b73caf98d4070f4abdf3651a72de181b9407f538d1aeda63393ed4cacc298df",
+          "bytes": 2284
+        },
+        "C/system_settings_main.o": {
+          "sha256": "964ee462e8cf40706e6880173086b1bc5ecebb9728b8caadc01e517681e4d42e",
+          "bytes": 4628
+        },
+        "C/time_application.o": {
+          "sha256": "0e8cee9b79be1dcec06a8d0240144443aecbb4741fd2cfe74406145ec5792903",
+          "bytes": 2260
+        },
+        "C/time_calendar.o": {
+          "sha256": "9bf80fe5e716563ba04fcb35a96dae3b599e8edb9caf49b5aebbec79f474558f",
+          "bytes": 1068
+        },
+        "C/time_input.o": {
+          "sha256": "0042f43c1e0e18c6f2f6b558fe9f473658e5d642c81456cffcbba520b69381bf",
+          "bytes": 6128
+        },
+        "C/time_paint.o": {
+          "sha256": "18d2bb43779be8c8b9ae3f6ade15eabf904420d7a0b0c68ac8c0061bda1d4909",
+          "bytes": 4848
+        },
+        "C/time_state.o": {
+          "sha256": "8ff2693cdf4b14279d3dd3aa1fe9e3fa6b1f715e1e9da2171eceffa87db5b5a9",
+          "bytes": 4644
+        },
+        "C/time_windows.o": {
+          "sha256": "99ba9d9862b86f71594b3d696fe7ae3b78d0b6c7a2c305f947fced392dd69533",
+          "bytes": 6272
+        },
+        "C/usb_bot_transport.o": {
+          "sha256": "92ef29ea5e9736862416a451abf8471892ff7a94d6a3fd0dffd5df6ab22df548",
+          "bytes": 7060
+        },
+        "C/usb_bulk_endpoints.o": {
+          "sha256": "0e7432e23fc07dbaa6e44c7b2c24bb67394924388cf262d5e463190815edd68b",
+          "bytes": 5872
+        },
+        "C/usb_cbi_sense.o": {
+          "sha256": "ed470a0c265e165d822b9b352a3affab01c913fd6c7f2d1399ddadf36667deca",
+          "bytes": 1380
+        },
+        "C/usb_cbi_status.o": {
+          "sha256": "b71fe746ac484de6abadd3709d40c7597530e9dc5914661f8afec96dcef64491",
+          "bytes": 2040
+        },
+        "C/usb_class_requests.o": {
+          "sha256": "7552d7aba707fa222434bd48fdd0c4b7dfd14f0a0746fb5e3d4271a1dbfb2335",
+          "bytes": 2792
+        },
+        "C/usb_controller_lifecycle.o": {
+          "sha256": "95bc132f0fd19b7a9cd54cf4434d90d6fcdf6c9f9f2053b716082d76458444c4",
+          "bytes": 5448
+        },
+        "C/usb_cpu_boundaries.o": {
+          "sha256": "94d2f50c73b1bf08ce69f5a7938934971edfc8d4720d654aa820da54f45b1f4f",
+          "bytes": 828
+        },
+        "C/usb_endpoint_configuration.o": {
+          "sha256": "f938a116222aacfa9e257a83f1ea7502af4050a507dd325d6e675e11e66995aa",
+          "bytes": 1676
+        },
+        "C/usb_ep0.o": {
+          "sha256": "d287027967a943b83f6b253c84de36a14a5b252c3c7dd27ecde9882c29685780",
+          "bytes": 6708
+        },
+        "C/usb_gpio_status.o": {
+          "sha256": "2e5b71847c209a87c4825f49e9b546d3f332e70abff49608ea1d7ac8bb23d6a8",
+          "bytes": 1432
+        },
+        "C/usb_irq_frontend.o": {
+          "sha256": "7c58e6a3b826e295ac2bbaef0e610f4a3421c032cd2f88b601a678a99a34652b",
+          "bytes": 5212
+        },
+        "C/usb_protocol.o": {
+          "sha256": "c6684eee553329d1ead1991bbdb279e79fbada95c3f5d11ec27255f00ab43b68",
+          "bytes": 2760
+        },
+        "C/usb_scsi_commands.o": {
+          "sha256": "8f810bd6368e21a8137fa480cc664ad4b29b81696c25e8434c7139ee6054dcb6",
+          "bytes": 7116
+        },
+        "C/usb_scsi_modes.o": {
+          "sha256": "0bed9c613ee600de01fb985c34a61bd4e8bef3e05b59291316d026524c69b49b",
+          "bytes": 3164
+        },
+        "C/usb_scsi_status.o": {
+          "sha256": "b02b65786408bce303d1797369abe70802acd6213f7e137dbde4f1d68337db7f",
+          "bytes": 4484
+        },
+        "C/usb_standard_requests.o": {
+          "sha256": "b1459c092edbff5055fa5d342a6e3626933f296a50dbb6c341d2f06ad9fb6ddb",
+          "bytes": 7324
+        },
+        "C/usb_system_notifications.o": {
+          "sha256": "d73839aa3ec74d5edb666085d4e782633fd13da79805239866f88e03b14b8d6f",
+          "bytes": 960
+        },
+        "C/usb_task_lifecycle.o": {
+          "sha256": "cd71eb126e6a2f09c21b2a1ba478fd8e7c3c35817b8f0b55489cc9908639608b",
+          "bytes": 7884
+        },
+        "C/window_scroll_services.o": {
+          "sha256": "301157593550e2baef9834de49619d2bd813476161e7c7afcfafa110ee284679",
+          "bytes": 4660
+        },
+        "native/abi_checks.o": {
+          "sha256": "69a3903384a6047a4c89e6f0d2f37a36f9c1b3d3a181c5d6a2f323aa0f8a0f8b",
+          "bytes": 556
+        },
+        "native/background_tasks.o": {
+          "sha256": "ac36223f1ee3729d97359a1a7b5dad284ab29d2c5a45295c522824a43fd1a3ce",
+          "bytes": 550664
+        },
+        "native/data.o": {
+          "sha256": "dd2f2b2fd93488b10da18e043a71c464dc09f24b3275fe8f2027b6a1f6622a5d",
+          "bytes": 1886320
+        },
+        "native/desktop.o": {
+          "sha256": "2f02f9c084dd00ef8d495be35ed12cce21c7ffcd04a36cc7f753c98e6c2f48b5",
+          "bytes": 613488
+        },
+        "native/kernel-9288s-subsystems-rebuilt.bin": {
+          "sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+          "bytes": 2523332
+        },
+        "native/native_api_tables.o": {
+          "sha256": "3ecb3b9f6743c28372dd7ef41c5ac0d4269218390b1f74e309f57698555cc0d9",
+          "bytes": 34044
+        },
+        "native/native_registry.o": {
+          "sha256": "e8f46828ad0844e7efb5dc077608eb487b68b60d022b4c948522d2b3528f2816",
+          "bytes": 8200
+        },
+        "native/opcode-probe.bin": {
+          "sha256": "68e419472d25e0b85e9917ccf692fd58245c5e95e9a46f07d1df81d2e9da246b",
+          "bytes": 131072
+        },
+        "native/original-body.bin": {
+          "sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+          "bytes": 2523268
+        },
+        "native/prefix.o": {
+          "sha256": "de620e28a3b15568dd53ccac5ce78dbea0207a3aded13c572d53b7911a80639c",
+          "bytes": 1204
+        },
+        "native/prefix_tail.o": {
+          "sha256": "7893a10810f18455b9d0fa796ac2bcd68c50362cebbc2424afcecda75b161b49",
+          "bytes": 1068
+        },
+        "native/resource_manager.o": {
+          "sha256": "ada101abff052adda8bda6ff1a4fd1ad0254a3be0a609b3b9e5b37d4d4e685fe",
+          "bytes": 568792
+        },
+        "native/shared.o": {
+          "sha256": "1a05c8fc26590b80c4803d22c6ba7b07b01c563624a3ad6074d31771a7ec09b1",
+          "bytes": 572056
+        },
+        "native/subsystems-body.bin": {
+          "sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+          "bytes": 2523268
+        },
+        "native/subsystems.elf": {
+          "sha256": "3cd65ca4b401ce359b8145eacb80389412dcbe94c0d7370d8178b35de537a793",
+          "bytes": 6786256
+        },
+        "native/system_settings.o": {
+          "sha256": "a4d9f38349656a0de9b91f414cb8118c53f04eabe754745a380593db226362b1",
+          "bytes": 541100
+        },
+        "native/ui_controls.o": {
+          "sha256": "94d050be40761e9e3e110283b316f8b37347e7ce4998cf6d89e1d7c93dda410c",
+          "bytes": 730908
+        },
+        "native/unclassified.o": {
+          "sha256": "08fdc6f40c3f44b49bcfa2184609bc358d5c52d259555b8db5e2d7e1f48631ca",
+          "bytes": 758608
+        },
+        "native/usb.o": {
+          "sha256": "0830dfc92d561ec0458931867095828bd5a40c1569e8094282769fbea0dcee05",
+          "bytes": 535032
+        }
+      }
+    },
+    "system-moved": {
+      "artifacts": 403,
+      "C_objects": 358,
+      "all_names_sizes_SHA256_exact": true,
+      "files": {
+        "abi_checks.o": {
+          "sha256": "69a3903384a6047a4c89e6f0d2f37a36f9c1b3d3a181c5d6a2f323aa0f8a0f8b",
+          "bytes": 556
+        },
+        "background_tasks.o": {
+          "sha256": "7243592652973c828465dee19c3e240700e21205224cd3320dea8a277f91e392",
+          "bytes": 552176
+        },
+        "data.o": {
+          "sha256": "eaa18cd8068a31f704937fbe6b0c272c1c46222e5e8aabc5852b85b1335a9fb9",
+          "bytes": 1894136
+        },
+        "desktop.o": {
+          "sha256": "522ba0594456e2b3044d9d30eb4cd33a5b3e5f6c9d6b0330aadae1cd1850412b",
+          "bytes": 613764
+        },
+        "dictionary_classifier_table.o": {
+          "sha256": "1620348758ce82087481e724585b8bc62a35b9348990ecb3483d26985a2077e7",
+          "bytes": 1424
+        },
+        "dictionary_configure_table.o": {
+          "sha256": "f002000363215491980e45e44137fed3de99cb6e7cd7ba470bd09697f0ee4788",
+          "bytes": 1400
+        },
+        "dictionary_count_table.o": {
+          "sha256": "41b86511fce1e22d35b702299f4306ad4e575fee3bcc36bac680422c0a2f9b28",
+          "bytes": 1352
+        },
+        "dictionary_method_table.o": {
+          "sha256": "817d3b4340a5d88533f8a002d7087b52e66a4f7afd74c7dd295aa7dd479c917b",
+          "bytes": 1344
+        },
+        "fs_physical_geometry.o": {
+          "sha256": "c52e87e81deebb47dd5e13abe578c54ef87ce38281297b0b9e1164dfd710787e",
+          "bytes": 892
+        },
+        "kernel-system-C.bin": {
+          "sha256": "16cc870bbcde907f45d68507d4587b726ae25e6bea11d006e5d65c38afc54497",
+          "bytes": 4104136
+        },
+        "native_api_tables.o": {
+          "sha256": "3ecb3b9f6743c28372dd7ef41c5ac0d4269218390b1f74e309f57698555cc0d9",
+          "bytes": 34044
+        },
+        "native_registry.o": {
+          "sha256": "e8f46828ad0844e7efb5dc077608eb487b68b60d022b4c948522d2b3528f2816",
+          "bytes": 8200
+        },
+        "native_runtime_table.o": {
+          "sha256": "960c136ef1b97c2ec2ad81ba4c0e906c89a6061c7b74bc99b9450d6356b867df",
+          "bytes": 964
+        },
+        "original-body.bin": {
+          "sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+          "bytes": 2523268
+        },
+        "prefix.o": {
+          "sha256": "6986b2e07bb7652a7d534b851c857487c3184eda9a66548f8f82abee7c420885",
+          "bytes": 1640
+        },
+        "prefix_tail.o": {
+          "sha256": "7893a10810f18455b9d0fa796ac2bcd68c50362cebbc2424afcecda75b161b49",
+          "bytes": 1068
+        },
+        "resource_manager.o": {
+          "sha256": "d661e00f164c1961c1ae51d81dd648c801f95ee3352770a48b5b9fb2120c87d7",
+          "bytes": 569632
+        },
+        "shared.o": {
+          "sha256": "4ac494e12502a9c4fb33bd59abfc5344c8ba405d7ce9025474e909fb9b03ecc2",
+          "bytes": 572056
+        },
+        "system-C-body.bin": {
+          "sha256": "48c198fd47e5f308c62fcd50dfa9597c28f89f13c16dfa707176178cf1004436",
+          "bytes": 4104072
+        },
+        "system-C.elf": {
+          "sha256": "67db4975d986796daef98d30163389a7a232e537044bdf23216faac67d882963",
+          "bytes": 7962608
+        },
+        "system_settings.o": {
+          "sha256": "c125ec01e74e8d1a614f16f1de91cb29aad0fac9639a35e4c7045ac72bf238e5",
+          "bytes": 541256
+        },
+        "ui_controls.o": {
+          "sha256": "c6bcb2141f0b25214706c73696e1b37d93b05acfe30539729aca9c84a491cfb4",
+          "bytes": 742340
+        },
+        "unclassified.o": {
+          "sha256": "96281ffe71b942058b34dc0b9d5e92cf3202dd3bbcdc56fd7b02f789d19deec2",
+          "bytes": 758948
+        },
+        "usb.o": {
+          "sha256": "9a8c788eb8874bfac06e21fdd28031f84abad7044d9565ae2ede42337a83ab7d",
+          "bytes": 535552
+        },
+        "C/alarm_calendar.o": {
+          "sha256": "08cd61dcc9b4efda93fa2301999775cbb8d740cfad3d893267c67bff0963f2b1",
+          "bytes": 1600
+        },
+        "C/alarm_file_service.o": {
+          "sha256": "ac83a896531ec00d73636de33a643c506eff772710ea6662a1900a193a51d32d",
+          "bytes": 4300
+        },
+        "C/alarm_select.o": {
+          "sha256": "76bbf405102a0c034f08a25bfb31daf584177c5fcbde8bc9158a054fa0c52fee",
+          "bytes": 2312
+        },
+        "C/audio_control.o": {
+          "sha256": "d58ddc6935675a08800477cbde2abc490b45f694146ad63d7391fa85c64e1f3e",
+          "bytes": 3200
+        },
+        "C/audio_volume.o": {
+          "sha256": "1f3382562247698f4a794874948893aeebe1f2fa9ea57786a68df70181ac7b28",
+          "bytes": 1092
+        },
+        "C/backlight.o": {
+          "sha256": "0acb4f7c854cbdc7a7d7835ce18ddb8ea30fd5840c05226b3a910d72cddce538",
+          "bytes": 964
+        },
+        "C/basic_registration.o": {
+          "sha256": "606efb07a71982364cae1355254c3c9fce94f739343dc527d12c400dfc020901",
+          "bytes": 1876
+        },
+        "C/basic_state_support.o": {
+          "sha256": "1bb05db30eb09b4d7f14a370ca80d42118f7a2ab1a86196a5064ffedc4716d8a",
+          "bytes": 2468
+        },
+        "C/button_content.o": {
+          "sha256": "fbceccb8024391e3e57cf2a9e648b8ae0bd2cd503dea083dc2329524bc7302c3",
+          "bytes": 3280
+        },
+        "C/button_frames.o": {
+          "sha256": "70c0d3bd489a52a980432d6f7411b929b40fc068d4b7342a2f783b2963b1d1c3",
+          "bytes": 3344
+        },
+        "C/button_geometry.o": {
+          "sha256": "1f701bd256d98d4f496f3e362ce87c526146d107822f27192788a91a4da49aa0",
+          "bytes": 1888
+        },
+        "C/button_invert.o": {
+          "sha256": "5573e41c9f589dd687ccb3c77befb1496af87bcbd30af607b05b0d881205c816",
+          "bytes": 1344
+        },
+        "C/button_proc.o": {
+          "sha256": "9334cae2466c0d6d013165c13c66be1ffe549b4c2ddbd68152e54bd4a30f5e74",
+          "bytes": 8312
+        },
+        "C/button_radio.o": {
+          "sha256": "deab817b558a855c41b6a88777b736b7d79cda7fba045002f1018ed09d656698",
+          "bytes": 904
+        },
+        "C/C-probe.bin": {
+          "sha256": "20306d5cef739495b4eda19ac7e3de128a6991803ccf26168488e590a6f6d004",
+          "bytes": 339848
+        },
+        "C/C-probe.elf": {
+          "sha256": "147398df4539e5037e949e1978d934ca8cb21079180facdbd8a16d9de470c5ff",
+          "bytes": 1089200
+        },
+        "C/codec_close_status.o": {
+          "sha256": "1bd54ba9b2da8421efcc0f07ba22a2b8c9bdc35b6549497088b17ed4c9264bd1",
+          "bytes": 5384
+        },
+        "C/combo_edit_paint.o": {
+          "sha256": "73156365a152b0e3581498b652e98c6e5e09102c8055e1ad5259a8a85ec8d36d",
+          "bytes": 2256
+        },
+        "C/combo_edit_registration.o": {
+          "sha256": "85aed69e3d08335e27f1628010c2e823fc99780d92a7912ec3d9a471e5e9721f",
+          "bytes": 1848
+        },
+        "C/combobox_messages.o": {
+          "sha256": "168710233c9b01013d04963a8cdf94e9a1ca34390c20ca95c275b7395356a1f2",
+          "bytes": 2364
+        },
+        "C/combobox_proc.o": {
+          "sha256": "b4c7abd33ac193f595e04024220020fd93a8d9707c9171b8d06ec99251ce7acc",
+          "bytes": 4932
+        },
+        "C/core_boot_warning.o": {
+          "sha256": "22dfd30536f3eb2a611d9e023cabd6e5643edbe6f743a7fb898ab8fc97248c7b",
+          "bytes": 664
+        },
+        "C/desktop_damage.o": {
+          "sha256": "042c995f0850bc9bd03ccd7306dc85eb20cf08930b9a071176bd1f1961b0b011",
+          "bytes": 4764
+        },
+        "C/desktop_filters.o": {
+          "sha256": "32adcb060d1d213ee85b611def3abc0e387d3f0b35dc388cc4e6502e58baa134",
+          "bytes": 4928
+        },
+        "C/desktop_lifecycle.o": {
+          "sha256": "93b094a8c4fa54cdd4d9a3fd393a795943b17170e9a214a7c9620c65e700164b",
+          "bytes": 10152
+        },
+        "C/desktop_manager_dispatch.o": {
+          "sha256": "81bed020eeb9eb9876fb11eddb6a359c38e99dccd953d0d7a854ad0a22ccdb32",
+          "bytes": 4124
+        },
+        "C/desktop_menu.o": {
+          "sha256": "e1a324309cdcfc5e1feab300696ff29d953f6113e64199f171c382e014ce155a",
+          "bytes": 3208
+        },
+        "C/desktop_mouse.o": {
+          "sha256": "b230ef42f1862d0403e972edc88ad212fdcc4001a41e811e8f29130f78bd1754",
+          "bytes": 2976
+        },
+        "C/desktop_move.o": {
+          "sha256": "054f79b1982ea36e020e0e21526e915d6f20e7728bf5850496d6229a49b44941",
+          "bytes": 3496
+        },
+        "C/desktop_proc.o": {
+          "sha256": "e52ad7779121f572c4fb55d0f608a18a0c913661931a4bbf105bc451ddd9e600",
+          "bytes": 6416
+        },
+        "C/desktop_scroll.o": {
+          "sha256": "d51f0f0da97d3a2fad023de2038c82be172af5a12821b0f57d1b48f0b692e500",
+          "bytes": 2380
+        },
+        "C/desktop_support.o": {
+          "sha256": "5ab99f6eb0ba3ed00c0257d86cc17a723bbd1f63d60e8736da891f69347044bb",
+          "bytes": 8432
+        },
+        "C/desktop_timers.o": {
+          "sha256": "4ae70bc75c8e1c5da50a716ebab9c78f8b9dc85749502851b89d22a0273d66d5",
+          "bytes": 2972
+        },
+        "C/dictionary_application.o": {
+          "sha256": "4f62301671766cb8a0726999f18d7a76ef6d85627ecce7cb60cb4d9e3f5eff7c",
+          "bytes": 5284
+        },
+        "C/dictionary_classifier.o": {
+          "sha256": "5eca901948097d45440c3b15b7c1c198db697bebece13fd0585b6cda5d092e56",
+          "bytes": 1684
+        },
+        "C/dictionary_classifier_builtin.o": {
+          "sha256": "46cc6f5b38e3bdf3154b6eb584acd4efca214311b7f1774bc3eb41cac701a0e1",
+          "bytes": 1584
+        },
+        "C/dictionary_configuration.o": {
+          "sha256": "c9c009294395edf163ab3c7afc812aa38ba61bab6f73b41d3be7ed0a1def2d32",
+          "bytes": 4584
+        },
+        "C/dictionary_configure_methods.o": {
+          "sha256": "20960010e23bfa95780ae26e3aa047ce4d0dcce24fcc51b8325077cfd815634e",
+          "bytes": 11092
+        },
+        "C/dictionary_count_methods.o": {
+          "sha256": "5d78c66e4a6c25bbc4bea897d418fd272eb23b44bc8f039c343b3232936f1d16",
+          "bytes": 1980
+        },
+        "C/dictionary_count_remainder.o": {
+          "sha256": "67f3730c185a8b8b8a0fc97c6f0f983b7dbf09d3caffea66e2629b1e67f899dc",
+          "bytes": 2900
+        },
+        "C/dictionary_dialog.o": {
+          "sha256": "3f0f4102784dbea90e779e382a92d919a40f17ed564a7d881f7016b6c63aa4cd",
+          "bytes": 4988
+        },
+        "C/dictionary_external_source.o": {
+          "sha256": "d524156e3ef4b4d49ee56494b607472dea181a791e6871d18602523c0de6dbca",
+          "bytes": 3040
+        },
+        "C/dictionary_history_storage.o": {
+          "sha256": "6e6f0872df9632cb4d80dbfadd3e5dca0b475929e358bda890950f7f54bb4e48",
+          "bytes": 4120
+        },
+        "C/dictionary_key_list.o": {
+          "sha256": "d739ec7c2b53bbdbd5b461dde9f3a416721e1f7fe76a215d753d4dc94e40c5d5",
+          "bytes": 2928
+        },
+        "C/dictionary_open_methods.o": {
+          "sha256": "ccf92bee7b4d2aca381fd65f7c4d3635462564d5f70912d45d118d96da3ea0c4",
+          "bytes": 3484
+        },
+        "C/dictionary_query_controllers.o": {
+          "sha256": "c250fab8b3f601140b412e984ea93dce5029ccf6f7adbdbc6e8baf5b3ab62213",
+          "bytes": 6252
+        },
+        "C/dictionary_query_lookup.o": {
+          "sha256": "9a9acca947173bdb7e347bf115d919bdad95254361d73f5cb1896c0a229b9fce",
+          "bytes": 3480
+        },
+        "C/dictionary_query_text.o": {
+          "sha256": "5661dd8509fcdc23ded3402a12e1ffa4125275b09d0bc473da5d5146502ee3a6",
+          "bytes": 3140
+        },
+        "C/dictionary_search_application.o": {
+          "sha256": "8e46cfd3710a30cf5045863ab0b070356b43defb2abdc85209b3676dff094a0d",
+          "bytes": 5016
+        },
+        "C/dictionary_search_rows.o": {
+          "sha256": "1254f23a5c6ec385fb4558f12fd39ae23fe877e3b1b508186489e8cdd5c16024",
+          "bytes": 1340
+        },
+        "C/dictionary_snapshot.o": {
+          "sha256": "cd63628286af310de7a4ea734c2389e1901f6c617eedfe2f3d20f5b2236cbc82",
+          "bytes": 1172
+        },
+        "C/dictionary_source_control.o": {
+          "sha256": "3c5b0d4463a6533d592cd30a4ae151a34d307cb68a4e7a5e7b12bfb86c614ef1",
+          "bytes": 1224
+        },
+        "C/dictionary_source_dispatch.o": {
+          "sha256": "4d0b532e55f269e008c2dd102326a2f3704f2d2c2962328793d3faa1fe292400",
+          "bytes": 968
+        },
+        "C/dictionary_source_selector.o": {
+          "sha256": "47ef2af9207ccb73ff9140e462bdf3b78d1a8bb08ec566811c41366e335ca521",
+          "bytes": 2768
+        },
+        "C/dictionary_state_services.o": {
+          "sha256": "e3e5abfd968b6ed6530446d426f2e38fac95bf1d8f393cd23394c4c9364ad4e7",
+          "bytes": 5184
+        },
+        "C/dictionary_view_support.o": {
+          "sha256": "e77e388f95d08501b25ae3186827664656f97ef2ed878915b831cd4e6be88042",
+          "bytes": 1232
+        },
+        "C/edit_proc.o": {
+          "sha256": "d2a60921ddc4069df987690005a1be633c33b96857e6c0784d0a04fed52163e4",
+          "bytes": 10596
+        },
+        "C/edit_viewport.o": {
+          "sha256": "3852a666732750d09a541eeaf66ea68680b7d0a69df7b2120317dada650848d0",
+          "bytes": 2892
+        },
+        "C/file_dialog_main.o": {
+          "sha256": "2ef1a2a42f3eb1b9810ea5f25d63c93b42b47d5382c250d0b10f976e90330f49",
+          "bytes": 8036
+        },
+        "C/file_dialog_paths.o": {
+          "sha256": "dfef8bc94db2a40704e343cd4fc71f8737f5f88c3edc8831262f7edc561c5489",
+          "bytes": 4140
+        },
+        "C/file_dialog_pointer.o": {
+          "sha256": "5077e1d9787e47d053930bb8b820f4643c8077a09d9869f9c704c946ddf3545c",
+          "bytes": 5540
+        },
+        "C/file_dialog_scan.o": {
+          "sha256": "d16dfbfe62d1f3a00cd6123f8f4c71a1bc8b1f7bb0b12af66cbc7423b72c4b82",
+          "bytes": 4392
+        },
+        "C/file_dialog_selection.o": {
+          "sha256": "d0aa18058cfe41afe1101b664dbe38a590dd9f8faa698fceef3c535f26d3ebd4",
+          "bytes": 6864
+        },
+        "C/file_dialog_windows.o": {
+          "sha256": "0f7351f707b17338fa4c54359ff8549982ee6646d7f7a400f8efc3d350dbb4fb",
+          "bytes": 5796
+        },
+        "C/fs_attributes.o": {
+          "sha256": "e485f9e0527100a48899f0fc29a8c66558dd056ecf587e0519cb2eab0aed35fb",
+          "bytes": 5960
+        },
+        "C/fs_block_dispatch.o": {
+          "sha256": "511d49a2b33e2eac187012ec0d673e0a3757b5b1000b67364d8666f1d3bc1f58",
+          "bytes": 2120
+        },
+        "C/fs_cache_writeback.o": {
+          "sha256": "6641a02a8bb25c5b28c8f819d90be975b29846d83f7b20506f4f9c8c58abe497",
+          "bytes": 7452
+        },
+        "C/fs_component_names.o": {
+          "sha256": "90b572cefcf234517e6d989602b884a4c63db9fa163fa768dc646b328e9fa193",
+          "bytes": 2280
+        },
+        "C/fs_device_format.o": {
+          "sha256": "fa6cef3ca37184db175f6db1b632f607cb963b8f35a1881e64372f2e3c38888f",
+          "bytes": 1424
+        },
+        "C/fs_directory_cache.o": {
+          "sha256": "53e7d2b88ce3309bc70a1ff5384f826446e22e6a572f1a138375a1cb496b0490",
+          "bytes": 3044
+        },
+        "C/fs_directory_create.o": {
+          "sha256": "cc18366425c338bb2f834bc627851bcd7f36ad51c1bc4165940eb0c6b7a11dd1",
+          "bytes": 6444
+        },
+        "C/fs_directory_delete.o": {
+          "sha256": "9136ba040be31e49ea68ae577894cc2f4e56c43f2a741afa6b2a04638d104612",
+          "bytes": 3224
+        },
+        "C/fs_directory_entries.o": {
+          "sha256": "e1a1a051cd97690820cf00a9c0e5b0d4418327f2e785970a1cc425943759c085",
+          "bytes": 2176
+        },
+        "C/fs_directory_iteration.o": {
+          "sha256": "a3ce534ea382a41ad30d4dc8350de4aaeff359c2ba143990f8724062e5db1f41",
+          "bytes": 4968
+        },
+        "C/fs_directory_lfn.o": {
+          "sha256": "ce178e8200115ebfd6c4721f7e25cc0c18528fc78a770756fcd401344d04ea0d",
+          "bytes": 5044
+        },
+        "C/fs_directory_mutation.o": {
+          "sha256": "9d8dc85653747470024e1edfc4c31e9d9c7690febbd84a55a06995bf9bfbcc84",
+          "bytes": 5892
+        },
+        "C/fs_directory_mutation_api.o": {
+          "sha256": "6c080a0eb393b54be16fa8a0c564c072bea558cda190f61c546ffe5439e7d3f3",
+          "bytes": 4016
+        },
+        "C/fs_directory_rename.o": {
+          "sha256": "04764e56b1c73aa1db1d58528e48d059f01d2240ee0581689827284ff83c0189",
+          "bytes": 3980
+        },
+        "C/fs_dma_copy.o": {
+          "sha256": "a7627938cc54fc274c48fbdda10b3c734319f2d56b6743be0009522f28c729e8",
+          "bytes": 1264
+        },
+        "C/fs_ecc_parity.o": {
+          "sha256": "efb72c1aabc2e8bfcf67a677dc0f99d3120203b296e6bc9760992bb6a9e5ca7a",
+          "bytes": 1424
+        },
+        "C/fs_fat_mutation.o": {
+          "sha256": "0d82b663e947a11c16d6c48bc764d28ae2fee789dd3bcb77dbef248151d6b439",
+          "bytes": 3488
+        },
+        "C/fs_fat_next.o": {
+          "sha256": "a90198aeeb1ff4c37e92f3bb9d6caf4800da789b0b0dd2ad9465db7d0b7ff60a",
+          "bytes": 2416
+        },
+        "C/fs_find_directory.o": {
+          "sha256": "a86b9747607b64a6ef4421cb1e012091f79ae481daec587a566fb02576e4dada",
+          "bytes": 4940
+        },
+        "C/fs_find_first.o": {
+          "sha256": "241657fc483bb8d54ad1361164ffd1fee7681ee0c75700f35c82550ef3101780",
+          "bytes": 6324
+        },
+        "C/fs_lfn_writer.o": {
+          "sha256": "c7e24429c0ccee9df2922b1f877286ff36c1ed01149486a4186036ca39d5b67f",
+          "bytes": 2332
+        },
+        "C/fs_match_component.o": {
+          "sha256": "a5fbd56a85d5cb45a6b23960dd657572e628c8c9135498fa18c52c308e3b96e6",
+          "bytes": 1928
+        },
+        "C/fs_name_codec.o": {
+          "sha256": "5f86c35e0317090811c6d2e3404193b3048c2380d7c7814c603cc72c7f0bc40d",
+          "bytes": 3192
+        },
+        "C/fs_name_match.o": {
+          "sha256": "6a14c1a39efa3d2ee52c9da6dc438ee7bab32c4db65c534dd21ef43b1d659c3c",
+          "bytes": 1848
+        },
+        "C/fs_nand_checks.o": {
+          "sha256": "8b26ff3308c78da76ea7c3e16d29cd527a45a1ca3e86ca49464114f2aa8b92cc",
+          "bytes": 2444
+        },
+        "C/fs_nand_read.o": {
+          "sha256": "a0e7f9244be618bfcdf1f98e04ddec1f5aac16046b465bed081752decc0fbd78",
+          "bytes": 2228
+        },
+        "C/fs_nand_write.o": {
+          "sha256": "f04dd469aa35622456792cb0ca8a37d4b4f106b21e8bf04c248806e655755628",
+          "bytes": 4380
+        },
+        "C/fs_paths.o": {
+          "sha256": "13904fbe1e52ec6e3efaee8bbdf96d79dd76ff395abdb754b77b2eb166b7289e",
+          "bytes": 5268
+        },
+        "C/fs_paths_init.o": {
+          "sha256": "4f1ffba6065594b9424e63fd184ec634111fb89e5dfce5820b0db123502370b5",
+          "bytes": 1524
+        },
+        "C/fs_physical_allocator.o": {
+          "sha256": "36f6cf5663639f1f014dabb9a81d6a95676547949cad2db5805d505ec2884d5a",
+          "bytes": 1284
+        },
+        "C/fs_physical_init.o": {
+          "sha256": "0e557bc166a71427e4ef6f46bf5bf2f92ea24ee03d615068eb1e4fe33140336d",
+          "bytes": 2124
+        },
+        "C/fs_physical_map_scan.o": {
+          "sha256": "c39f6a5a427c909d8fa80070d5748b49f126ea09c076607a05bee4067d9e7f7d",
+          "bytes": 1812
+        },
+        "C/fs_physical_operations.o": {
+          "sha256": "3b16d180c4c038097abe4a8a71057d30428483502835261cfc0fc7f3b7d956c4",
+          "bytes": 1864
+        },
+        "C/fs_physical_sector_read.o": {
+          "sha256": "09b81ae5704cc92e1766eee88a74cd939962537b8a48433cdfa5f7278145f936",
+          "bytes": 1172
+        },
+        "C/fs_physical_write.o": {
+          "sha256": "7c1dec6c8fd9d5158510b2bb0013baedecf8ed31c6c7cb0eb5eefb8dc5f064e6",
+          "bytes": 4676
+        },
+        "C/fs_position_read.o": {
+          "sha256": "26325f352ca96190249a39c54795eb2a2fd97f197a9c663b6b82b4ddd14fc9f2",
+          "bytes": 2588
+        },
+        "C/fs_stream_openclose.o": {
+          "sha256": "5d06443bbf5dad1c774f1123ad55b9360c89ba6d1a9b4df015c51996884467c8",
+          "bytes": 4872
+        },
+        "C/fs_stream_read.o": {
+          "sha256": "b8c373be1f7f3bfb4f671bb36169f22f7bc2f9cc3a6f1231ae720d87f56d572b",
+          "bytes": 3204
+        },
+        "C/fs_stream_write.o": {
+          "sha256": "56c6589e7573b4d33658889c9dda7fc969ecc626cde61bbe30823c7573754c78",
+          "bytes": 4092
+        },
+        "C/fs_volume_format.o": {
+          "sha256": "df38b680c06e329c91c896323acadaa6f9e15627118964f73247bf07ad946d9c",
+          "bytes": 3976
+        },
+        "C/fs_volume_mount.o": {
+          "sha256": "503290e3dbf0a3449e728d1ac40172bfd68d0db5a81dc30433b70efbaad7224d",
+          "bytes": 6120
+        },
+        "C/fs_volume_queries.o": {
+          "sha256": "19c7ababde7c8820620c7333026798f4b7373382d3845eaf9a0318c689bbe701",
+          "bytes": 2572
+        },
+        "C/gui_bitblt_gal.o": {
+          "sha256": "07aff6e6457df33129c0276fd72ebf31d218ccb4b45c37459b4c4b6ee1f40233",
+          "bytes": 1832
+        },
+        "C/gui_bitblt_pixels.o": {
+          "sha256": "eb84a3a40904e9aa8229344e591dc6694f356d273243779dd446986f78179ac2",
+          "bytes": 3236
+        },
+        "C/gui_bitblt_window.o": {
+          "sha256": "4f29acad9243aad1ee1bff7ef8f5b04d671981b165fc4e752b29ae7063c9fa63",
+          "bytes": 3340
+        },
+        "C/gui_bitmap_compile.o": {
+          "sha256": "7577aeb621ca041e174de405a397de83003e742d8146a3f3a734190e486c84b9",
+          "bytes": 1924
+        },
+        "C/gui_bitmap_expand.o": {
+          "sha256": "72ee3e097584b86d11b06ed65b40fc6932bf480793c0547361faad3f2e2bcc47",
+          "bytes": 3296
+        },
+        "C/gui_bitmap_fill.o": {
+          "sha256": "d56ad6e654c6937ce7a798a49dd8f53d0491d749c6bceb68cf47e3e0f37c64fc",
+          "bytes": 2280
+        },
+        "C/gui_bitmap_gal.o": {
+          "sha256": "27091946431ad8a86cda819cf37e4071cbb1121c764d4edbbe3ef40bad092455",
+          "bytes": 3148
+        },
+        "C/gui_bitmap_memory.o": {
+          "sha256": "38ac5304e20d967b18fbc2f9046d2e6c0295437cce14df48b2f91ee3970c37c6",
+          "bytes": 3360
+        },
+        "C/gui_bitmap_part.o": {
+          "sha256": "1c252d612c22e99386613522b3a61e180d55f5c075f5d412629d70c1af90736d",
+          "bytes": 2724
+        },
+        "C/gui_block_pool.o": {
+          "sha256": "6a57e6ca30ded9e7159db53b5c6f930e7c317d3a150829f99ad998c70264ab2c",
+          "bytes": 1452
+        },
+        "C/gui_caption_pool.o": {
+          "sha256": "cda40e416f528054fa4d3e110a1ed5b46fee807a33a44ab2d4fce1b74bd6c16e",
+          "bytes": 2544
+        },
+        "C/gui_caret_lifecycle.o": {
+          "sha256": "32b2cb17e32451fc24832a28ea6d98aa76c5b93204048853bb4729c0dab86215",
+          "bytes": 2120
+        },
+        "C/gui_caret_resize.o": {
+          "sha256": "dd017b897caf776ed0ab41dc9701f0e7799dd9efae23b027bcecc85acca1b6d4",
+          "bytes": 2200
+        },
+        "C/gui_caret_visual.o": {
+          "sha256": "29136d8d2fe1e172e3cc896068cee15e221007f72c7918af2ca3962d1af239c2",
+          "bytes": 2620
+        },
+        "C/gui_clip_regions.o": {
+          "sha256": "019fabdd74cbc483e0679eb2b6afbafba4351f7d10f1e7fa2a868bd89291ad09",
+          "bytes": 6076
+        },
+        "C/gui_connection.o": {
+          "sha256": "18d0d96319c3ec47675c1d32d19cbc2a5ca31f17cf6c10ad4d9bd0eabe15d5f5",
+          "bytes": 2236
+        },
+        "C/gui_control.o": {
+          "sha256": "0df84979ffcf73a56334c0e8bd6f00a1cc292c6214e32a73080fbc347c40c373",
+          "bytes": 4776
+        },
+        "C/gui_control_text_helpers.o": {
+          "sha256": "c14a1f6bba1d89cd66d36adc75e8e1a9be1e7fe1569c8b19a6b44d7e41d29034",
+          "bytes": 1652
+        },
+        "C/gui_dc_clip_selection.o": {
+          "sha256": "2eae17b6c67fb7dbb2feb66f70cb63f0b23f1a554bce83ff6f68ab7733d80d1c",
+          "bytes": 2664
+        },
+        "C/gui_dc_lifecycle.o": {
+          "sha256": "f90e3919eee56162ddb3c167b175c5df1d0d2a25a65322e08c7deab9fa7c75b3",
+          "bytes": 10972
+        },
+        "C/gui_default_dialog.o": {
+          "sha256": "60d2798a2f08df6d91b641bcf91305b3d87956bffdaacc6ba6050d5252490fb5",
+          "bytes": 3268
+        },
+        "C/gui_default_proc.o": {
+          "sha256": "62437434b19042b6c7d533068a7b4ea474ddeca9bd2aab74ed09b384c79e700a",
+          "bytes": 2008
+        },
+        "C/gui_dialog.o": {
+          "sha256": "986e329d2eeb5aba7c232ba20771d02ba56ee7c0e3b564ce61fd282cc532cca4",
+          "bytes": 3640
+        },
+        "C/gui_dialog_message.o": {
+          "sha256": "1b566258560025ddfde569c5373846a447d64836d28decc50323d13b899e751f",
+          "bytes": 888
+        },
+        "C/gui_dialog_navigation.o": {
+          "sha256": "42c771147e11b51a97e81085da886dc5b2499b1add8ece3af15959f45de4d8c5",
+          "bytes": 1276
+        },
+        "C/gui_dialog_ops.o": {
+          "sha256": "1a0ba9589485641fbf3140d3b0ef8b426422a0b350659649e3fdc212b4c2931f",
+          "bytes": 2096
+        },
+        "C/gui_dispatch.o": {
+          "sha256": "8bc2008fa0877e1dcbcb1aa44621ef21b8e75efbbeec186d443a213e7e4d77c4",
+          "bytes": 3260
+        },
+        "C/gui_display_transfer.o": {
+          "sha256": "9034b06ce56cd517dd020c3fc407021dac576a0caaaeea9efcfb700d4f250ecf",
+          "bytes": 920
+        },
+        "C/gui_edit_support.o": {
+          "sha256": "6c04723733296fe81078039e5fa54870c5ba572dc5c43a1f137c755f6f0a9763",
+          "bytes": 1900
+        },
+        "C/gui_empty_messages.o": {
+          "sha256": "edc210c6f2c6f3dc3d8d8e8ff920735fcd33e81561b692bd1ecb7b35b00f2575",
+          "bytes": 1052
+        },
+        "C/gui_event_hardware.o": {
+          "sha256": "d98ec57714b05541eee5a4d99e2b13baee4e522c8ea9b5758bb8fa206ca21f1f",
+          "bytes": 2692
+        },
+        "C/gui_event_input.o": {
+          "sha256": "6b5ba0120bce5ed9ca644667989a7ea9d2fdcd8e669ceec996f723004d329b29",
+          "bytes": 4080
+        },
+        "C/gui_event_queue.o": {
+          "sha256": "e52cedcdf2956fc4b67d162384892a3fc2ab273400b6b777235b7b89debaae2d",
+          "bytes": 3448
+        },
+        "C/gui_fb2_remaining.o": {
+          "sha256": "e71af6d2a01ec4f60b0af1a9696798bd7ce7450d8fab9a653de4fb80e7df4b4a",
+          "bytes": 4412
+        },
+        "C/gui_fillbox.o": {
+          "sha256": "0aa3d0e0a142e85c701060f164a09e5d4f25713928b17e56aca6a664d54706f8",
+          "bytes": 1868
+        },
+        "C/gui_focus.o": {
+          "sha256": "7e5f83899e6189ff5fb0b1762b24f5cf85e245e9e3c9f524f733a40403614d32",
+          "bytes": 2656
+        },
+        "C/gui_focus_rect.o": {
+          "sha256": "d4d911b37466d0f9e4e55e661ff9c54d8835c729cee32b92d2a9e2175fcb3404",
+          "bytes": 2672
+        },
+        "C/gui_font_match.o": {
+          "sha256": "a69a621a7f24684eb6b095d818bb1a98be40301bbd762302f1ef2f533bea6c71",
+          "bytes": 3468
+        },
+        "C/gui_font_numbers.o": {
+          "sha256": "e6d7d00121c8b6c86536450f4be7bda2eb1c03e0e8db25d09b06a6802643fce3",
+          "bytes": 1828
+        },
+        "C/gui_font_objects.o": {
+          "sha256": "3ac5a738ad179260be20035bf0b0822cb0bd12acf0f26d2236e77b958752e2d1",
+          "bytes": 3496
+        },
+        "C/gui_font_parse.o": {
+          "sha256": "461096525a03569589132893684bc08791841e2b84f80e4815e688cb7de0cbc7",
+          "bytes": 4460
+        },
+        "C/gui_font_registry.o": {
+          "sha256": "f8308afc46601d3fb2efc83b14110d5533dc779ff2dc957d30175a7d8c4df046",
+          "bytes": 3748
+        },
+        "C/gui_frames.o": {
+          "sha256": "aa1cf49280eef06f4df37d3cb69c91bf3519a4ef02df366057ca4a6d9fb7c637",
+          "bytes": 6640
+        },
+        "C/gui_gal_color.o": {
+          "sha256": "112faff602a3a2275d30a7f0a027175d1119eedb54509a5448383ccceaf944f7",
+          "bytes": 1720
+        },
+        "C/gui_gal_drawing.o": {
+          "sha256": "6f730de25bbb535c59a1cef09c121bc35d618806f64213de45314799eb51c01f",
+          "bytes": 2260
+        },
+        "C/gui_gal_properties.o": {
+          "sha256": "50b1e4da4d5888291ce97bd58f3f3fd98ab8f0be2b1164a54248b3db96a34f26",
+          "bytes": 824
+        },
+        "C/gui_gal_transfer.o": {
+          "sha256": "e5ee9157311f5eed0f1bbfbdf46b888b62f90a5cc68cf57e910d0047d514dc10",
+          "bytes": 2536
+        },
+        "C/gui_gc_clipping.o": {
+          "sha256": "f4553e25b9cce1557de182c5417fce45578724295ae1ce154aad74c57c3905ad",
+          "bytes": 1884
+        },
+        "C/gui_gc_lifecycle.o": {
+          "sha256": "4e298e7c0677ceeda0e3b882c16a30b51607ebaf64e334571873c3499870ccd1",
+          "bytes": 4724
+        },
+        "C/gui_gc_lines.o": {
+          "sha256": "d73a33fc045e9619b8f478dfb8fcf08e17bb466cc7e8c76de65eae63f11710c9",
+          "bytes": 2084
+        },
+        "C/gui_gc_palette.o": {
+          "sha256": "e1d9713c4bb0fded982c0fea101f5293a308874ef898aa49654b19da87b35609",
+          "bytes": 1036
+        },
+        "C/gui_gdi_outlines.o": {
+          "sha256": "4f95c7db934bdac64c0950fa80d60cfa8b6756f9fcc686c0cc0b8263b26981d6",
+          "bytes": 3176
+        },
+        "C/gui_gdi_pixel.o": {
+          "sha256": "a40167164de6d7f211767bde36d106817fcf50e99a6540d0b2bae097c90930e5",
+          "bytes": 4000
+        },
+        "C/gui_get_message.o": {
+          "sha256": "0e80567b9d874d771f3462fb0776672e1ac5d56ea8c70fe24b74d82528d64ad4",
+          "bytes": 3188
+        },
+        "C/gui_gif_control.o": {
+          "sha256": "770bd44f2a4da45a7b8257d91b108156bf4165893449eafcb362ee73c29524ec",
+          "bytes": 2204
+        },
+        "C/gui_gif_image.o": {
+          "sha256": "4e328fa1033f47557dd0e1b23f538c6edee3d9d8de4aeae2ae72cdc3f78a0498",
+          "bytes": 1512
+        },
+        "C/gui_gif_lzw.o": {
+          "sha256": "a02559928fef63af2d5d9d12b2415bf8a8aae5efb60c5432bcf82817c65c38bf",
+          "bytes": 3008
+        },
+        "C/gui_gif_paint.o": {
+          "sha256": "b529db03ec662697b405b57d52c9671cabf67c2f3135b0af1906e48322b3e398",
+          "bytes": 3056
+        },
+        "C/gui_gif_stream.o": {
+          "sha256": "7fd1db84ce3e18b6323785af34aa7abd2c6698affb13be8c7c23ae0fa4476841",
+          "bytes": 1668
+        },
+        "C/gui_help.o": {
+          "sha256": "2b1033a1f2c00969fa08f1bf01ba044191fcf807e746844f954cbb94ebdb84e1",
+          "bytes": 3176
+        },
+        "C/gui_hw_copy.o": {
+          "sha256": "63a66716357279d56fa5e12b34e334cdb07394e30886ac26d237f3ed43a39f7b",
+          "bytes": 940
+        },
+        "C/gui_icon_draw.o": {
+          "sha256": "3eb74775b846c83d0a8b76a983ddd00415985c367ce31e58a638204c47b9f9a6",
+          "bytes": 2472
+        },
+        "C/gui_image_area.o": {
+          "sha256": "89f242c381a2d8ba4d11472d499aadc54e61fca0d68e860593c4092461327a11",
+          "bytes": 2724
+        },
+        "C/gui_image_format.o": {
+          "sha256": "e199a1b185bc5fa836a2259330dd543fa9963b46d2a8f1d40436375f62c045bc",
+          "bytes": 688
+        },
+        "C/gui_ime_characters.o": {
+          "sha256": "a10502e662fc402a80bbe1f6a3ea18117cea9f089cf489e6145339db5b2b916a",
+          "bytes": 4760
+        },
+        "C/gui_ime_host.o": {
+          "sha256": "a4f9b8247971b1af890bc34a0d4819d3c5989efc93eef131fa1e2eebb60ee870",
+          "bytes": 2748
+        },
+        "C/gui_ime_keyboard.o": {
+          "sha256": "bafd97c72a67a2092d7b2d941efd8881057711e3fc6fa9b87fd60a620339254b",
+          "bytes": 3812
+        },
+        "C/gui_ime_main.o": {
+          "sha256": "98208d4a3a116b19187dcdddf33d4aaa310619b75990ab571716081316e1ff8e",
+          "bytes": 8588
+        },
+        "C/gui_ime_open.o": {
+          "sha256": "07f7dc4227c212a2f4331ce5520b926dfdc4710bbbe07247a65c5982bd203432",
+          "bytes": 3912
+        },
+        "C/gui_ime_paint.o": {
+          "sha256": "f42801b9a78aa12aa44377dcd6a95dfe43c44343d1a1121784d9f57bb030ea4b",
+          "bytes": 4584
+        },
+        "C/gui_ime_render.o": {
+          "sha256": "76b4ad2643b1dcec8aabdb4ed805578f377070fc35e50492b27e2808b809be81",
+          "bytes": 3132
+        },
+        "C/gui_ime_selector.o": {
+          "sha256": "4f812fea772964a51245f3e8c151b4056d23b111257b99bf37696c030953811e",
+          "bytes": 4164
+        },
+        "C/gui_ime_state.o": {
+          "sha256": "33edcd42e83c2a9359a8fb1be62b5153ab662f40a25fb0645eef50840b2abf26",
+          "bytes": 2044
+        },
+        "C/gui_key_translate.o": {
+          "sha256": "75992c7b16f3b34a9dcfb79f2f92d62d638771653db39bb7a3ffe72b6c0ecc46",
+          "bytes": 1964
+        },
+        "C/gui_lifecycle.o": {
+          "sha256": "9d54cab4a1ff195a055fe0bafda9980a2bc846c2ae05f552fb0c66114114f904",
+          "bytes": 4596
+        },
+        "C/gui_lifecycle_classes.o": {
+          "sha256": "40f5bf2a0d004edb801a3463ea01f743bf25307f22876a26408f8587132da105",
+          "bytes": 3476
+        },
+        "C/gui_lifecycle_colors.o": {
+          "sha256": "060442dcb8ed23de3f77e07f6b340f3e4d95a8f37251a44133a406af7b8cae0b",
+          "bytes": 1920
+        },
+        "C/gui_lifecycle_desktop.o": {
+          "sha256": "ce8e2a22110177f1497c33a5794c4acebc41bc5b1a305b76c81b4ea5f7d4234b",
+          "bytes": 1984
+        },
+        "C/gui_lifecycle_input.o": {
+          "sha256": "dbf7ac03172f889a44a6cee1669b7bc4245ac43e8c8a7ffb3df7ee9b4d8e5e1d",
+          "bytes": 2796
+        },
+        "C/gui_lifecycle_registries.o": {
+          "sha256": "2be5d7ce1411991cafd0aadf21f252d46257bc87bf6ccfca168493f5d6e2575e",
+          "bytes": 3548
+        },
+        "C/gui_lifecycle_vbf.o": {
+          "sha256": "2cda3fe18ce32931d897cc048579435a46e5035f493b36eb9a6e31d124fe0897",
+          "bytes": 2696
+        },
+        "C/gui_main_window.o": {
+          "sha256": "fc7bb0c13d0ab1787170f2ae20efb4ffdc940351bc372409d192b7cce427df0a",
+          "bytes": 3968
+        },
+        "C/gui_mapping_points.o": {
+          "sha256": "169173765fd625e8e46a2fd4feadbba7163aff2b00b25dafd6bbeacbad63eeb5",
+          "bytes": 984
+        },
+        "C/gui_menu_bar.o": {
+          "sha256": "d862d194fbca8efcb007951341c5b13c5d8114738e90a9da965cc799913fc0b4",
+          "bytes": 4456
+        },
+        "C/gui_menu_coordinates.o": {
+          "sha256": "7bd24b13fd5fead24a95a1c58bd75190a77996c911da8693921eb685de046865",
+          "bytes": 692
+        },
+        "C/gui_menu_create.o": {
+          "sha256": "b5070c2a8c3b30dfb055c0453d424d282523a30df8c547ac07e08aab3f4ef319",
+          "bytes": 4176
+        },
+        "C/gui_menu_paint.o": {
+          "sha256": "2b89b6acaf4653bf05bd2fb33e6b52e4a3caaa66b403764542f9b128e8c84aff",
+          "bytes": 3832
+        },
+        "C/gui_menu_popup_helpers.o": {
+          "sha256": "65445e60dbfeb9a72070f08c58faa747db0f8921b3a2dee61460101f77634233",
+          "bytes": 2824
+        },
+        "C/gui_menu_popup_input.o": {
+          "sha256": "43f1ec16a91a98f3007827d382b14248f88409036d9466a8cc1257ad025e8287",
+          "bytes": 6784
+        },
+        "C/gui_menu_popup_layout.o": {
+          "sha256": "1cc072ff9f1a7aaed1a04a643f4563c76fd9b83d5e32bf3e2cc2c7d881f2c4eb",
+          "bytes": 1960
+        },
+        "C/gui_menu_popup_paint.o": {
+          "sha256": "fc8cea00f951f2ee9575359c055613673e3cbb6ec0f02bb80343167ebadd8888",
+          "bytes": 5392
+        },
+        "C/gui_menu_query.o": {
+          "sha256": "e7c80ec08ba6b869adabebcee9f160f556c3a437dc7d2671435594f3bd3be94d",
+          "bytes": 3884
+        },
+        "C/gui_menu_system.o": {
+          "sha256": "65e548bde5f8e11996db8fb4317ac0c2f0ba001e432bc5d2c5b7c524b9f1887e",
+          "bytes": 1816
+        },
+        "C/gui_message_poll.o": {
+          "sha256": "90269aeaf4ef5e4b615be58629ead096118bd0afcd1b6d06027d5370f6cd7fb1",
+          "bytes": 3316
+        },
+        "C/gui_messagebox.o": {
+          "sha256": "a5885cf60d32f1ab16cbdd69e06d0986c2e6b54ed7df05c70a0169da05f3d5cb",
+          "bytes": 3876
+        },
+        "C/gui_messagebox_geometry.o": {
+          "sha256": "df2a014014f0286eadc588eb7638e920672cedac99856a4794c7dbeee40752ac",
+          "bytes": 1064
+        },
+        "C/gui_messagebox_hook.o": {
+          "sha256": "aa180ae06a9122867a372120f57ab5a0207fa74c50572941bf59fb53aea26fe1",
+          "bytes": 1228
+        },
+        "C/gui_messagebox_proc.o": {
+          "sha256": "f49ce48e80fefedbb16e966f0c1f569f79e9b11fd6e846211ab19bff6da64522",
+          "bytes": 3284
+        },
+        "C/gui_messagebox_support.o": {
+          "sha256": "4ae65d19100aeff9afdb83ac2211aa9e5d89d4823cd602f7d589d301d244e345",
+          "bytes": 2016
+        },
+        "C/gui_messages.o": {
+          "sha256": "fb832595f11df30fa250192e23ac207e5d15926441e053dbe03eb15f84f9d151",
+          "bytes": 2492
+        },
+        "C/gui_multiedit_gdi.o": {
+          "sha256": "86590e923dfcac63085a5f12364f8e26dcec83a785723738b204615920c8ad27",
+          "bytes": 2628
+        },
+        "C/gui_multiedit_lines.o": {
+          "sha256": "41b7f7fd739509c32d7aefd5d2efcc54be67e5dd0379dba00beb03cf5b3b447b",
+          "bytes": 1336
+        },
+        "C/gui_multiedit_metrics.o": {
+          "sha256": "fa6e431d03f0562c6376978c1b84f8626af0aa877c1d3e20d2ab7d8c804a665d",
+          "bytes": 2872
+        },
+        "C/gui_multiedit_navigation.o": {
+          "sha256": "c00de024aaa7242e605cb8dc97ce31111af89552fe9c7a711955e58612bd7ec6",
+          "bytes": 3900
+        },
+        "C/gui_multiedit_paint.o": {
+          "sha256": "30b1f4917d329b42d4d10c4e6fdec86eaca1f16449b54effb815964206794b31",
+          "bytes": 2256
+        },
+        "C/gui_multiedit_proc.o": {
+          "sha256": "dd745f21444a7a8011bc30d4c56383b7ca6596f657bf6fd650f1777993ec7b10",
+          "bytes": 27052
+        },
+        "C/gui_multiedit_text.o": {
+          "sha256": "1927d2e0f23b1f533cb7095da713528c6f1008f5c9aa3acec0206f25c3272eb4",
+          "bytes": 2448
+        },
+        "C/gui_multiedit_viewport.o": {
+          "sha256": "a4c081b4ff7a7809838e8344fd656a12a8ce3dc3443d7b36b28e849b3bf26540",
+          "bytes": 3120
+        },
+        "C/gui_objects.o": {
+          "sha256": "5d9b219463e0acfcf3e2d651570c832891c58f70dd89f7480808547fea412078",
+          "bytes": 3568
+        },
+        "C/gui_packed_operations.o": {
+          "sha256": "8e00ffad8731ebffd2b58a6bb4d15db27106a5312e9b6da176035bb17d259f9e",
+          "bytes": 1820
+        },
+        "C/gui_packed_rows.o": {
+          "sha256": "bf41e6e52adce990635e954c4371d0a82935a68bc86013be92a33cfc75fff9aa",
+          "bytes": 4076
+        },
+        "C/gui_paint_invalidation.o": {
+          "sha256": "97b7a2b0c3f67b6227915e6428e85eb4edb95a5cd715fccda24a163e25d875d7",
+          "bytes": 6152
+        },
+        "C/gui_power_status.o": {
+          "sha256": "f45918ec51b58db546e106bd76b390c656ec2a0f48c8daf0422cbef9b0fac86e",
+          "bytes": 1124
+        },
+        "C/gui_progressbar.o": {
+          "sha256": "c2a8fcd23ec8e4b40f4b1fbf97f670147500d5a1a63fcd2c4d8fbc93bf4a623c",
+          "bytes": 4608
+        },
+        "C/gui_queue_lifecycle.o": {
+          "sha256": "fb3d65efcdf8cfe106c86470386f6d098a54893ad351d050a8dada0de0b57b0b",
+          "bytes": 1868
+        },
+        "C/gui_raster_pixel.o": {
+          "sha256": "c514625b56c7836d5d800d6f8592a68ab4eff74b927350c85a2b59fb62d3ebe3",
+          "bytes": 2752
+        },
+        "C/gui_raw_event.o": {
+          "sha256": "c4f3179a329fd39e43e709d5502e71a84561989757ca419ebe86ca4b780cdbc9",
+          "bytes": 1184
+        },
+        "C/gui_rect_reverse.o": {
+          "sha256": "7b67debe9fe800fb435ae99f931a082db3edcd49321cc24c59be33523df42306",
+          "bytes": 2444
+        },
+        "C/gui_rectangles.o": {
+          "sha256": "201aac8016d7f97a22b301aceff9417dc666578dea53db114dd13cac1a1b30cf",
+          "bytes": 3660
+        },
+        "C/gui_saved_box.o": {
+          "sha256": "d12c2a90e9dfe58236a0831e512922f5615a54038c9990cf872348df5e3e8e56",
+          "bytes": 2620
+        },
+        "C/gui_screen_restore.o": {
+          "sha256": "b8e1a190b3a8acef31ea1cd11976e7b316d0a37ed5c6fa647f8aa3c891fd805a",
+          "bytes": 1248
+        },
+        "C/gui_screen_save.o": {
+          "sha256": "53a81621c525fb1897838a2cc1942ea1989224c41dce45a4f3994194e489d6fd",
+          "bytes": 812
+        },
+        "C/gui_system_charset.o": {
+          "sha256": "0599ec775e4ed3b7191b835f33e03cb44595d6b1b9e24673e5c632345d886119",
+          "bytes": 676
+        },
+        "C/gui_system_font_metrics.o": {
+          "sha256": "a9283c482f6362b0adb9f3b01025520732cdddae79483dc8627463e27d38b578",
+          "bytes": 1140
+        },
+        "C/gui_system_screen_stack.o": {
+          "sha256": "b6916cb6e0c2fb684570a76b3e47cf3788d5bb81f8d397611a444216842286c7",
+          "bytes": 2156
+        },
+        "C/gui_system_tabbed_text.o": {
+          "sha256": "9dce89598d9e8aa1943594ca9ae05e2ddb90b1fa02d9fd6365a0c2207de96acf",
+          "bytes": 1600
+        },
+        "C/gui_text_byte_boundary.o": {
+          "sha256": "1a2c2cab9cf32dbbe8abd2b98f8bca457fb6e45eb278c5ff2cc156b0bfb0371a",
+          "bytes": 840
+        },
+        "C/gui_text_charset.o": {
+          "sha256": "d30a3fe1af824e9c84d0c246fc4b69ffefc50c2f7419e1353db3868d0f8424d6",
+          "bytes": 1852
+        },
+        "C/gui_text_core.o": {
+          "sha256": "4c24853f31eda143a22bd7a1fd2285ec746f4862e095a7336577a5ef1fcf9301",
+          "bytes": 4456
+        },
+        "C/gui_text_draw.o": {
+          "sha256": "0caa353e89d49fd0506aa26c93b57404e38eb940e1f1138da51447316802d345",
+          "bytes": 5060
+        },
+        "C/gui_text_raw_font.o": {
+          "sha256": "4da763e241648e7bda4c931ef29df9b053616833f61b2a84c0a33d1a31ccbcbf",
+          "bytes": 3556
+        },
+        "C/gui_text_word_charset.o": {
+          "sha256": "4001b8cb1050f26d53b84ff5ae103b767fbc4aee79fa3daec66f158418df8675",
+          "bytes": 2172
+        },
+        "C/gui_toolbar_items.o": {
+          "sha256": "e4a3eae1ee9688a11034eaf863a0f9428255c204be3b754e2e2756db1c615a09",
+          "bytes": 1652
+        },
+        "C/gui_toolbar_paint.o": {
+          "sha256": "69b52d0a53dca5a96130278bb5f641111ac8f67d059e62059e4e0014841cb109",
+          "bytes": 4908
+        },
+        "C/gui_toolbar_proc.o": {
+          "sha256": "fd249b9753c2ad739dd9c7d2b98bb805b9d6e4c6b5279c41af3c1f73593134ed",
+          "bytes": 4724
+        },
+        "C/gui_treeview_items.o": {
+          "sha256": "f4194eaffce69be26145e2514d4782f039d54092ef7f4bb5833298a76b58f62d",
+          "bytes": 6952
+        },
+        "C/gui_treeview_ordinals.o": {
+          "sha256": "35101a1a922ac66a19dc51b75e548f3b4ff405c2d6925c6a735e22cfa16e41c6",
+          "bytes": 1636
+        },
+        "C/gui_treeview_paint.o": {
+          "sha256": "d9174bceabb8f767f4e78d09f3c756b2472f59fa335dc2347992157fd288a749",
+          "bytes": 5740
+        },
+        "C/gui_treeview_proc.o": {
+          "sha256": "71b7d087e31fd4e058e42c72df6918496d26d1e66ac324f2f3d05bff8678f79b",
+          "bytes": 10976
+        },
+        "C/gui_visible_regions.o": {
+          "sha256": "2a4e02c96aa2575e1d6b8b5b3da059f68ac92bf16652d38d491dfa767fcf1538",
+          "bytes": 6148
+        },
+        "C/gui_window_classes.o": {
+          "sha256": "871fefbdc15497ef10edda29280b1333ceb6546bd22ddba4513ae96b19176542",
+          "bytes": 5988
+        },
+        "C/gui_window_default_core.o": {
+          "sha256": "b29849ea6b90f2890886717f68c657ee559b6676ecfc988f3ec35cd0afa6d30e",
+          "bytes": 4448
+        },
+        "C/gui_window_geometry.o": {
+          "sha256": "25f20e019fa3a64bc8ad6ee4b899756f9387c80fc91e3ea68b784adbee9ba06d",
+          "bytes": 11724
+        },
+        "C/gui_window_input_scroll.o": {
+          "sha256": "54e8f227ac4d5a97bc7aa97d6ba1ee84f099cc419b1f544c70f71be68c27c2eb",
+          "bytes": 8680
+        },
+        "C/gui_window_paint_text.o": {
+          "sha256": "6873ecc2c1fc6b49fec7236118eacb1c43e58667f96f3314b9359d078a87e93b",
+          "bytes": 9208
+        },
+        "C/heap_statistics.o": {
+          "sha256": "132dfc6d94f737ee6435b90b1f29127242462c55efaff1ee078aba8c0ae6cffb",
+          "bytes": 928
+        },
+        "C/input_calibration_math.o": {
+          "sha256": "7a27875a4b5b65d250135a869d989419851bab4135769bcd8698d3fb2f72ea71",
+          "bytes": 4264
+        },
+        "C/input_calibration_pixels.o": {
+          "sha256": "3177663de12831a51167c48407747d3977eb22504562bafb1110dfa43de65e8a",
+          "bytes": 2164
+        },
+        "C/input_irq70.o": {
+          "sha256": "d668a88c76290b7a6294d4de71899c03513672ece756ae3e337fc7549ea64323",
+          "bytes": 1740
+        },
+        "C/keyboard_override.o": {
+          "sha256": "0c100c14cccee7efcf5188b60796bc7ce71144a1f2561888498828853e28db70",
+          "bytes": 664
+        },
+        "C/launcher_daily_tip.o": {
+          "sha256": "ac73954931f91e3fe1160a3079b889d287e0f85c2f76f39ec1f22038bc83e535",
+          "bytes": 5300
+        },
+        "C/launcher_downloads.o": {
+          "sha256": "64fc8626ed2966cd425039483f478eb56f1a267e20f98d543a96fd80f0b8ea21",
+          "bytes": 3252
+        },
+        "C/launcher_flow_geometry.o": {
+          "sha256": "d2e29ad4762ccf77ea6906bdb976f305fa4fcb3f1b6c69301e5cad4a4f04b69f",
+          "bytes": 1548
+        },
+        "C/launcher_font_reload.o": {
+          "sha256": "fa5a3c2716c1d73c2c1a773c1cc9f20bafbb10cd87dfa6eb65fda5d0502af4ad",
+          "bytes": 1380
+        },
+        "C/launcher_home.o": {
+          "sha256": "170f858ebb31d63cb9f7da40545082441756bf2f291dcbea5c958cc29afefcee",
+          "bytes": 7264
+        },
+        "C/launcher_policy.o": {
+          "sha256": "214f0a78654b3a6f308214ac70bdc040bbce621a6645f7bec0314185ecbe7546",
+          "bytes": 6364
+        },
+        "C/launcher_program_loader.o": {
+          "sha256": "4f04b15b48f28bcdeafc78f9a86b28b56ca20701cbf1efcee8dc91527fd123b8",
+          "bytes": 2652
+        },
+        "C/launcher_resource_access.o": {
+          "sha256": "65a0c0c03875b1d61eba0961fc5b5618790d6c82060842da7bcf1a706c0bb650",
+          "bytes": 6748
+        },
+        "C/launcher_usb_panel.o": {
+          "sha256": "bbdb27e83cf745c7be210ef6a9b505ce17082231f8822a0c04f22b7b074aa38e",
+          "bytes": 4908
+        },
+        "C/lcd_brightness.o": {
+          "sha256": "3973a18db5baba55ffec0510d14a07f687408faad3eed800e1d7ae04d0d3bc57",
+          "bytes": 1540
+        },
+        "C/listbox_geometry.o": {
+          "sha256": "f610a268975886806e7f7d2732d9937e8eb13e791b1f38381be6465e9e38c5e0",
+          "bytes": 2428
+        },
+        "C/listbox_items.o": {
+          "sha256": "6d61ce2478ce880343ac752cd86e0d749640c244ba62b2262f6bbf1db7a95320",
+          "bytes": 3044
+        },
+        "C/listbox_paint.o": {
+          "sha256": "e715f519d345c201c562e1e41503824874e0f9b4c55819f884835ed6aa326f10",
+          "bytes": 4076
+        },
+        "C/listbox_proc.o": {
+          "sha256": "3973ea6536d23c06722b9ac7c7db29f6b53620d98161b5950b38a94063f4791e",
+          "bytes": 13984
+        },
+        "C/listbox_registration.o": {
+          "sha256": "a59b8098d722c8e67329f535fcbc1cc88a08a46ee39389bde96c528115573cea",
+          "bytes": 1316
+        },
+        "C/listbox_scroll.o": {
+          "sha256": "6dc62a94cea310fb373129bc432df256c2ef9c8917eb6bc11826a934ee2cbf3b",
+          "bytes": 2224
+        },
+        "C/listbox_search.o": {
+          "sha256": "463d7d4693339648bce2be9ca6aafb4992521797a08f7946c63feee9bcfee17a",
+          "bytes": 1684
+        },
+        "C/pen_capture.o": {
+          "sha256": "c4a75ce026969c7ced157d910bfbc1af33e07ebba40cbf1c89614bf919080a25",
+          "bytes": 3500
+        },
+        "C/pen_evaluator.o": {
+          "sha256": "bc3e7ad98a2fa8ec5a00d63fab7110758469ad9a1d02b97db192eb5c29de40dd",
+          "bytes": 2740
+        },
+        "C/pen_features.o": {
+          "sha256": "228dd402933fff8eb77b0b28a8cb5b86d5bee2f7e19d9ee59e7745fda7d1649d",
+          "bytes": 2812
+        },
+        "C/pen_math.o": {
+          "sha256": "03ed1dc48a2dde7765027fb7526f1a544d279e91045371476dda79b38ed48d63",
+          "bytes": 1416
+        },
+        "C/pen_model.o": {
+          "sha256": "cfb6f1089341adeeba28efa15876a18ae4993f1f922d4fdefc6c5e2e2b6f3d51",
+          "bytes": 3096
+        },
+        "C/pen_normalizer.o": {
+          "sha256": "cf122fa6581d9f5fe285726bf66300bb97fd8818648026801b48df1bf540f295",
+          "bytes": 2032
+        },
+        "C/resource_directory_walk.o": {
+          "sha256": "abca7d3d18c86d1dc2195e77975daccfa56895c811b4a0a658dfc2eb2d0ab05d",
+          "bytes": 6068
+        },
+        "C/resource_filecopy.o": {
+          "sha256": "a76740d8440fc0b83608b1ea63dc8545ae71a59e37e3e30aa533e7975e0941ae",
+          "bytes": 3528
+        },
+        "C/resource_lists.o": {
+          "sha256": "e569ea0559dd16eae05d473940035c6dd62b36bf79e97811c3433d3558de2fd9",
+          "bytes": 6676
+        },
+        "C/resource_main.o": {
+          "sha256": "55a391881c9fe1e8ee66d52e3052537406a6275856ca270f059c21e2731a6791",
+          "bytes": 6764
+        },
+        "C/resource_paste.o": {
+          "sha256": "8d0c89e7bdb6ee0495a9883204e4c9c4c3ce68a53179c36914ba3c05753048ab",
+          "bytes": 3964
+        },
+        "C/resource_properties.o": {
+          "sha256": "4271202183bc3d3172bb8a11ea37dd198cd551608d09de93fafeb2b4f0d78336",
+          "bytes": 6384
+        },
+        "C/resource_rename_window.o": {
+          "sha256": "6fbc22834d94d7416f1307a5cbfedeaed0ac861e717628b7a544c0c2c2037374",
+          "bytes": 3700
+        },
+        "C/resource_selection.o": {
+          "sha256": "3e6d3db373c194ca7a97f6b0300c881ee5ca0bb75e3be05a9ac4750008a17214",
+          "bytes": 5604
+        },
+        "C/resource_shared_state.o": {
+          "sha256": "8db488af559f2b3e6df0844c789d0a3139fa57b008bd6d6a93288468228a9d55",
+          "bytes": 1376
+        },
+        "C/resource_windows.o": {
+          "sha256": "0b5f1af55b7bd4faced1ac8f8e5add5396052d3500e8e0eb8600c0c39dfd3d64",
+          "bytes": 4316
+        },
+        "C/ros_clock.o": {
+          "sha256": "af973ae11dab42a312efd89cd3bdde97a05d79aaa20da4f77044322d9d019785",
+          "bytes": 2388
+        },
+        "C/ros_flags_mailboxes.o": {
+          "sha256": "e3cee96d0f1e9bb4f2ee3184dcde62fccd6141c33f76986473afdc023c55ac38",
+          "bytes": 6292
+        },
+        "C/ros_init_cpu.o": {
+          "sha256": "dee9ef77b7dfc658669b911de8a4dcff34a072ac48b6cee75378353a1492a928",
+          "bytes": 3920
+        },
+        "C/ros_irq.o": {
+          "sha256": "b0d479dfb18187d5534b228e0646f7199a43c0461290cce98c7f139bddf094a2",
+          "bytes": 3664
+        },
+        "C/ros_memory_pools.o": {
+          "sha256": "1f148edaa02b14f073e9a6d90b43ba67a7b599ad058939427a17919b828c4373",
+          "bytes": 8016
+        },
+        "C/ros_message_buffers.o": {
+          "sha256": "90fce6072979f913bc6dc8efc87e81637563faf52c020aafd43b24801c95fe31",
+          "bytes": 5420
+        },
+        "C/ros_misc_services.o": {
+          "sha256": "abc3f58641509eb0428a77e58a9ad584b2d2337f10320b5735ac199e74728447",
+          "bytes": 1556
+        },
+        "C/ros_scheduler.o": {
+          "sha256": "7b00202e7edd621dbd7887a19cfea66dd0cd14177e9e7b6b2b31c1d7f0321714",
+          "bytes": 2296
+        },
+        "C/ros_sync.o": {
+          "sha256": "af37e342a979179e4f36b47b9e4275d7ade31ae2dd354cd8b6cb8a4a1e8aac5c",
+          "bytes": 4100
+        },
+        "C/ros_task_control.o": {
+          "sha256": "7322fb1e1e9d83d162764adb089ece689e883c162caba76cbc17c3936d88e7e4",
+          "bytes": 6708
+        },
+        "C/ros_task_lifecycle.o": {
+          "sha256": "2bcfcdd7f8f4e78c756e331b0e57fb04467964000b4ea522cbe0707b25bdc863",
+          "bytes": 3500
+        },
+        "C/ros_timer_services.o": {
+          "sha256": "dbe5191a7c69e2d9d48350c4a34218af1633bd184ebc33c8932b9211fd356e0d",
+          "bytes": 4752
+        },
+        "C/ros_wait.o": {
+          "sha256": "bffc49952be994d20470e4b1ad06710ceb82d09f4eb7d13575dc27564e262711",
+          "bytes": 4780
+        },
+        "C/rtc_calendar.o": {
+          "sha256": "4049f62bb2a06207511e82a67e0f75b6c500455948c176b111c3764d8858de9f",
+          "bytes": 2464
+        },
+        "C/rtc_counters.o": {
+          "sha256": "9a604a0047ac0317600babfd99539c9e38ddf03a4b6221950bbfc8aeb81080bb",
+          "bytes": 1316
+        },
+        "C/rtc_datetime.o": {
+          "sha256": "79d458548808fc24765ba418008eef73b318d8967e344be1fea7b22be2e185df",
+          "bytes": 2620
+        },
+        "C/runtime_console.o": {
+          "sha256": "60f7f7beb8873600ce0c0a931f18234bde82e97e1c15007e6c8da19f33a48b5a",
+          "bytes": 1192
+        },
+        "C/runtime_console_startup.o": {
+          "sha256": "b0cb8e2dbadd42fb1d1c40fbaa3dc82fb7c03330f363af6528f608e198a16912",
+          "bytes": 1464
+        },
+        "C/runtime_ctype.o": {
+          "sha256": "642b9b5fe941741a212cc0cb14d5b55451dea418074de5a6162bf8bdd293b2c3",
+          "bytes": 664
+        },
+        "C/runtime_double_absolute.o": {
+          "sha256": "6daa6244536a21fc6a7cc37d771dc9685a7aaef0981bb4507049507c1d0958c4",
+          "bytes": 676
+        },
+        "C/runtime_format.o": {
+          "sha256": "9f1049610a2f254b8d3f9c2be89a908770044f0b28ac423884bd2d37165a6d55",
+          "bytes": 4260
+        },
+        "C/runtime_format_float.o": {
+          "sha256": "72272d46cadd76da662766970a57746af0ddafdbcf33f899f057d4a90c09a9d3",
+          "bytes": 4400
+        },
+        "C/runtime_heap.o": {
+          "sha256": "8c2e19a87ad14886b1d7fcbf3b28291d2edf3db95d0dd2ed86166dd0310a243e",
+          "bytes": 4112
+        },
+        "C/runtime_initialized_data.o": {
+          "sha256": "0faddcd81df2e7b2be7b7d61f3cc79245190f811c2cfd03fecdcb12d14e9fd97",
+          "bytes": 688
+        },
+        "C/runtime_integer.o": {
+          "sha256": "af3844f69020b7a0dbc1af53449e8bbe8a6c73006c8e65ac118b8024168a04e8",
+          "bytes": 2596
+        },
+        "C/runtime_memory.o": {
+          "sha256": "21c5b6a9d271c17e2983f2733462c98dd237702cda5fb84c8caf98d3de8cbd47",
+          "bytes": 2148
+        },
+        "C/runtime_memset.o": {
+          "sha256": "66aeb540943d2f533bfed1cd10d49b9f95c684ee51111b619adfbf585adc9675",
+          "bytes": 664
+        },
+        "C/runtime_quotrem_pair.o": {
+          "sha256": "3f171779002e07ff0c4175c72b2af0e057054fdeb1a486a0c8c281fe14d765ed",
+          "bytes": 1068
+        },
+        "C/runtime_soft_arithmetic.o": {
+          "sha256": "6d6ce1612358d581d6cd8b4917e99998c3710898d38e06d37963230bd9923fe3",
+          "bytes": 9304
+        },
+        "C/runtime_soft_comparisons.o": {
+          "sha256": "00ef33f3f2e699a42010c3632a6cbd56a14e61f0f5045602dcfb9517b35a034b",
+          "bytes": 9360
+        },
+        "C/runtime_soft_conversions.o": {
+          "sha256": "fb5050843616bcf50f1ba6fb15514900cee99569a88bc8bd5a79ad3434bfa4e0",
+          "bytes": 3956
+        },
+        "C/runtime_soft_double_mul.o": {
+          "sha256": "91a0ac46bae7bf99f825aa36d629486ead6b16846b24b7ee5d885eb92bd7c701",
+          "bytes": 1672
+        },
+        "C/runtime_soft_normalizer.o": {
+          "sha256": "52d9a1dd8d3044d475b10247fed7ffa54d61eed4e7841f3f2c3965982a25fc37",
+          "bytes": 1024
+        },
+        "C/settings_config.o": {
+          "sha256": "2edd641fd1415d495a542d2bd8bcfbb3f7663e2f0c13777972a5c45d7941457b",
+          "bytes": 5988
+        },
+        "C/settings_enabled_flags.o": {
+          "sha256": "b8560e3193c0bfa9b1432655d87935801e7115c7790ef56493604a6a3468205d",
+          "bytes": 1580
+        },
+        "C/settings_option_helpers.o": {
+          "sha256": "3720a49635c7569503386388664e30309865c83e7fa21a65e0f2b5fae1b76a5c",
+          "bytes": 2300
+        },
+        "C/settings_options.o": {
+          "sha256": "3a03cd9721eae1dc4fa6a3a990aa437233999a81e63612d25656a8be608c2fce",
+          "bytes": 13120
+        },
+        "C/settings_persistence.o": {
+          "sha256": "9b8cccdb6ee384c3f63c3fe861c32ba200f8161a36c3a29cd8f0b1b124099494",
+          "bytes": 5580
+        },
+        "C/settings_slider_control.o": {
+          "sha256": "1edc38d128513bbbe8acfba3250f4eb4fc4e825c3097c1cdc319426a2089b16e",
+          "bytes": 5616
+        },
+        "C/settings_slider_object.o": {
+          "sha256": "b9e4f177be6d026288a156a948e02601cdd30cbbb6f14bf89da39c3fa0be8de4",
+          "bytes": 7236
+        },
+        "C/static_control.o": {
+          "sha256": "102ecf7c4ef2a2d8c5526ea6f461c9d2825891b9ecfb4fe0db2ae73e2ccdad0a",
+          "bytes": 7936
+        },
+        "C/status_clock.o": {
+          "sha256": "e1e04c67643142ca9450b0489c4f153f0bb166e9effa2b30ed783bbb5c618a05",
+          "bytes": 3972
+        },
+        "C/status_constructor.o": {
+          "sha256": "4335d8438cba582de3678b66573fb481427eca96639da3a4382e5a9e37a23b7d",
+          "bytes": 1232
+        },
+        "C/status_window.o": {
+          "sha256": "0c091b1b22de4fca95f7411b1f80ebdaef6d942558c07021dc0aed8d38e8ae19",
+          "bytes": 11160
+        },
+        "C/stock_usb_application.o": {
+          "sha256": "3b73caf98d4070f4abdf3651a72de181b9407f538d1aeda63393ed4cacc298df",
+          "bytes": 2284
+        },
+        "C/system_settings_main.o": {
+          "sha256": "964ee462e8cf40706e6880173086b1bc5ecebb9728b8caadc01e517681e4d42e",
+          "bytes": 4628
+        },
+        "C/time_application.o": {
+          "sha256": "0e8cee9b79be1dcec06a8d0240144443aecbb4741fd2cfe74406145ec5792903",
+          "bytes": 2260
+        },
+        "C/time_calendar.o": {
+          "sha256": "9bf80fe5e716563ba04fcb35a96dae3b599e8edb9caf49b5aebbec79f474558f",
+          "bytes": 1068
+        },
+        "C/time_input.o": {
+          "sha256": "0042f43c1e0e18c6f2f6b558fe9f473658e5d642c81456cffcbba520b69381bf",
+          "bytes": 6128
+        },
+        "C/time_paint.o": {
+          "sha256": "18d2bb43779be8c8b9ae3f6ade15eabf904420d7a0b0c68ac8c0061bda1d4909",
+          "bytes": 4848
+        },
+        "C/time_state.o": {
+          "sha256": "8ff2693cdf4b14279d3dd3aa1fe9e3fa6b1f715e1e9da2171eceffa87db5b5a9",
+          "bytes": 4644
+        },
+        "C/time_windows.o": {
+          "sha256": "99ba9d9862b86f71594b3d696fe7ae3b78d0b6c7a2c305f947fced392dd69533",
+          "bytes": 6272
+        },
+        "C/usb_bot_transport.o": {
+          "sha256": "92ef29ea5e9736862416a451abf8471892ff7a94d6a3fd0dffd5df6ab22df548",
+          "bytes": 7060
+        },
+        "C/usb_bulk_endpoints.o": {
+          "sha256": "0e7432e23fc07dbaa6e44c7b2c24bb67394924388cf262d5e463190815edd68b",
+          "bytes": 5872
+        },
+        "C/usb_cbi_sense.o": {
+          "sha256": "ed470a0c265e165d822b9b352a3affab01c913fd6c7f2d1399ddadf36667deca",
+          "bytes": 1380
+        },
+        "C/usb_cbi_status.o": {
+          "sha256": "b71fe746ac484de6abadd3709d40c7597530e9dc5914661f8afec96dcef64491",
+          "bytes": 2040
+        },
+        "C/usb_class_requests.o": {
+          "sha256": "7552d7aba707fa222434bd48fdd0c4b7dfd14f0a0746fb5e3d4271a1dbfb2335",
+          "bytes": 2792
+        },
+        "C/usb_controller_lifecycle.o": {
+          "sha256": "95bc132f0fd19b7a9cd54cf4434d90d6fcdf6c9f9f2053b716082d76458444c4",
+          "bytes": 5448
+        },
+        "C/usb_cpu_boundaries.o": {
+          "sha256": "94d2f50c73b1bf08ce69f5a7938934971edfc8d4720d654aa820da54f45b1f4f",
+          "bytes": 828
+        },
+        "C/usb_endpoint_configuration.o": {
+          "sha256": "f938a116222aacfa9e257a83f1ea7502af4050a507dd325d6e675e11e66995aa",
+          "bytes": 1676
+        },
+        "C/usb_ep0.o": {
+          "sha256": "d287027967a943b83f6b253c84de36a14a5b252c3c7dd27ecde9882c29685780",
+          "bytes": 6708
+        },
+        "C/usb_gpio_status.o": {
+          "sha256": "2e5b71847c209a87c4825f49e9b546d3f332e70abff49608ea1d7ac8bb23d6a8",
+          "bytes": 1432
+        },
+        "C/usb_irq_frontend.o": {
+          "sha256": "7c58e6a3b826e295ac2bbaef0e610f4a3421c032cd2f88b601a678a99a34652b",
+          "bytes": 5212
+        },
+        "C/usb_protocol.o": {
+          "sha256": "c6684eee553329d1ead1991bbdb279e79fbada95c3f5d11ec27255f00ab43b68",
+          "bytes": 2760
+        },
+        "C/usb_scsi_commands.o": {
+          "sha256": "8f810bd6368e21a8137fa480cc664ad4b29b81696c25e8434c7139ee6054dcb6",
+          "bytes": 7116
+        },
+        "C/usb_scsi_modes.o": {
+          "sha256": "0bed9c613ee600de01fb985c34a61bd4e8bef3e05b59291316d026524c69b49b",
+          "bytes": 3164
+        },
+        "C/usb_scsi_status.o": {
+          "sha256": "b02b65786408bce303d1797369abe70802acd6213f7e137dbde4f1d68337db7f",
+          "bytes": 4484
+        },
+        "C/usb_standard_requests.o": {
+          "sha256": "b1459c092edbff5055fa5d342a6e3626933f296a50dbb6c341d2f06ad9fb6ddb",
+          "bytes": 7324
+        },
+        "C/usb_system_notifications.o": {
+          "sha256": "d73839aa3ec74d5edb666085d4e782633fd13da79805239866f88e03b14b8d6f",
+          "bytes": 960
+        },
+        "C/usb_task_lifecycle.o": {
+          "sha256": "cd71eb126e6a2f09c21b2a1ba478fd8e7c3c35817b8f0b55489cc9908639608b",
+          "bytes": 7884
+        },
+        "C/window_scroll_services.o": {
+          "sha256": "301157593550e2baef9834de49619d2bd813476161e7c7afcfafa110ee284679",
+          "bytes": 4660
+        },
+        "native/abi_checks.o": {
+          "sha256": "69a3903384a6047a4c89e6f0d2f37a36f9c1b3d3a181c5d6a2f323aa0f8a0f8b",
+          "bytes": 556
+        },
+        "native/background_tasks.o": {
+          "sha256": "ac36223f1ee3729d97359a1a7b5dad284ab29d2c5a45295c522824a43fd1a3ce",
+          "bytes": 550664
+        },
+        "native/data.o": {
+          "sha256": "dd2f2b2fd93488b10da18e043a71c464dc09f24b3275fe8f2027b6a1f6622a5d",
+          "bytes": 1886320
+        },
+        "native/desktop.o": {
+          "sha256": "2f02f9c084dd00ef8d495be35ed12cce21c7ffcd04a36cc7f753c98e6c2f48b5",
+          "bytes": 613488
+        },
+        "native/kernel-9288s-subsystems-rebuilt.bin": {
+          "sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+          "bytes": 2523332
+        },
+        "native/native_api_tables.o": {
+          "sha256": "3ecb3b9f6743c28372dd7ef41c5ac0d4269218390b1f74e309f57698555cc0d9",
+          "bytes": 34044
+        },
+        "native/native_registry.o": {
+          "sha256": "e8f46828ad0844e7efb5dc077608eb487b68b60d022b4c948522d2b3528f2816",
+          "bytes": 8200
+        },
+        "native/opcode-probe.bin": {
+          "sha256": "68e419472d25e0b85e9917ccf692fd58245c5e95e9a46f07d1df81d2e9da246b",
+          "bytes": 131072
+        },
+        "native/original-body.bin": {
+          "sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+          "bytes": 2523268
+        },
+        "native/prefix.o": {
+          "sha256": "de620e28a3b15568dd53ccac5ce78dbea0207a3aded13c572d53b7911a80639c",
+          "bytes": 1204
+        },
+        "native/prefix_tail.o": {
+          "sha256": "7893a10810f18455b9d0fa796ac2bcd68c50362cebbc2424afcecda75b161b49",
+          "bytes": 1068
+        },
+        "native/resource_manager.o": {
+          "sha256": "ada101abff052adda8bda6ff1a4fd1ad0254a3be0a609b3b9e5b37d4d4e685fe",
+          "bytes": 568792
+        },
+        "native/shared.o": {
+          "sha256": "1a05c8fc26590b80c4803d22c6ba7b07b01c563624a3ad6074d31771a7ec09b1",
+          "bytes": 572056
+        },
+        "native/subsystems-body.bin": {
+          "sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+          "bytes": 2523268
+        },
+        "native/subsystems.elf": {
+          "sha256": "3cd65ca4b401ce359b8145eacb80389412dcbe94c0d7370d8178b35de537a793",
+          "bytes": 6786256
+        },
+        "native/system_settings.o": {
+          "sha256": "a4d9f38349656a0de9b91f414cb8118c53f04eabe754745a380593db226362b1",
+          "bytes": 541100
+        },
+        "native/ui_controls.o": {
+          "sha256": "94d050be40761e9e3e110283b316f8b37347e7ce4998cf6d89e1d7c93dda410c",
+          "bytes": 730908
+        },
+        "native/unclassified.o": {
+          "sha256": "08fdc6f40c3f44b49bcfa2184609bc358d5c52d259555b8db5e2d7e1f48631ca",
+          "bytes": 758608
+        },
+        "native/usb.o": {
+          "sha256": "0830dfc92d561ec0458931867095828bd5a40c1569e8094282769fbea0dcee05",
+          "bytes": 535032
+        }
+      }
+    }
+  },
+  "old_objects_or_native_cache_reused": false,
+  "fresh_qualification_CPU_execution": false,
+  "typed_gate_executes_two_actual_indirect_calls": true,
+  "new_FS_runtime_executed_here": false,
+  "new_Status_runtime_executed_here": false,
+  "new_Codec_runtime_executed_here": false,
+  "whole_system_C_complete": false,
+  "canonical_promoted": false,
+  "root_reference_manifest_sha256": "e7adb0ed624cb7d88368a4b03a4cbc3cdb3f00c57528f4fa261d3f7284299e41",
+  "active_step": "moved",
+  "active_child_PID": 11840,
+  "active_log": "<local-evidence>/moved.log",
+  "fresh_opcode_qualification": {
+    "canonical_sha256": "8e0bfb7eafa147b5f2aef3b67e5c78c949aa77c1aa21debf453ef5b71abbf784",
+    "raw_gzip_sha256": "636a963a67657154c208b9afaa892f676edf87374a238fb69c6176a2ae1ef8ee",
+    "tools": {
+      "qemu": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+      "clang": "14b9f8f64aa8f4d5791411fb6806e6496c648bdabbbaf34b8e1d5a6cd5344a6e",
+      "objcopy": "79e99acf679d57d1a83cf4697d39496142e02bc3cc48d99a71ecddc5564e56fe",
+      "readelf": "69617ccef43b2c65a839b7acfdbcf6332767882807ec3dac695921df12b7cf2c",
+      "recipe": "01381c666959b8b3f3561c89c41070bb96995fa95a1e93b0b3d224a88859b7ca",
+      "decoder_recipe": "6fac96b9e57a36eadcfb61f7b4c9a59b19cb51af02c00699ef3a0045c84a80fa"
+    },
+    "CPU_executed": false,
+    "old_map_not_used_as_build_input": true
+  },
+  "same_fresh_invocation_qualification_seeds": [
+    {
+      "destination": "<local-evidence>/subsystems",
+      "files": [
+        {
+          "name": "opcode-assembler-0.txt",
+          "sha256": "38e18d8d22050eb5fee2036a4eb42336b936d4ac731cef97558154015ebc68c7"
+        },
+        {
+          "name": "opcode-assembler-1.txt",
+          "sha256": "23fb46dcf100e4991a66c758827741e67ad25d9024e230576564ca6296bce884"
+        },
+        {
+          "name": "opcode-assembler-2.txt",
+          "sha256": "23fb46dcf100e4991a66c758827741e67ad25d9024e230576564ca6296bce884"
+        },
+        {
+          "name": "opcode-map.json.gz",
+          "sha256": "636a963a67657154c208b9afaa892f676edf87374a238fb69c6176a2ae1ef8ee"
+        },
+        {
+          "name": "opcode-probe.bin",
+          "sha256": "68e419472d25e0b85e9917ccf692fd58245c5e95e9a46f07d1df81d2e9da246b"
+        },
+        {
+          "name": "opcode-validation.json",
+          "sha256": "226c3bc122bff7f558296b54622c2379c9b21627c22a3787be082061823c17d0"
+        }
+      ]
+    },
+    {
+      "destination": "<local-evidence>/c-recovery",
+      "files": [
+        {
+          "name": "opcode-assembler-0.txt",
+          "sha256": "38e18d8d22050eb5fee2036a4eb42336b936d4ac731cef97558154015ebc68c7"
+        },
+        {
+          "name": "opcode-assembler-1.txt",
+          "sha256": "23fb46dcf100e4991a66c758827741e67ad25d9024e230576564ca6296bce884"
+        },
+        {
+          "name": "opcode-assembler-2.txt",
+          "sha256": "23fb46dcf100e4991a66c758827741e67ad25d9024e230576564ca6296bce884"
+        },
+        {
+          "name": "opcode-map.json.gz",
+          "sha256": "636a963a67657154c208b9afaa892f676edf87374a238fb69c6176a2ae1ef8ee"
+        },
+        {
+          "name": "opcode-probe.bin",
+          "sha256": "68e419472d25e0b85e9917ccf692fd58245c5e95e9a46f07d1df81d2e9da246b"
+        },
+        {
+          "name": "opcode-validation.json",
+          "sha256": "226c3bc122bff7f558296b54622c2379c9b21627c22a3787be082061823c17d0"
+        }
+      ]
+    },
+    {
+      "destination": "<local-evidence>/native",
+      "files": [
+        {
+          "name": "opcode-assembler-0.txt",
+          "sha256": "38e18d8d22050eb5fee2036a4eb42336b936d4ac731cef97558154015ebc68c7"
+        },
+        {
+          "name": "opcode-assembler-1.txt",
+          "sha256": "23fb46dcf100e4991a66c758827741e67ad25d9024e230576564ca6296bce884"
+        },
+        {
+          "name": "opcode-assembler-2.txt",
+          "sha256": "23fb46dcf100e4991a66c758827741e67ad25d9024e230576564ca6296bce884"
+        },
+        {
+          "name": "opcode-map.json.gz",
+          "sha256": "636a963a67657154c208b9afaa892f676edf87374a238fb69c6176a2ae1ef8ee"
+        },
+        {
+          "name": "opcode-probe.bin",
+          "sha256": "68e419472d25e0b85e9917ccf692fd58245c5e95e9a46f07d1df81d2e9da246b"
+        },
+        {
+          "name": "opcode-validation.json",
+          "sha256": "226c3bc122bff7f558296b54622c2379c9b21627c22a3787be082061823c17d0"
+        }
+      ]
+    },
+    {
+      "destination": "<local-evidence>/native",
+      "files": [
+        {
+          "name": "opcode-assembler-0.txt",
+          "sha256": "38e18d8d22050eb5fee2036a4eb42336b936d4ac731cef97558154015ebc68c7"
+        },
+        {
+          "name": "opcode-assembler-1.txt",
+          "sha256": "23fb46dcf100e4991a66c758827741e67ad25d9024e230576564ca6296bce884"
+        },
+        {
+          "name": "opcode-assembler-2.txt",
+          "sha256": "23fb46dcf100e4991a66c758827741e67ad25d9024e230576564ca6296bce884"
+        },
+        {
+          "name": "opcode-map.json.gz",
+          "sha256": "636a963a67657154c208b9afaa892f676edf87374a238fb69c6176a2ae1ef8ee"
+        },
+        {
+          "name": "opcode-probe.bin",
+          "sha256": "68e419472d25e0b85e9917ccf692fd58245c5e95e9a46f07d1df81d2e9da246b"
+        },
+        {
+          "name": "opcode-validation.json",
+          "sha256": "226c3bc122bff7f558296b54622c2379c9b21627c22a3787be082061823c17d0"
+        }
+      ]
+    }
+  ],
+  "owned_completed_main_AST_eviction": {
+    "files": 697,
+    "source_or_objects_deleted": false
+  },
+  "fresh_Status_actual_final_owners_and_sites": {
+    "system-linked": {
+      "receipt": "<local-evidence>/system-C-build-validation.json",
+      "sha256": "b7b23dd0a0e6833d9a9e164b7caa6e6ade8e12e2bef23e561949c2eca213e07a",
+      "real_C_primary_owners": 9,
+      "typed_constructors": 2,
+      "actual_final_ELFs": 2,
+      "gate_result": "PASS_STATUS_C_BATCH_OBJECTS_AND_BOTH_ELFS_REAL_CALLBACK_OWNERS_EXACT_SITES",
+      "all_callback_materialized_addresses_and_relocation_sites_verified": true
+    },
+    "system-moved": {
+      "receipt": "<local-evidence>/system-C-build-validation.json",
+      "sha256": "a15879d7e4883d05893f26d9b04aa4407e056ff9c6a9a7eb01a8192a0d795acb",
+      "real_C_primary_owners": 9,
+      "typed_constructors": 2,
+      "actual_final_ELFs": 2,
+      "gate_result": "PASS_STATUS_C_BATCH_OBJECTS_AND_BOTH_ELFS_REAL_CALLBACK_OWNERS_EXACT_SITES",
+      "all_callback_materialized_addresses_and_relocation_sites_verified": true
+    }
+  },
+  "fresh_Codec_actual_final_owners_and_calls": {
+    "system-linked": {
+      "receipt": "<local-evidence>/system-C-build-validation.json",
+      "sha256": "b7b23dd0a0e6833d9a9e164b7caa6e6ade8e12e2bef23e561949c2eca213e07a",
+      "real_C_primary_owners": 16,
+      "real_direct_suppliers": 8,
+      "actual_final_ELFs": 2,
+      "gate_result": "PASS_CODEC16_ACTUAL_OBJECT_AND_BOTH_ELFS_ORDINARY_C_OWNERS_EXACT_BYTES_AND_REAL_DIRECT_CALLS_NOT_RUNTIME",
+      "actual_decoded_direct_calls_per_ELF": 32,
+      "all_external_call_sites_opcodes_and_named_supplier_targets_verified": true
+    },
+    "system-moved": {
+      "receipt": "<local-evidence>/system-C-build-validation.json",
+      "sha256": "a15879d7e4883d05893f26d9b04aa4407e056ff9c6a9a7eb01a8192a0d795acb",
+      "real_C_primary_owners": 16,
+      "real_direct_suppliers": 8,
+      "actual_final_ELFs": 2,
+      "gate_result": "PASS_CODEC16_ACTUAL_OBJECT_AND_BOTH_ELFS_ORDINARY_C_OWNERS_EXACT_BYTES_AND_REAL_DIRECT_CALLS_NOT_RUNTIME",
+      "actual_decoded_direct_calls_per_ELF": 32,
+      "all_external_call_sites_opcodes_and_named_supplier_targets_verified": true
+    }
+  },
+  "external_after": {
+    "toolchain": {
+      "files": 292,
+      "tree_sha256": "697e5c8bcc5d19d41565e3576c55d31957fd28a00c792284eadcb27cb6dcd5c8"
+    },
+    "SDK": {
+      "files": 22,
+      "tree_sha256": "5b106185df1f239d3ccacaa796d3473a408000a069611be0968c08492f190f60"
+    },
+    "QEMU_and_adjacent_dependencies": {
+      "files": 12,
+      "tree_sha256": "e92ccdf4cc049db7e4e30a3ed7d912abcfe9683b008972fbee54cea009891c5d"
+    }
+  },
+  "exact_products": 806,
+  "C_objects_per_layout": 358,
+  "sources_unchanged": 1276,
+  "all_eight_gates_passed": true,
+  "original_receipt_sha256": "954a571587f192f5164b06e493a24445a85eeaabb08ba9dc1334b55011b5b3e7"
+}

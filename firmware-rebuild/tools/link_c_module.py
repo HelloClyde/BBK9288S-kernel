@@ -11,6 +11,7 @@ sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
 import config
 from c33_assembly import symbols,sha
 from c33_link_relocations import repair
+from typed_fs_physical import module_data_sources
 
 def validate_provider_imports(spec):
     """Reject numeric imports/builtin bindings that bypass recovered C."""
@@ -62,7 +63,9 @@ def build(out,address=0x2700000,profile=None,image_link=False):
     if spec['source_sha256']!=sha(config.SOURCE):raise ValueError('C recovery source mismatch')
     if config.SOURCE.resolve().is_relative_to(out)or profile.is_relative_to(out):raise ValueError('output contains input')
     out.mkdir(parents=True,exist_ok=True);objects=[]
-    for filename in sorted({f['source']for f in spec['functions']}):
+    readonly_sources=module_data_sources(spec)
+    if set(readonly_sources)&{f['source']for f in spec['functions']}:raise ValueError('readonly data must not duplicate function TUs')
+    for filename in sorted({f['source']for f in spec['functions']}|set(readonly_sources)):
         source=ROOT/'firmware-rebuild/src'/filename;obj=out/(source.stem+'.o');objects.append(obj)
         subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector',
             '-I',str(source.parent),'-c',str(source),'-o',str(obj)],check=True)
@@ -96,7 +99,7 @@ def build(out,address=0x2700000,profile=None,image_link=False):
     C_support={name:hex(found[name])for name in support}
     if not all(address<=int(at,16)<address+binary.stat().st_size for at in C_support.values()):
         raise ValueError('ordinary C helper outside linked module')
-    report={'result':'PASS','C_support':C_support,'address':hex(address),'bytes':binary.stat().st_size,'symbols':entries,'C_bodies':bodies,'CPU_labels':labels,
+    report={'result':'PASS','C_readonly_data_sources_sha256':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in readonly_sources},'C_support':C_support,'address':hex(address),'bytes':binary.stat().st_size,'symbols':entries,'C_bodies':bodies,'CPU_labels':labels,
         'sha256':sha(binary),'profile_sha256':sha(profile),'relative_calls_corrected':sum(r['changed']for r in relocations),
         'purpose':'linked image C code'if image_link else'isolated QEMU relocation experiment only; not in firmware image'}
     binary.with_suffix('.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n');return report

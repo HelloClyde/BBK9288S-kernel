@@ -1,0 +1,990 @@
+{
+  "status": "READONLY_C1741_UI_MODULE_AUDIT_RECOVERY_PAUSED",
+  "date": "2026-12-13",
+  "scope": "文档只读审计；发布目录验证另见../PUBLICATION_VALIDATION.json",
+  "source": "../../firmware-rebuild",
+  "source_files_verified": 1276,
+  "selected_profile_entries": 1741,
+  "entry_counts_are_not_completion_percentages": true,
+  "profile_sha256": "8a131f37ace5c6f7ac778cf65d27a89a36f3da5bbfdf2142df8b8f5cc2f6b13e",
+  "source_archive_sha256": "c7dd6e42c50bb75e6d567ea77dc9f85500e5502639cf4916f1b17d0e23331ec1",
+  "inventory_sha256": "e2399456b849b201130919ab27d936c3a9da4e287735e7e1652394449b4a282a",
+  "current_whole_PASS": true,
+  "current_sourceZIP_fresh_806_products_exact": true,
+  "alpha28_enhancements_migrated": false,
+  "report_markdown": "UI.md",
+  "module_totals": {
+    "groups": 27,
+    "selected_UI_entries": 1235,
+    "selected_source_groups": 253
+  },
+  "builtin19": [
+    {
+      "index": 0,
+      "symbol": "native_longman_contemporary",
+      "original_entry": "0x20477e6",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_longman_contemporary"
+    },
+    {
+      "index": 1,
+      "symbol": "native_longman_bilingual",
+      "original_entry": "0x20477fe",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_longman_bilingual"
+    },
+    {
+      "index": 2,
+      "symbol": "native_longman_100k",
+      "original_entry": "0x2047816",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_longman_100k"
+    },
+    {
+      "index": 3,
+      "symbol": "native_new_english_chinese",
+      "original_entry": "0x204782e",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_new_english_chinese"
+    },
+    {
+      "index": 4,
+      "symbol": "native_modern_chinese",
+      "original_entry": "0x2047846",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_modern_chinese"
+    },
+    {
+      "index": 5,
+      "symbol": "native_idiom_dictionary",
+      "original_entry": "0x204785e",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_idiom_dictionary"
+    },
+    {
+      "index": 6,
+      "symbol": "native_phrase_dictionary",
+      "original_entry": "0x2047876",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_phrase_dictionary"
+    },
+    {
+      "index": 7,
+      "symbol": "native_new_words",
+      "original_entry": "0x204788e",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_new_words"
+    },
+    {
+      "index": 8,
+      "symbol": "native_modern_chinese_english",
+      "original_entry": "0x20478a6",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_modern_chinese_english"
+    },
+    {
+      "index": 9,
+      "symbol": "native_classical_chinese",
+      "original_entry": "0x20478be",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_classical_chinese"
+    },
+    {
+      "index": 10,
+      "symbol": "native_search_engine",
+      "original_entry": "0x20477d6",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_search_engine"
+    },
+    {
+      "index": 11,
+      "symbol": "native_download_dictionary",
+      "original_entry": "0x2057ac4",
+      "C_PFUN_emitted": false,
+      "C_provider": null
+    },
+    {
+      "index": 12,
+      "symbol": "native_mp3",
+      "original_entry": "0x206ff54",
+      "C_PFUN_emitted": false,
+      "C_provider": null
+    },
+    {
+      "index": 13,
+      "symbol": "native_system_settings",
+      "original_entry": "0x205fae6",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_settings_RunMain"
+    },
+    {
+      "index": 14,
+      "symbol": "native_user_manager",
+      "original_entry": "0x2063f92",
+      "C_PFUN_emitted": false,
+      "C_provider": null
+    },
+    {
+      "index": 15,
+      "symbol": "native_resource_manager",
+      "original_entry": "0x206e018",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_resource_manager"
+    },
+    {
+      "index": 16,
+      "symbol": "native_time_setup",
+      "original_entry": "0x206b0fa",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_time_settings"
+    },
+    {
+      "index": 17,
+      "symbol": "native_usb_disk",
+      "original_entry": "0x2043408",
+      "C_PFUN_emitted": true,
+      "C_provider": "native_usb_disk"
+    },
+    {
+      "index": 18,
+      "symbol": "native_format",
+      "original_entry": "0x2042904",
+      "C_PFUN_emitted": false,
+      "C_provider": null
+    }
+  ],
+  "strict_GUI_startup": {
+    "task": "0x203863e..0x2038968",
+    "original_instructions": 188,
+    "restoration_paused_before_complete_C_body": true,
+    "screen_size_real_writer": true,
+    "mode0_draft": "0x203f83c..0x203f846",
+    "mode0_not_selected": true,
+    "known_direct_callees": 36,
+    "selected": 18,
+    "ordinary_OPEN": [
+      {
+        "entry": "0x2008332",
+        "original_names": [],
+        "original_instructions": 14
+      },
+      {
+        "entry": "0x205e89a",
+        "original_names": [
+          "native_gui_unknown_slot_744"
+        ],
+        "original_instructions": 2
+      },
+      {
+        "entry": "0x203f728",
+        "original_names": [],
+        "original_instructions": 22
+      },
+      {
+        "entry": "0x2005130",
+        "original_names": [],
+        "original_instructions": 10
+      },
+      {
+        "entry": "0x2008412",
+        "original_names": [
+          "native_backlight_init"
+        ],
+        "original_instructions": 7
+      },
+      {
+        "entry": "0x20675f8",
+        "original_names": [],
+        "original_instructions": 71
+      },
+      {
+        "entry": "0x20678c8",
+        "original_names": [],
+        "original_instructions": 64
+      },
+      {
+        "entry": "0x20680b8",
+        "original_names": [
+          "native_gui_unknown_slot_74c"
+        ],
+        "original_instructions": 411
+      },
+      {
+        "entry": "0x200867c",
+        "original_names": [],
+        "original_instructions": 54
+      },
+      {
+        "entry": "0x2006d8c",
+        "original_names": [],
+        "original_instructions": 80
+      },
+      {
+        "entry": "0x2005160",
+        "original_names": [],
+        "original_instructions": 18
+      },
+      {
+        "entry": "0x2004794",
+        "original_names": [
+          "native_gui_unknown_slot_574"
+        ],
+        "original_instructions": 100
+      },
+      {
+        "entry": "0x2008f86",
+        "original_names": [],
+        "original_instructions": 5
+      },
+      {
+        "entry": "0x20625d4",
+        "original_names": [],
+        "original_instructions": 9
+      },
+      {
+        "entry": "0x20571a2",
+        "original_names": [],
+        "original_instructions": 15
+      },
+      {
+        "entry": "0x206360e",
+        "original_names": [],
+        "original_instructions": 77
+      },
+      {
+        "entry": "0x2042522",
+        "original_names": [],
+        "original_instructions": 8
+      },
+      {
+        "entry": "0x2040a48",
+        "original_names": [],
+        "original_instructions": 31
+      }
+    ],
+    "host_setup_not_substitute_for_producers": true,
+    "old_harness_tests_scope_not_invalidated": true
+  },
+  "risks": [
+    "未证明全GUI/所有内置程序纯C运行闭包",
+    "仍有原厂机器码及未分类动态引用",
+    "自身栈审计不是任务/IRQ嵌套/递归总栈界",
+    "未重新验证9288S/V600真机、电源、USB PC枚举、SD/触摸/异步硬件",
+    "UI23原始strict失败保持"
+  ],
+  "modules": [
+    {
+      "id": "desktop",
+      "name": "桌面管理器",
+      "selected_entries": 77,
+      "C_source_groups": 11,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "desktop-doc"
+      ],
+      "ordinary_import_calls": [
+        {
+          "name": "native_runtime_backend_exit",
+          "address": "0x209716e"
+        }
+      ],
+      "historical_C1612_source_identity": {
+        "same_files": 11,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "launcher",
+      "name": "启动器／十分类列表／程序装载",
+      "selected_entries": 42,
+      "C_source_groups": 9,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "loader1451"
+      ],
+      "ordinary_import_calls": [
+        {
+          "name": "native_launcher_backend_audio",
+          "address": "0x200867c"
+        },
+        {
+          "name": "native_launcher_backend_refresh_resources",
+          "address": "0x2066f0c"
+        }
+      ],
+      "historical_C1612_source_identity": {
+        "same_files": 9,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "status",
+      "name": "状态栏／时钟窗口／电源图标",
+      "selected_entries": 9,
+      "C_source_groups": 4,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "status-static",
+        "status-plan"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 0,
+        "changed": [],
+        "new_in_later_stages": [
+          "gui_power_status.c",
+          "status_clock.c",
+          "status_constructor.c",
+          "status_window.c"
+        ],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "gui-start",
+      "name": "GUI初始化、字体注册、桌面和输入启动",
+      "selected_entries": 58,
+      "C_source_groups": 7,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "historical-ui",
+        "ime-scope",
+        "status-plan"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 7,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "messages",
+      "name": "消息、队列、分派和事件输入",
+      "selected_entries": 65,
+      "C_source_groups": 12,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "loader1451",
+        "historical-ui"
+      ],
+      "ordinary_import_calls": [
+        {
+          "name": "native_gui_event_backend_678C8",
+          "address": "0x20678c8"
+        },
+        {
+          "name": "native_gui_event_backend_679F8",
+          "address": "0x20679f8"
+        },
+        {
+          "name": "native_gui_event_backend_67A02",
+          "address": "0x2067a02"
+        },
+        {
+          "name": "native_gui_event_backend_680B8",
+          "address": "0x20680b8"
+        },
+        {
+          "name": "native_launcher_backend_audio",
+          "address": "0x200867c"
+        }
+      ],
+      "historical_C1612_source_identity": {
+        "same_files": 12,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "windows",
+      "name": "窗口、对话框、焦点、公共控件生命周期",
+      "selected_entries": 116,
+      "C_source_groups": 18,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "historical-ui",
+        "apps1543",
+        "control-doc"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 18,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "control-common",
+      "name": "基本控件公共注册／状态",
+      "selected_entries": 11,
+      "C_source_groups": 2,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "control-doc"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 2,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "button",
+      "name": "按钮／单选框",
+      "selected_entries": 11,
+      "C_source_groups": 6,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 6,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "static",
+      "name": "静态文本／图片控件",
+      "selected_entries": 3,
+      "C_source_groups": 1,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 1,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "listbox",
+      "name": "列表框",
+      "selected_entries": 21,
+      "C_source_groups": 7,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "historical-ui"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 7,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "edit",
+      "name": "单行编辑框",
+      "selected_entries": 13,
+      "C_source_groups": 3,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 3,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "combo",
+      "name": "组合框及Edit共同注册",
+      "selected_entries": 8,
+      "C_source_groups": 4,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 4,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "multiedit",
+      "name": "多行编辑控件",
+      "selected_entries": 24,
+      "C_source_groups": 8,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "historical-ui"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 8,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "tree",
+      "name": "树形控件",
+      "selected_entries": 30,
+      "C_source_groups": 4,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 4,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "toolbar",
+      "name": "工具栏",
+      "selected_entries": 9,
+      "C_source_groups": 3,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 3,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "progress",
+      "name": "进度条",
+      "selected_entries": 3,
+      "C_source_groups": 1,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 1,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "slider",
+      "name": "滑块控件",
+      "selected_entries": 39,
+      "C_source_groups": 2,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 2,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "menus",
+      "name": "菜单／弹出菜单",
+      "selected_entries": 56,
+      "C_source_groups": 10,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "desktop-doc"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 10,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "gif",
+      "name": "原生GIF解码／控件",
+      "selected_entries": 8,
+      "C_source_groups": 5,
+      "evidence": [
+        "current-whole",
+        "current-fresh"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 5,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "ime",
+      "name": "输入法／手写支持",
+      "selected_entries": 54,
+      "C_source_groups": 15,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "ime-scope"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 15,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "help",
+      "name": "系统Help窗口",
+      "selected_entries": 3,
+      "C_source_groups": 1,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "historical-ui",
+        "raw-ui-fail"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 1,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "graphics",
+      "name": "绘图／字体／DC／区域其余C支持",
+      "selected_entries": 313,
+      "C_source_groups": 66,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "historical-ui",
+        "raw-ui-fail"
+      ],
+      "ordinary_import_calls": [
+        {
+          "name": "native_gui_boot_DisplayTransfer",
+          "address": "0x74"
+        }
+      ],
+      "historical_C1612_source_identity": {
+        "same_files": 66,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "resource",
+      "name": "原厂资源管理器",
+      "selected_entries": 32,
+      "C_source_groups": 10,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "fs1716"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 10,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "filedialog",
+      "name": "系统文件选择框",
+      "selected_entries": 25,
+      "C_source_groups": 6,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "apps1543"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 6,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "settings",
+      "name": "系统设置与配置持久化",
+      "selected_entries": 41,
+      "C_source_groups": 6,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "status-plan"
+      ],
+      "ordinary_import_calls": [
+        {
+          "name": "settings_backend_092ca",
+          "address": "0x20092ca"
+        }
+      ],
+      "historical_C1612_source_identity": {
+        "same_files": 6,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "time-alarm",
+      "name": "时间设置／闹钟服务",
+      "selected_entries": 50,
+      "C_source_groups": 9,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "alarm-harness"
+      ],
+      "ordinary_import_calls": [],
+      "historical_C1612_source_identity": {
+        "same_files": 9,
+        "changed": [],
+        "new_in_later_stages": [],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    },
+    {
+      "id": "dictionary",
+      "name": "内置词典／搜索／词典服务",
+      "selected_entries": 114,
+      "C_source_groups": 23,
+      "evidence": [
+        "current-whole",
+        "current-fresh",
+        "apps1543",
+        "historical-ui",
+        "raw-ui-fail",
+        "fs1716"
+      ],
+      "ordinary_import_calls": [
+        {
+          "name": "dictionary_query_ApplyListAction",
+          "address": "0x204adaa"
+        },
+        {
+          "name": "dictionary_query_DeleteHistory",
+          "address": "0x204adaa"
+        },
+        {
+          "name": "dictionary_query_RunDetail",
+          "address": "0x20484e0"
+        },
+        {
+          "name": "dictionary_query_RunSearchSelection",
+          "address": "0x204c05e"
+        },
+        {
+          "name": "dictionary_query_RunSearchView",
+          "address": "0x2044750"
+        },
+        {
+          "name": "dictionary_query_RunViewer",
+          "address": "0x20484e0"
+        },
+        {
+          "name": "dictionary_query_SelectResult",
+          "address": "0x204efa8"
+        }
+      ],
+      "historical_C1612_source_identity": {
+        "same_files": 8,
+        "changed": [],
+        "new_in_later_stages": [
+          "dictionary_classifier.c",
+          "dictionary_classifier_builtin.c",
+          "dictionary_configuration.c",
+          "dictionary_configure_methods.c",
+          "dictionary_count_methods.c",
+          "dictionary_count_remainder.c",
+          "dictionary_dialog.c",
+          "dictionary_history_storage.c",
+          "dictionary_key_list.c",
+          "dictionary_query_controllers.c",
+          "dictionary_query_lookup.c",
+          "dictionary_query_text.c",
+          "dictionary_snapshot.c",
+          "dictionary_source_control.c",
+          "dictionary_view_support.c"
+        ],
+        "does_not_reexecute_historical_tests": true
+      },
+      "runtime": "见Markdown所列限定域；非该模块当前镜像完整运行验收"
+    }
+  ],
+  "evidence": {
+    "current-whole": {
+      "path": "../validation/C1741_UNIFIED_BUILD.json",
+      "published": true
+    },
+    "current-fresh": {
+      "path": "../validation/C1741_FROZEN_FRESH.json",
+      "published": true
+    },
+    "historical-ui": {
+      "source_identifier": "FULL-RUNTIME-FRESH-RETAINED.json",
+      "published": false,
+      "sha256": "bc301eeb12bfdb69ef61c49723a71dd26bf41156eafa7b118af917aae9b6aeac",
+      "historical_archive": {
+        "source_identifier": "C1612-UI-WIP-source-r2-e27b5424b58b/C1612-whole-runtime-fresh-and-ECC-evidence-NOT_PUBLIC-r2.zip",
+        "published": false,
+        "sha256": "27befb7f6dfad5d470ad79be91445a56063ca67b08165fccecb894803b970f07"
+      },
+      "historical_archive_members": [
+        "fresh-parent138/validation.json",
+        "fresh-mapping24/raw-field-call-reports.json",
+        "fresh-mapping24/whole-images-after.json",
+        "observed-UI23/validation.json"
+      ]
+    },
+    "raw-ui-fail": {
+      "source_identifier": "UI23-TERMINAL-CLASSIFICATION.json",
+      "published": false,
+      "sha256": "51bc0a7655436da164980c82e43c0deb2062011152b8161bbd0c783fb46a3809"
+    },
+    "loader1451": {
+      "source_identifier": "C1451-unified-source-36945790e315/DELIVERY.json",
+      "published": false,
+      "sha256": "45ffb58ecdfee5192c91699e63921a02bc15049d41484cb4a419c5141865b476",
+      "historical_archive": {
+        "source_identifier": "C1451-unified-source-36945790e315/C1451-unified-evidence.zip",
+        "published": false,
+        "sha256": "6411ae91041417602fbf1f1e956edaafcea4b68e4c5d64b4188af3b0bf585c49"
+      },
+      "historical_archive_members": [
+        "fresh/unified-fresh-loader-r1/test_runtime_launcher_flow/exercise/exercise-validation.json",
+        "fresh/unified-fresh-loader-r1/test_runtime_launcher_flow/exercise_real_FS/exercise-validation.json",
+        "fresh/unified-fresh252-r1/test_runtime_gui_event/exercise_natural/exercise-validation.json"
+      ]
+    },
+    "apps1543": {
+      "source_identifier": "C1543-dictionary-applications-WIP-28e0401ecd8b/CHECKPOINT.json",
+      "published": false,
+      "sha256": "697684407b97792c6f642659e8a0a98814e942b319b9d0f17356acf279d7f8df",
+      "historical_archive": {
+        "source_identifier": "C1543-dictionary-applications-WIP-28e0401ecd8b/C1543-dictionary-applications-evidence-NOT_PUBLIC.zip",
+        "published": false,
+        "sha256": "a22fa608bbb8bac5fae98d554563f75567580ea8aa8fe0f596a557490115cb78"
+      }
+    },
+    "fs1716": {
+      "source_identifier": "next-core1716-integration/FRESH-FS-RETENTION-r3.json",
+      "published": false,
+      "sha256": "aa33edcb492e57946f1c2623f107c117833ebe6cd64b739bc850cab24fce54b2"
+    },
+    "status-static": {
+      "source_identifier": "next-core1725-integration/CALLBACK-AND-CLOSURE-GATES.json",
+      "published": false,
+      "sha256": "f54ce583801b9326b05fa13fe28e824ea6669d6d1d7b9cd25663c66aa410939f"
+    },
+    "status-plan": {
+      "source_identifier": "status1725-gui-runtime-preparation/GUI-RUNTIME-PLAN.json",
+      "published": false,
+      "sha256": "0f190b1d62b96a4e38f23dd34eaac177582a7c1a43c24a7b3bd2da8738baa6c2"
+    },
+    "ime-scope": {
+      "path": "../../firmware-rebuild/IME_RECOVERY_SCOPE.md",
+      "published": true
+    },
+    "control-doc": {
+      "path": "../../firmware-rebuild/GUI_CONTROL_RECOVERY.md",
+      "published": true
+    },
+    "desktop-doc": {
+      "path": "../../firmware-rebuild/DESKTOP_RUNTIME_FS_RECOVERY.md",
+      "published": true
+    },
+    "alarm-harness": {
+      "path": "../../firmware-rebuild/tools/alarm_actual_gui_commit.py",
+      "published": true
+    }
+  },
+  "unmerged_related_drafts": [
+    "status-normal-mode-producer-draft",
+    "power4-closed-variant",
+    "power-key-sampler-draft",
+    "power-key-tone-r2-draft",
+    "power-process-keys-draft",
+    "power-open-current-media-draft",
+    "power-stop-alarm-audio-draft",
+    "power-begin-alarm-draft",
+    "gui-event-power-draft",
+    "audio-open-draft",
+    "audio-open-suppliers-draft"
+  ],
+  "source_file_lists": "UI.md逐模块已选源码段",
+  "profile": "../../firmware-rebuild/profiles/system-c-recovery-9288s.json",
+  "publication_validation": "../PUBLICATION_VALIDATION.json"
+}

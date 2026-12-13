@@ -98,7 +98,7 @@ short native_audio_GetStatus(int handle,native_audio_status *status)
     volatile native_audio_record64 *record=STREAMS+index;
     int codec=record->codec;if(codec==-1)return 0;
     native_codec_status68 decoded;
-    STATUS_TABLE[codec](record->decoder,&decoded);
+    (void)STATUS_TABLE[codec]((int)(unsigned)record->decoder,&decoded);
     status->IsRunning=1;status->SamplingRate=record->sampling_rate;
     status->IsStereo=decoded.bytes[17]>1u;status->IsVBR=decoded.bytes[18];
     status->PlayStatus=(short)record->state;status->BitRate=(long)decoded.words[3];
@@ -122,7 +122,7 @@ short native_audio_CloseAll(void)
         native_audio_finish_proc finished=record->finished;
         if((unsigned)finished>0x2000000u){(void)finished((int)index+1,1);continue;}
         if(record->owns_scratch)native_audio_ReleaseScratchBuffers();
-        CLOSE_TABLE[record->codec](record->decoder);
+        (void)CLOSE_TABLE[record->codec]((int)(unsigned)record->decoder);
         record->codec=-1;WORD(0x23198d8u)=WORD(0x23198d8u)-1u;
     }
     native_audio_SetHardwareMode(0);native_audio_ForceHardwareIdle();return 1;

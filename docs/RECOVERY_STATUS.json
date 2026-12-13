@@ -1,11 +1,17 @@
 {
-  "checkpoint": "C1649",
+  "checkpoint": "C1741",
   "state": "WORK_IN_PROGRESS_PARTIAL_ORIGINAL_FIRMWARE_RECOVERY",
-  "recorded_utc": "2026-12-12T22:24:55.787063+00:00",
+  "date": "2026-12-13",
   "branch": "original-firmware-c",
-  "original_source_archive_sha256": "9e28fde58c7fe1dd73cbdf6936e0937983d6ce5122b297a498da535fbc9e6ce7",
-  "selected_original_entries": 1649,
+  "original_source_archive_sha256": "c7dd6e42c50bb75e6d567ea77dc9f85500e5502639cf4916f1b17d0e23331ec1",
+  "profile_sha256": "8a131f37ace5c6f7ac778cf65d27a89a36f3da5bbfdf2142df8b8f5cc2f6b13e",
+  "selected_original_entries": 1741,
   "selected_entry_count_is_not_completion_percentage": true,
+  "containing_function_C_TUs": 357,
+  "readonly_data_C_TUs": 1,
+  "actual_C_objects_per_layout": 358,
+  "unchanged_frozen_C_ASM_headers_profile_files": 555,
+  "C_module_bytes": 339848,
   "whole_system_C_complete": false,
   "physical_device_validated": false,
   "BBK_V600_compatibility_validated": false,
@@ -14,47 +20,19 @@
   "unresolved_dynamic_references_exist": true,
   "complete_system_stack_bound_proven": false,
   "upgrade_features_included": false,
-  "unchanged_frozen_C_ASM_headers_profile_files": 509,
-  "frozen_source_validation": {
-    "result": "PASS_C1649_SOURCEZIP_FRESH684_ARTIFACTS_COMPAT_ROS_COUNT11_256_SCOPED",
-    "receipt_sha256": "0ec38751dcba14d543e16e9ef6cc923920a90d28e9d9ceac724bdd480ba1c6af",
-    "source_members": 1222,
-    "source_files_unchanged": 1222,
-    "external_generated_cache_reused": false,
-    "sourceZIP_fresh_steps": 17,
-    "main_and_moved_objects_and_products_byte_identical": 684,
-    "C_objects_per_layout": 335,
-    "module_bytes": 316904,
-    "kernel_sha256": "33f4bb701ed103e354d4a2ff131517d7de94dd80ca171df5a909b2e032dc19f9",
-    "module_sha256": "08e3dbe238c4b7dd1c33616026b7e60420f031a554e5c7aea98a395cd083636a",
-    "compatibility_differential_cases": 4033,
-    "ROS_first_dispatch_passed": true,
-    "Count11_cases_per_role": 256,
-    "Count_roles": 3,
-    "Count_ordinary_FSBlock_stream_ROS_not_substituted": true,
-    "Count_explicit_synthetic_RAM_physical_medium": true,
-    "other26_new_entries_runtime_pending": true,
-    "whole_system_C_complete": false
-  },
-  "remaining_direct_numeric_native_dependencies": {
-    "unique_targets": 28,
-    "symbols": 34,
-    "logical_references": 52,
-    "transitive_and_dynamic_closure_proved": false
-  },
-  "publication_tree_validation": "PUBLICATION_VALIDATION.json",
-  "prior_C1571_status": "history/C1571_RECOVERY_STATUS.json",
-  "excluded_later_candidates": [
-    "Physical1679 hardware-driver integration candidate",
-    "unintegrated source-control, configuration, history, viewer and power drafts",
-    "private QEMU and compiler candidates"
+  "frozen_source_fresh_products_exact": 806,
+  "publication_tree_products_exact": 806,
+  "additional_qualification_diagnostic_objects": 2,
+  "original_Codec_scoped_cases": 306,
+  "original_Codec_scope": "test-owned inputs: 16 guards, successful Status8; successful Close PCM/MIX/MP3 external-source only; no active worker or hardware DMA",
+  "module_audits": [
+    "MODULE_STATUS.md",
+    "modules/CORE.md",
+    "modules/UI.md",
+    "modules/IO.md"
   ],
-  "preserved_failures": [
-    "C1612 full23 strict saved internal-address comparison exits1; separate lifetime-aware evidence is scoped, not a global writer closure proof",
-    "MultiEdit legacy1000 raw scratch differences",
-    "C1526 Audio161 timeout; see historical status",
-    "first C1649 fresh attempt stopped on disk-full; second attempt on another volume passed without source changes"
-  ],
-  "publication_tree_main_build_passed": true,
-  "publication_tree_artifacts_byte_identical_to_frozen_C1649": 342
+  "validation": "PUBLICATION_VALIDATION.json",
+  "prior_snapshot": "history/C1649_RECOVERY_STATUS.json",
+  "publication_tree_Codec_scoped_cases": 306,
+  "publication_tree_Codec_receipt": "validation/C1741_PUBLICATION_CODEC_RUNTIME.json"
 }

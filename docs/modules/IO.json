@@ -1,0 +1,935 @@
+{
+  "audit_date": "2026-12-13",
+  "activity": "public documentation of frozen existing C1741 work; recovery remains paused; no new recovery/build/VM/hardware run",
+  "basis": {
+    "profile": "../../firmware-rebuild/profiles/system-c-recovery-9288s.json",
+    "profile_sha256": "8a131f37ace5c6f7ac778cf65d27a89a36f3da5bbfdf2142df8b8f5cc2f6b13e",
+    "frozen_source_archive_id": "C1741-frozen-source-WIP-r1",
+    "frozen_source_archive_sha256": "c7dd6e42c50bb75e6d567ea77dc9f85500e5502639cf4916f1b17d0e23331ec1",
+    "selected_original_entries": 1741,
+    "source_archive_in_this_publication": false,
+    "whole_system_C_complete": false,
+    "counts_are_not_completion_percentages": true
+  },
+  "modules": [
+    {
+      "id": "fs_logical",
+      "label": "逻辑文件系统 / 格式化 / 块与 DMA 支持",
+      "selected_entries": 127,
+      "source_files": 32,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/fs_paths_init.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_paths.c",
+          "selected_entries": 11
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_stream_openclose.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_stream_read.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_stream_write.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_attributes.c",
+          "selected_entries": 12
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_mutation.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_mutation_api.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_rename.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_delete.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_find_first.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_iteration.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_volume_queries.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_find_directory.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_component_names.c",
+          "selected_entries": 6
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_create.c",
+          "selected_entries": 8
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_match_component.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_entries.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_lfn_writer.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_cache.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_directory_lfn.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_cache_writeback.c",
+          "selected_entries": 13
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_volume_mount.c",
+          "selected_entries": 7
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_volume_format.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_position_read.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_fat_mutation.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_fat_next.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_name_match.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_name_codec.c",
+          "selected_entries": 10
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_device_format.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_block_dispatch.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_dma_copy.c",
+          "selected_entries": 1
+        }
+      ]
+    },
+    {
+      "id": "nand",
+      "label": "物理 NAND / ECC / 映射与分配",
+      "selected_entries": 34,
+      "source_files": 9,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/fs_ecc_parity.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_physical_init.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_physical_map_scan.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_physical_allocator.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_physical_sector_read.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_physical_write.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_nand_read.c",
+          "selected_entries": 6
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_nand_checks.c",
+          "selected_entries": 10
+        },
+        {
+          "path": "../../firmware-rebuild/src/fs_nand_write.c",
+          "selected_entries": 8
+        }
+      ]
+    },
+    {
+      "id": "usb_protocol",
+      "label": "USB 控制器 / EP0 / BOT / CBI / SCSI",
+      "selected_entries": 133,
+      "source_files": 18,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/usb_system_notifications.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_scsi_status.c",
+          "selected_entries": 17
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_task_lifecycle.c",
+          "selected_entries": 9
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_irq_frontend.c",
+          "selected_entries": 9
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_controller_lifecycle.c",
+          "selected_entries": 13
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_bulk_endpoints.c",
+          "selected_entries": 7
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_gpio_status.c",
+          "selected_entries": 8
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_cpu_boundaries.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_ep0.c",
+          "selected_entries": 11
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_bot_transport.c",
+          "selected_entries": 9
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_protocol.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_cbi_status.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_standard_requests.c",
+          "selected_entries": 14
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_class_requests.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_endpoint_configuration.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_cbi_sense.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_scsi_commands.c",
+          "selected_entries": 13
+        },
+        {
+          "path": "../../firmware-rebuild/src/usb_scsi_modes.c",
+          "selected_entries": 4
+        }
+      ]
+    },
+    {
+      "id": "usb_ui",
+      "label": "原厂 USB 应用和连接面板",
+      "selected_entries": 7,
+      "source_files": 2,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/launcher_usb_panel.c",
+          "selected_entries": 6
+        },
+        {
+          "path": "../../firmware-rebuild/src/stock_usb_application.c",
+          "selected_entries": 1
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "label": "帧缓冲 / GAL / GDI / 位图 / 屏幕传输",
+      "selected_entries": 147,
+      "source_files": 35,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/gui_gc_lifecycle.c",
+          "selected_entries": 13
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_hw_copy.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_raster_pixel.c",
+          "selected_entries": 10
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_fb2_remaining.c",
+          "selected_entries": 10
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitblt_pixels.c",
+          "selected_entries": 6
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_packed_rows.c",
+          "selected_entries": 6
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_packed_operations.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_display_transfer.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitmap_gal.c",
+          "selected_entries": 7
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gal_color.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gdi_outlines.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gal_properties.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gal_transfer.c",
+          "selected_entries": 9
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gc_palette.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gal_drawing.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitblt_gal.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gc_clipping.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gc_lines.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_fillbox.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitmap_fill.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitmap_part.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_saved_box.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitblt_window.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitmap_expand.c",
+          "selected_entries": 6
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_gdi_pixel.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_image_area.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_icon_draw.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitmap_compile.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_rectangles.c",
+          "selected_entries": 16
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_screen_save.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_screen_restore.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_rect_reverse.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_bitmap_memory.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_image_format.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_system_screen_stack.c",
+          "selected_entries": 4
+        }
+      ]
+    },
+    {
+      "id": "input",
+      "label": "按键 / 触摸坐标 / 事件采集与队列",
+      "selected_entries": 42,
+      "source_files": 7,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/gui_event_input.c",
+          "selected_entries": 14
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_lifecycle_input.c",
+          "selected_entries": 10
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_event_hardware.c",
+          "selected_entries": 7
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_event_queue.c",
+          "selected_entries": 7
+        },
+        {
+          "path": "../../firmware-rebuild/src/keyboard_override.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_key_translate.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/gui_raw_event.c",
+          "selected_entries": 1
+        }
+      ]
+    },
+    {
+      "id": "input_irq",
+      "label": "输入 IRQ70 入口",
+      "selected_entries": 1,
+      "source_files": 1,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/input_irq70.c",
+          "selected_entries": 1
+        }
+      ]
+    },
+    {
+      "id": "pen",
+      "label": "手写采集 / 归一化 / 特征与识别",
+      "selected_entries": 18,
+      "source_files": 6,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/pen_model.c",
+          "selected_entries": 7
+        },
+        {
+          "path": "../../firmware-rebuild/src/pen_capture.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/pen_normalizer.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/pen_math.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/pen_features.c",
+          "selected_entries": 1
+        },
+        {
+          "path": "../../firmware-rebuild/src/pen_evaluator.c",
+          "selected_entries": 1
+        }
+      ]
+    },
+    {
+      "id": "calibration",
+      "label": "触摸校准数学与像素辅助",
+      "selected_entries": 6,
+      "source_files": 2,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/input_calibration_pixels.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/input_calibration_math.c",
+          "selected_entries": 1
+        }
+      ]
+    },
+    {
+      "id": "backlight",
+      "label": "9288S 背光开关和 LCD 亮度串行输出",
+      "selected_entries": 6,
+      "source_files": 2,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/lcd_brightness.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/backlight.c",
+          "selected_entries": 2
+        }
+      ]
+    },
+    {
+      "id": "power_graphic",
+      "label": "电源状态图形 / 闹钟状态辅助",
+      "selected_entries": 2,
+      "source_files": 1,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/gui_power_status.c",
+          "selected_entries": 2
+        }
+      ]
+    },
+    {
+      "id": "rtc_alarm",
+      "label": "RTC / 日历 / 闹钟文件及选择辅助",
+      "selected_entries": 25,
+      "source_files": 6,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/rtc_counters.c",
+          "selected_entries": 6
+        },
+        {
+          "path": "../../firmware-rebuild/src/rtc_calendar.c",
+          "selected_entries": 5
+        },
+        {
+          "path": "../../firmware-rebuild/src/rtc_datetime.c",
+          "selected_entries": 4
+        },
+        {
+          "path": "../../firmware-rebuild/src/alarm_calendar.c",
+          "selected_entries": 3
+        },
+        {
+          "path": "../../firmware-rebuild/src/alarm_file_service.c",
+          "selected_entries": 6
+        },
+        {
+          "path": "../../firmware-rebuild/src/alarm_select.c",
+          "selected_entries": 1
+        }
+      ]
+    },
+    {
+      "id": "settings_persistence",
+      "label": "原厂设置记录持久化",
+      "selected_entries": 6,
+      "source_files": 1,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/settings_persistence.c",
+          "selected_entries": 6
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "label": "音频控制 / 音量 / Codec Close 与 Status",
+      "selected_entries": 25,
+      "source_files": 3,
+      "sources": [
+        {
+          "path": "../../firmware-rebuild/src/audio_control.c",
+          "selected_entries": 7
+        },
+        {
+          "path": "../../firmware-rebuild/src/audio_volume.c",
+          "selected_entries": 2
+        },
+        {
+          "path": "../../firmware-rebuild/src/codec_close_status.c",
+          "selected_entries": 16
+        }
+      ]
+    }
+  ],
+  "selected_support_data": [
+    {
+      "path": "../../firmware-rebuild/src/fs_physical_operations.c",
+      "read_only_bytes": 80,
+      "operation_families": 2,
+      "pointer_slots": 20,
+      "family0_or1_does_not_establish_SD_or_drive_A_B_support": true,
+      "entry_count": 0
+    }
+  ],
+  "codec_vector": {
+    "table_unique_targets": 64,
+    "selected_targets": 16,
+    "remaining_targets": 48,
+    "selected_operations": [
+      "Close x8",
+      "Status x8"
+    ],
+    "writer_entry": "0x2088b2e",
+    "writer_selected": false,
+    "worker_lifecycle_closed": false
+  },
+  "evidence": {
+    "c1741_fresh": {
+      "source_id": "C1741-frozen-sourceZIP-fresh-verification",
+      "original_receipt_sha256": "954a571587f192f5164b06e493a24445a85eeaabb08ba9dc1334b55011b5b3e7",
+      "scope": "8 gates; 806 exact products; 358 C objects/layout; 1276 unchanged sources; two typed indirect calls; no new FS/Status/Codec runtime in this run",
+      "full_local_evidence_published": false,
+      "summary": "../validation/C1741_FROZEN_FRESH.json"
+    },
+    "c1741_linked": {
+      "source_id": "C1741-system-C-build-validation",
+      "original_receipt_sha256": "a84d7ff28b1ca42f89124288e7f57e34c4542c533f6de2ed4dbe654889deb609",
+      "scope": "1741 linked entries; original implementations retained; unresolved dynamic references exist; whole_system_C_complete=false",
+      "full_local_evidence_published": false
+    },
+    "fs1716_runtime": {
+      "source_id": "C1716-PhysicalMMIO-fs-r3-validation",
+      "original_receipt_sha256": "93a1af0ad5826aa857dff0ed95a36533998c019a730df71e5011cc6fb62c6787",
+      "scope": "factory/main/moved true RAM NAND format, mount and scoped FS operations; 100 progress callbacks/role; synthetic NAND; not silicon; not all34 physical paths",
+      "full_local_evidence_published": false,
+      "summary": "../validation/C1716_FS_SCOPED_HISTORY.json"
+    },
+    "fs1716_retained": {
+      "source_id": "C1716-FRESH-FS-RETENTION-r3",
+      "original_receipt_sha256": "aa33edcb492e57946f1c2623f107c117833ebe6cd64b739bc850cab24fce54b2",
+      "scope": "retains final r3 evidence; C1741 fresh does not rerun this runtime",
+      "full_local_evidence_published": false
+    },
+    "physical1702_runtime": {
+      "source_id": "C1702-PhysicalMMIO52x3-RETAINED-r3",
+      "original_receipt_sha256": "d20e3c760c8766bb1fc814a4f22b69c4d780881afe8b8521ddcc9deb790d55ab",
+      "scope": "21 scoped physical entry paths; 52 cases x3;1560 typed callback identity checks;13 remaining physical entries not runtime-accepted; no silicon",
+      "full_local_evidence_published": false
+    },
+    "codec1741_runtime": {
+      "source_id": "C1741-PhysicalMMIO-codec-r2-validation",
+      "original_receipt_sha256": "03e13cf3f1290f64635822701b6d982c82483cd1773b27ca8eb8e63c27c0b63e",
+      "scope": "102 cases x3=306; guards16; Status positive all8; Close positive PCM/MIX/MP3 external source only; test-owned handles and contexts; no actual Open/vector writer/worker lifecycle; no silicon",
+      "full_local_evidence_published": false,
+      "summary": "../validation/C1741_CODEC_SCOPED_RUNTIME.json"
+    },
+    "usb1434_historical": {
+      "source_id": "C1434-USB-audio-DELIVERY",
+      "original_receipt_sha256": "2ec8eb9f2d03c392d6c0be1dbaf02cf6bcc6b569f018ef191c61dd8ed984995b",
+      "scope": "scoped audio161 cases; USB window allocation-failure/normal-exit2 cases; task3/host USB session not executed; old guard2068582 now selected C, so not a current missing-provider claim",
+      "full_local_evidence_published": false
+    },
+    "gui_event28_historical": {
+      "source_id": "GUIEvent28-DELIVERY",
+      "original_receipt_sha256": "6b630db970093e49ff73bacea444d759d82748939d0313df3433b059f35a073f",
+      "scope": "68 ordinary event cases plus118 GUI lifecycle regressions, SDK positive19/negative6; no physical ADC or touch acceptance",
+      "full_local_evidence_published": false
+    },
+    "raw_event1388_historical": {
+      "source_id": "C1388-RawEvent-IRQv2-DELIVERY",
+      "original_receipt_sha256": "35a38d91251ef68f58e137eb901888685eaaa5b62d1e5587bfd48ccd5efbd0a8",
+      "scope": "29 unique ordinary records; fresh combined161 incl prior regressions; true SDK ROS block/wake/timeout producers; ADC/touch/IRQ sampling not accepted",
+      "full_local_evidence_published": false
+    },
+    "brightness1426_historical": {
+      "source_id": "C1426-Brightness4-DELIVERY-r2",
+      "original_receipt_sha256": "d4e3962461887d4e87662c272754b0818c449d97f9438ac96aefb2295b54ce1a",
+      "scope": "2811 total scoped cases=844 brightness+1805 settings support+162 settings GUI; repeated fresh; physical electrical/cycle timing false",
+      "full_local_evidence_published": false
+    },
+    "calibration1509_historical": {
+      "source_id": "C1509-Unified-Math2-DELIVERY",
+      "original_receipt_sha256": "8f2289819d2b0a39c992eddb8bebcbb7558a26db3d078cf07e02c329d602530d",
+      "scope": "126 three-way Math2 records; unified source fresh build; not full sampling/calibration GUI or hardware",
+      "full_local_evidence_published": false
+    },
+    "power7_static": {
+      "source_id": "GUIEventPower7-DELIVERY",
+      "original_receipt_sha256": "47b16470f36da3075ea3a403340f4162df84e80cf8718e91d80a2b1b00e40985",
+      "scope": "7 complete ordinary C bodies,596 original instructions, static only; not selected1741",
+      "full_local_evidence_published": false
+    },
+    "sampler3_static": {
+      "source_id": "CalibrationSampler3-DELIVERY",
+      "original_receipt_sha256": "6415c88ccda2071d3197b0d618080f5d138c69f180253cd3b16a98a8e7fac2bb",
+      "scope": "3 bodies/265 original instructions; private/SDK pairs exact; low14 C102B exceeds original96B by6; not installed",
+      "full_local_evidence_published": false
+    },
+    "shutdown24_static": {
+      "source_id": "Shutdown24-DELIVERY",
+      "original_receipt_sha256": "1ffa961a2cad0debf6606813401a89510696da3b6c35ee7f64f4f6fac720d85e",
+      "scope": "24 ordinary C bodies, component3626B+20B data=minimum3646B vs3396B original; strict link rejected250B overflow; CPU entry/handoff still OPEN",
+      "full_local_evidence_published": false
+    },
+    "ram200_missing_input": {
+      "source_id": "RAM200-input-audit-DELIVERY",
+      "original_receipt_sha256": "a1cf69868e85ab4d8664f7d33a29ccefcc53d7ac3bc782cfaf4d8b14ed072688",
+      "scope": "two read-cycle-based candidates each5120B all FF in fixed target NAND; no target RAM200 code identity or ABI acceptance",
+      "full_local_evidence_published": false
+    },
+    "c1741_unified_build": {
+      "source_id": "C1741-unified-build",
+      "summary": "../validation/C1741_UNIFIED_BUILD.json",
+      "scope": "main/moved and typed/own-stack/metadata/ROS/fixed-table gates; not full-system runtime or hardware acceptance",
+      "full_local_evidence_published": false,
+      "original_receipt_sha256": "84b497a2e43a9cf13a1f599e0b73e922e9a77b9c66cc726a42572e8cde6d50cb"
+    }
+  },
+  "complete_static_packets_not_selected": [
+    {
+      "name": "AudioOpen408",
+      "source_id": "AudioOpen1-static-NOT_ACCEPTED-0a5710c23c1a",
+      "source_archive_sha256": "0a5710c23c1aa0a92a4c69563808f3e1e7fce7255e5096de0333b80e8068e1ad",
+      "ordinary_bodies": 1,
+      "listed_entries": [
+        "0x2087cd8"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "完整普通入口 C；私有向量和 worker 生命周期未闭合",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "Audio Gate27 / DetectType105",
+      "source_id": "AudioOpenSuppliers2-static-NOT_ACCEPTED-57708ec30bb9",
+      "source_archive_sha256": "57708ec30bb977c60c8b62a32d8f12d608ccf6bd5a346b871ba1a978d10f1be0",
+      "ordinary_bodies": 2,
+      "listed_entries": [
+        "0x2067994",
+        "0x2087ba6"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "完整普通 C；Gate 的电源供应者仍未选入",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "Audio Close121 / Stop48",
+      "source_id": "AudioCloseStop2-static-NOT_ACCEPTED-299cfe914db9",
+      "source_archive_sha256": "299cfe914db9fac1b8a6cff81ceb330d356aeb3b5fd38f8a371e3e535aef58c0",
+      "ordinary_bodies": 2,
+      "listed_entries": [
+        "0x208815e",
+        "0x20888b6"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "完整普通 C；旧稿私有回调标注不可直接视作 C1741 最新签名",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "PCM Open117",
+      "source_id": "AudioPCMOpen1-static-NOT_ACCEPTED-7bcca5352807",
+      "source_archive_sha256": "7bcca535280798eee1911d7317225edb1b429338e97734a3dd85856490a85377",
+      "ordinary_bodies": 1,
+      "listed_entries": [
+        "0x208c86a"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "完整静态 C；未统一链接、未执行播放",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "MIX Open135",
+      "source_id": "AudioMIXOpen1-static-NOT_ACCEPTED-a28e1a1164e5",
+      "source_archive_sha256": "a28e1a1164e5d170e5efbc40a866a4b7a00bab798bb1d9ed82dda07f19ea5174",
+      "ordinary_bodies": 1,
+      "listed_entries": [
+        "0x208fe7c"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "完整静态 C；未统一链接、未执行播放",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "ADP Open207",
+      "source_id": "AudioADPOpen1-static-NOT_ACCEPTED-b4ec0e61abc7",
+      "source_archive_sha256": "b4ec0e61abc71dca47230feb272e58300c33b4d4d38ece30b5bb8df3f7f126c1",
+      "ordinary_bodies": 1,
+      "listed_entries": [
+        "0x208edb6"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "完整静态 C；保留原失败路径行为，未播放验收",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "WAV Open426",
+      "source_id": "AudioWAVOpen1-static-NOT_ACCEPTED-174194253366",
+      "source_archive_sha256": "174194253366e8dccde01624d29a599cb37eb66001171b8594d289675f9080e6",
+      "ordinary_bodies": 1,
+      "listed_entries": [
+        "0x208e64e"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "完整静态 C；实际机器 own-frame124B vs原72B，未完整调用栈验收",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "GUI Event Power7",
+      "source_id": "GUIEventPower7-static-draft-NOT_ACCEPTED-4c1d5c33f01c",
+      "source_archive_sha256": "4c1d5c33f01c84bae8febb081618c028aeea192b104c44e48a7c8520fc73576b",
+      "ordinary_bodies": 7,
+      "listed_entries": [
+        "0x20678c8",
+        "0x20679f8",
+        "0x2067a02",
+        "0x20680b8",
+        "0x2067826",
+        "0x2067834",
+        "0x2067770"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "已有完整7体596条源稿；不是刚开始写20680B8",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "Calibration Sampler3",
+      "source_id": "CalibrationSampler3-static-draft-NOT_ACCEPTED-1676748ef184",
+      "source_archive_sha256": "1676748ef1840fce22a0e85f3c5cad44b6d9d2da5b74f8062991187841a58fd2",
+      "ordinary_bodies": 3,
+      "listed_entries": [
+        "0x2008950",
+        "0x200881e",
+        "0x14"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "完整普通采样/事件/自刷新 C，low14预算超6B；未安装",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    },
+    {
+      "name": "Shutdown24",
+      "source_id": "Shutdown24-unified-C-static-NOT_ACCEPTED-35be0a5d23ad",
+      "source_archive_sha256": "35be0a5d23adcb4b8f07407429f756d93af2e007b3feda8dfe24a6ef254fc399",
+      "ordinary_bodies": 24,
+      "listed_entries": [
+        "0x1584"
+      ],
+      "listed_entries_selected_C1741": 0,
+      "limit": "普通后缀已恢复；IRAM布局被真实链接器拒绝，最终CPU入口未闭合",
+      "source_packet_in_this_publication": false,
+      "runtime_or_hardware_accepted": false
+    }
+  ],
+  "recovery_notes": [
+    "../../firmware-rebuild/C_RECOVERY.md",
+    "../../firmware-rebuild/FS_DMA_COPY_RECOVERY.md",
+    "../../firmware-rebuild/STOCK_USB_AUDIO_RECOVERY.md",
+    "../../firmware-rebuild/BITMAP_DRAWING_RECOVERY.md",
+    "../../firmware-rebuild/GAL_REMAINING_RECOVERY.md",
+    "../../firmware-rebuild/GUI_EVENT_RECOVERY.md",
+    "../../firmware-rebuild/RAW_EVENT_RECOVERY.md",
+    "../../firmware-rebuild/INPUT_IRQ70_RECOVERY.md",
+    "../../firmware-rebuild/CALIBRATION_MATH_RECOVERY.md",
+    "../../firmware-rebuild/CALIBRATION_PIXEL_RECOVERY.md"
+  ],
+  "ordinary_or_dynamic_gaps": [
+    "SD/V600 B-drive transport and V600 three-level backlight not migrated",
+    "gui_display_transfer conditional old low-memory0x74 routine",
+    "settings calibration backend0x20092ca",
+    "GUI power policy0x20678c8/0x20680b8 and shutdown0x200867c",
+    "low14 install/IRAM ownership; low1584 CPU entry/final handoff/return chains",
+    "target NAND-loaded RAM200 code input absent in current fixed NAND",
+    "AudioOpen/Close/Stop/factories,64-vector writer,other48 callback targets and playback worker lifecycle remain original execution dependencies"
+  ],
+  "hardware_acceptance": {
+    "BBK9288S_C1741": false,
+    "BBKV600_C1741": false,
+    "historical_alpha28_acceptance_is_not_this_branch": true
+  },
+  "limits": [
+    "NAND operation family0/1 is not evidence of SD transport or A/B drive assignment",
+    "C1716 FS runtime is history, not a rerun on C1741",
+    "C1741 Codec306 uses test-owned contexts and does not accept real AudioOpen/vector-writer/playback-worker lifetime",
+    "conditional ordinary display0x74, calibration20092CA, power and lowIRAM/RAM200 execution still depend on original code",
+    "alpha.28 V600/SD/new features are separate from original-C recovery"
+  ],
+  "not_performed": [
+    "new C recovery",
+    "compiler/linker or whole build",
+    "VM run",
+    "hardware run",
+    "firmware/profile/frozen/global-index changes",
+    "copying original machine code or binary artifacts into this report"
+  ]
+}

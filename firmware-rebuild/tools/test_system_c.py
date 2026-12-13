@@ -10,6 +10,7 @@ import argparse,collections,gzip,hashlib,importlib,json,random,struct,subprocess
 from test_c_recovery import Guest,STACK,STOP,ROOT,config
 from link_c_module import build as link_C
 from c33_assembly import sha
+from typed_fs_physical import all_C_data_sources
 from oracle_provider_aliases import expand_provider_aliases,selected_C_provider_symbols
 OBJ=0x27d0000;OUT=OBJ+0x400;FONT=OBJ+0x600;RET=0x27ff020
 
@@ -247,7 +248,7 @@ def main():
         return {'kernel':sha(a.kernel),'profile':sha(profile),
             'sources':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({f['source']for f in spec['functions']})},
             'headers':{p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').glob('*.h'))},
-            'data_sources':{'native_runtime_table.c':sha(ROOT/'firmware-rebuild/src/native_runtime_table.c')}if spec.get('runtime_table')else{}}
+            'data_sources':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in all_C_data_sources(spec)}}
     initial_inputs=inputs()
     new=validate_candidate(a.kernel,spec,initial_inputs)['symbols']
     # Re-run the established four-function suite against this exact image.

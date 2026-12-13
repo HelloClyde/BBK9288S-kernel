@@ -21,12 +21,14 @@ void native_audio_ForceHardwareIdle(void);
 void native_audio_ShutdownStep(void);
 void native_audio_SetHardwareMode(unsigned mode);
 void native_audio_ControlDelay(unsigned raw_units);
-/* Native codec consumers pass R6=context and R7=private status68. Neither
- * consumer reads a codec return value. These supplier callbacks and their
- * complete active-stream ABI/lifetime remain explicitly unclosed. */
+/* Eight actual Close and eight Status producers take signed integer codec
+ * handles and return full R4 words. Upper consumers ignore these words;
+ * their call types must still match the real producers. Status suppliers
+ * copy64 bytes into the historical68-byte scratch. The vector-table writer
+ * and active worker lifetime remain separate recovery obligations. */
 typedef union {unsigned words[17];unsigned char bytes[68];} native_codec_status68;
-typedef void (*native_codec_status_proc)(void *,native_codec_status68 *);
-typedef void (*native_codec_close_proc)(void *);
+typedef int (*native_codec_status_proc)(int,void *);
+typedef int (*native_codec_close_proc)(int);
 typedef int (*native_audio_finish_proc)(int,int);
 typedef struct {
     void *decoder;int codec;unsigned mode,state;long position;

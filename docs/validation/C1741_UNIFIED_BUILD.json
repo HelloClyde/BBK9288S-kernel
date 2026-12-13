@@ -1,0 +1,108 @@
+{
+  "result": "PASS_C1741_UNIFIED_MAIN_MOVED_TYPED_STACK_METADATA_ROS_FIVE_FIXED_TABLES_NOT_NEW14_RUNTIME",
+  "PID": 12780,
+  "source": "<local-evidence>/source",
+  "ready_receipt": "<local-evidence>/READY-FOR-ROOT-BUILD.json",
+  "profile_sha256": "8a131f37ace5c6f7ac778cf65d27a89a36f3da5bbfdf2142df8b8f5cc2f6b13e",
+  "selected_entries": 1741,
+  "steps": [
+    {
+      "label": "main",
+      "command": [
+        "firmware-rebuild/tools/build_system_c.py"
+      ],
+      "exit": 0,
+      "seconds": 150.10899999999856,
+      "log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/main.log",
+      "sha256": "f38e4db9abc00a1d235ffba22ca48f10ca17dcb4fcde0f4f3a1c13d51666fdcc"
+    },
+    {
+      "label": "typed",
+      "command": [
+        "firmware-rebuild/tools/verify_typed_callbacks_runtime.py"
+      ],
+      "exit": 0,
+      "seconds": 1.985000000000582,
+      "log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/typed.log",
+      "sha256": "f6a8ffec2a906d193a1caa4cae89fb3d2879a5b91bd9dfacfb5828aaca99680d"
+    },
+    {
+      "label": "own-stack",
+      "command": [
+        "firmware-rebuild/tools/audit_c_stack.py"
+      ],
+      "exit": 0,
+      "seconds": 27.656999999999243,
+      "log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/own-stack.log",
+      "sha256": "b676007a87c41dc416457f1bb586ba5df884a287a25110819b44f146fb0d8f19"
+    },
+    {
+      "label": "metadata",
+      "command": [
+        "firmware-rebuild/tools/preflight_oracle_metadata.py"
+      ],
+      "exit": 0,
+      "seconds": 1.0780000000013388,
+      "log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/metadata.log",
+      "sha256": "98b70398b17d7a8587ef49e296df4dc891e3a11ecbf527f2931c1f0c71d49a35"
+    },
+    {
+      "label": "ROS-audit",
+      "command": [
+        "firmware-rebuild/tools/audit_ros_core.py"
+      ],
+      "exit": 0,
+      "seconds": 1.0470000000004802,
+      "log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/ROS-audit.log",
+      "sha256": "a3f28c3c66f507589447b7df7db4a90b37a6e445d2bb127e2d85698d1294da3e"
+    },
+    {
+      "label": "Open-contracts",
+      "command": [
+        "firmware-rebuild/tools/verify_dictionary_methods.py"
+      ],
+      "exit": 0,
+      "seconds": 10.781999999999243,
+      "log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/Open-contracts.log",
+      "sha256": "b0c1efed5e5fa94a0bf18f415cfd4aa3eb9c90adb0f9b9b4fbeea67535c662f0"
+    },
+    {
+      "label": "Count-contracts",
+      "command": [
+        "firmware-rebuild/tools/verify_dictionary_count_methods.py"
+      ],
+      "exit": 0,
+      "seconds": 2.4690000000009604,
+      "log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/Count-contracts.log",
+      "sha256": "f4a1a312ccfce358b4721038b4c9dca9e940b7769f9e1eee399c7e5f5fba4ae2"
+    },
+    {
+      "label": "moved",
+      "command": [
+        "firmware-rebuild/tools/build_system_c.py",
+        "--out",
+        "<frozen-source>/firmware-rebuild/build/system-moved",
+        "--c-address",
+        "0x2397000"
+      ],
+      "exit": 0,
+      "seconds": 145.54600000000028,
+      "log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/moved.log",
+      "sha256": "f976b7edf52ce06ea57a57bdbc960d5199459ba0a02a698c0b54bb2501e43f55"
+    }
+  ],
+  "whole_system_C_complete": false,
+  "canonical_promoted": false,
+  "new14_runtime_acceptance": false,
+  "Configure40_final_gate_required": true,
+  "active_step": "moved",
+  "active_child_PID": 10676,
+  "active_log": "<frozen-source>/firmware-rebuild/build/unified-build-logs/moved.log",
+  "source_inputs_unchanged": 1053,
+  "whole_fixed_C_data_objects_and_probe_imports_checked": true,
+  "kernel_sha256": "a35d28733b01daceb22a67542d6660c9a365313cf46874ecdb8395366cc3abbd",
+  "C_module_sha256": "09e1214fca4e9b3c405aece89e64e70dca3fb65fb1a173f4e70c263380f30cc1",
+  "C_module_bytes": 339848,
+  "C_objects": 358,
+  "original_receipt_sha256": "84b497a2e43a9cf13a1f599e0b73e922e9a77b9c66cc726a42572e8cde6d50cb"
+}

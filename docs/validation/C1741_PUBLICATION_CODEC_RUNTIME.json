@@ -1,0 +1,43 @@
+{
+  "result": "PASS_CODEC16_TEST_OWNED_INPUTS_THREE_WHOLE_IMAGES_306_CASES_SCOPED",
+  "cases_per_role": [
+    102,
+    102,
+    102
+  ],
+  "new16_guard_entries_covered": true,
+  "successful_Status_all8": true,
+  "successful_Close_domains_planned": [
+    "PCM",
+    "MIX",
+    "MP3 external-source"
+  ],
+  "AudioOpen_or_worker_lifecycle_accepted": false,
+  "negative_handles_runtime_accepted": false,
+  "physical_hardware": false,
+  "ordinary_result_or_PC_replacements": false,
+  "caller_leases_restored": true,
+  "whole_code_and_owner_after": true,
+  "IRQ_empty": {
+    "factory": true,
+    "main": true,
+    "moved": true
+  },
+  "empty_cwd_after": {
+    "factory": true,
+    "main": true,
+    "moved": true
+  },
+  "resources_disposed": true,
+  "original_input_unchanged": true,
+  "primary": null,
+  "cleanup_errors": [],
+  "driver_sha256": "ff2cea0ed574d8fe461f4416f09d18cc2b316ba646146d6738785ce510291eee",
+  "profile_sha256": "8a131f37ace5c6f7ac778cf65d27a89a36f3da5bbfdf2142df8b8f5cc2f6b13e",
+  "whole_system_C_complete": false,
+  "checkpoint": "C1741",
+  "publication_tree_runtime": true,
+  "original_receipt_sha256": "b09b0188b3f9590c30f4bba82703c484d2e94e493062b709402de6b477f785a2",
+  "launcher_sha256": "ddfca6ceccb20729898ab86202a202c3b0294482c45884d92337f80bfee59049",
+  "all_three_role_rows_equal": true
+}

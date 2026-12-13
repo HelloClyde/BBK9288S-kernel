@@ -10,6 +10,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
 import config
 from c33_assembly import sha
+from typed_fs_physical import all_C_data_sources
 from native_flow import Image
 
 def build(out):
@@ -57,7 +58,7 @@ def build(out):
     accepted=receipt.get('result')=='PASS'and receipt.get('profile_sha256')==sha(c_path)
     accepted=accepted and receipt.get('C_sources_sha256')=={n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({f['source']for f in c_spec['functions']})}
     accepted=accepted and receipt.get('C_headers_sha256')=={p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').glob('*.h'))}
-    accepted=accepted and receipt.get('C_data_sources_sha256',{})==({'native_runtime_table.c':sha(ROOT/'firmware-rebuild/src/native_runtime_table.c')}if c_spec.get('runtime_table')else{})
+    accepted=accepted and receipt.get('C_data_sources_sha256',{})=={n:sha(ROOT/'firmware-rebuild/src'/n)for n in all_C_data_sources(c_spec)}
     build_path=ROOT/'firmware-rebuild/build/system-linked/system-C-build-validation.json'
     build_receipt=json.loads(build_path.read_text())if build_path.exists()else{}
     accepted=accepted and receipt.get('C_kernel_sha256')==build_receipt.get('output_sha256')

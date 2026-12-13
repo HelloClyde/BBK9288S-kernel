@@ -58,7 +58,11 @@ def main():
     assert '.native_dictionary_open_methods'in dictionary_layout((native/'subsystems.ld').read_text(),True)
     from verify_dictionary_count_methods import verify_count_contracts
     count_report=verify_count_contracts(spec,body,base,memory,F/'src',out/'Count10',native)
-    report=dict(Count10=count_report,result='PASS_EXACT_DICTIONARY_METHOD_PROVENANCE_AND_C_TYPES',method_count=10,
+    from verify_dictionary_configure_methods import verify_configure_contracts
+    configure_report=verify_configure_contracts(spec,body,base,memory,F/'src',out/'Configure10',native)
+    from verify_dictionary_classifier import verify_classify_contracts
+    classify_report=verify_classify_contracts(spec,body,base,memory,F/'src',out/'Classify10',native)
+    report=dict(Classify10=classify_report,Configure10=configure_report,Count10=count_report,result='PASS_EXACT_DICTIONARY_METHOD_PROVENANCE_AND_C_TYPES',method_count=10,
         positive_C_types=types,forged_provenance_or_cast_rejected=rejected,compiler_type_negatives_rejected=compiler_rejected,
         default_without_methods_unchanged=True,private_table_not_a_public_SDK_API=True,
         actual_method_execution_verified_by_this_tool=False)

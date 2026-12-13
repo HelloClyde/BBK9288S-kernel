@@ -32,3 +32,44 @@ python firmware-rebuild/tools/verify_dictionary_selector_sdk.py --out selector-S
 部分工具要求输出目录尚不存在，复测时使用新目录并保留先前失败。完整主机测试集中含有依赖历史产物和旧数量的诊断检查，未全部通过；本次实际运行列表、跳过和失败记录见 [发布验证](PUBLICATION_VALIDATION.json)，不把历史全集当作已通过的门。
 
 固定 QEMU 二进制自报 `cd925e5ab4-dirty`，已定位上游提交，但 dirty 修改尚未完整追溯；本分支未替换该依赖，也不声称它能从公开源码逐字节复现。EXT／异步 IRQ 等模型限制及各批验证边界见 [验证范围](VALIDATION.md)。
+
+## C1741 八门及可移植音频回调复测
+
+以下从新检出目录运行，依赖变量沿用上文。输出日志与本机收据保存在被忽略的 build 下；收据由下面实际成功执行的八门生成，不能复制他人目录的已通过收据冒充本地执行。
+
+```powershell
+$repoRoot = (Resolve-Path '.').Path
+$logRoot = Join-Path $repoRoot ('firmware-rebuild/build/gates-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $logRoot | Out-Null
+$gatePlans = @(
+    @{label='main'; argv=@('firmware-rebuild/tools/build_system_c.py')},
+    @{label='typed'; argv=@('firmware-rebuild/tools/verify_typed_callbacks_runtime.py')},
+    @{label='own-stack'; argv=@('firmware-rebuild/tools/audit_c_stack.py')},
+    @{label='metadata'; argv=@('firmware-rebuild/tools/preflight_oracle_metadata.py')},
+    @{label='ROS-audit'; argv=@('firmware-rebuild/tools/audit_ros_core.py')},
+    @{label='Open-contracts'; argv=@('firmware-rebuild/tools/verify_dictionary_methods.py')},
+    @{label='Count-contracts'; argv=@('firmware-rebuild/tools/verify_dictionary_count_methods.py')},
+    @{label='moved'; argv=@('firmware-rebuild/tools/build_system_c.py','--out', (Join-Path $repoRoot 'firmware-rebuild/build/system-moved'),'--c-address','0x2397000')}
+)
+$gateRows = @()
+foreach ($gate in $gatePlans) {
+    $logPath = Join-Path $logRoot ($gate.label + '.log')
+    $gateArgs = $gate.argv
+    & python @gateArgs *> $logPath
+    if ($LASTEXITCODE -ne 0) { throw ('Failed: ' + $gate.label + '; log: ' + $logPath) }
+    $gateRows += @{label=$gate.label; exit=0; log=$logPath; sha256=(Get-FileHash -LiteralPath $logPath -Algorithm SHA256).Hash.ToLowerInvariant()}
+}
+$localReceipt = @{
+    result='PASS_C1741_UNIFIED_LOCAL_EIGHT_GATES'; source=$repoRoot
+    profile_sha256=(Get-FileHash -LiteralPath 'firmware-rebuild/profiles/system-c-recovery-9288s.json' -Algorithm SHA256).Hash.ToLowerInvariant()
+    steps=$gateRows
+}
+$receiptPath = Join-Path $repoRoot 'firmware-rebuild/build/unified-build-validation.json'
+[IO.File]::WriteAllText($receiptPath, ($localReceipt | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
+$runOut = Join-Path $env:TEMP ('BBK9288S-PhysicalMMIO-codec1741-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+python firmware-rebuild/tools/test_codec_callbacks_scoped.py --source $repoRoot --out $runOut --build-receipt $receiptPath --execute
+```
+
+默认不带 `--execute` 时只检查准备参数，不编译调用端、不启动 guest。执行模式固定核对原厂输入、QEMU、七个相邻 DLL、构建／源码／日志身份；运行三台独立 RAM 介质模拟器，不传 NAND 镜像。本次发布目录已实际复跑 306 个限定场景，见 [发布目录验证](PUBLICATION_VALIDATION.json)。
+
+范围仍仅为回调输入、错误守卫、Status64B 和三类 Close；不证明完整播放任务、原始系统向量写入、ADP 文件收尾、硬件 DMA 或真机。输出目录必须新建，失败记录不覆盖。原始 R2 和移植时首次缺失旧传输导入的失败另有记录；发布稿使用本分支的 `rsp_transport`。

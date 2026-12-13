@@ -49,7 +49,7 @@ const char *dictionary_query_SourceName(unsigned);
 int dictionary_query_RunLookupView(native_dictionary_lookup_view *);
 /* 02058D7A..02058DEE: raw U32 row values, third arg unused, U8 capacity;
  * byte count is capped at100, missing file returns0. */
-unsigned char dictionary_query_ReadSavedRows(unsigned char,unsigned *,unsigned,unsigned char);
+unsigned dictionary_query_ReadSavedRows(unsigned,unsigned *,unsigned,unsigned);
 
 /* Catalog declarations, not implementations or registered callbacks here.
  * 0204D750..0204D7B8 stores the real SDK main-window callback at field24. */

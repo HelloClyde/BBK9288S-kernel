@@ -5,6 +5,9 @@ dynamic references are understood. No entry jump/Hook is installed. Public
 API slots retain their addresses and point directly to the linked C symbols.
 """
 from pathlib import Path
+from fixed_c_data_symbols import verify_elf as verify_fixed_data_elf, verify_layout as verify_fixed_data_layout
+from typed_status_callbacks import verify_status_batch_link
+from typed_codec_close_status import verify_codec_batch_link
 from llvm_response_link import run_linker
 import argparse,hashlib,json,re,shutil,struct,subprocess,sys
 ROOT=Path(__file__).resolve().parents[2]
@@ -28,8 +31,14 @@ from typed_api_adapters import validated_API_adapter_slots,validate_API_adapter_
 from typed_builtin_apps import validated_builtin_slots,validate_builtin_C_contracts,verify_builtin_C_registry
 from typed_dictionary_methods import (validated_dictionary_slots,validate_dictionary_C_types,
     split_dictionary_data_source,dictionary_layout,verify_dictionary_C_table)
+from typed_dictionary_configure_methods import (validated_configure_slots,validate_configure_C_types,
+    split_configure_data_source,configure_layout,verify_configure_C_table)
 from typed_dictionary_count_methods import (validated_count_slots,validate_count_C_types,
     split_count_data_source,count_layout,verify_count_C_table)
+from typed_dictionary_classifier import (validated_classify_slots,validate_classify_C_types,
+    split_classify_data_source,classify_layout,verify_classify_C_table)
+from typed_fs_physical import (physical_profile,validate_physical_original,validate_physical_C_types,
+    split_physical_geometry_source,physical_geometry_layout,verify_physical_data_link,all_C_data_sources)
 
 def immediate_value(ins):
     if ins.word&0xff00==0x2200 and (ins.word>>4)&15==15 and ins.ext:
@@ -105,6 +114,14 @@ def validated_ROM_pointer_slots(body,base,spec,api_spec,memory=None):
     count=validated_count_slots(body,base,spec,memory)
     for at,row in count.items():
         if at in slots:raise ValueError('typed Count method overlaps existing pointer slot')
+        slots[at]=row
+    configure=validated_configure_slots(body,base,spec,memory)
+    for at,row in configure.items():
+        if at in slots:raise ValueError("typed Configure method overlaps existing pointer slot")
+        slots[at]=row
+    classify=validated_classify_slots(body,base,spec,memory)
+    for at,row in classify.items():
+        if at in slots:raise ValueError('typed Classify method overlaps pointer slot')
         slots[at]=row
     return slots
 
@@ -291,6 +308,13 @@ def build(out,profile=None,c_address=0x2396000):
     dictionary_C_types=validate_dictionary_C_types(spec,dictionary_slots,source_root,out/'ROM-dictionary-C-types')
     count_slots={at:row for at,row in slots.items()if 'dictionary_count_provider'in row}
     count_C_types=validate_count_C_types(spec,count_slots,source_root,out/'ROM-count-C-types')
+    configure_slots={at:row for at,row in slots.items()if 'dictionary_configure_provider'in row}
+    configure_C_types=validate_configure_C_types(spec,configure_slots,source_root,out/'ROM-configure-C-types')
+    classify_slots={at:row for at,row in slots.items()if 'dictionary_classify_provider'in row}
+    classify_C_types=validate_classify_C_types(spec,classify_slots,source_root,out/'ROM-classify-C-types')
+    physical=physical_profile(spec)
+    physical_original=validate_physical_original(body,base,spec)
+    physical_C_types=validate_physical_C_types(spec,source_root,out/'physical-C-types',config.TOOLCHAIN)
     ROM_pointers,unclassified_ROM_matches=classify_ROM_matches(body,base,memory.start,memory.code_end,destinations,slots)
     pointer_names={}
     for pointer in ROM_pointers:
@@ -313,7 +337,10 @@ def build(out,profile=None,c_address=0x2396000):
         text=path.read_text()
         if path.name=='data.s':
             text=split_dictionary_data_source(text,bool(dictionary_slots))
+            text=split_configure_data_source(text,bool(configure_slots))
             text=split_count_data_source(text,bool(count_slots))
+            text=split_classify_data_source(text,bool(classify_slots))
+            text=split_physical_geometry_source(text,physical)
         for line in text.splitlines():
             m=re.search(r'; ([0-9a-f]{8})(?: |:)',line)
             if m:
@@ -364,7 +391,10 @@ def build(out,profile=None,c_address=0x2396000):
     api_registry=generate_api_registry(api_spec,out,spec,source_root)
     layout=(native/'subsystems.ld').read_text()
     layout=dictionary_layout(layout,bool(dictionary_slots))
+    layout=configure_layout(layout,bool(configure_slots))
     layout=count_layout(layout,bool(count_slots))
+    layout=classify_layout(layout,bool(classify_slots))
+    layout=physical_geometry_layout(layout,physical)
     if runtime:
         layout=layout.replace(' .native_prefix : { *(.native_prefix) }',
             ' .native_prefix : { *(.native_prefix) }\n ASSERT(. == 0x200021c, "CRTL start mismatch")\n'
@@ -383,9 +413,19 @@ def build(out,profile=None,c_address=0x2396000):
     extra+=' ASSERT(. < 0x2400000, "linked C code overlaps original heap")\n'
     layout=layout.replace(marker,extra+marker)
     layout+='\n'+'\n'.join(f'{n} = {primary};'for n,primary in alias_map.items()if n!=primary)+'\n'
-    layout+='\n'.join(f'{n} = {at};'for n,at in spec['bindings'].items())+'\n'
+    # The C-only probe needs fixed external address aliases. The complete
+    # image instead owns these arrays through the actual data objects below;
+    # an unconditional linker assignment would erase OBJECT type/size/section.
+    owned_fixed_C_data=set()
+    if dictionary_slots:owned_fixed_C_data.add('native_dictionary_open_methods')
+    if count_slots:owned_fixed_C_data.add('native_dictionary_count_methods')
+    if configure_slots:owned_fixed_C_data.add('native_dictionary_configure_methods')
+    if physical:owned_fixed_C_data.add('native_fs_nand_geometries')
+    if classify_slots:owned_fixed_C_data.add('native_dictionary_classify_methods')
+    layout+='\n'.join(f'{n} = {at};'for n,at in spec['bindings'].items()if n not in owned_fixed_C_data)+'\n'
     for name,at in spec.get('imports',{}).items():
         if name not in original_names:layout+=f'{name} = {at};\n'
+    fixed_data_layout_proof=verify_fixed_data_layout(layout,mode='whole',active_names=sorted(owned_fixed_C_data))if owned_fixed_C_data else None
     script=out/'system-C.ld';script.write_text(layout,encoding='utf-8',newline='\n');objects=[];tc=config.TOOLCHAIN
     for name in ['prefix','prefix_tail','data','native_registry','native_api_tables','abi_checks']+modules:
         is_c=name in ('native_registry','native_api_tables','abi_checks');source=out/(name+('.c'if is_c else'.s'));obj=out/(name+'.o');objects.append(obj)
@@ -400,18 +440,38 @@ def build(out,profile=None,c_address=0x2396000):
         source=source_root/'dictionary_method_table.c';obj=out/'dictionary_method_table.o';objects.append(obj)
         subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-O0','-ffreestanding','-fno-builtin',
             '-Wall','-Wextra','-Werror','-I',str(source_root),'-c',str(source),'-o',str(obj)],check=True)
+    if configure_slots:
+        source=source_root/'dictionary_configure_table.c';obj=out/'dictionary_configure_table.o';objects.append(obj)
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-O0','-ffreestanding','-fno-builtin',
+            '-Werror','-Werror=incompatible-function-pointer-types','-I',str(source_root),'-c',str(source),'-o',str(obj)],check=True)
     if count_slots:
         source=source_root/'dictionary_count_table.c';obj=out/'dictionary_count_table.o';objects.append(obj)
         subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-O0','-ffreestanding','-fno-builtin',
             '-Werror','-Werror=incompatible-function-pointer-types','-I',str(source_root),'-c',str(source),'-o',str(obj)],check=True)
-    elf=out/'system-C.elf';binary=out/'system-C-body.bin' 
+    if classify_slots:
+        source=source_root/'dictionary_classifier_table.c';obj=out/'dictionary_classifier_table.o';objects.append(obj)
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-O0','-ffreestanding','-fno-builtin','-Werror','-Werror=incompatible-function-pointer-types','-I',str(source_root),'-c',str(source),'-o',str(obj)],check=True)
+    if physical:
+        source=source_root/'fs_physical_geometry.c';obj=out/'fs_physical_geometry.o';objects.append(obj)
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-O0','-ffreestanding','-fno-builtin',
+            '-Werror','-I',str(source_root),'-c',str(source),'-o',str(obj)],check=True)
+    elf=out/'system-C.elf';binary=out/'system-C-body.bin'  
     run_linker(tc/'ld.lld.exe',['--emit-relocs','-T',str(script),'-Map='+str(out/'system-C.map'),*map(str,objects),'-o',str(elf)],out/'system-C-link.rsp')
     link_relocations=repair(elf)
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary',str(elf),str(binary)],check=True)
     rebuilt=binary.read_bytes();found=symbols(elf,tc/'llvm-readelf.exe')
+    fixed_data_definition_proof=None
+    if owned_fixed_C_data:
+        active=sorted(owned_fixed_C_data)
+        fixed_data_definition_proof=dict(whole=verify_fixed_data_elf(elf,mode='whole',active_names=active),probe=verify_fixed_data_elf(out/'C/C-probe.elf',mode='probe',active_names=active),whole_layout=fixed_data_layout_proof,probe_layout=verify_fixed_data_layout((out/'C/C-probe.ld').read_text(encoding='utf-8'),mode='probe',active_names=active))
     builtin_registry_proof=verify_builtin_C_registry(body,base,spec,builtin_slots,source_root,out,found,rebuilt)
     dictionary_registry_proof=verify_dictionary_C_table(dictionary_slots,out,found,rebuilt,base,tc)
     count_registry_proof=verify_count_C_table(count_slots,out,found,rebuilt,base,tc)
+    configure_registry_proof=verify_configure_C_table(configure_slots,out,found,rebuilt,base,tc)
+    classify_registry_proof=verify_classify_C_table(classify_slots,out,found,rebuilt,base,tc)
+    physical_data_proof=verify_physical_data_link(spec,out,found,rebuilt,base,tc)
+    status_batch_proof=verify_status_batch_link(out,spec,body,base)
+    codec_batch_proof=verify_codec_batch_link(out,spec,body,base)
     for name,address in original_names.items():
         if name in alias_map:assert found[name]==found[alias_map[name]],name
         else:assert found[name]==address,name
@@ -435,7 +495,7 @@ def build(out,profile=None,c_address=0x2396000):
         'C_sources_sha256':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({f['source']for f in spec['functions']})},
         'C_headers_sha256':{p.name:sha(p)for p in sorted(source_root.glob('*.h'))},
         'C_data_sources_sha256':{n:sha(source_root/n)for n in
-            (['native_runtime_table.c']if runtime else[])+(['dictionary_method_table.c']if dictionary_slots else[])+(['dictionary_count_table.c']if count_slots else[])},
+            all_C_data_sources(spec)},
         'C_data_source_root':str(source_root),
         'CRTL_API_slots_compiled_from_typed_C':6 if runtime else 0,
         'API_function_address_registry':api_registry,
@@ -455,6 +515,16 @@ def build(out,profile=None,c_address=0x2396000):
         'typed_dictionary_method_C_table_proof':dictionary_registry_proof,
         'typed_dictionary_count_method_slots':len(count_slots),'typed_dictionary_count_actual_C_types':count_C_types,
         'typed_dictionary_count_C_table_proof':count_registry_proof,
+        'typed_dictionary_configure_method_slots':len(configure_slots),'typed_dictionary_configure_actual_C_types':configure_C_types,
+        'typed_dictionary_configure_C_table_proof':configure_registry_proof,
+        'typed_dictionary_classify_method_slots':len(classify_slots),'typed_dictionary_classify_actual_C_types':classify_C_types,
+        'typed_dictionary_classify_C_table_proof':classify_registry_proof,
+        'physical_complete_original_body_proof':physical_original,
+        'physical_actual_C_types_and_RAM_slot_producer':physical_C_types,
+        'physical_actual_fixed_and_module_C_data_proof':physical_data_proof,
+        'fixed_C_data_definition_proof':fixed_data_definition_proof,
+        'typed_status_batch_callback_proof':status_batch_proof,
+        'typed_codec_close_status_ordinary_C_proof':codec_batch_proof,
         'retained_legacy_soft_internal_calls':retained_legacy,
         'retained_legacy_soft_C_body_audits':list(legacy.audits.values()),
         'retained_legacy_soft_edges_are_not_relocated_C_edges':True,
