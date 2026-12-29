@@ -133,7 +133,7 @@ def exercise(guests, lookup, out):
                 if mode == 'callback-alias-output':
                     r.write(OUT, w(2864434397))
                 return (ret, event)
-            handlers = {CB: cb, look[i].get('native_gui_backend_GetMetric', METRIC_ADDR): metric}
+            handlers = {CB: cb, look[i].get('native_gui_messagebox_GetMainWinMetrics', METRIC_ADDR): metric}
             if i:
 
                 def forbidden(r, v):

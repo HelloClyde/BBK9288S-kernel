@@ -6,10 +6,12 @@ void native_gui_FillBoxWithBitmap(int,int,int,int,int,T_GUI_Bitmap*);
 typedef struct native_gui_menu_item {
     unsigned kind,flags,state,id;
     T_GUI_Bitmap *image_a,*image_b;
-    unsigned submenu;
+    unsigned item_data; /* T_GUI_MenuItemInfo.ItemData, mask 0x20. */
     const signed char *text;
     int cached_width;
-    unsigned private36;
+    /* For an item, hSubMenu (mask 4). On a popup header this
+     * word holds its first item. The menu bar uses a different layout. */
+    unsigned child;
     struct native_gui_menu_item *next;
 } native_gui_menu_item;
 typedef struct native_gui_menu_size {int width,height;} native_gui_menu_size;

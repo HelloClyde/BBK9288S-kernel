@@ -18,7 +18,7 @@ def initialize(g,n,spec,index):
   assert U(r,at)==n[provider],('typed callback input',provider,hex(at),hex(U(r,at)),hex(n[provider]))
  r.write(0x2292500,bytes(0x2000));r.write(0x2319a00,bytes(0xd00));r.write(0x2319df8,W(INPUT+0x1000));r.write(0x2319e00,b'\0\0')
  for sem in (0x2319ed0,0x2319ef4):r.write(sem,W(sem,sem)+b'\x01\x01\0\0')
- r.write(int(spec['bindings']['native_fs_initialized'],0),W(0));r.write(0x2268278,W(0))
+ r.write((int(spec['fixed_RAM_objects']['native_boot_ram_storage']['address'],16)+16 if 'native_boot_ram_storage'in spec.get('fixed_RAM_objects',{})else int(spec['bindings']['native_fs_initialized'],0)),W(0));r.write(0x2268278,W(0))
  r.write(HEAP,b'\x6a'*HEAP_BYTES);r.write(INPUT,bytes(0x3000));r.write(STACK-4096,bytes(4608))
  from console_state import prepare
  prepare(r);g.lifecycle_known_classes={}
@@ -48,7 +48,7 @@ def snapshot(g,n,spec,*,application_idle=None):
  # qualify; unrelated equal words in heap data never do.
  providers={int(f['start'],0):f['name']for f in spec['functions']};actual={n[f['name']]:f['name']for f in spec['functions']}
  for bucket in range(26):
-  node=U(r,int(spec['bindings']['native_gui_class_buckets'],0)+bucket*4);seen=set()
+  node=U(r,int(spec['fixed_RAM_objects']['native_gui_class_buckets']['address'],0)+bucket*4);seen=set()
   while node:
    assert HEAP<=node<=HEAP+HEAP_BYTES-40 and node not in seen,('actual class registry chain',hex(node));seen.add(node)
    callback=U(r,node+24);name=actual.get(callback)
@@ -178,7 +178,7 @@ def exercise_complete(guests,lookup,out,spec):
     assigned.append({'name':name.decode(),'id':hex(identifier)});count+=1;node=U(g.remote,node+36)
   assert count==12
   assert g.run(n['native_gui_SetDesktopRect'],[0,0,159,239])[0]==1
-  assert U(g.remote,int(spec['bindings']['native_gui_desk_private_dc'],0))!=0
+  assert U(g.remote,int(spec['fixed_RAM_objects']['native_gui_desk_private_dc']['address'],0))!=0
   snapshot(g,n,spec)
   return g.run(n['native_gui_TerminateGUI'],[])
  case('native_gui_TerminateGUI','application-class-IDs-and-actual-desktop-private-DC-ordered-shutdown',shutdown)

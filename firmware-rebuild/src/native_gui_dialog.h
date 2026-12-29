@@ -20,10 +20,8 @@ typedef struct {
 _Static_assert(sizeof(native_gui_control_data)==40,"dialog control record");
 _Static_assert(sizeof(native_gui_dialog_template)==48,"dialog template");
 _Static_assert(offsetof(native_gui_dialog_template,additional_data)==44,"dialog end-result pointer");
-unsigned native_gui_IsMainWindow(native_addr32);
-unsigned native_gui_EnableWindow(native_addr32,unsigned);
-native_addr32 native_gui_GetWindowAdditionalData(native_addr32);
-unsigned native_gui_GetWindowElementColor(unsigned);
+#include "native_gui_window_calls.h"
+#include "native_gui_text_calls.h"
 native_addr32 native_gui_GetNextDlgTabItem(native_addr32,native_addr32,unsigned);
 void native_gui_DestroyAllControls(native_addr32);
 unsigned native_gui_EndDialog(native_addr32,unsigned);

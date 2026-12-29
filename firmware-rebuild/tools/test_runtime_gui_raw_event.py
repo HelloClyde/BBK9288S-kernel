@@ -3,6 +3,7 @@
 Physical device IRQ sources are explicitly quiesced by the test application.
 This does not validate asynchronous hardware touch sampling or the power edge.
 """
+from ros_roots import address as ros_registry_address
 from contextlib import ExitStack
 from pathlib import Path
 import ast,collections,gzip,hashlib,json,re,struct,subprocess
@@ -132,7 +133,7 @@ def exercise(guests,lookup,out):
                     if not preset:
                         at=6*72+28;address=struct.unpack_from('<I',tcbs,at)[0];assert address==waits[-1]['args'][0]and 0x2798000<=address<0x27a0000
                         identity.append({'task_id':7,'field':28,'actual':address,'producer_twai_flg_output':waits[-1]['args'][0]});struct.pack_into('<I',tcbs,at,0)
-                    flag=U(g.remote,int(spec['bindings']['native_ros_flag_wait_root'],0))+20
+                    flag=U(g.remote,ros_registry_address(spec,'native_ros_flag_wait_root'))+20
                     row={'state':state,'before_TCBs_actual_C_created':before.hex(),'after_TCBs_exact_private_stack_identities':tcbs.hex(),'event_flag':g.remote.read(flag,20).hex(),'tick':g.remote.read(0x2319e04,8).hex(),'heap':g.remote.read(0x231a790,20).hex(),'MMIO':{hex(a):g.remote.read(a,size).hex()for a,size in((0x40270,8),(0x40280,8),(0x4819e,1),(0x40244,1))},'power_byte':g.remote.read(0x22681fb,1).hex(),'actual_provider_counts':dict(actual)}
                     raw.write(json.dumps({'case':label,'implementation':i,'value':row,'raw_TCBs':g.remote.read(TCBS,8*72).hex(),'raw_CPU':stopped,'exact_stack_identity_proof':identity,'actual_entry_trace':events})+'\n');raw.flush();values.append(row)
                 if values[1:]!=[values[0],values[0]]:

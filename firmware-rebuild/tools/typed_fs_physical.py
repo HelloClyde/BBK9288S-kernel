@@ -4,7 +4,8 @@ EXPECT_SLOTS=[{'family': 0, 'field': 'noop0', 'address': '0x2308b90', 'original_
 EXPECT_ORIGINAL='767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b'
 EXPECT_GEOMETRY_SHA='b871e4da4ecff3bd5fc21786ce17872901b85748adf10142ab7b482a7f77a423'
 EXPECT_GEOMETRY_ROWS=[[115, 0, 32, 5, 704, 0, 0], [117, 0, 32, 5, 1728, 0, 0], [118, 0, 32, 5, 3776, 0, 0], [121, 0, 32, 5, 7872, 1, 4099], [113, 0, 32, 5, 16064, 1, 8195], [241, 1, 256, 8, 984, 1, 0], [218, 1, 256, 8, 2008, 1, 1024], [220, 1, 256, 8, 4056, 1, 2048], [211, 1, 256, 8, 8152, 1, 6144]]
-EXPECT_INIT_SOURCE_SHA='6e38d20c437e24d6f2a93fb67fe0a7cf4ace72a874c7e190a3c714335398ee56'
+EXPECT_INIT_SOURCE_SHA='3b4e3ffe73e67dd87e9acf89dba06dbe78a4a060dd4103066e8c7e94cb404599'
+EXPECT_STATE_HEADER_SHA='1762985a253f8c19610c3af12c6b43b4313004c7674ab336c73429a8c9512731'
 """Physical34 typed private operations and fixed numeric geometry contracts.
 
 The prefixed EXPECT_* catalog is original-address/type metadata, not executable
@@ -29,18 +30,21 @@ def physical_profile(spec):
         real=by.get(int(f['start'],16));result='unsigned'if f['private_ABI'].startswith('unsigned')else'int'
         if not real or any(real.get(k)!=f[k]for k in('name','source'))or int(real['end'],16)!=int(f['end'],16)or real.get('return')!=result or real.get('cpu_boundary'):raise ValueError('Physical34 exact ordinary body missing: '+f['name'])
     if spec.get('C_readonly_data_sources')!=MODULE_DATA or spec.get('C_fixed_data_tables')!=FIXED_DATA or spec.get('RAM_fs_physical_operation_slots')!=EXPECT_SLOTS:raise ValueError('Physical data or typed RAM producer catalog differs')
-    if spec['bindings'].get('native_fs_nand_geometries')!=hex(GEOMETRY):raise ValueError('physical geometry must retain original fixed address')
+    if any('native_fs_nand_geometries' in spec.get(k,{}) for k in ('bindings','imports')):raise ValueError('physical geometry must be owned by C in both links')
     if any(int(v,16)in{int(f['start'],16)for f in EXPECT_FUNCTIONS}for v in spec.get('imports',{}).values()):raise ValueError('numeric physical body import bypass')
     return True
 
 def module_data_sources(spec):
-    return [row['source']for row in MODULE_DATA]if physical_profile(spec)else[]
+    import iram_zero
+    return ([row['source']for row in MODULE_DATA]if physical_profile(spec)else[])+iram_zero.sources(spec)
 
 def physical_data_sources(spec):
     return ['fs_physical_geometry.c','fs_physical_operations.c']if physical_profile(spec)else[]
 
 def all_C_data_sources(spec):
-    return (['native_runtime_table.c']if spec.get('runtime_table')else[])+(['dictionary_method_table.c']if spec.get('ROM_dictionary_method_slots')else[])+(['dictionary_count_table.c']if spec.get('ROM_dictionary_count_method_slots')else[])+(['dictionary_configure_table.c']if spec.get('ROM_dictionary_configure_method_slots')else[])+(['dictionary_classifier_table.c']if spec.get('ROM_dictionary_classify_method_slots')else[])+physical_data_sources(spec)
+    import iram_zero
+    import prefix_storage
+    return (["ros_roots.c","native_callbacks.c","boot_initial_records.c","boot_callback_tables.c"] if "native_ros_semaphores" in spec.get("fixed_RAM_objects",{}) else [])+prefix_storage.sources(spec)+iram_zero.sources(spec)+(['native_runtime_table.c']if spec.get('runtime_table')else[])+(['dictionary_method_table.c']if spec.get('ROM_dictionary_method_slots')else[])+(['dictionary_count_table.c']if spec.get('ROM_dictionary_count_method_slots')else[])+(['dictionary_configure_table.c']if spec.get('ROM_dictionary_configure_method_slots')else[])+(['dictionary_classifier_table.c']if spec.get('ROM_dictionary_classify_method_slots')else[])+physical_data_sources(spec)
 
 def validate_physical_original(body,base,spec):
     if not physical_profile(spec):return None
@@ -69,6 +73,36 @@ def _array_AST(source,name,toolchain,source_root,out):
     init=[c for c in tree.get('inner',[])if c.get('kind')=='InitListExpr']
     if len(init)!=1:raise ValueError('physical array initializer missing')
     return tree,init[0],dict(array=name,source_sha256=SHA(source.read_bytes()),filtered_AST_bytes=len(p.stdout),filtered_AST_sha256=SHA(p.stdout),actual_definition_count=1,all_declaration_count=len(trees),AST_cached=False)
+
+FTL_OWNERS=(
+    ('ops','native_fs_LiveOperations'),
+    ('geometry','native_fs_ActiveGeometry'),
+    ('device_sectors','native_fs_device_sectors'),
+    ('cursor','native_fs_NextBlockCursor'),
+    ('storage_busy','native_usb_storage_busy'),
+    ('family0_program','native_fs_Family0ProgramFlag'),
+    ('prefix_policy','native_fs_format_gate'),
+)
+
+def storage_owners(spec,slots):
+    """Regenerate the exact typed projection of seven contiguous storage owners.
+    The two bytes following the cursor are unowned. No common object is allocated.
+    """
+    base=slots['native_fs_LiveOperations'][0]
+    if base!=int(EXPECT_SLOTS[0]['address'],16):raise ValueError('physical operations base')
+    lines=['/* Generated from fixed_ram.SLOTS by typed_fs_physical.storage_owners. */',
+           '#define FS_FTL_BASE '+hex(base)+'u']
+    previous=base
+    for field,name in FTL_OWNERS:
+        addr,width=slots[name]
+        if spec['fixed_RAM_objects'][name]!={'address':hex(addr),'bytes':width}:
+            raise ValueError('physical RAM owner mismatch: '+name)
+        if addr!=previous+(2 if field=='storage_busy' else 0):
+            raise ValueError('physical RAM slot spacing: '+name)
+        previous=addr+width
+        lines.append('FS_BIND_SLOT(%s,%s,%d,%d);'%(field,name,addr-base,width))
+    if previous-base!=92:raise ValueError('physical RAM extent')
+    return '\n'.join(lines)
 
 def validate_physical_C_types(spec,source_root,out,toolchain):
     if not physical_profile(spec):return None
@@ -100,9 +134,16 @@ def validate_physical_C_types(spec,source_root,out,toolchain):
     # Exact producer source is independently sealed complete ordinary C. Its
     # typed IOPS assignments and the canonical header cannot be replaced by a
     # numeric callback store or a thin old-body wrapper without invalidation.
+    if SHA((source_root/'native_boot_io.h').read_bytes())!='d05268cc075dd7fe09dcb57a17bca8f76befb5af9884464d4c7522ff91954056':raise ValueError('shared I/O layout differs')
+    if SHA((source_root/'native_fs_block_maps.h').read_bytes())!='fb822931e8846cf203bac3f7b6e83c8ad3638a65fdbade7bfdb6d3478e060fff':raise ValueError('physical block maps layout changed')
+    from fixed_ram import SLOTS
+    projected=storage_owners(spec,SLOTS)
+    if (source_root/'native_fs_physical_state.h').read_bytes().count(projected.encode('ascii'))!=1:raise ValueError('FTL owner layout out of sync')
+    if SHA((source_root/'native_fs_physical_state.h').read_bytes())!=EXPECT_STATE_HEADER_SHA:raise ValueError('physical volatile storage layout changed')
+    if SHA((source_root/'native_fs_bus_registers.h').read_bytes())!='6cf6706d75df78f133ece51722e0636256460464ee8518bc8ed33899a716611c':raise ValueError('storage MMIO layout differs')
     if SHA((source_root/'fs_physical_init.c').read_bytes())!=EXPECT_INIT_SOURCE_SHA:raise ValueError('complete ordinary physical initializer body changed')
     if any('native_fs_physical_read_families'in p.read_text(encoding='utf8')for p in(source_root/'fs_nand_read.c',source_root/'fs_physical_operations.c',source_root/'fs_physical_geometry.c')):raise ValueError('Read16 fixture must not be emitted in production')
-    return dict(result='PASS_ACTUAL_CANONICAL_OPERATIONS20_AND_NUMERIC_GEOMETRY9_INITIALIZERS',operations=ops_proof,geometry=geometry_proof,actual_provider_order=actual,geometry_rows=rows,producer_source_sha256=EXPECT_INIT_SOURCE_SHA,original_producer_catalog=EXPECT_SLOTS,private_contract_not_public_SDK_slot=True,hardware_execution=False)
+    return dict(result='PASS_ACTUAL_CANONICAL_OPERATIONS20_AND_NUMERIC_GEOMETRY9_INITIALIZERS',operations=ops_proof,geometry=geometry_proof,actual_provider_order=actual,geometry_rows=rows,producer_source_sha256=EXPECT_INIT_SOURCE_SHA,physical_state_header_sha256=EXPECT_STATE_HEADER_SHA,original_producer_catalog=EXPECT_SLOTS,private_contract_not_public_SDK_slot=True,hardware_execution=False)
 
 def split_physical_geometry_source(text,active):
     if not active:return text
@@ -153,12 +194,14 @@ def verify_physical_data_link(spec,out,found,rebuilt,base,toolchain):
     if not physical_profile(spec):return None
     out=Path(out);readelf=toolchain/'llvm-readelf.exe'
     obj=out/'fs_physical_geometry.o'
-    # The original-address table is a separate real C object and is excluded
-    # from the module, while operations80 is compiled into that module once.
+    # Both links own a separate low geometry object. Neither embeds a copy
+    # in the high module containing the two operation families.
     from c33_assembly import symbols
     original_refs=initializer_data_relocations(out/'C/fs_physical_init.o',toolchain)
     if any(r['symbol_value']for rows in original_refs.values()for r in rows):raise ValueError('initializer object must reference the two external typed arrays')
     metadata=json.loads((out/'C/C-probe.json').read_text(encoding='utf8'))
+    import geometry_probe
+    fragment=geometry_probe.compare(out,rebuilt,base,metadata['nand_geometry'])
     module_first=int(metadata['address'],16);module_last=module_first+metadata['bytes']
     proof=[]
     for elf in(out/'C/C-probe.elf',out/'system-C.elf'):
@@ -167,7 +210,7 @@ def verify_physical_data_link(spec,out,found,rebuilt,base,toolchain):
         geom=[r for r in rows if r[3]=='native_fs_nand_geometries'];ops=[r for r in rows if r[3]=='native_fs_nand_operation_families']
         if len(geom)!=1 or int(geom[0][0],16)!=GEOMETRY or len(ops)!=1 or int(ops[0][1])!=80:raise ValueError('physical data symbols missing, duplicated, wrongly sized or moved')
         if not module_first<=int(ops[0][0],16)<=module_last-80:raise ValueError('operations80 outside the actual linked module extent')
-        if elf.name=='C-probe.elf'and geom[0][2]!='ABS':raise ValueError('module must reference fixed geometryABS, not emit a duplicate')
+        if int(geom[0][1])!=216 or not geom[0][2].isdigit():raise ValueError('missing fixed geometry C definition')
         if any(r[3]=='native_fs_physical_read_families'for r in rows):raise ValueError('Read16 fixture leaked into production')
         refs=initializer_data_relocations(elf,toolchain)
         linked_symbols=symbols(elf,readelf);entry=linked_symbols['native_fs_InitializePhysicalMedia']
@@ -186,4 +229,4 @@ def verify_physical_data_link(spec,out,found,rebuilt,base,toolchain):
     geometry_text=subprocess.check_output([str(readelf),'--symbols','--relocations','--wide',str(obj)],text=True)
     gs=[r for r in _symbol_rows(geometry_text)if r[3]=='native_fs_nand_geometries']
     if len(gs)!=1 or int(gs[0][1])!=216 or'R_S1C33_'in geometry_text:raise ValueError('geometry object is not exactly216 numeric C data without relocations')
-    return dict(result='PASS_ACTUAL_GEOMETRY216_FIXED_AND_OPERATIONS80_ONCE_IN_MODULE',geometry_address=hex(GEOMETRY),geometry_sha256=EXPECT_GEOMETRY_SHA,geometry_object_sha256=SHA(obj.read_bytes()),operations_address=hex(at),operations_object_sha256=SHA(ops_obj.read_bytes()),operations_providers=order,actual_ELF_references=proof,Read16_emitted=False,original_tail2234794_untouched=True,physical_execution=False)
+    return dict(result='PASS_ACTUAL_GEOMETRY216_FIXED_AND_OPERATIONS80_ONCE_IN_MODULE',geometry_fragment=fragment,geometry_address=hex(GEOMETRY),geometry_sha256=EXPECT_GEOMETRY_SHA,geometry_object_sha256=SHA(obj.read_bytes()),operations_address=hex(at),operations_object_sha256=SHA(ops_obj.read_bytes()),operations_providers=order,actual_ELF_references=proof,Read16_emitted=False,original_tail2234794_untouched=True,physical_execution=False)

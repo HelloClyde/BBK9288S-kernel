@@ -14,23 +14,22 @@ void native_gui_GetBoundRect(volatile Rect*,const volatile Rect*,const volatile 
 #define DRAW_NOCLIP 256u
 #define DRAW_CALCRECT 1024u
 
-typedef int (*DrawSetClip)(volatile GC*,int,int,int,int);
-static TextLogFont *draw_font(volatile DC *dc){return (TextLogFont*)D32(dc,84);}
+static TextLogFont *draw_font(volatile DC *dc){return (TextLogFont*)D32(dc,BBK_DC_AT(font));}
 static int product(int a,int b){return (int)((unsigned)a*(unsigned)b);}
 static int divide(unsigned a,unsigned b){return (int)native_runtime_map_divide(a,b);}
 static int to_screen(volatile DC *dc,int value,unsigned axis)
 {
     if(dc==&native_gui_screen_dc)return value;
-    int client=I32(dc,axis?68:64);
-    if(!D32(dc,112))return add32(value,client);
-    return add32(add32(divide((unsigned)sub32(value,I32(dc,axis?136:132))*D32(dc,axis?128:124),D32(dc,axis?144:140)),client),I32(dc,axis?120:116));
+    int client=I32(dc,axis?BBK_DC_AT(bounds.top):BBK_DC_AT(bounds.left));
+    if(!D32(dc,BBK_DC_AT(map_mode)))return add32(value,client);
+    return add32(add32(divide((unsigned)sub32(value,I32(dc,axis?BBK_DC_AT(logical_y):BBK_DC_AT(logical_x)))*D32(dc,axis?BBK_DC_AT(viewport_height):BBK_DC_AT(viewport_width)),D32(dc,axis?BBK_DC_AT(logical_height):BBK_DC_AT(logical_width))),client),I32(dc,axis?BBK_DC_AT(viewport_y):BBK_DC_AT(viewport_x)));
 }
 static int to_logical(volatile DC *dc,int value,unsigned axis)
 {
     if(dc==&native_gui_screen_dc)return value;
-    value=sub32(value,I32(dc,axis?68:64));
-    if(!D32(dc,112))return value;
-    return add32(divide((unsigned)sub32(value,I32(dc,axis?120:116))*D32(dc,axis?144:140),D32(dc,axis?128:124)),I32(dc,axis?136:132));
+    value=sub32(value,I32(dc,axis?BBK_DC_AT(bounds.top):BBK_DC_AT(bounds.left)));
+    if(!D32(dc,BBK_DC_AT(map_mode)))return value;
+    return add32(divide((unsigned)sub32(value,I32(dc,axis?BBK_DC_AT(viewport_y):BBK_DC_AT(viewport_x)))*D32(dc,axis?BBK_DC_AT(logical_height):BBK_DC_AT(logical_width)),D32(dc,axis?BBK_DC_AT(viewport_height):BBK_DC_AT(viewport_width))),I32(dc,axis?BBK_DC_AT(logical_y):BBK_DC_AT(logical_x)));
 }
 static void read_rect(Rect *to,const T_GUI_Rect *from)
 {to->left=from->left;to->top=from->top;to->right=from->right;to->bottom=from->bottom;}
@@ -57,7 +56,7 @@ int native_gui_text_WordWidth(volatile DC *dc,const unsigned char *text,int byte
     }
     T_GUI_WordInfo word={0};
     device->charset_ops->get_next_word(text,bytes,&word);
-    int width=device->font_ops->get_str_width(font,device,text,word.len,I32(dc,100));
+    int width=device->font_ops->get_str_width(font,device,text,word.len,I32(dc,BBK_DC_AT(character_extra)));
     *consumed=word.len;return width;
 }
 
@@ -99,7 +98,7 @@ void native_gui_text_RenderLine(volatile DC *dc,const unsigned char *text,int by
     for(volatile ClipNode *node=dc->effective.head;node;node=node->next){
         Rect visible;
         if(!native_gui_IntersectRect(&visible,clip,&node->rect))continue;
-        DrawSetClip set_clip=(DrawSetClip)*(volatile unsigned*)((unsigned)native_gui_gal_output+68);
+        __typeof__(((GALPrefix*)0)->set_clipping) set_clip=native_gui_gal_output->set_clipping;
         set_clip((volatile GC*)dc->gc,visible.left,visible.top,sub32(visible.right,1),sub32(visible.bottom,1));
         if(format&DRAW_EXPANDTABS){
             const unsigned char *part=text,*end=text+bytes;int count=bytes;
@@ -131,9 +130,9 @@ int native_gui_DrawTextEx(int handle,const signed char *string,int bytes,T_GUI_R
      * of uninitialized last-line locals; this narrow case is audited apart. */
     if(!bytes)return 0;
     TextLogFont *font=draw_font(dc);
-    int line_height=add32(add32(font->size,I32(dc,104)),I32(dc,108));
+    int line_height=add32(add32(font->size,I32(dc,BBK_DC_AT(above_extra))),I32(dc,BBK_DC_AT(below_extra)));
     int tab_width=product(font->sbc_devfont->font_ops->get_ave_width(font,font->sbc_devfont),
-                          format&DRAW_TABSTOP?(int)(format>>16):I32(dc,88));
+                          format&DRAW_TABSTOP?(int)(format>>16):I32(dc,BBK_DC_AT(tab_stop)));
     Rect rectangle;read_rect(&rectangle,output);
     rectangle.left=to_screen(dc,rectangle.left,0);rectangle.top=to_screen(dc,rectangle.top,1);
     rectangle.right=to_screen(dc,rectangle.right,0);rectangle.bottom=to_screen(dc,rectangle.bottom,1);
@@ -182,8 +181,8 @@ int native_gui_DrawTextEx(int handle,const signed char *string,int bytes,T_GUI_R
     output->left=to_logical(dc,output->left,0);output->top=to_logical(dc,output->top,1);
     output->right=to_logical(dc,output->right,0);output->bottom=to_logical(dc,output->bottom,1);
     if(!(format&DRAW_CALCRECT)){
-        I32(dc,92)=to_logical(dc,add32(line_x,line_width),0);
-        I32(dc,96)=to_logical(dc,sub32(line_y,line_height),1);
+        I32(dc,BBK_DC_AT(text_x))=to_logical(dc,add32(line_x,line_width),0);
+        I32(dc,BBK_DC_AT(text_y))=to_logical(dc,sub32(line_y,line_height),1);
     }
     return product(line_height,lines);
 }

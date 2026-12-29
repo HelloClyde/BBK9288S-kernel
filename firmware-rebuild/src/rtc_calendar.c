@@ -23,7 +23,7 @@ unsigned native_rtc_DaysFrom1601(unsigned raw_year,unsigned raw_month,unsigned r
 RTC_FN(native_rtc_GetWeek)
 unsigned char native_rtc_GetWeek(void)
 {
-    unsigned low=RTC_B(RTC_DAY_LO),high=RTC_B(RTC_DAY_HI);
+    unsigned low=C33_RTC.day_lo,high=C33_RTC.day_hi;
     return (unsigned char)rtc_s_rem((low|(high<<8))+1u,7);
 }
 RTC_FN(native_rtc_WeekForDate)

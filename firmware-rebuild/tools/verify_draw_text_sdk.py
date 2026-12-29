@@ -8,12 +8,18 @@ O=Path(tempfile.mkdtemp(prefix='draw-SDK-',dir=F.parent.parent))
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 prefix='''#define DL_DOWN
 #define GUI_TEXT_USE_SDK_DRAW_TYPES
+#define GUI_GC_USE_SDK_COLOR_TYPES 1
+#define GUI_TOOLBAR_USE_SDK_EXTENT 1
+#define GUI_BITMAP_USE_SDK_TYPE 1
 #define GUI_TEXT_USE_SDK_FONT_TYPES
 #include "sysCOMM.h"
 #include "ros33/ros33.h"
 #include "ros33/itron.h"
 #include "sysGUI.h"
 #include "RT_table/RT_GUI.h"
+#include "native_gui_bitmap.h"
+_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_FillBoxWithBitmap),__typeof__(((T_GUI_RelocationTable*)0)->FillBoxWithBitmap)),"SDK bitmap fill target");
+_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_FillBoxWithBitmapPart),__typeof__(((T_GUI_RelocationTable*)0)->FillBoxWithBitmapPart)),"SDK partial bitmap fill target");
 #include "native_gui_text_font.h"
 #include "native_gui_text_draw.h"
 '''
@@ -78,7 +84,7 @@ for line in run.stderr.splitlines():
     headers.append({'path':str(header),'kind':kind,'SHA256':sha(header)})
 assert len(sdk_headers)==22,(len(sdk_headers),sdk_headers)
 proof={'result':'PASS_REAL_SDK_29_FIELDS_DRAW_API_NEGATIVES_AND_ACTUAL_FIVE_C_OBJECTS','out':str(O),'catalog_SHA256':sha(F/'profiles/typed-font-callbacks-9288s.json'),
-       'field_assertions':29,'Draw_API_assertions':1,'negative_probes':6,'actual_C_TUs_recompiled':5,'actual_include_trace':headers,'actual_SDK_headers_traversed':len(sdk_headers),'actual_compiler_headers_traversed':len(compiler_headers),'probes':results,'objects':objects,'compiler_SHA256':sha(cc),
+       'field_assertions':29,'Draw_API_assertions':1,'bitmap_API_assertions':2,'negative_probes':6,'actual_C_TUs_recompiled':5,'actual_include_trace':headers,'actual_SDK_headers_traversed':len(sdk_headers),'actual_compiler_headers_traversed':len(compiler_headers),'probes':results,'objects':objects,'compiler_SHA256':sha(cc),
        'SDK_defining_headers':{r:sha(S/r)for r in ['common/sysTypes.h','gui/guiCommon.h','gui/guiGdi.h','RT_table/RT_GUI.h']},'runtime_acceptance':False}
 (O/'validation.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf8')
 print(json.dumps(proof,indent=2))

@@ -1,17 +1,17 @@
-"""Two exact factory CharsetOps identity fields for logical font selection."""
+"""Three initialized CharsetOps matchers. Only ISO and GBK are in FindCharset."""
 from pathlib import Path
 import hashlib,json,struct
 from typed_rom_callbacks import SOURCE_SHA256,_copy_proof,_routine,_constant
 ROOT=Path(__file__).resolve().parents[2]
 CATALOG=ROOT/'firmware-rebuild/profiles/typed-font-lifecycle-callbacks-9288s.json'
-CATALOG_SHA256='5f8e5106cda6c5b37ddef1ea324ac164d5d6b79afe783c24791f677c6a8a9137'
+CATALOG_SHA256='f186a1647881f2d62f6900428e9ed7a693686db2d0017c62c69618b0535c8a12'
 def fail(message):raise ValueError('typed font lifecycle '+message)
 def catalog():
     raw=CATALOG.read_bytes()
     if hashlib.sha256(raw).hexdigest()!=CATALOG_SHA256:fail('catalog digest differs')
     d=json.loads(raw)
     if d['schema']!=1 or d['source_sha256']!=SOURCE_SHA256:fail('source/schema differs')
-    if len(d['slots'])!=2 or {int(r['address'],16)for r in d['slots']}!={0x2252ac0,0x2252b20}:fail('exact two fields differ')
+    if len(d['slots'])!=3 or {int(r['address'],16)for r in d['slots']}!={0x2252ac0,0x2252af0,0x2252b20}:fail('exact three fields differ')
     return d
 def validated_font_lifecycle_slots(body,base,spec,memory=None):
     d=catalog()
@@ -53,5 +53,17 @@ def validated_font_lifecycle_slots(body,base,spec,memory=None):
         offset=at-int(copy['ROM_first'],16)
         if ram!=int(copy['RAM_first'],16)+offset or offset!=int(r['initialization_offset'],16):fail('copy offset differs')
         if struct.unpack_from('<I',body,at-base)[0]!=int(r['original_target'],16):fail('factory target word differs')
-        result[at]={'original_target':r['original_target'],'table_kind':r['kind'],'provider':r['provider'],'C_signature':r['C_signature'],'evidence':'profiles/typed-font-lifecycle-callbacks-9288s.json','catalog_sha256':CATALOG_SHA256,'native_consumer_proof':{**copy,'typed_field':field,'initialized_RAM_address':hex(ram),'two_entry_lookup_verified':True,'InitRawFonts_count_and_full_CFG_verified':True,'SetDefaultCharset_full_CFG_verified':True,'arbitrary_word_value_classification_used':False}}
+        registered=at!=0x2252af0
+        if not registered:
+            # The GB2312 record is initialized but not in the native two-entry list.
+            # Verify all six other typed methods of this exact SDK record.
+            from typed_font_callbacks import validated_font_operation_slots
+            methods=validated_font_operation_slots(body,base,spec,memory)
+            for off in (20,24,28,36,40,44):
+                adjacent=methods.get(0x2252ad0+off,{}).get('native_consumer_proof',{}).get('typed_field',{})
+                if adjacent.get('record_ROM')!='0x2252ad0' or adjacent.get('record_RAM')!='0x23803c4' or adjacent.get('offset')!=off:
+                    fail('GB2312 neighboring CharsetOps method differs')
+            if ram!=0x23803e4 or memory.read32(0x2252adc)!=0x209b21c or body[0x9b21c:0x9b223]!=b'GB2312\0':
+                fail('GB2312 record identity differs')
+        result[at]={'original_target':r['original_target'],'table_kind':r['kind'],'provider':r['provider'],'C_signature':r['C_signature'],'evidence':'profiles/typed-font-lifecycle-callbacks-9288s.json','catalog_sha256':CATALOG_SHA256,'native_consumer_proof':{**copy,'typed_field':field,'initialized_RAM_address':hex(ram),'two_entry_lookup_verified':True,'in_native_two_entry_lookup':registered,'native_consumer_proven':registered,'InitRawFonts_count_and_full_CFG_verified':True,'SetDefaultCharset_full_CFG_verified':True,'arbitrary_word_value_classification_used':False}}
     return result

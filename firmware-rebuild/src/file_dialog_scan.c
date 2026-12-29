@@ -1,5 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Original directory-first/filter-by-filter enumeration and progress updates. */
+#include "native_gui_message_calls.h"
+#include "native_gui_window_calls.h"
+#include "native_file_panel_rom.h"
+#include "native_file_windows.h"
+#include "file_dialog_state.h"
 #include "file_dialog_abi.h"
 #include "native_runtime.h"
 #include "native_runtime_integer.h"
@@ -9,14 +14,10 @@
 #define WORD(a) (*(volatile unsigned*)(a))
 #define HALF(a) (*(volatile unsigned short*)(a))
 #define BYTE(a) (*(volatile unsigned char*)(a))
-extern unsigned native_runtime_memset(unsigned,unsigned,unsigned);
-extern unsigned native_gui_GetDlgItem(unsigned,unsigned);
-extern unsigned native_gui_SetFocus(unsigned);
+#include "native_runtime_bytes.h"
 extern volatile struct native_gui_device_context *native_gui_BeginPaint(unsigned);
 extern void native_gui_EndPaint(unsigned,volatile struct native_gui_device_context*);
 #include "native_gui_image_area.h"
-static inline void filedialog_backend_PutImageArea(int a0,int a1,int a2,int a3,int a4,unsigned char* a5)
-{native_gui_PutImageArea((int)a0,(int)a1,(int)a2,(int)a3,(int)a4,(unsigned char*)a5);}
 
 typedef union {
     unsigned char bytes[1728];
@@ -43,10 +44,10 @@ static void scan_animation(unsigned window,volatile ScanWorkingRecord *working)
     unsigned animation=working->fields.animation;
     unsigned rounded=(animation+((animation>>31)?3u:0u))&~3u;
     unsigned remainder=animation-rounded;
-    filedialog_backend_PutImageArea((int)(unsigned)dc,(int)working->fields.left,(int)working->fields.top,
+    native_gui_PutImageArea((int)(unsigned)dc,(int)working->fields.left,(int)working->fields.top,
         (int)(working->fields.right-working->fields.left+1u),
         (int)(working->fields.bottom-working->fields.top+1u),
-        (unsigned char*)WORD(0x238eeccu+remainder*4u));
+        (unsigned char*)WORD(FD_WINDOW_ADDR(scan_names)+remainder*4u));
     working->fields.animation=working->fields.animation+1u;
     native_gui_EndPaint(window,dc);
     native_gui_SetInstantPaint(0);
@@ -60,11 +61,11 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
     unsigned found=object+8u,extension=object+0x228u,parent=object+0x28cu;
     working.fields.mode=mode;
     working.fields.selected=0;working.fields.animation=0;
-    unsigned center=WORD(0x238ef78u)+half_toward_zero(WORD(0x238ef80u));
+    unsigned center=WORD(FD_WINDOW_ADDR(fields[2].x))+half_toward_zero(WORD(FD_WINDOW_ADDR(fields[2].width)));
     working.fields.left=center-8u;working.fields.right=center+7u;
-    center=WORD(0x238ef7cu)+half_toward_zero(WORD(0x238ef84u));
+    center=WORD(FD_WINDOW_ADDR(fields[2].y))+half_toward_zero(WORD(FD_WINDOW_ADDR(fields[2].height)));
     working.fields.top=center-8u;working.fields.bottom=center+7u;
-    WORD(0x22f8078u)=0;WORD(0x22f807cu)=0;
+    FD_RAM.Counts.directories=0;FD_RAM.Counts.files=0;
     working.fields.attributes=information->attrib;
     unsigned length=native_runtime_strlen((unsigned)information->defualtDir);
     length=(unsigned short)(length+native_runtime_strlen((unsigned)information->filter)+4u);
@@ -73,8 +74,8 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
     native_runtime_memset(working.fields.pattern,0,length);
     working.fields.list=native_gui_GetDlgItem(window,0x67);
     working.fields.directory_edit=native_gui_GetDlgItem(window,0x64);
-    if(WORD(0x238eedcu)){
-        native_runtime_strcpy(parent,0x220fdecu);BYTE(parent+3u)=0;
+    if(FD_WINDOWS.path_kind){
+        native_runtime_strcpy(parent,BBK_FD_ROM(root));BYTE(parent+3u)=0;
     }else{
         unsigned count=native_runtime_strlen((unsigned)information->defualtDir);
         unsigned trailing=0;
@@ -93,33 +94,33 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
         }
     }
     native_runtime_strcpy(working.fields.pattern,(unsigned)information->defualtDir);
-    native_runtime_strcat(working.fields.pattern,0x220fe00u);
+    native_runtime_strcat(working.fields.pattern,BBK_FD_ROM(all_files));
     native_gui_SendMessage(working.fields.list,0xf184,0,0);
     if(working.fields.attributes&16u){
         if(!native_fs_findfirst((const char*)working.fields.pattern,16,(struct ffblk*)found)){
             do{
-                unsigned count=WORD(0x22f8078u);
+                unsigned count=FD_RAM.Counts.directories;
                 if(native_runtime_signed_divide(count,15) && !native_runtime_unsigned_remainder(count,10))
                     scan_animation(window,&working);
-                WORD(0x22f8078u)=WORD(0x22f8078u)+1u;
+                FD_RAM.Counts.directories=FD_RAM.Counts.directories+1u;
                 native_gui_SendMessage(working.fields.list,0xf180,0,found+18u);
             }while(!native_fs_findnext((struct ffblk*)found));
         }
         native_fs_findclose((struct ffblk*)found);
     }
-    unsigned position=WORD(0x22f8078u);
+    unsigned position=FD_RAM.Counts.directories;
     working.fields.filter_index=0;
-    if(HALF(0x22f8082u)!=65535u){
+    if(HALF(FD_ADDRESS(FilterOffsets[1]))!=65535u){
         working.fields.extension_pointer=extension;
         for(;;){
             unsigned directory_length=native_runtime_strlen((unsigned)information->defualtDir);
             BYTE(working.fields.pattern+directory_length)=0;
-            if(WORD(0x238eee4u)==1)native_runtime_strcat(working.fields.pattern,0x220fe00u);
+            if(FD_WINDOWS.filter_match==1)native_runtime_strcat(working.fields.pattern,BBK_FD_ROM(all_files));
             else{
                 native_runtime_memset(working.fields.extension_pointer,0,100);
                 unsigned index=working.fields.filter_index;
-                unsigned start=HALF(0x22f8080u+index*2u);
-                unsigned end=HALF(0x22f8082u+index*2u);
+                unsigned start=HALF(FD_ADDRESS(FilterOffsets)+index*2u);
+                unsigned end=HALF(FD_ADDRESS(FilterOffsets[1])+index*2u);
                 native_runtime_memcpy(working.fields.extension_pointer,(unsigned)information->filter+start,end-start-1u);
                 native_runtime_strcat(working.fields.pattern,working.fields.extension_pointer);
             }
@@ -127,7 +128,7 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
             working.fields.attributes=working.fields.attributes&0x27u;
             if(!native_fs_findfirst((const char*)working.fields.pattern,working.fields.attributes,(struct ffblk*)found)){
                 do{
-                    WORD(0x22f807cu)=WORD(0x22f807cu)+1u;
+                    FD_RAM.Counts.files=FD_RAM.Counts.files+1u;
                     if(native_runtime_map_divide(position,15) && !native_runtime_signed_remainder(position,10))
                         scan_animation(window,&working);
                     if(information->fileName && !native_runtime_strcmp((unsigned)information->fileName,found+18u)){
@@ -141,8 +142,8 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
                 }while(!native_fs_findnext((struct ffblk*)found));
             }
             native_fs_findclose((struct ffblk*)found);
-            if(WORD(0x238eee4u)==1)break;
-            if(HALF(0x22f8082u+working.fields.filter_index*2u)==65535u)break;
+            if(FD_WINDOWS.filter_match==1)break;
+            if(HALF(FD_ADDRESS(FilterOffsets[1])+working.fields.filter_index*2u)==65535u)break;
             if(working.fields.filter_index>49u)break;
         }
     }

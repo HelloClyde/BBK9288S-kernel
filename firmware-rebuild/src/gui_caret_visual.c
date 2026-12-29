@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 - original caret save/restore ordering. */
+#include "native_window_fields.h"
 #include "native_gui_caret.h"
 #include "paint_abi.h"
 #include "basic_controls_abi.h"
 #define CARET_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 unsigned native_gui_CheckInstantPaint(void);
 static volatile NativeCaret *caret(int window)
-{return *(NativeCaret *volatile*)((unsigned)window+104);}
+{return *(NativeCaret *volatile*)(GUI_WINDOW_ADDR(window,auxiliary.caret));}
 static void put(volatile DC *dc,volatile NativeCaret *c,unsigned inverted)
 {native_gui_PutSavedBoxOnDC(dc,c->x,c->y,c->full_width,c->full_height,(unsigned)(inverted?c->inverted_pixels:c->saved_pixels));}
 CARET_FN(native_gui_HideCaret)

@@ -20,7 +20,7 @@ void native_gui_gc_DrawHSpan(volatile GC *gc,int x1,int x2,int y)
         bound=gc->width;if(x2>=bound)x2=sub32(bound,1);
     }
     int length=add32(sub32(x2,x1),1);u32 color=gc->foreground;
-    RawAxis draw=(RawAxis)method(gc,116);draw(gc,x1,y,length,color);
+    RawAxis draw=gc->draw_hline;draw(gc,x1,y,length,color);
 }
 FN(native_gui_gc_DrawVSpan)
 void native_gui_gc_DrawVSpan(volatile GC *gc,int x,int y1,int y2)
@@ -40,7 +40,7 @@ void native_gui_gc_DrawVSpan(volatile GC *gc,int x,int y1,int y2)
         if(y1<0)y1=0;if(y2>=bound)y2=sub32(bound,1);
     }
     int length=add32(sub32(y2,y1),1);u32 color=gc->foreground;
-    RawAxis draw=(RawAxis)method(gc,128);draw(gc,x,y1,length,color);
+    RawAxis draw=gc->draw_vline;draw(gc,x,y1,length,color);
 }
 FN(native_gui_gc_DrawRect)
 void native_gui_gc_DrawRect(volatile GC *gc,int x1,int y1,int x2,int y2)
@@ -56,9 +56,9 @@ static inline int half_truncated(int value)
 }
 static void draw_point(volatile GC *gc,int x,int y)
 {
-    ClipPoint clip=(ClipPoint)method(gc,100);
+    ClipPoint clip=gc->clip_point;
     if(clip(gc,x,y)){
-        PixelWrite write=(PixelWrite)method(gc,108);u32 color=gc->foreground;
+        PixelWrite write=gc->write_pixel;u32 color=gc->foreground;
         write(gc,x,y,color);
     }
 }

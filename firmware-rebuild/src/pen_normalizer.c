@@ -4,7 +4,7 @@
  * FFFF terminator. The unused ABI slot is not a length. No model data or
  * callbacks are consumed here; only context working bytes0..255 are written. */
 #include "native_pen_normalizer.h"
-extern unsigned native_runtime_map_divide(unsigned,unsigned);
+#include "native_runtime_integer.h"
 static unsigned norm_word(const unsigned char *p){return(unsigned)p[0]|(unsigned)p[1]<<8;}
 static void norm_store(unsigned char *p,unsigned v){p[0]=(unsigned char)v;p[1]=(unsigned char)(v>>8);}
 static int norm_abs(int v){return v<0?-v:v;}

@@ -9,7 +9,7 @@ def exercise(gs,ns,out,spec):
     fonts=[];defaults=[];records=[]
     for i,g in enumerate(gs):
         initialize(g,ns[i],spec,i);active_gui(g,ns[i],i,spec,out,'menusupport')
-        fonts.append(U(g.remote,int(spec['bindings']['native_gui_font_dev_records'],0)))
+        fonts.append(U(g.remote,int(spec['fixed_RAM_objects']['native_gui_font_dev_records']['address'],0)))
         defaults.append(g.remote.read(0x22930e0,8))
     def check(name,label,call):
         values=[call(g,n,i)for i,(g,n)in enumerate(zip(gs,ns))]

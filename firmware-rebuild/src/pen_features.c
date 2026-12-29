@@ -5,7 +5,7 @@
  * FFFF terminator, and the observed512-dimension context. Admission/bounds for
  * malformed models/unterminated streams are not added to the original path. */
 #include "native_pen_features.h"
-extern unsigned native_runtime_map_divide(unsigned,unsigned);
+#include "native_runtime_integer.h"
 
 /* Byte-based little-endian access preserves16-bit wrapping without assuming
  * effective-type aliases for the context's declared byte working area. */

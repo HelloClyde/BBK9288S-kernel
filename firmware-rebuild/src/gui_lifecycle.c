@@ -1,42 +1,43 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Original six-stage GUI initialization and ordered teardown. */
+#include "native_gui_core_resources.h"
 #include "gui_lifecycle_internal.h"
 
 LIFE_FN(native_gui_InitGUI)
 unsigned native_gui_InitGUI(void)
 {
     unsigned failed=1;const char *message;
-    if(!native_gui_gal_InitOutput()){message=(const char*)0x20cf4b4;goto error;}
+    if(!native_gui_gal_InitOutput()){message=(const char*)GUI_STARTUP_TEXT(engine);goto error;}
     ++failed;
-    if(!native_gui_internal_InitDCSystem()){message=(const char*)0x20cf4d8;goto error;}
+    if(!native_gui_internal_InitDCSystem()){message=(const char*)GUI_STARTUP_TEXT(screen_dc);goto error;}
     ++failed;
-    if(!native_gui_lifecycle_InitElementColors()){message=(const char*)0x20cf4f8;goto error;}
+    if(!native_gui_lifecycle_InitElementColors()){message=(const char*)GUI_STARTUP_TEXT(colors);goto error;}
     ++failed;
-    if(!native_gui_lifecycle_InitResources()){message=(const char*)0x20cf528;goto error;}
+    if(!native_gui_lifecycle_InitResources()){message=(const char*)GUI_STARTUP_TEXT(resources);goto error;}
     ++failed;
-    if(!native_gui_lifecycle_InitTimers()){message=(const char*)0x20cf548;goto error;}
+    if(!native_gui_lifecycle_InitTimers()){message=(const char*)GUI_STARTUP_TEXT(timer);goto error;}
     ++failed;
-    if(!native_gui_lifecycle_InitInput()){message=(const char*)0x20cf564;goto error;}
-    ((volatile native_gui_queue_fields*)0x2293138)->wait_proc=native_gui_lifecycle_AcquireEvents;
+    if(!native_gui_lifecycle_InitInput()){message=(const char*)GUI_STARTUP_TEXT(event);goto error;}
+    native_gui_desktop_queue.wait_proc=native_gui_lifecycle_AcquireEvents;
     return 0;
 error:
-    native_gui_lifecycle_Printf(message);return failed;
+    native_runtime_printf(message);return failed;
 }
 
 LIFE_FN(native_gui_lifecycle_InitResources)
 unsigned native_gui_lifecycle_InitResources(void)
 {
     const char *message;
-    if(!native_gui_lifecycle_InitGDIResources()){message=(const char*)0x20cf3d0;goto error;}
-    if(!native_gui_caption_pool_init()){message=(const char*)0x20cf3fc;goto error;}
-    if(!native_gui_lifecycle_InitMenuPools()){message=(const char*)0x20cf42c;goto error;}
-    if(!native_gui_class_family_init()){message=(const char*)0x20cf448;goto error;}
-    if(!native_gui_lifecycle_InitDesktop()){message=(const char*)0x20cf468;goto error;}
-    if(!native_gui_lifecycle_InitNotifyHeap()){message=(const char*)0x20cf480;goto error;}
-    if(!native_gui_internal_InitQueue(0x2293138,0)){message=(const char*)0x20cf49c;goto error;}
+    if(!native_gui_lifecycle_InitGDIResources()){message=(const char*)GUI_STARTUP_TEXT(graphics);goto error;}
+    if(!native_gui_caption_pool_init()){message=(const char*)GUI_STARTUP_TEXT(string_heap);goto error;}
+    if(!native_gui_lifecycle_InitMenuPools()){message=(const char*)GUI_STARTUP_TEXT(menu);goto error;}
+    if(!native_gui_class_family_init()){message=(const char*)GUI_STARTUP_TEXT(control);goto error;}
+    if(!native_gui_lifecycle_InitDesktop()){message=(const char*)GUI_STARTUP_TEXT(desktop);goto error;}
+    if(!native_gui_lifecycle_InitNotifyHeap()){message=(const char*)GUI_STARTUP_TEXT(free_queue);goto error;}
+    if(!native_gui_internal_InitQueue((unsigned)&native_gui_desktop_queue,0)){message=(const char*)GUI_STARTUP_TEXT(message_queue);goto error;}
     return 1;
 error:
-    native_gui_lifecycle_Printf(message);return 0;
+    native_runtime_printf(message);return 0;
 }
 
 LIFE_FN(native_gui_TerminateGUI)
@@ -45,7 +46,7 @@ void native_gui_TerminateGUI(void)
     native_gui_SendMessage(0,0xd2,0,0);
     native_gui_lifecycle_TerminateInput();
     (void)native_gui_lifecycle_TerminateTimers();
-    (void)native_gui_internal_CleanupQueue(0x2293138);
+    (void)native_gui_internal_CleanupQueue((unsigned)&native_gui_desktop_queue);
     native_gui_lifecycle_TerminateNotifyHeap();
     native_gui_lifecycle_TerminateDesktopHeaps();
     (void)native_gui_class_family_terminate();
@@ -60,13 +61,13 @@ unsigned native_gui_lifecycle_InitGDIResources(void)
 {
     /* The factory's delayed JREQ paths return one even after a failure. */
     if(!native_gui_lifecycle_InitGlyphBuffer()){
-        native_gui_lifecycle_Printf((const char*)0x209a324,(const char*)0x209a328);return 1;
+        native_runtime_printf((const char*)GUI_DRAW_DATA(format),(const char*)GUI_DRAW_DATA(bitmap_error));return 1;
     }
     if(!native_gui_font_InitRawFonts()){
-        native_gui_lifecycle_Printf((const char*)0x209a324,(const char*)0x209a358);return 1;
+        native_runtime_printf((const char*)GUI_DRAW_DATA(format),(const char*)GUI_DRAW_DATA(font_error));return 1;
     }
     if(!native_gui_lifecycle_InitVBF())
-        native_gui_lifecycle_Printf((const char*)0x209a324,(const char*)0x209a380);
+        native_runtime_printf((const char*)GUI_DRAW_DATA(format),(const char*)GUI_DRAW_DATA(incore_error));
     return 1;
 }
 

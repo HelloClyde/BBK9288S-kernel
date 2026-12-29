@@ -36,7 +36,7 @@ def word(body,address):
 def dump(path,value):
     path.write_text(json.dumps(value,indent=2)+'\n',encoding='utf-8',newline='\n')
 
-def audit_API_slots(original,candidate,spec,sub,symbols):
+def audit_API_slots(original,candidate,spec,sub,symbols,kernel):
     from typed_api_adapters import validated_API_adapter_slots
     adapters=validated_API_adapter_slots(original,BASE,spec,sub)
     seen_adapters=set()
@@ -63,13 +63,17 @@ def audit_API_slots(original,candidate,spec,sub,symbols):
                 require(selection['owning_provider']==owner and selection['original_symbol']==entry['symbol'],
                     'SDK adapter differs from the exact table owner/symbol')
             expected=symbols.get(name,0);actual=word(candidate,address)
-            require(C_START<=expected<C_END,'existing table provider is native/missing: '+name)
+            proof=None
+            if not C_START<=expected<C_END:
+                from low_provider import check
+                proof=check(kernel,candidate,name,expected)
             require(actual==expected and actual!=old,'linked API slot points away from its C provider: '+hex(address))
             require(symbols.get(entry['symbol'])==expected,'metadata API alias points away from C provider: '+entry['symbol'])
             row={'table':table['id'],'index':index,'slot':hex(address),'API_name':entry['name'],
                 'API_symbol':entry['symbol'],'provider':name,'original_target':hex(old),'linked_target':hex(actual),
                 'expected_C_symbol':hex(expected),'owning_original_provider':owner,
                 'ordinary_C_slot_adapter':selection is not None}
+            if proof:row['verified_ELF_provider']=proof
             provider_slots.append(row)
             if table['id']=='ros':ros_slots.append(row)
     require(len(ros_slots)==57,'not all 57 ROS slots were verified')
@@ -155,6 +159,8 @@ def audit(out,kernel,profile,subsystems,opcode_map):
             references.append({'address':hex(address),'target':hex(target),'kind':'aligned-ROM-pointer'})
     require(not outgoing,'ROS has external direct/code-constructor dependencies; inspect reference details')
     require(not indirect,'unclassified register call/jump inside ROS core')
+    from check_moved_ros import moved_calls
+    moved=moved_calls(original,candidate,receipt,symbols,all_functions,intervals,built,references,kernel)
     entry_redirects=0;shared=[]
     for ref in references:
         address,target=int(ref['address'],16),int(ref['target'],16)
@@ -167,7 +173,12 @@ def audit(out,kernel,profile,subsystems,opcode_map):
             expected=symbols[dst['name']]
             if ref['kind']=='aligned-ROM-pointer':actual=word(candidate,address)
             else:
-                new=built.decode(address)
+                actual_site=address
+                if address in moved:
+                    actual_site,caller=moved[address]
+                    ref.update(replaced_caller=caller,linked_call_site=hex(actual_site),
+                               proof='same source and target provider, equal direct call count')
+                new=built.decode(actual_site)
                 if ref['kind']=='code-address-constructor':actual=immediate_value(new)
                 else:
                     require(new.relative,'linked reference lost its encoded relative transfer: '+hex(address))
@@ -183,7 +194,7 @@ def audit(out,kernel,profile,subsystems,opcode_map):
             ref['classification']='known-shared-CPU-path';ref['explanation']=SHARED[key];shared.append(ref)
     # Inspect every subsystem table, not merely its names or generated source.
     # Any table slot with an existing C provider must stay on that C symbol.
-    provider_slots,ros_slots,ros_table=audit_API_slots(original,candidate,spec,sub,symbols)
+    provider_slots,ros_slots,ros_table=audit_API_slots(original,candidate,spec,sub,symbols,kernel)
     gap_instructions=[];address=GAP_START
     while address<GAP_END:
         ins=image.decode(address);gap_instructions.append({'address':hex(address),'word':hex(ins.word),
@@ -208,9 +219,10 @@ def audit(out,kernel,profile,subsystems,opcode_map):
         'core_start':hex(CORE_START),'core_end':hex(CORE_END),'C_functions_in_core':len(intervals),
         'functions':intervals,'static_reference_counts':dict(collections.Counter(r['kind']for r in references)),
         'static_references':len(references),'entry_references_checked_in_linked_image':entry_redirects,
-        'uncovered_reference_targets':0,'unclassified_cross_function_interior_targets':0,
+        'verified_relocated_FS_calls':len(moved),'FS_cache_ROS_calls':sum(0x207cfc6<=p<0x207defe for p in moved),'uncovered_reference_targets':0,'unclassified_cross_function_interior_targets':0,
         'direct_outgoing_or_external_code_constructors':0,'register_call_or_jump_in_core':0,
         'ROS_export_table':hex(int(ros_table['address'],16)),'ROS_export_slots_verified':len(ros_slots),
+        'verified_low_API_providers':[row['verified_ELF_provider']for row in provider_slots if 'verified_ELF_provider'in row],
         'ROS_slots':ros_slots,'existing_C_provider_API_slots_verified':len(provider_slots),
         'existing_C_provider_API_slots_rolled_back_to_native':0,
         'unresolved_native_ranges':[{'start':hex(GAP_START),'end':hex(GAP_END),'bytes':GAP_END-GAP_START,

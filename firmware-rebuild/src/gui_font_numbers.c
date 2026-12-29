@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 - actual runtime helpers used by font names. */
 #include "native_gui_font_lifecycle.h"
+#include "native_gui_number_errors.h"
 FONT_FN(native_gui_font_Abs)
 int native_gui_font_Abs(int n){return n<0?(int)(0u-(unsigned)n):n;}
 FONT_FN(native_gui_font_Strtol)
@@ -28,8 +29,11 @@ int native_gui_font_Strtol(const signed char *input,signed char **end,int base)
     }
     if(s==digits){if(end)*end=(signed char*)input;return 0;}
     if(end)*end=(signed char*)s;
-    if(!overflow){if(sign==-1){if(value>0x80000000u)overflow=1;}else if((int)value<0)overflow=1;}
-    if(overflow){FONT_WORD(0x2268278u)=34;return sign==-1?(int)0x80000000u:0x7fffffff;}
+    /* The magnitude of INT_MIN exceeds INT_MAX by one. Preserve
+     * overflow detected while accumulating the unsigned digits. */
+    unsigned limit=sign<0 ? 0x80000000u : 0x7fffffffu;
+    if(value>limit)overflow=1;
+    if(overflow){native_runtime_errno=GUI_NUMBER_ERANGE;return sign==-1?(int)0x80000000u:0x7fffffff;}
     return (int)(value*(unsigned)sign);
 }
 FONT_FN(native_gui_font_Atoi)

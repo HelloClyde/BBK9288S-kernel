@@ -5,7 +5,7 @@ unsigned native_gui_toolbar_HitTest(int x,int y,unsigned address)
 {
     volatile ToolbarState *state=(volatile ToolbarState*)address;
     for(volatile ToolbarItem *item=state->first;item;item=item->next)
-        if(native_gui_PtInRect(&item->bounds,x,y)&&item->type!=1)return(unsigned)item;
+        if(native_gui_PtInRect(&item->bounds,x,y)&&item->type!=BBK_TYPE_BARITEM)return(unsigned)item;
     return 0;
 }
 FN(native_gui_toolbar_FindPressed)
@@ -17,11 +17,11 @@ unsigned native_gui_toolbar_FindPressed(unsigned address)
     return 0;
 }
 FN(native_gui_toolbar_SetEnabled)
-void native_gui_toolbar_SetEnabled(unsigned address,unsigned id,unsigned enabled)
+void native_gui_toolbar_SetEnabled(unsigned address,unsigned id,unsigned draw_disabled)
 {
     volatile ToolbarState *state=(volatile ToolbarState*)address;
     for(volatile ToolbarItem *item=state->first;item;item=item->next)
-        if(item->id==id){item->enabled=enabled;return;}
+        if(item->id==id){item->draw_disabled=draw_disabled;return;}
 }
 FN(native_gui_toolbar_LayoutItem)
 void native_gui_toolbar_LayoutItem(unsigned window,unsigned address,unsigned item_address)
@@ -32,8 +32,8 @@ void native_gui_toolbar_LayoutItem(unsigned window,unsigned address,unsigned ite
     int left=state->last?state->last->bounds.right:8;
     item->bounds.left=left;
     int width=state->width;
-    if(item->type==1)width=7;
-    else if(item->type==3){
+    if(item->type==BBK_TYPE_BARITEM)width=7;
+    else if(item->type==BBK_TYPE_TEXTITEM){
         /* The original caller leaves height unconsumed when text is empty. */
         T_GUI_Extent extent;extent.cx=10;
         if(native_runtime_strlen((unsigned)item->caption))native_gui_GetTextExtent((int)dc,(const signed char*)item->caption,-1,&extent);

@@ -1,31 +1,50 @@
 /* SPDX-License-Identifier: Apache-2.0 - factory system-menu template. */
 #include "gui_menu_records.h"
+#include "native_menu_bar_protocol.h"
 #include "native_gui_messagebox.h"
-unsigned native_runtime_memset(unsigned,unsigned,unsigned);
-static int translated_word(unsigned address)
-{return(int)(unsigned)native_gui_messagebox_Translate(*(const unsigned char *volatile*)address);}
+#include "native_gui_dialog_state.h"
+#include "native_runtime_bytes.h"
+static int translated_word(enum NativeGuiDialogLabel id)
+{return(int)(unsigned)native_gui_messagebox_Translate(native_gui_locale_original[id]);}
 FN(native_gui_CreateSystemMenu)
 int native_gui_CreateSystemMenu(int hwnd,unsigned style)
 {
     (void)hwnd;T_GUI_MenuItemInfo info;
     native_runtime_memset((unsigned)&info,0,sizeof info);
-    info.type=0;info.id=0;info.TypeData=translated_word(0x2380518);
+    info.type=BAR_TYPE_FLAG_MN_STRING;
+    info.id=0;
+    info.TypeData=translated_word(GUI_LABEL_OPERATIONS);
     int menu=native_gui_CreatePopupMenu(&info);
     native_runtime_memset((unsigned)&info,0,sizeof info);
-    if(style&0x20000){
-        info.type=0;info.state=0;info.id=0xf020;info.TypeData=translated_word(0x238051c);
+    /* Fixed positions even when one of the optional buttons is absent.
+     * MAXIMIZE and RESTORE both exist when the maximize box is present. */
+    if(style&DEFAULT_WS_MINIMIZEBOX){
+        info.type=BAR_TYPE_FLAG_MN_STRING;
+        info.state=BAR_STA_FLAG_MN_ENABLED;
+        info.id=BAR_SYSMNC_MINIMIZE;
+        info.TypeData=translated_word(GUI_LABEL_MINIMIZE);
         native_gui_InsertMenuItem(menu,0,1,&info);
     }
-    if(style&0x10000){
-        info.type=0;info.state=(style&0x1000000)?3u:0u;
-        info.id=0xf030;info.TypeData=translated_word(0x2380520);
+    if(style&DEFAULT_WS_MAXIMIZEBOX){
+        info.type=BAR_TYPE_FLAG_MN_STRING;
+        info.state=(style&DEFAULT_WS_MAXIMIZE)?DRAW_STA_FLAG_MN_DISABLED:BAR_STA_FLAG_MN_ENABLED;
+        info.id=BAR_SYSMNC_MAXIMIZE;
+        info.TypeData=translated_word(GUI_LABEL_MAXIMIZE);
         native_gui_InsertMenuItem(menu,1,1,&info);
-        info.type=0;info.state=(style&0x1000000)?0u:3u;
-        info.id=0xf120;info.TypeData=translated_word(0x2380524);
+        info.type=BAR_TYPE_FLAG_MN_STRING;
+        info.state=(style&DEFAULT_WS_MAXIMIZE)?BAR_STA_FLAG_MN_ENABLED:DRAW_STA_FLAG_MN_DISABLED;
+        info.id=BAR_SYSMNC_RESTORE;
+        info.TypeData=translated_word(GUI_LABEL_RESTORE);
         native_gui_InsertMenuItem(menu,2,1,&info);
     }
-    info.type=0x800;info.state=0;info.id=0;info.TypeData=0;
+    info.type=DRAW_TYPE_FLAG_MN_SEPARATOR;
+    info.state=BAR_STA_FLAG_MN_ENABLED;
+    info.id=0;
+    info.TypeData=0;
     native_gui_InsertMenuItem(menu,3,1,&info);
-    info.type=0;info.state=0;info.id=0xf060;info.TypeData=translated_word(0x2380528);
+    info.type=BAR_TYPE_FLAG_MN_STRING;
+    info.state=BAR_STA_FLAG_MN_ENABLED;
+    info.id=DEFAULT_SYSMNC_CLOSE;
+    info.TypeData=translated_word(GUI_LABEL_CLOSE);
     native_gui_InsertMenuItem(menu,4,1,&info);return menu;
 }

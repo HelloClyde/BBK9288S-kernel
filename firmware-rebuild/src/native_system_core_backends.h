@@ -1,6 +1,8 @@
 /* Private original core contracts; no new SDK slot or numeric body import. */
 #ifndef NATIVE_SYSTEM_CORE_BACKENDS_H
 #define NATIVE_SYSTEM_CORE_BACKENDS_H
+#include "native_calibration_api.h"
+#include "native_ros_flag_calls.h"
 #include "native_runtime.h"
 #include "fs_read_queries_abi.h"
 #include "time_settings_rtc_types.h"
@@ -10,20 +12,13 @@
 
 __attribute__((noreturn)) void native_runtime_StopForever(void);
 __attribute__((noreturn)) void native_runtime_ExitProcess(int status);
-unsigned native_boot_GetWarningFlag(void);
+#include "native_boot_warning.h"
 int native_launcher_CheckReviewReminder(void);
-void native_input_RunCalibration(void);
 
 /* Exact already-C producer declarations, borrowed rather than redefined. */
 void native_rtc_GetCurrDateTime(time_settings_rtc_time *,time_settings_rtc_date *);
 unsigned native_backlight_get(void);
-int native_ros_iset_flg(int,unsigned);
 void native_launcher_backlight_notify(unsigned);
-
-/* OPEN ordinary supplier02008950..02008BA0. Its own prologue overwrites R0
- * and first arguments before use. No incoming registers are implicit inputs.
- * The actual calibration front checks full R4 against zero; no mock result. */
-unsigned native_input_SampleCalibrationPoints(void);
 
 typedef struct native_review_date4 {
     unsigned short year;

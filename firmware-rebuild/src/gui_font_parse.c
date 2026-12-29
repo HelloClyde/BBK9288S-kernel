@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 - factory font names and style fields. */
+#include "native_gui_font_rom.h"
 #include "native_gui_font_lifecycle.h"
 FONT_FN(native_gui_font_ParseStyle)
 unsigned native_gui_font_ParseStyle(const signed char *s)
@@ -15,9 +16,9 @@ unsigned native_gui_font_ParseStyle(const signed char *s)
 FONT_FN(native_gui_font_Type)
 unsigned native_gui_font_Type(const signed char *s)
 {
-    if(!native_runtime_strcmp((unsigned)s,0x209b228))return 1;
-    if(!native_runtime_strcmp((unsigned)s,0x209b22c))return 2;
-    native_runtime_strcmp((unsigned)s,0x209b230);return 0xffff;
+    if(!native_runtime_strcmp((unsigned)s,BBK_SYSTEM_NAME(rbf)))return 1;
+    if(!native_runtime_strcmp((unsigned)s,BBK_SYSTEM_NAME(vbf)))return 2;
+    native_runtime_strcmp((unsigned)s,BBK_SYSTEM_NAME(all));return 0xffff;
 }
 FONT_FN(native_gui_font_NameType)
 unsigned native_gui_font_NameType(const signed char *s)
@@ -74,12 +75,49 @@ FONT_FN(native_gui_font_ISOMatches)
 unsigned native_gui_font_ISOMatches(const unsigned char *s)
 {
     signed char name[17];upper_charset(s,name);
-    if(!native_runtime_strstr((unsigned)name,0x209b1f4))return 0;
-    return native_runtime_strstr((unsigned)name,0x209b1f8) || native_runtime_strstr((unsigned)name,0x209b200)?1u:0u;
+    if(!native_runtime_strstr((unsigned)name,BBK_SYSTEM_NAME(iso)))return 0;
+    return native_runtime_strstr((unsigned)name,BBK_SYSTEM_NAME(part)) || native_runtime_strstr((unsigned)name,BBK_SYSTEM_NAME(digit))?1u:0u;
 }
 FONT_FN(native_gui_font_GBKMatches)
 unsigned native_gui_font_GBKMatches(const unsigned char *s)
-{signed char name[17];upper_charset(s,name);return native_runtime_strstr((unsigned)name,0x209b224)?1u:0u;}
+{signed char name[17];upper_charset(s,name);return native_runtime_strstr((unsigned)name,BBK_SYSTEM_NAME(gbk))?1u:0u;}
 FONT_FN(native_gui_font_FindCharset)
 TextCharsetOps *native_gui_font_FindCharset(const unsigned char *s)
 {for(unsigned i=0;i<2;++i)if(native_gui_font_charsets[i]->is_this_charset(s)==1)return native_gui_font_charsets[i];return 0;}
+
+/* Runtime font fields. Startup copies the existing data records and 11
+ * relocated callbacks. The 15 bitmap and 15 name slots end at 0x2380504.
+ * No static initializer may replace the runtime copy. */
+__attribute__((used,aligned(4),section(".bss.native_gui_font_charsets")))
+__typeof__(native_gui_font_charsets) native_gui_font_charsets;
+_Static_assert(sizeof(native_gui_font_charsets)==8,"native_gui_font_charsets RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_sbc_head")))
+__typeof__(native_gui_font_sbc_head) native_gui_font_sbc_head;
+_Static_assert(sizeof(native_gui_font_sbc_head)==4,"native_gui_font_sbc_head RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_mbc_head")))
+__typeof__(native_gui_font_mbc_head) native_gui_font_mbc_head;
+_Static_assert(sizeof(native_gui_font_mbc_head)==4,"native_gui_font_mbc_head RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_sbc_count")))
+__typeof__(native_gui_font_sbc_count) native_gui_font_sbc_count;
+_Static_assert(sizeof(native_gui_font_sbc_count)==4,"native_gui_font_sbc_count RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_mbc_count")))
+__typeof__(native_gui_font_mbc_count) native_gui_font_mbc_count;
+_Static_assert(sizeof(native_gui_font_mbc_count)==4,"native_gui_font_mbc_count RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_raw_ops")))
+__typeof__(native_gui_font_raw_ops) native_gui_font_raw_ops;
+_Static_assert(sizeof(native_gui_font_raw_ops)==68,"native_gui_font_raw_ops RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_raw_records")))
+__typeof__(native_gui_font_raw_records) native_gui_font_raw_records;
+_Static_assert(sizeof(native_gui_font_raw_records)==4,"native_gui_font_raw_records RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_dev_records")))
+__typeof__(native_gui_font_dev_records) native_gui_font_dev_records;
+_Static_assert(sizeof(native_gui_font_dev_records)==4,"native_gui_font_dev_records RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_text_font_file")))
+__typeof__(native_gui_text_font_file) native_gui_text_font_file;
+_Static_assert(sizeof(native_gui_text_font_file)==4,"native_gui_text_font_file RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_bitmaps")))
+__typeof__(native_gui_font_bitmaps) native_gui_font_bitmaps;
+_Static_assert(sizeof(native_gui_font_bitmaps)==60,"native_gui_font_bitmaps RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_font_names")))
+__typeof__(native_gui_font_names) native_gui_font_names;
+_Static_assert(sizeof(native_gui_font_names)==60,"native_gui_font_names RAM extent");

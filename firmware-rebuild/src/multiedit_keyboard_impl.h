@@ -7,7 +7,7 @@
 static int key_advance(volatile NativeMultiEditState *s,int col)
 {return ME_INDEX(s,ME_ADVANCES,col);}
 static int key_boundary(volatile NativeMultiEditLine *line,int index)
-{return ME_I(line,1024+index*4);}
+{return ME_I(line,ME_BOUNDARIES+index*4);}
 static int key_available(int window)
 {
     volatile NativeMultiEditState *s=me_state(window);Rect r;
@@ -48,7 +48,7 @@ static void key_tail_bottom(volatile NativeMultiEditState *s)
     ME_I(s,ME_BOTTOM)=bottom<=last?bottom:last;key_visible(s);
 }
 static void key_renumber(volatile NativeMultiEditLine *line,int delta)
-{for(line=(volatile NativeMultiEditLine*)line->next;line;line=(volatile NativeMultiEditLine*)line->next)ME_I(line,0)=add32(ME_I(line,0),delta);}
+{for(line=(volatile NativeMultiEditLine*)line->next;line;line=(volatile NativeMultiEditLine*)line->next)ME_I(line,ME_LINE_NUMBER)=add32(ME_I(line,ME_LINE_NUMBER),delta);}
 static int key_quarter_left(int window,volatile NativeMultiEditState *s)
 {
     volatile NativeMultiEditLine *line=native_gui_multiedit_FindLine(s,(unsigned)ME_I(s,ME_ROW));
@@ -79,26 +79,26 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
         volatile unsigned char *split=0;
         if(ME_I(s,ME_COLUMN)<ME_I(s,ME_CHAR_COUNT))split=ME_TEXT(line)+ME_INDEX(s,ME_BYTE_POSITIONS,ME_I(s,ME_COLUMN));
         volatile NativeMultiEditLine *following=(volatile NativeMultiEditLine*)line->next;
-        volatile NativeMultiEditLine *added=(volatile NativeMultiEditLine*)native_runtime_malloc(1424);
+        volatile NativeMultiEditLine *added=(volatile NativeMultiEditLine*)native_runtime_malloc(sizeof(NativeMultiEditLine));
         line->next=(NativeMultiEditLine*)added;
         if(!added){me_notify(window,0x501);ME_I(s,ME_TEXT_LENGTH)=sub32(ME_I(s,ME_TEXT_LENGTH),1);return 0;}
-        ME_U(added,8)=(unsigned)line;added->next=(NativeMultiEditLine*)following;
-        if(following)ME_U(following,8)=(unsigned)added;
+        ME_U(added,ME_LINE_PREV)=(unsigned)line;added->next=(NativeMultiEditLine*)following;
+        if(following)ME_U(following,ME_LINE_PREV)=(unsigned)added;
         unsigned logical=(unsigned)ME_I(s,ME_ROW);
         if(style&ME_WRAP)native_gui_multiedit_PositionToLine(s,ME_I(s,ME_ROW),&logical,&wrap);
-        ME_I(added,0)=add32((int)logical,1);
+        ME_I(added,ME_LINE_NUMBER)=add32((int)logical,1);
         int bytes=0;
         if(split){bytes=(int)native_runtime_strlen((unsigned)split);native_runtime_memcpy((unsigned)ME_TEXT(added),(unsigned)split,(unsigned)bytes);bytes=(int)native_runtime_strlen((unsigned)split);}
-        ME_I(added,4)=bytes;ME_TEXT(added)[bytes]=0;
-        ME_I(line,4)=ME_INDEX(s,ME_BYTE_POSITIONS,ME_I(s,ME_COLUMN));ME_TEXT(line)[ME_I(line,4)]=0;
+        ME_I(added,ME_LINE_BYTES)=bytes;ME_TEXT(added)[bytes]=0;
+        ME_I(line,ME_LINE_BYTES)=ME_INDEX(s,ME_BYTE_POSITIONS,ME_I(s,ME_COLUMN));ME_TEXT(line)[ME_I(line,ME_LINE_BYTES)]=0;
         key_renumber(added,1);
         if(style&ME_WRAP){
             if(ME_I(s,ME_COLUMN)!=key_boundary(line,wrap)||!wrap)ME_I(s,ME_ROW)=add32(ME_I(s,ME_ROW),1);
-            ME_I(s,ME_WRAPPED_LINES)=sub32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,1020));
+            ME_I(s,ME_WRAPPED_LINES)=sub32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,ME_LINE_ROWS));
             native_gui_multiedit_BuildWraps(window,s,line);native_gui_multiedit_BuildWraps(window,s,added);
             native_gui_multiedit_MeasureNodeCurrent(window,added);
             ME_I(s,ME_LINES)=add32(ME_I(s,ME_LINES),1);
-            ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),add32(ME_I(line,1020),ME_I(added,1020)));
+            ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),add32(ME_I(line,ME_LINE_ROWS),ME_I(added,ME_LINE_ROWS)));
             ME_I(s,ME_COLUMN)=0;
             if(ME_I(s,ME_ROW)>ME_I(s,ME_BOTTOM)){
                 ME_I(s,ME_BOTTOM)=ME_I(s,ME_ROW);
@@ -153,9 +153,9 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
         if(ME_I(s,ME_COLUMN)==ME_I(s,ME_CHAR_COUNT))return 0;
         if(style&ME_WRAP){
             ME_I(s,ME_COLUMN)=ME_I(s,ME_CHAR_COUNT);
-            ME_I(s,ME_ROW)=add32(ME_I(s,ME_ROW),sub32(ME_I(line,1020),add32(wrap,1)));
+            ME_I(s,ME_ROW)=add32(ME_I(s,ME_ROW),sub32(ME_I(line,ME_LINE_ROWS),add32(wrap,1)));
             if(ME_I(s,ME_ROW)>ME_I(s,ME_BOTTOM)){ME_I(s,ME_BOTTOM)=ME_I(s,ME_ROW);ME_I(s,ME_TOP)=add32(sub32(ME_I(s,ME_ROW),ME_I(s,ME_PAGE)),1);repaint=1;}
-            int x=sub32(key_advance(s,ME_I(s,ME_COLUMN)),key_advance(s,key_boundary(line,sub32(ME_I(line,1020),1))));
+            int x=sub32(key_advance(s,ME_I(s,ME_COLUMN)),key_advance(s,key_boundary(line,sub32(ME_I(line,ME_LINE_ROWS),1))));
             native_gui_multiedit_SetColumnsFromX(window,ME_I(s,ME_ROW),0,x);key_move_finish(window,s,style,repaint);
         }else{
             int left=native_gui_multiedit_LeftColumnForEnd(window,line);ME_I(s,ME_COLUMN)=ME_I(s,ME_CHAR_COUNT);
@@ -180,13 +180,13 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
                 ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);
             }
             if(!ME_I(s,ME_COLUMN)){
-                volatile NativeMultiEditLine *prev=(volatile NativeMultiEditLine*)ME_U(line,8);
-                native_gui_multiedit_MeasureNodeCurrent(window,prev);ME_I(s,ME_COLUMN)=key_boundary(prev,ME_I(prev,1020));
+                volatile NativeMultiEditLine *prev=(volatile NativeMultiEditLine*)ME_U(line,ME_LINE_PREV);
+                native_gui_multiedit_MeasureNodeCurrent(window,prev);ME_I(s,ME_COLUMN)=key_boundary(prev,ME_I(prev,ME_LINE_ROWS));
             }else ME_I(s,ME_COLUMN)=sub32(ME_I(s,ME_COLUMN),1);
             key_visible(s);key_move_finish(window,s,style,repaint);
         }else{
             if(!ME_I(s,ME_COLUMN)){
-                volatile NativeMultiEditLine *prev=(volatile NativeMultiEditLine*)ME_U(line,8);if(!prev)return 0;
+                volatile NativeMultiEditLine *prev=(volatile NativeMultiEditLine*)ME_U(line,ME_LINE_PREV);if(!prev)return 0;
                 if(ME_I(s,ME_ROW)>0){
                     if(ME_I(s,ME_ROW)==ME_I(s,ME_TOP)){
                         ME_I(s,ME_TOP)=sub32(ME_I(s,ME_ROW),1);repaint=1;
@@ -215,7 +215,7 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
                 if(ME_I(s,ME_ROW)==ME_I(s,ME_BOTTOM)){repaint=1;ME_I(s,ME_TOP)=add32(ME_I(s,ME_TOP),1);ME_I(s,ME_BOTTOM)=add32(ME_I(s,ME_ROW),1);}
                 native_gui_multiedit_MeasureNodeCurrent(window,next);ME_I(s,ME_ROW)=add32(ME_I(s,ME_ROW),1);ME_I(s,ME_COLUMN)=0;
             }else{
-                int column=ME_I(s,ME_COLUMN),last=key_boundary(line,ME_I(line,1020));
+                int column=ME_I(s,ME_COLUMN),last=key_boundary(line,ME_I(line,ME_LINE_ROWS));
                 if(column==key_boundary(line,add32(wrap,1))){
                     if(column<sub32(last,1)){
                         if(ME_I(s,ME_ROW)==ME_I(s,ME_BOTTOM)){repaint=1;ME_I(s,ME_TOP)=add32(ME_I(s,ME_TOP),1);ME_I(s,ME_BOTTOM)=add32(ME_I(s,ME_ROW),1);}
@@ -249,7 +249,7 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
         native_gui_multiedit_SetActiveCaret(window,(style&ME_READONLY)?0:1);
         int old_left=key_advance(s,ME_I(s,ME_LEFT_COLUMN));int old_x=key_advance(s,ME_I(s,ME_COLUMN));
         line=key_current(s,style,&wrap);
-        volatile NativeMultiEditLine *adjacent=down?(volatile NativeMultiEditLine*)line->next:(volatile NativeMultiEditLine*)ME_U(line,8);
+        volatile NativeMultiEditLine *adjacent=down?(volatile NativeMultiEditLine*)line->next:(volatile NativeMultiEditLine*)ME_U(line,ME_LINE_PREV);
         if(style&ME_READONLY){
             if(down){if(ME_I(s,ME_BOTTOM)>=sub32(total,1))return 0;ME_I(s,ME_ROW)=ME_I(s,ME_BOTTOM);}
             else ME_I(s,ME_ROW)=ME_I(s,ME_TOP);
@@ -328,12 +328,12 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
         if(style&ME_READONLY)return 0;
         native_gui_multiedit_SetActiveCaret(window,1);native_gui_GetClientRect((unsigned)window,(unsigned*)&rect);
         line=key_current(s,style,&wrap);native_gui_multiedit_MeasureNodeCurrent(window,line);
-        volatile NativeMultiEditLine *prev=(volatile NativeMultiEditLine*)ME_U(line,8);
+        volatile NativeMultiEditLine *prev=(volatile NativeMultiEditLine*)ME_U(line,ME_LINE_PREV);
         if(!prev&&!ME_I(s,ME_COLUMN))return 0;
         *(volatile int*)0x229258cu=(style&ME_WRAP)?ME_I(s,ME_WRAPPED_LINES):ME_I(s,ME_LINES);
-        if(style&ME_WRAP)*(volatile int*)0x2292588u=ME_I(line,1020);
+        if(style&ME_WRAP)*(volatile int*)0x2292588u=ME_I(line,ME_LINE_ROWS);
         if(!ME_I(s,ME_COLUMN)&&prev){
-            if(style&ME_WRAP)ME_I(s,ME_WRAPPED_LINES)=sub32(ME_I(s,ME_WRAPPED_LINES),add32(ME_I(line,1020),ME_I(prev,1020)));
+            if(style&ME_WRAP)ME_I(s,ME_WRAPPED_LINES)=sub32(ME_I(s,ME_WRAPPED_LINES),add32(ME_I(line,ME_LINE_ROWS),ME_I(prev,ME_LINE_ROWS)));
             if(style&ME_WRAP)ME_I(s,ME_TEXT_LENGTH)=sub32(ME_I(s,ME_TEXT_LENGTH),1);
             native_gui_multiedit_MeasureNodeCurrent(window,prev);
             if(!(style&ME_WRAP)){
@@ -343,18 +343,18 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
                     else rect.top=add32(me_mul(sub32(sub32(ME_I(s,ME_ROW),ME_I(s,ME_TOP)),1),ME_I(s,ME_LINE_HEIGHT)),ME_I(s,ME_TOP_MARGIN));
                 }
             }
-            int all=add32(ME_I(prev,4),ME_I(line,4));
+            int all=add32(ME_I(prev,ME_LINE_BYTES),ME_I(line,ME_LINE_BYTES));
             if(all<=1000){
                 if(!(style&ME_WRAP))native_gui_multiedit_MeasureNodeCurrent(window,prev);
                 ME_I(s,ME_COLUMN)=ME_I(s,ME_CHAR_COUNT);
-                native_runtime_memcpy((unsigned)(ME_TEXT(prev)+ME_I(prev,4)),(unsigned)ME_TEXT(line),(unsigned)ME_I(line,4));
-                ME_I(prev,4)=all;ME_TEXT(prev)[all]=0;
-                prev->next=line->next;if(line->next)ME_U(line->next,8)=(unsigned)prev;
+                native_runtime_memcpy((unsigned)(ME_TEXT(prev)+ME_I(prev,ME_LINE_BYTES)),(unsigned)ME_TEXT(line),(unsigned)ME_I(line,ME_LINE_BYTES));
+                ME_I(prev,ME_LINE_BYTES)=all;ME_TEXT(prev)[all]=0;
+                prev->next=line->next;if(line->next)ME_U(line->next,ME_LINE_PREV)=(unsigned)prev;
                 native_runtime_free((unsigned)line);line=prev;key_renumber(line,-1);
                 int old_lines=ME_I(s,ME_LINES);ME_I(s,ME_LINES)=sub32(old_lines,1);
                 if(style&ME_WRAP){
                     if(ME_I(s,ME_ROW)==ME_I(s,ME_TOP)){ME_I(s,ME_TOP)=sub32(ME_I(s,ME_ROW),1);repaint=1;}
-                    native_gui_multiedit_BuildWraps(window,s,line);ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,1020));key_tail_bottom(s);ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);
+                    native_gui_multiedit_BuildWraps(window,s,line);ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,ME_LINE_ROWS));key_tail_bottom(s);ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);
                 }else{
                     if(ME_I(s,ME_TOP)==ME_I(s,ME_ROW)&&ME_I(s,ME_TOP)){
                         ME_I(s,ME_TOP)=sub32(ME_I(s,ME_TOP),1);
@@ -372,17 +372,17 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
                     }
                     ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);
                 }
-            }else if(ME_I(line,4)>0){
+            }else if(ME_I(line,ME_LINE_BYTES)>0){
                 if(!(style&ME_WRAP))native_gui_multiedit_MeasureNodeCurrent(window,prev);
-                ME_I(s,ME_COLUMN)=ME_I(s,ME_CHAR_COUNT);int count=sub32(1000,ME_I(prev,4));
+                ME_I(s,ME_COLUMN)=ME_I(s,ME_CHAR_COUNT);int count=sub32(1000,ME_I(prev,ME_LINE_BYTES));
                 if(native_gui_text_ByteBoundary((unsigned char*)ME_TEXT(line),count)==1)count=sub32(count,1);
-                native_runtime_memcpy((unsigned)(ME_TEXT(prev)+ME_I(prev,4)),(unsigned)ME_TEXT(line),(unsigned)count);
-                ME_I(prev,4)=add32(ME_I(prev,4),count);ME_TEXT(prev)[ME_I(prev,4)]=0;
-                native_runtime_memcpy((unsigned)ME_TEXT(line),(unsigned)(ME_TEXT(line)+count),(unsigned)sub32(ME_I(line,4),count));
-                ME_I(line,4)=sub32(ME_I(line,4),count);ME_TEXT(line)[ME_I(line,4)]=0;ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);
+                native_runtime_memcpy((unsigned)(ME_TEXT(prev)+ME_I(prev,ME_LINE_BYTES)),(unsigned)ME_TEXT(line),(unsigned)count);
+                ME_I(prev,ME_LINE_BYTES)=add32(ME_I(prev,ME_LINE_BYTES),count);ME_TEXT(prev)[ME_I(prev,ME_LINE_BYTES)]=0;
+                native_runtime_memcpy((unsigned)ME_TEXT(line),(unsigned)(ME_TEXT(line)+count),(unsigned)sub32(ME_I(line,ME_LINE_BYTES),count));
+                ME_I(line,ME_LINE_BYTES)=sub32(ME_I(line,ME_LINE_BYTES),count);ME_TEXT(line)[ME_I(line,ME_LINE_BYTES)]=0;ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);
                 if(style&ME_WRAP){
                     native_gui_multiedit_BuildWraps(window,s,line);native_gui_multiedit_BuildWraps(window,s,prev);
-                    ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),add32(ME_I(line,1020),ME_I(prev,1020)));
+                    ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),add32(ME_I(line,ME_LINE_ROWS),ME_I(prev,ME_LINE_ROWS)));
                 }else line=prev;
             }
             if(style&ME_WRAP)rect.top=add32(me_mul(sub32(ME_I(s,ME_ROW),ME_I(s,ME_TOP)),ME_I(s,ME_LINE_HEIGHT)),ME_I(s,ME_TOP_MARGIN));
@@ -393,21 +393,21 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
                 if(ME_I(s,ME_LEFT_COLUMN)==ME_I(s,ME_COLUMN)&&ME_I(s,ME_LEFT_COLUMN))ME_I(s,ME_LEFT_COLUMN)=key_quarter_left(window,s);
             }
         }else if(ME_I(s,ME_COLUMN)){
-            if(style&ME_WRAP){native_gui_multiedit_BuildWraps(window,s,line);ME_I(s,ME_WRAPPED_LINES)=sub32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,1020));}
+            if(style&ME_WRAP){native_gui_multiedit_BuildWraps(window,s,line);ME_I(s,ME_WRAPPED_LINES)=sub32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,ME_LINE_ROWS));}
             int column=ME_I(s,ME_COLUMN),at=ME_INDEX(s,ME_BYTE_POSITIONS,column),n=sub32(at,ME_INDEX(s,ME_BYTE_POSITIONS,sub32(column,1)));
             ME_I(s,ME_TEXT_LENGTH)=sub32(ME_I(s,ME_TEXT_LENGTH),n);
-            for(int pos=at;pos<ME_I(line,4);pos=add32(pos,1))ME_TEXT(line)[sub32(pos,n)]=ME_TEXT(line)[pos];
-            ME_I(line,4)=sub32(ME_I(line,4),n);ME_I(s,ME_COLUMN)=sub32(column,1);ME_TEXT(line)[ME_I(line,4)]=0;
+            for(int pos=at;pos<ME_I(line,ME_LINE_BYTES);pos=add32(pos,1))ME_TEXT(line)[sub32(pos,n)]=ME_TEXT(line)[pos];
+            ME_I(line,ME_LINE_BYTES)=sub32(ME_I(line,ME_LINE_BYTES),n);ME_I(s,ME_COLUMN)=sub32(column,1);ME_TEXT(line)[ME_I(line,ME_LINE_BYTES)]=0;
             if(style&ME_WRAP){
                 rect.top=add32(me_mul(sub32(ME_I(s,ME_ROW),ME_I(s,ME_TOP)),ME_I(s,ME_LINE_HEIGHT)),ME_I(s,ME_TOP_MARGIN));
                 int old_wrap=*(volatile int*)0x2292588u;
-                if(old_wrap==ME_I(line,1020)){rect.left=sub32(ME_I(s,ME_LEFT),1);rect.bottom=add32(rect.top,me_mul(sub32(ME_I(line,1020),wrap),ME_I(s,ME_LINE_HEIGHT)));}
+                if(old_wrap==ME_I(line,ME_LINE_ROWS)){rect.left=sub32(ME_I(s,ME_LEFT),1);rect.bottom=add32(rect.top,me_mul(sub32(ME_I(line,ME_LINE_ROWS),wrap),ME_I(s,ME_LINE_HEIGHT)));}
                 int boundary=key_boundary(line,wrap),col=ME_I(s,ME_COLUMN);
                 if((col==boundary||col==sub32(boundary,1))&&old_wrap>1&&wrap){
                     if(ME_I(s,ME_ROW)==ME_I(s,ME_TOP)){ME_I(s,ME_TOP)=sub32(ME_I(s,ME_ROW),1);ME_I(s,ME_ROW)=ME_I(s,ME_TOP);repaint=1;}
                     else {rect.top=sub32(rect.top,ME_I(s,ME_LINE_HEIGHT));ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);}
                 }
-                native_gui_multiedit_BuildWraps(window,s,line);ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,1020));key_tail_bottom(s);
+                native_gui_multiedit_BuildWraps(window,s,line);ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,ME_LINE_ROWS));key_tail_bottom(s);
             }else if(ME_I(s,ME_LEFT_COLUMN)==ME_I(s,ME_COLUMN))ME_I(s,ME_LEFT_COLUMN)=key_quarter_left(window,s);
             else{
                 rect.left=sub32(ME_I(s,ME_LEFT),1);rect.top=add32(me_mul(sub32(ME_I(s,ME_ROW),ME_I(s,ME_TOP)),ME_I(s,ME_LINE_HEIGHT)),ME_I(s,ME_TOP_MARGIN));rect.bottom=add32(rect.top,me_mul(2,ME_I(s,ME_LINE_HEIGHT)));

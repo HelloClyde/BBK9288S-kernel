@@ -1,16 +1,25 @@
-/* Native group search uses previous-sibling212 until an explicit GROUP bit. */
-#include "basic_controls_abi.h"
+/* Walk previous siblings to find the start of this radio group. */
+#include "native_button_data.h"
+#include "native_button_progress_protocol.h"
 FN(native_gui_button_ClearRadioGroup)
 u32 native_gui_button_ClearRadioGroup(u32 control)
 {
-    unsigned style=W32(control,36),type=style&15;u32 first=control;
-    if(control && !(style&0x20000u)){
+    unsigned style=GUI_WINDOW_WORD(control,style),type=style&BBK_STY_BTN_TYPEMASK;u32 first=control;
+    if(control && !(style&BBK_WS_GROUP)){
         u32 previous=control;
-        for(;;){previous=W32(previous,212);first=previous;if(!previous || (W32(previous,36)&0x20000u))break;}
+        for(;;){
+            previous=GUI_WINDOW_WORD(previous,link.control.previous);
+            first=previous;
+            if(!previous || (GUI_WINDOW_WORD(previous,style)&BBK_WS_GROUP))break;
+        }
     }
     for(u32 current=first;current;){
-        if((W32(current,36)&15)==type && current!=control){u32 state=W32(current,112);W32(state,0)=W32(state,0)&~1u;native_gui_InvalidateRect(current,0,0);}
-        current=W32(current,208);if(!current || (W32(current,36)&0x20000u))break;
+        if((GUI_WINDOW_WORD(current,style)&BBK_STY_BTN_TYPEMASK)==type && current!=control){
+            u32 state=GUI_WINDOW_WORD(current,control_state);
+            BUTTON_DATA_WORD(state,status)=BUTTON_DATA_WORD(state,status)&~(u32)BBK_STA_BTN_CHECKED;
+            native_gui_InvalidateRect(current,0,0);
+        }
+        current=GUI_WINDOW_WORD(current,link.control.next);if(!current || (GUI_WINDOW_WORD(current,style)&BBK_WS_GROUP))break;
     }
-    return W32(control,124);
+    return GUI_WINDOW_WORD(control,id);
 }

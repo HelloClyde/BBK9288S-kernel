@@ -16,19 +16,19 @@ static int mapped_axis(volatile DC *dc,int value,unsigned source_origin,
 static void to_screen(volatile DC *dc,int *x,int *y)
 {
     if(dc==&native_gui_screen_dc)return;
-    if(!D32(dc,112)){*x=add32(*x,I32(dc,64));*y=add32(*y,I32(dc,68));return;}
-    *x=mapped_axis(dc,*x,132,140,124,116,64);
-    *y=mapped_axis(dc,*y,136,144,128,120,68);
+    if(!D32(dc,BBK_DC_AT(map_mode))){*x=add32(*x,I32(dc,BBK_DC_AT(bounds.left)));*y=add32(*y,I32(dc,BBK_DC_AT(bounds.top)));return;}
+    *x=mapped_axis(dc,*x,BBK_DC_AT(logical_x),BBK_DC_AT(logical_width),BBK_DC_AT(viewport_width),BBK_DC_AT(viewport_x),BBK_DC_AT(bounds.left));
+    *y=mapped_axis(dc,*y,BBK_DC_AT(logical_y),BBK_DC_AT(logical_height),BBK_DC_AT(viewport_height),BBK_DC_AT(viewport_y),BBK_DC_AT(bounds.top));
 }
 static void from_screen(volatile DC *dc,int *x,int *y)
 {
     if(dc==&native_gui_screen_dc)return;
-    *x=sub32(*x,I32(dc,64));*y=sub32(*y,I32(dc,68));
-    if(!D32(dc,112))return;
-    unsigned product=(unsigned)sub32(*x,I32(dc,116))*D32(dc,140);
-    *x=add32((int)native_runtime_map_divide(product,D32(dc,124)),I32(dc,132));
-    product=(unsigned)sub32(*y,I32(dc,120))*D32(dc,144);
-    *y=add32((int)native_runtime_map_divide(product,D32(dc,128)),I32(dc,136));
+    *x=sub32(*x,I32(dc,BBK_DC_AT(bounds.left)));*y=sub32(*y,I32(dc,BBK_DC_AT(bounds.top)));
+    if(!D32(dc,BBK_DC_AT(map_mode)))return;
+    unsigned product=(unsigned)sub32(*x,I32(dc,BBK_DC_AT(viewport_x)))*D32(dc,BBK_DC_AT(logical_width));
+    *x=add32((int)native_runtime_map_divide(product,D32(dc,BBK_DC_AT(viewport_width))),I32(dc,BBK_DC_AT(logical_x)));
+    product=(unsigned)sub32(*y,I32(dc,BBK_DC_AT(viewport_y)))*D32(dc,BBK_DC_AT(logical_height));
+    *y=add32((int)native_runtime_map_divide(product,D32(dc,BBK_DC_AT(viewport_height))),I32(dc,BBK_DC_AT(logical_y)));
 }
 FN(native_gui_RectReverse)
 void native_gui_RectReverse(int hwnd,int x,int y,int width,int height)
@@ -36,7 +36,7 @@ void native_gui_RectReverse(int hwnd,int x,int y,int width,int height)
     volatile DC *acquired=native_gui_GetClientDC((unsigned)hwnd);
     volatile DC *dc=acquired?acquired:&native_gui_screen_dc;
     /* EXT2 + imm2 is 0x82, not2. The original refreshes only this flag word. */
-    if(acquired&&D32(dc,4)==0x82u&&!native_gui_internal_RefreshDCClip(dc,0))goto done;
+    if(acquired&&D32(dc,BBK_DC_PREFIX(flags))==0x82u&&!native_gui_internal_RefreshDCClip(dc,0))goto done;
     int right=add32(x,width),bottom=add32(y,height);
     to_screen(dc,&x,&y);to_screen(dc,&right,&bottom);
     Rect overlap={x,y,sub32(right,1),sub32(bottom,1)};

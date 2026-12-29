@@ -11,7 +11,6 @@ typedef struct {
 _Static_assert(__builtin_offsetof(RowState,scratch)==56 && __builtin_offsetof(RowState,pixels)==120 &&
     __builtin_offsetof(RowState,source_phase)==136 && sizeof(RowState)==140,"original row state ABI");
 extern volatile RowState native_gui_row_state;
-extern const volatile u8 native_gui_row_keep_low[],native_gui_row_keep_high[];
 void native_gui_hw_CopyBytes(const volatile u8*,volatile u8*,unsigned,unsigned);
 void native_gui_packed2_CopyRow(void);
 void native_gui_packed2_BlitRow(volatile u8*,int,int,int,const volatile u8*,unsigned);

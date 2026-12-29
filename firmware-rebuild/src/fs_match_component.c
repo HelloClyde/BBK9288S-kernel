@@ -1,13 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 - native exact component matching. */
+#include "native_fs_name_workspace.h"
 #include "fs_first_abi.h"
 static int separator(unsigned c){return c=='/' || c=='\\';}
 FT_FN(native_fs_match_component)
 ft_u32 native_fs_match_component(int drive,int root,volatile ft_lfn_cursor *cursor,ft_u32 entry,ft_u32 path)
 {
-    if((FT_B(entry+11)&15)==15)return 0;
-    ft_u32 name=native_runtime_malloc(522);
+    if((FT_B(entry+FS_SHORT(attributes))&FS_LFN_ATTRIBUTES)==FS_LFN_ATTRIBUTES)return 0;
+    ft_u32 name=native_runtime_malloc(sizeof(NativeFatNameWorkspace));
     if(!name)return 0;
-    native_runtime_memset(name,0,522);
+    native_runtime_memset(name,0,sizeof(NativeFatNameWorkspace));
     if((short)native_fs_lfn_materialize((short)drive,(signed char)root,cursor,entry,name)==1){
         ft_u32 text=path,wide=name;int equal=1;
         if(separator(FT_B(text)))while(separator(FT_B(text)))++text;

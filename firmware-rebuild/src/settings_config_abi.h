@@ -1,12 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #ifndef SETTINGS_CONFIG_ABI_H
 #define SETTINGS_CONFIG_ABI_H
+#include "native_sprintf.h"
 #include "system_settings_abi.h"
-int settings_backend_sprintf(unsigned,unsigned,...);
 #include "native_gui_messagebox_api.h"
-static inline int settings_backend_MessageBox(unsigned w,unsigned t,unsigned c,unsigned s)
-{return native_gui_MessageBox((int)w,(const signed char*)t,(const signed char*)c,s);}
-void settings_backend_brightness(unsigned char);
+#include "native_lcd_brightness.h"
 #include "native_audio_volume.h"
 static inline void settings_backend_secondary_volume(unsigned value)
 {native_audio_DriverSetVolume((int)value);}

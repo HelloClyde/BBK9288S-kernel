@@ -3,6 +3,7 @@
 The physical block return and raw ADC packet suppliers are explicit component
 inputs. No selected C or twai_flg return is replaced. Not hardware acceptance.
 """
+from ros_roots import address as ros_registry_address
 from pathlib import Path
 import os,sys,json,hashlib,struct,collections,gzip,shutil
 S=Path(os.environ.get('BBK_MSGBOX_TEST_SOURCE')or Path(__file__).resolve().parents[2]);F=S/'firmware-rebuild';R=S;A=Path(os.environ.get('BBK_MSGBOX_PROOF_ROOT')or F/'build/ime-proof');A.mkdir(parents=True,exist_ok=True)
@@ -75,7 +76,7 @@ def exercise(gs,ns,out,spec):
             required=['native_gui_ime_MouseHook','native_pen_CaptureAndRecognize','native_gui_event_WaitRawEvent','native_ros_set_flg','native_ros_twai_flg','native_ros_sys_clk','native_ros_rot_rdq','native_pen_Recognize','native_pen_NormalizeStrokeFeatures','native_pen_ExtractDirectionFeatures','native_pen_EvaluateCandidates','native_gui_ime_MainProc','native_gui_edit_proc']
             assert all(counter.get(k,0)>0 for k in required),(required,counter)
             assert not{k:v for k,v in counter.items()if k.startswith('native-import:')}
-            row={'mode':MODE,'state':state,'text':r.read(STATE+256,128).hex(),'points':r.read(0x23067c8,2048).hex(),'candidates':r.read(0x2306fe0,22).hex(),'context_sha256':hashlib.sha256(r.read(0x2305fc4,2048)).hexdigest(),'heap20':r.read(0x231a790,20).hex(),'front':r.read(0x3c2580,9600).hex(),'shadow':r.read(0x3c0000,9600).hex(),'flag1':r.read(U(r,int(spec['bindings']['native_ros_flag_wait_root'],0))+20,20).hex(),'tick':r.read(0x2319e04,8).hex(),'before_TCBs_actual_C_created':before.hex(),'after_TCBs_actual_C_consumed':r.read(0x231a310,8*72).hex(),'block_events':r.medium.events.copy(),'disk_digest':disk_digest(r.medium.model['disk'])}
+            row={'mode':MODE,'state':state,'text':r.read(STATE+256,128).hex(),'points':r.read(0x23067c8,2048).hex(),'candidates':r.read(0x2306fe0,22).hex(),'context_sha256':hashlib.sha256(r.read(0x2305fc4,2048)).hexdigest(),'heap20':r.read(0x231a790,20).hex(),'front':r.read(0x3c2580,9600).hex(),'shadow':r.read(0x3c0000,9600).hex(),'flag1':r.read(U(r,ros_registry_address(spec,'native_ros_flag_wait_root'))+20,20).hex(),'tick':r.read(0x2319e04,8).hex(),'before_TCBs_actual_C_created':before.hex(),'after_TCBs_actual_C_consumed':r.read(0x231a310,8*72).hex(),'block_events':r.medium.events.copy(),'disk_digest':disk_digest(r.medium.model['disk'])}
             (out/('implementation-'+str(i)+'.json')).write_text(json.dumps(row,indent=2)+'\n')
             # Only three proven private stack identities differ. Verify each
             # against its actual producing API/callback trace, then compare all

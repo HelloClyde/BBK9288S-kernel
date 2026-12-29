@@ -1,10 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 - measured raw-font text rendering. */
 #include "native_gui_text_font.h"
-typedef int (*TextSetClip)(volatile GC*,int,int,int,int);
-typedef int (*TextSetForeground)(volatile GC*,unsigned);
-typedef void (*TextFillForeground)(volatile GC*,int,int,int,int);
-#define GAL_METHOD(type,offset) ((type)*(volatile unsigned*)((unsigned)native_gui_gal_output+(offset)))
-static inline TextLogFont *font_of(volatile DC *dc){return (TextLogFont*)D32(dc,84);}
+static inline TextLogFont *font_of(volatile DC *dc){return (TextLogFont*)D32(dc,BBK_DC_AT(font));}
 static inline int map_div(unsigned value,unsigned divisor){return (int)native_runtime_map_divide(value,divisor);}
 
 TEXT_FN(native_gui_text_BlitGlyph)
@@ -28,7 +24,7 @@ void native_gui_text_BlitGlyph(volatile GC *gc,int x,int y,int width,int height,
     GC target;const volatile unsigned char *source=(const volatile unsigned char*)gc;
     unsigned char *copy=(unsigned char*)&target;
     for(unsigned i=0;i<sizeof(target);++i)copy[i]=source[i];
-    target.pixels=native_gui_text_front_pixels;
+    target.pixels=native_gui_fb_front_pixels;
     for(int row=0;row<height;++row){
         unsigned offset=(unsigned)add32(sy,row)*(unsigned)stride;
         for(int column=0;column<width;++column){
@@ -64,13 +60,13 @@ void native_gui_text_Measure(volatile DC *dc,TextLogFont *font,const unsigned ch
     int single_height=single->font_ops->get_font_height(font,single),multi_height=0;
     if(multi)multi_height=multi->font_ops->get_font_height(font,multi);
     native_gui_text_StartString(font);
-    extent->height=add32(add32(font->size,I32(dc,104)),I32(dc,108));extent->width=0;
+    extent->height=add32(add32(font->size,I32(dc,BBK_DC_AT(above_extra))),I32(dc,BBK_DC_AT(below_extra)));extent->width=0;
     while(bytes){
         int count=multi?multi->charset_ops->len_first_char(text,bytes):0;
         TextDevFont *device=multi;int height=multi_height;
         if(!count){device=single;height=single_height;count=single->charset_ops->len_first_char(text,bytes);if(!count)break;}
         extent->width=add32(extent->width,native_gui_text_CharAdvance(font,device,text,count,height));
-        extent->width=add32(extent->width,I32(dc,100));
+        extent->width=add32(extent->width,I32(dc,BBK_DC_AT(character_extra)));
         bytes=sub32(bytes,count);text+=count;
     }
 }
@@ -94,14 +90,19 @@ void native_gui_text_DrawGlyph(volatile DC *dc,TextLogFont *font,TextDevFont *de
     int old_x=*x,old_y=*y;
     if(device->font_ops->get_char_advance){
         device->font_ops->get_char_advance(font,device,x,y);
-        if(D32(dc,24)!=1 && *y==old_y){
+        if(D32(dc,BBK_DC_AT(background_mode))!=1 && *y==old_y){
             int left=min(*x,old_x),span=sub32(max(*x,old_x),left);
-            TextSetForeground set=GAL_METHOD(TextSetForeground,88);
-            if(set)set((volatile GC*)dc->gc,D32(dc,20));
-            GAL_METHOD(TextFillForeground,124)((volatile GC*)dc->gc,left,old_y,span,height);
+            __typeof__(((GALPrefix*)0)->set_foreground) set=native_gui_gal_output->set_foreground;
+            if(set)set((volatile GC*)dc->gc,D32(dc,BBK_DC_AT(background)));
+            /* 02023b3c..02023b5c reloads both the GAL and the DC background
+             * after SetFgColor. The sixth argument is explicit even when
+             * the optional setter is null. */
+            volatile GALPrefix *output=native_gui_gal_output;
+            u32 background=D32(dc,BBK_DC_AT(background));
+            output->fill_box((volatile GC*)dc->gc,left,old_y,span,height,background);
         }
     }else *x=add32(*x,add32(width,bold));
-    native_gui_text_BlitGlyph((volatile GC*)dc->gc,out_x,out_y,add32(add32(width,bold),italic),height,D32(dc,20),D32(dc,80),bitmap);
+    native_gui_text_BlitGlyph((volatile GC*)dc->gc,out_x,out_y,add32(add32(width,bold),italic),height,D32(dc,BBK_DC_AT(background)),D32(dc,BBK_DC_AT(text_colour)),bitmap);
 }
 TEXT_FN(native_gui_text_DrawString)
 int native_gui_text_DrawString(volatile DC *dc,int x,int y,const unsigned char *text,int bytes)
@@ -110,13 +111,13 @@ int native_gui_text_DrawString(volatile DC *dc,int x,int y,const unsigned char *
     int single_height=single->font_ops->get_font_height(font,single),multi_height=0;
     int single_descent=single->font_ops->get_font_descent(font,single),multi_descent=0;
     if(multi){multi_height=multi->font_ops->get_font_height(font,multi);multi_descent=multi->font_ops->get_font_descent(font,multi);}
-    native_gui_text_StartString(font);int original_x=x;y=add32(y,I32(dc,104));
+    native_gui_text_StartString(font);int original_x=x;y=add32(y,I32(dc,BBK_DC_AT(above_extra)));
     while(bytes){
         int count=multi?multi->charset_ops->len_first_char(text,bytes):0;
         TextDevFont *device=multi;int height=multi_height,descent=multi_descent;
         if(!count){device=single;height=single_height;descent=single_descent;count=single->charset_ops->len_first_char(text,bytes);if(!count)break;}
         native_gui_text_DrawGlyph(dc,font,device,&x,&y,height,descent,text,count);
-        bytes=sub32(bytes,count);x=add32(x,I32(dc,100));text+=count;
+        bytes=sub32(bytes,count);x=add32(x,I32(dc,BBK_DC_AT(character_extra)));text+=count;
     }
     return sub32(x,original_x);
 }
@@ -128,15 +129,15 @@ int native_gui_TextOutLen(int handle,int x,int y,const signed char *text,int byt
     volatile DC *dc=screen_if_zero((volatile DC*)(unsigned)handle);
     TextExtent size;native_gui_text_Measure(dc,font_of(dc),(const unsigned char*)text,bytes,&size);
     int logical_width=size.width;
-    if(dc!=&native_gui_screen_dc && D32(dc,112))
-        logical_width=map_div((unsigned)logical_width*D32(dc,140),D32(dc,124));
-    D32(dc,92)=(unsigned)add32(x,logical_width);D32(dc,96)=(unsigned)y;
+    if(dc!=&native_gui_screen_dc && D32(dc,BBK_DC_AT(map_mode)))
+        logical_width=map_div((unsigned)logical_width*D32(dc,BBK_DC_AT(logical_width)),D32(dc,BBK_DC_AT(viewport_width)));
+    D32(dc,BBK_DC_AT(text_x))=(unsigned)add32(x,logical_width);D32(dc,BBK_DC_AT(text_y))=(unsigned)y;
     if(handle && ((volatile DC*)(unsigned)handle)->flags==0x82 && !native_gui_internal_RefreshDCClip(dc,0))return size.width;
     if(dc!=&native_gui_screen_dc){
-        if(!D32(dc,112)){x=add32(x,I32(dc,64));y=add32(y,I32(dc,68));}
+        if(!D32(dc,BBK_DC_AT(map_mode))){x=add32(x,I32(dc,BBK_DC_AT(bounds.left)));y=add32(y,I32(dc,BBK_DC_AT(bounds.top)));}
         else{
-            x=add32(add32(map_div((unsigned)sub32(x,I32(dc,132))*D32(dc,124),D32(dc,140)),I32(dc,64)),I32(dc,116));
-            y=add32(add32(map_div((unsigned)sub32(y,I32(dc,136))*D32(dc,128),D32(dc,144)),I32(dc,68)),I32(dc,120));
+            x=add32(add32(map_div((unsigned)sub32(x,I32(dc,BBK_DC_AT(logical_x)))*D32(dc,BBK_DC_AT(viewport_width)),D32(dc,BBK_DC_AT(logical_width))),I32(dc,BBK_DC_AT(bounds.left))),I32(dc,BBK_DC_AT(viewport_x)));
+            y=add32(add32(map_div((unsigned)sub32(y,I32(dc,BBK_DC_AT(logical_y)))*D32(dc,BBK_DC_AT(viewport_height)),D32(dc,BBK_DC_AT(logical_height))),I32(dc,BBK_DC_AT(bounds.top))),I32(dc,BBK_DC_AT(viewport_y)));
         }
     }
     Rect rectangle={x,y,add32(add32(x,size.width),1),add32(add32(y,size.height),1)};
@@ -144,7 +145,7 @@ int native_gui_TextOutLen(int handle,int x,int y,const signed char *text,int byt
     if(!native_gui_IntersectRect(&rectangle,&rectangle,&dc->effective.bound))return -1;
     for(volatile ClipNode *node=dc->effective.head;node;node=node->next){
         if(native_gui_DoesIntersect(&rectangle,&node->rect)){
-            GAL_METHOD(TextSetClip,68)((volatile GC*)dc->gc,node->rect.left,node->rect.top,sub32(node->rect.right,1),sub32(node->rect.bottom,1));
+            native_gui_gal_output->set_clipping((volatile GC*)dc->gc,node->rect.left,node->rect.top,sub32(node->rect.right,1),sub32(node->rect.bottom,1));
             native_gui_text_DrawString(dc,x,y,(const unsigned char*)text,bytes);
         }
     }

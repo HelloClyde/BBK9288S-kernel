@@ -8,7 +8,6 @@ void native_gui_packed2_ReadPackedRow(const volatile u8*,int,int,int,volatile u8
 void native_gui_packed2_PutImageArea(volatile u8*,int,int,int,int,const volatile u8*,int,int,int);
 unsigned native_gui_packed2_ReadBits(const volatile u8*,volatile u8*,volatile unsigned short*,unsigned);
 void native_gui_packed2_WritePackedRow(volatile u8*,int,int,int,const volatile u8*,unsigned);
-extern const volatile u8 native_gui_packed_tail_masks[];
 void native_gui_fb2_PutHLine(SDKGC*,int,int,int,void*);
 void native_gui_fb2_GetHLine(SDKGC*,int,int,int,void*);
 void native_gui_fb2_PutVLine(SDKGC*,int,int,int,void*);

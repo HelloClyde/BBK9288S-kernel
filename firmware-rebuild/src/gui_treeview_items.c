@@ -6,19 +6,19 @@ unsigned native_gui_tree_Init(unsigned address,unsigned style,unsigned input_add
     volatile TreeState *state=(volatile TreeState*)address;
     const volatile TreeItemInput *input=(const volatile TreeItemInput*)input_address;
     state->style=style;
-    volatile TreeItem *root=(volatile TreeItem*)native_runtime_calloc(28,1);
+    volatile TreeItem *root=(volatile TreeItem*)native_runtime_calloc(sizeof(TreeItem),1);
     if(!root)return 0;
     root->text=(signed char*)native_gui_caption_alloc((int)native_runtime_strlen((unsigned)input->text));
     if(!root->text){native_runtime_free((unsigned)root);return 0;}
     native_runtime_strcpy((unsigned)root->text,(unsigned)input->text);
-    root->id=input->id;root->flags=9;root->next=0;root->child=0;
+    root->id=input->id;root->flags=BBK_FLAG_TVI_ROOT|BBK_FLAG_TVI_SELECTED;root->next=0;root->child=0;
     state->row_height=(unsigned)native_gui_GetSysCharHeight();
     state->visible_count=1;state->item_count=1;state->root=(TreeItem*)root;state->selected=(TreeItem*)root;
     state->top_row=0;state->x_offset=0;
     unsigned width=native_runtime_strlen((unsigned)root->text)*(unsigned)native_gui_GetSysCharWidth()+3+state->row_height;
     state->max_width=width;
-    if(state->style&2)state->max_width=width+3+state->row_height;
-    if(state->style&0x400000)state->max_width=state->max_width+4;
+    if(state->style&BBK_STY_TV_WITHICON)state->max_width=width+3+state->row_height;
+    if(state->style&BBK_WS_BORDER)state->max_width=state->max_width+4;
     return 1;
 }
 FN(native_gui_tree_FindParentNode)
@@ -54,7 +54,7 @@ unsigned native_gui_tree_CountVisibleNode(unsigned address,unsigned count)
 {
     volatile TreeItem *node=(volatile TreeItem*)address;
     native_gui_tree_count_work=count+1;
-    if(!(node->flags&4))for(volatile TreeItem *child=node->child;child;child=child->next)
+    if(!(node->flags&BBK_FLAG_TVI_FOLD))for(volatile TreeItem *child=node->child;child;child=child->next)
         native_gui_tree_CountVisibleNode((unsigned)child,native_gui_tree_count_work);
     return native_gui_tree_count_work;
 }
@@ -96,10 +96,10 @@ unsigned native_gui_tree_MeasureNode(unsigned address,unsigned item_address,unsi
     unsigned depth=native_gui_tree_Depth(address,item_address);
     unsigned bytes=native_runtime_strlen((unsigned)item->text);
     unsigned candidate=depth*height+6+height+bytes*(unsigned)native_gui_GetSysCharWidth();
-    if(state->style&2)candidate=candidate+3+height;
-    if(state->style&0x400000)candidate=candidate+4;
+    if(state->style&BBK_STY_TV_WITHICON)candidate=candidate+3+height;
+    if(state->style&BBK_WS_BORDER)candidate=candidate+4;
     if((int)native_gui_tree_max_width_work<(int)candidate)native_gui_tree_max_width_work=candidate;
-    if(!(item->flags&4))for(volatile TreeItem *child=item->child;child;child=child->next)
+    if(!(item->flags&BBK_FLAG_TVI_FOLD))for(volatile TreeItem *child=item->child;child;child=child->next)
         native_gui_tree_MeasureNode(address,(unsigned)child,native_gui_tree_max_width_work);
     return native_gui_tree_max_width_work;
 }
@@ -180,7 +180,7 @@ unsigned native_gui_tree_CountBranch(unsigned state,unsigned address,unsigned co
 {
     volatile TreeItem *item=(volatile TreeItem*)address;
     native_gui_tree_ordinal_work=count+1;
-    if(!(item->flags&4))for(volatile TreeItem *child=item->child;child;child=child->next)
+    if(!(item->flags&BBK_FLAG_TVI_FOLD))for(volatile TreeItem *child=item->child;child;child=child->next)
         native_gui_tree_CountBranch(state,(unsigned)child,native_gui_tree_ordinal_work);
     return native_gui_tree_ordinal_work;
 }
@@ -205,7 +205,7 @@ void native_gui_tree_InsertNode(unsigned address,unsigned parent_address,unsigne
     item->next=0;item->child=0;
     if(!parent)parent=state->selected;
     if(!parent->child)parent->child=(TreeItem*)item;
-    else if(state->style&16){
+    else if(state->style&BBK_STY_TV_SORT){
         volatile TreeItem *node=parent->child,*previous=0;
         while(native_runtime_strcmp((unsigned)item->text,(unsigned)node->text)>0&&node->next){previous=node;node=node->next;}
         if(native_runtime_strcmp((unsigned)item->text,(unsigned)node->text)>0)node->next=(TreeItem*)item;
@@ -220,7 +220,7 @@ void native_gui_tree_InsertNode(unsigned address,unsigned parent_address,unsigne
     unsigned depth=native_gui_tree_Depth(address,item_address),height=state->row_height;
     unsigned bytes=native_runtime_strlen((unsigned)item->text);
     unsigned candidate=bytes*(unsigned)native_gui_GetSysCharWidth()+6+height+depth*height;
-    if(state->style&2)candidate=candidate+3+height;
-    if(state->style&0x400000)candidate=candidate+4;
+    if(state->style&BBK_STY_TV_WITHICON)candidate=candidate+3+height;
+    if(state->style&BBK_WS_BORDER)candidate=candidate+4;
     if((int)state->max_width<(int)candidate)state->max_width=candidate;
 }

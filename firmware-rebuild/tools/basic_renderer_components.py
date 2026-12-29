@@ -14,3 +14,23 @@ def renderer_component_endpoint(table,index,factory):
     elif not 0x2396000<=target<0x2400000:raise ValueError('stale or missing C renderer endpoint')
     if any(a in table and table[a]!=target for a in aliases):raise ValueError('renderer alias bypasses actual C provider')
     return target
+
+# Historical aliases are acceptable only when consistent with the provider.
+BASIC_DRAWING={
+    'native_gui_backend_BasicFillBox':('native_gui_FillBox',0x201d29a),
+    'native_gui_backend_BasicPutSubImage':('native_gui_PutSubImageArea',0x2022e50),
+    'native_gui_backend_BasicTextOutLen':('native_gui_TextOutLen',0x2027574),
+}
+def basic_drawing_address(table,index,name):
+    provider,factory=BASIC_DRAWING[name]
+    actual=table.get(provider)
+    legacy=table.get(name)
+    if actual is not None and legacy is not None and actual!=legacy:
+        raise ValueError('conflicting basic drawing endpoints: '+name)
+    value=actual if actual is not None else legacy
+    if value is None:return factory
+    if type(value)is not int or not 0<value<=0xffffffff or value&1:
+        raise ValueError('invalid basic drawing endpoint: '+name)
+    if not index and value!=factory:
+        raise ValueError('unexpected factory drawing endpoint: '+name)
+    return value

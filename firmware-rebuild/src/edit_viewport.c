@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 - original single-line text viewport policy. */
 #include "native_combo_edit.h"
+#include "native_gui_font_cell.h"
 static int add(int a,int b){return (int)((unsigned)a+(unsigned)b);}
 static int subtract(int a,int b){return (int)((unsigned)a-(unsigned)b);}
 static int multiply(int a,int b){return (int)((unsigned)a*(unsigned)b);}
@@ -8,14 +9,14 @@ CE_FN(native_gui_edit_font_width)
 int native_gui_edit_font_width(unsigned window)
 {
     unsigned font=state_of(window)->font;
-    if(!font)return combo_edit_backend_FontWidth();
-    return *(volatile int*)(font+56)/2;
+    if(!font)return native_gui_GetSysCharWidth();
+    return *(volatile int*)(GUI_FONT_SIZE_ADDR(font))/2;
 }
 CE_FN(native_gui_edit_font_height)
 int native_gui_edit_font_height(unsigned window)
 {
     unsigned font=state_of(window)->font;
-    return font?*(volatile int*)(font+56):combo_edit_backend_FontHeight();
+    return font?*(volatile int*)(GUI_FONT_SIZE_ADDR(font)):native_gui_GetSysCharHeight();
 }
 CE_FN(native_gui_edit_client_width)
 int native_gui_edit_client_width(unsigned window)
@@ -82,7 +83,7 @@ CE_FN(native_gui_edit_previous_is_second)
 int native_gui_edit_previous_is_second(unsigned char *text,int index)
 {
     if(index<=1)return 0;
-    return combo_edit_backend_CharacterBoundary(text,subtract(index,1))==1;
+    return native_gui_text_ByteBoundary(text,subtract(index,1))==1;
 }
 CE_FN(native_gui_edit_is_lead)
 int native_gui_edit_is_lead(unsigned char *text,int length,int index)

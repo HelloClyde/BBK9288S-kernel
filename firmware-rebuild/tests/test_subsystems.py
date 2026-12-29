@@ -100,6 +100,9 @@ class NativeSubsystemTests(unittest.TestCase):
 
     def test_declared_ABI_functions_have_real_linked_bindings(self):
         header=(ROOT/'firmware-rebuild/src/native_subsystems.h').read_text()
+        self.assertIn('#include "native_fs_format_contract.h"',header)
+        header+='\n'+(ROOT/'firmware-rebuild/src/native_fs_format_contract.h').read_text()
+        self.assertIn('int native_fs_format(',header)
         names=re.findall(r'\b(native_(?:gui|ros|fs)_\w+)\s*\(',header)
         linked=json.loads((self.out/'kernel-9288s-subsystems-rebuilt.json').read_text())['symbols']
         for name in names:self.assertIn(name,linked)

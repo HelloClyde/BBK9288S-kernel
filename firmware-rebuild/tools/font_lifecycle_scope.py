@@ -17,7 +17,7 @@ from console_state import CONSOLE_RANGES,require_console
 FIXED_RANGES=((0x2380000,0x15978),(0x2268098,164),(0x22925bc,4),(0x22932ec,4),(0x22930a0,76),
  (0x2319a00,0xd00),(0x231a790,20),(0x2268278,4),(0x2700000,0x7000),(0x2708000,0x2000),
  (0x2710000,9664),(0x2714000,9664),(0x2720000,0x10000),(STACK-4096,4608),(RET,2))+CONSOLE_RANGES
-REQUIRED_C_PROVIDERS=FONT_FUNCTIONS+NEW_FONT_FUNCTIONS+('native_heap_init','native_runtime_malloc','native_runtime_free',
+REQUIRED_C_PROVIDERS=FONT_FUNCTIONS+NEW_FONT_FUNCTIONS+('native_gui_font_GB2312Matches','native_heap_init','native_runtime_malloc','native_runtime_free',
  'native_runtime_memset','native_runtime_memcpy','native_runtime_strlen','native_runtime_strcpy','native_runtime_strncpy',
  'native_runtime_strcmp','native_runtime_strchr','native_runtime_strstr','native_runtime_toupper','native_runtime_isalpha',
  'native_format_digit_character','native_runtime_signed_divide','native_runtime_unsigned_remainder','native_ros_twai_sem',
@@ -42,7 +42,7 @@ def validate_metadata(guests,lookup):
         if set(lookup[i])-allowed.keys():raise ValueError('polluted C provider namespace includes nonproviders')
         require_console(spec,lookup[i],context['module'])
         rows=spec.get('ROM_font_lifecycle_slots',[])
-        if len(rows)!=2 or len({r['address']for r in rows})!=2:raise ValueError('exact two typed matcher fields required')
+        if len(rows)!=3 or len({r['address']for r in rows})!=3:raise ValueError('exact three typed matcher fields required')
         for row in rows:
             expected=next((r for r in expected_rows if r['address']==row['address']),None)
             if expected is None or any(row.get(k)!=expected[k]for k in ('original_target','provider','kind','initialized_RAM_address')):raise ValueError('typed matcher field differs')
@@ -64,7 +64,7 @@ def validate_metadata(guests,lookup):
                 module=context['module'];base=int(module['address'],16);end=base+module['bytes']
                 if lookup[i][name]!=int(module['symbols'][name],16)or not base<=lookup[i][name]<end:raise ValueError('C provider does not match actual module '+name)
                 if lookup[i][name]==lookup[0][name]:raise ValueError('old body in C provider namespace')
-        ranges=FIXED_RANGES+tuple((int(spec['bindings'][n],16),s)for n,s in [('native_gui_system_pixels',68),('native_fs_fat_errno',4)])
+        ranges=FIXED_RANGES+tuple((int(spec['fixed_RAM_objects'][n]['address'],16),s)for n,s in [('native_gui_system_pixels',68),('native_fs_fat_errno',4)])
         if i and any(base<at+size and at<end for at,size in ranges):raise ValueError('fixture overlaps actual module')
         inputs.append((context,ranges))
     return inputs

@@ -2,6 +2,12 @@
  * The private selector rows are fixed native data, populated by the real
  * ListBox control. Invalid row/index/failed-allocation domains are not native
  * runtime test cases. The original nine-byte clear (not nine words) remains. */
+#include "native_gui_message_calls.h"
+#include "native_gui_window_calls.h"
+#include "native_shell_windows.h"
+#include "native_ime_state_ram.h"
+#include "native_boot_io.h"
+#include "native_ime_modes.h"
 #include "native_gui_ime.h"
 #include "native_gui_lifecycle.h"
 #include "basic_controls_abi.h"
@@ -10,110 +16,105 @@
 #include "native_gui_bitblt.h"
 #include "native_recovered_calls.h"
 #include "native_subsystems.h"
-unsigned native_runtime_memset(unsigned,unsigned,unsigned);
-unsigned native_gui_GetClientRect(unsigned,unsigned*);
+#include "native_runtime_bytes.h"
 unsigned native_gui_CreateWindowEx(unsigned,unsigned,unsigned,unsigned,unsigned,int,int,int,int,unsigned,unsigned);
-unsigned native_gui_DestroyControl(unsigned);
+#include "native_gui_window_lifecycle_api.h"
 void native_gui_WindowToScreen(int,int*,int*);
-int native_gui_DefaultMainWinProc(int,int,unsigned,unsigned);
 #undef FN
 #define FN(n) __attribute__((used,noinline,section(".c_" #n)))
 #define SW(a) (*(volatile unsigned*)(a))
 #define SB(a) (*(volatile unsigned char*)(a))
 #define SH(a) (*(volatile unsigned short*)(a))
 static unsigned selector_mode_index(unsigned mode)
-{
-    for(unsigned i=0;i<=8;++i)if(SW(0x21cd6e0u+i*4u)==mode)return i;
-    /* Factory misses left a saved value undefined; not an ordinary mode. */
-    return 0;
-}
+{return native_ime_mode_index(mode);}
 static void selector_handwriting(unsigned mode)
 {
-    unsigned area=mode==64?0:1;SW(0x22a4284u)=area;
+    unsigned area=mode==BIM_IME_SHOUXIE?0:1;SW(IME_WINDOW_ADDR(area))=area;
     native_pen_SetWord5fb8((int)area);
-    if(mode==64)native_pen_AppendFourWords((int)SW(0x21cd5d4u),(int)SW(0x21cd5d8u),
-                                        (int)SW(0x21cd5dcu),(int)SW(0x21cd5e0u));
-    unsigned choice=SB(0x22a4210u),available=SW(0x22a420cu);
-    if(!choice)SB(0x22a4211u)=(unsigned char)available;
-    else if(choice==1&&(available&2u))SB(0x22a4211u)=2;
-    else if(choice==2&&(available&4u))SB(0x22a4211u)=4;
-    native_pen_SetWord5fc0((int)SW(0x23806f0u+SB(0x22a4211u)*4u));
-    SH(0x22a4238u)=0;SB(0x22a426du)=0;
+    if(mode==BIM_IME_SHOUXIE)native_pen_AppendFourWords((int)SW(IME_KEY(key_areas[6].left)),(int)SW(IME_KEY(key_areas[6].top)),
+                                        (int)SW(IME_KEY(key_areas[6].right)),(int)SW(IME_KEY(key_areas[6].bottom)));
+    unsigned choice=SB(IME_RECOGNITION_ADDR(choice)),available=SW(IME_RECOGNITION_ADDR(available));
+    if(!choice)SB(IME_RECOGNITION_ADDR(mask))=(unsigned char)available;
+    else if(choice==1&&(available&2u))SB(IME_RECOGNITION_ADDR(mask))=2;
+    else if(choice==2&&(available&4u))SB(IME_RECOGNITION_ADDR(mask))=4;
+    native_pen_SetWord5fc0((int)SW(IME_BOOT_ADDR(pen_masks)+SB(IME_RECOGNITION_ADDR(mask))*4u));
+    SH(IME_CANDIDATES_ADDR)=0;SB(IME_MODE_ADDR(count))=0;
 }
 static void selector_close_post(int window)
-{native_gui_PostMessage(window,0x31,0,0);}
+{native_gui_PostMessage(window,BIM_MSG_KILLFOCUS,0,0);}
 
 FN(native_gui_ime_SelectorProc)
 int native_gui_ime_SelectorProc(int window,int message,unsigned wparam,unsigned lparam)
 {
     switch(message){
-    case 0x60:{
-        SW(0x2380734u)=0;SB(0x22a41c4u)=0;SW(0x22a41d8u)=0;SW(0x22a41dcu)=0;
+    case BIM_MSG_CREATE:{
+        SW(IME_BOOT_ADDR(list))=0;SB(IME_SELECTOR_ADDR(count))=0;SW(IME_SELECTOR_ADDR(screen_x))=0;SW(IME_SELECTOR_ADDR(screen_y))=0;
         struct native_gui_rectangle client;
         native_gui_GetClientRect((unsigned)window,(unsigned*)&client);
-        native_runtime_memset(0x22a41a0u,0,9);
-        unsigned list=native_gui_CreateWindowEx(0x21cd718u,0,0x08100001u,0,200,
+        native_runtime_memset(IME_SELECTOR_ADDR(modes),0,BBK_IME_SELECTOR_CLEAR);
+        unsigned list=native_gui_CreateWindowEx(IME_KEY(listbox_class),0,BIM_WS_VISIBLE|BIM_WS_THINFRAME|BIM_STY_LB_NOTIFY,0,IME_LIST_ID,
             0,0,client.right-client.left+1,client.bottom-client.top+1,(unsigned)window,0);
-        SW(0x2380734u)=list;
+        SW(IME_BOOT_ADDR(list))=list;
         if(list==~0u){
-            SW(0x2380734u)=0;native_gui_SendMessage(window,0x66,0,0);SW(0x22a427cu)=list;
+            SW(IME_BOOT_ADDR(list))=0;native_gui_SendMessage(window,BIM_MSG_CLOSE,0,0);SW(IME_WINDOW_ADDR(construction))=list;
             break;
         }
-        for(unsigned i=0;i<=8;++i){
-            unsigned mode=SW(0x21cd6e0u+i*4u);
-            if(SW(0x22a4268u)&mode){
-                unsigned row=SB(0x22a41c4u);SB(0x22a41c4u)=(unsigned char)(row+1u);
-                SW(0x22a41a0u+row*4u)=mode;
-                native_gui_SendMessage((int)SW(0x2380734u),0xf180,0,0x21cd670u+i*10u);
+        for(unsigned i=0;i<IME_MODE_COUNT;++i){
+            unsigned mode=SW(IME_KEY(mode_masks)+i*4u);
+            if(SW(IME_MODE_ADDR(filter))&mode){
+                unsigned row=SB(IME_SELECTOR_ADDR(count));SB(IME_SELECTOR_ADDR(count))=(unsigned char)(row+1u);
+                SW(IME_SELECTOR_ADDR(modes)+row*4u)=mode;
+                native_gui_SendMessage((int)SW(IME_BOOT_ADDR(list)),BIM_MSG_LB_ADDSTRING,0,IME_KEY(labels)+i*IME_LABEL_BYTES);
             }
         }
         break;
     }
-    case 0xb1:native_gui_UpdateWindow(SW(0x2380734u),1);break;
-    case 0x120:{
+    case BIM_MSG_PAINT:native_gui_UpdateWindow(SW(IME_BOOT_ADDR(list)),1);break;
+    case BIM_MSG_COMMAND:{
         unsigned notification=wparam>>16,id=(unsigned short)wparam;
-        native_gui_GetClientRect(SW(0x22931e8u),(unsigned*)0x22a41c8u);
-        if(id!=200||notification!=7)break;
-        int selected=native_gui_SendMessage((int)SW(0x2380734u),0xf188,0,0);
+        native_gui_GetClientRect(BBK_PINNED_WINDOW,(unsigned*)IME_SELECTOR_ADDR(client));
+        if(id!=IME_LIST_ID||notification!=BIM_SIG_LB_CLICKED)break;
+        int selected=native_gui_SendMessage((int)SW(IME_BOOT_ADDR(list)),BIM_MSG_LB_GETCURSEL,0,0);
         if(selected==-1)break;
-        unsigned chosen=SW(0x22a41a0u+(unsigned)selected*4u);
-        if(SW(0x22a4264u)!=chosen){
-            native_runtime_memset(0x22a4250u,0,12);
-            native_runtime_memset(0x22a425cu,0,notification);
-            native_runtime_memset(0x22a4238u,0,22);
-            native_gui_ime_ResetCharacterPage();SB(0x22a4272u)=0;SH(0x22a4270u)=0;
-            SB(0x2380740u)=0;SB(0x22a4273u)=0;SB(0x22a4280u)=1;
+        unsigned chosen=SW(IME_SELECTOR_ADDR(modes)+(unsigned)selected*4u);
+        if(SW(IME_MODE_ADDR(mode))!=chosen){
+            native_runtime_memset(IME_STROKES_ADDR,0,sizeof(native_ime_strokes));
+            /* The selected notification also supplies the original seven-byte clear. */
+            native_runtime_memset(IME_CODE_ADDR,0,notification);
+            native_runtime_memset(IME_CANDIDATES_ADDR,0,sizeof(native_ime_candidates));
+            native_gui_ime_ResetCharacterPage();SB(IME_MODE_ADDR(code))=0;SH(IME_MODE_ADDR(selection))=0;
+            SB(IME_BOOT_ADDR(length))=0;SB(IME_MODE_ADDR(layout))=0;SB(IME_WINDOW_ADDR(lowercase))=1;
         }
-        SW(0x22a4264u)=chosen;SB(0x22a4280u)=1;
+        SW(IME_MODE_ADDR(mode))=chosen;SB(IME_WINDOW_ADDR(lowercase))=1;
         unsigned current=selector_mode_index(chosen);
-        unsigned previous=selector_mode_index(SW(0x22a41a0u+SB(0x22a419cu)*4u));
-        SB(0x23800bcu)=(unsigned char)(chosen==64||chosen==128);
-        if(current!=previous&&(chosen==64||chosen==128))selector_handwriting(chosen);
-        native_gui_WindowToScreen(window,(int*)0x22a41d8u,(int*)0x22a41dcu);
-        SB(0x22a4274u)=1;SB(0x22a4273u)=0;
-        unsigned y=SH(0x21cd6ccu+current*2u);
-        if(y!=SH(0x21cd6ccu+previous*2u))
-            native_gui_MoveWindow((int)SW(0x22931e8u),0,(int)y,160,220-(int)y,1);
-        native_gui_PostMessage((int)SW(0x22931e8u),0x7f7,current+1,SW(0x22a4264u));
+        unsigned previous=selector_mode_index(SW(IME_SELECTOR_ADDR(modes)+SB(IME_SELECTOR_ADDR(selected))*4u));
+        SB(BBK_IO_POINTER_SAMPLING_MODE)=(unsigned char)(chosen==BIM_IME_SHOUXIE||chosen==BIM_IME_QPSHOUXIE);
+        if(current!=previous&&(chosen==BIM_IME_SHOUXIE||chosen==BIM_IME_QPSHOUXIE))selector_handwriting(chosen);
+        native_gui_WindowToScreen(window,(int*)IME_SELECTOR_ADDR(screen_x),(int*)IME_SELECTOR_ADDR(screen_y));
+        SB(IME_PAINT_ADDR(redraw))=1;SB(IME_MODE_ADDR(layout))=0;
+        unsigned y=SH(IME_KEY(panel_y)+current*2u);
+        if(y!=SH(IME_KEY(panel_y)+previous*2u))
+            native_gui_MoveWindow((int)BBK_PINNED_WINDOW,0,(int)y,160,220-(int)y,1);
+        native_gui_PostMessage((int)BBK_PINNED_WINDOW,BIM_MSG_IMECHANGE,current+1,SW(IME_MODE_ADDR(mode)));
         selector_close_post(window);break;
     }
-    case 0x30:
-        SB(0x2380741u)=1;SB(0x22a4282u)=1;
-        for(unsigned i=0;i<=8;++i){
-            if(SW(0x22a41a0u+i*4u)==SW(0x22a4264u)){SB(0x22a419cu)=(unsigned char)i;break;}
+    case BIM_MSG_SETFOCUS:
+        SB(IME_BOOT_ADDR(selector_visible))=1;SB(IME_WINDOW_ADDR(selector_pending))=1;
+        for(unsigned i=0;i<IME_MODE_COUNT;++i){
+            if(SW(IME_SELECTOR_ADDR(modes)+i*4u)==SW(IME_MODE_ADDR(mode))){SB(IME_SELECTOR_ADDR(selected))=(unsigned char)i;break;}
         }
-        native_gui_SendMessage((int)SW(0x2380734u),0xf186,SB(0x22a419cu),0);
-        native_gui_SetFocus(SW(0x2380734u));break;
-    case 0x10:if(wparam==1)selector_close_post(window);break;
-    case 0x31:
-        SB(0x2380741u)=0;native_gui_ShowWindow((unsigned)window,0);SB(0x22a4274u)=1;
-        native_gui_UpdateWindow(SW(0x22a4218u),1);native_gui_SetFocus(SW(0x22a4218u));
-        native_gui_InvalidateRect(SW(0x22931e8u),0,0);
-        native_gui_ShowWindow(SW(0x22931e8u),0x100);break;
-    case 0x66:
-        if(SW(0x2380734u)){native_gui_DestroyControl(SW(0x2380734u));SW(0x2380734u)=0;}
+        native_gui_SendMessage((int)SW(IME_BOOT_ADDR(list)),BIM_MSG_LB_SETCURSEL,SB(IME_SELECTOR_ADDR(selected)),0);
+        native_gui_SetFocus(SW(IME_BOOT_ADDR(list)));break;
+    case BIM_MSG_KEYDOWN:if(wparam==BIM_SCANCODE_ESCAPE)selector_close_post(window);break;
+    case BIM_MSG_KILLFOCUS:
+        SB(IME_BOOT_ADDR(selector_visible))=0;native_gui_ShowWindow((unsigned)window,BIM_SW_HIDE);SB(IME_PAINT_ADDR(redraw))=1;
+        native_gui_UpdateWindow(SW(IME_RECOGNITION_ADDR(owner)),1);native_gui_SetFocus(SW(IME_RECOGNITION_ADDR(owner)));
+        native_gui_InvalidateRect(BBK_PINNED_WINDOW,0,0);
+        native_gui_ShowWindow(BBK_PINNED_WINDOW,BIM_SW_SHOWNORMAL);break;
+    case BIM_MSG_CLOSE:
+        if(SW(IME_BOOT_ADDR(list))){native_gui_DestroyControl(SW(IME_BOOT_ADDR(list)));SW(IME_BOOT_ADDR(list))=0;}
         native_gui_DestroyMainWindow((unsigned)window);native_gui_ThrowAwayMessages((unsigned)window);
-        native_gui_MainWindowCleanup((unsigned)window);SW(0x2380738u)=0;return 0;
+        native_gui_MainWindowCleanup((unsigned)window);SW(IME_BOOT_ADDR(selector))=0;return 0;
     default:break;
     }
     return native_gui_DefaultMainWinProc(window,message,wparam,lparam);

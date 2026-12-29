@@ -26,33 +26,33 @@ int native_gui_multiedit_OnCharacter(int window,unsigned style,unsigned characte
     int delta=count;
     if((ME_U(state,ME_FLAGS)&8u) && ME_I(state,ME_COLUMN)!=ME_I(state,ME_CHAR_COUNT))
         delta=sub32(delta,sub32(ME_INDEX(state,ME_BYTE_POSITIONS,add32(ME_I(state,ME_COLUMN),1)),ME_INDEX(state,ME_BYTE_POSITIONS,ME_I(state,ME_COLUMN))));
-    if(add32(ME_I(line,4),delta)>ME_I(state,ME_LINE_LIMIT)){me_notify(window,0x800);me_notify(window,0x501);return 0;}
+    if(add32(ME_I(line,ME_LINE_BYTES),delta)>ME_I(state,ME_LINE_LIMIT)){me_notify(window,0x800);me_notify(window,0x501);return 0;}
     if(ME_I(state,ME_LIMIT)>=0 && add32(add32(ME_I(state,ME_TEXT_LENGTH),ME_I(state,ME_LINES)),sub32(delta,1))>ME_I(state,ME_LIMIT)){
         me_notify(window,0x501);return 0;
     }
     if(!line){me_notify(window,0x501);return 0;}
     ME_I(state,ME_TEXT_LENGTH)=add32(ME_I(state,ME_TEXT_LENGTH),delta);
     int old_rows=0;
-    if(style&ME_WRAP){old_rows=line->length;ME_I(state,ME_WRAPPED_LINES)=sub32(ME_I(state,ME_WRAPPED_LINES),old_rows);}
+    if(style&ME_WRAP){old_rows=line->wrapped_rows;ME_I(state,ME_WRAPPED_LINES)=sub32(ME_I(state,ME_WRAPPED_LINES),old_rows);}
     native_gui_multiedit_MeasureNodeCurrent(window,line);
     int before_x=sub32(ME_INDEX(state,ME_ADVANCES,ME_I(state,ME_COLUMN)),ME_INDEX(state,ME_ADVANCES,ME_I(state,ME_LEFT_COLUMN)));
     int byte_position=ME_INDEX(state,ME_BYTE_POSITIONS,ME_I(state,ME_COLUMN));
     if(delta==-1){
-        for(int at=byte_position;at<sub32(ME_I(line,4),1);at=add32(at,1))ME_TEXT(line)[at]=ME_TEXT(line)[add32(at,1)];
+        for(int at=byte_position;at<sub32(ME_I(line,ME_LINE_BYTES),1);at=add32(at,1))ME_TEXT(line)[at]=ME_TEXT(line)[add32(at,1)];
     }else if(delta>0){
-        for(int at=sub32(add32(ME_I(line,4),delta),1);at>sub32(add32(delta,byte_position),1);at=sub32(at,1))
+        for(int at=sub32(add32(ME_I(line,ME_LINE_BYTES),delta),1);at>sub32(add32(delta,byte_position),1);at=sub32(at,1))
             ME_TEXT(line)[at]=ME_TEXT(line)[sub32(at,delta)];
     }
     for(int i=0;i<count;i++)ME_TEXT(line)[add32(byte_position,i)]=input[i];
     ME_I(state,ME_COLUMN)=add32(ME_I(state,ME_COLUMN),1);
-    ME_I(line,4)=add32(ME_I(line,4),delta);ME_TEXT(line)[ME_I(line,4)]=0;
+    ME_I(line,ME_LINE_BYTES)=add32(ME_I(line,ME_LINE_BYTES),delta);ME_TEXT(line)[ME_I(line,ME_LINE_BYTES)]=0;
     native_gui_multiedit_MeasureNodeCurrent(window,line);
     int scroll_changed=0;
     if(style&ME_WRAP){
         native_gui_multiedit_BuildWraps(window,state,line);
-        ME_I(state,ME_WRAPPED_LINES)=add32(ME_I(state,ME_WRAPPED_LINES),line->length);
-        int moves_down=(subline==sub32(line->length,1) && ME_I(state,ME_COLUMN)>ME_I(line,1024+(unsigned)line->length*4u));
-        if(subline<sub32(line->length,1) && ME_I(state,ME_COLUMN)>=ME_I(line,1024+(unsigned)add32(subline,1)*4u))moves_down=1;
+        ME_I(state,ME_WRAPPED_LINES)=add32(ME_I(state,ME_WRAPPED_LINES),line->wrapped_rows);
+        int moves_down=(subline==sub32(line->wrapped_rows,1) && ME_I(state,ME_COLUMN)>ME_I(line,ME_BOUNDARIES+(unsigned)line->wrapped_rows*4u));
+        if(subline<sub32(line->wrapped_rows,1) && ME_I(state,ME_COLUMN)>=ME_I(line,ME_BOUNDARIES+(unsigned)add32(subline,1)*4u))moves_down=1;
         if(moves_down){
             if(ME_I(state,ME_ROW)==sub32(add32(ME_I(state,ME_TOP),ME_I(state,ME_PAGE)),1)){
                 ME_I(state,ME_TOP)=add32(ME_I(state,ME_TOP),1);scroll_changed=1;
@@ -63,13 +63,13 @@ int native_gui_multiedit_OnCharacter(int window,unsigned style,unsigned characte
             ME_I(state,ME_VISIBLE)=visible;ME_I(state,ME_BOTTOM)=sub32(add32(ME_I(state,ME_TOP),visible),1);
         }else{
             dirty.left=sub32(ME_I(state,ME_LEFT),1);dirty.top=row_y(state);
-            if(old_rows==line->length)dirty.bottom=add32(dirty.top,me_mul(sub32(old_rows,subline),ME_I(state,ME_LINE_HEIGHT)));
-            if(line->length==add32(old_rows,1) && add32(sub32(ME_I(state,ME_BOTTOM),ME_I(state,ME_TOP)),1)!=ME_I(state,ME_PAGE))
+            if(old_rows==line->wrapped_rows)dirty.bottom=add32(dirty.top,me_mul(sub32(old_rows,subline),ME_I(state,ME_LINE_HEIGHT)));
+            if(line->wrapped_rows==add32(old_rows,1) && add32(sub32(ME_I(state,ME_BOTTOM),ME_I(state,ME_TOP)),1)!=ME_I(state,ME_PAGE))
                 ME_I(state,ME_BOTTOM)=add32(ME_I(state,ME_BOTTOM),1);
         }
         native_gui_HideCaret(window);expand_dirty_up(&dirty,state);
         native_gui_InvalidateRect((unsigned)window,&dirty,1);me_notify(window,0x300);
-        if(ME_I(state,ME_BOTTOM)<line->length)scroll_changed=1;
+        if(ME_I(state,ME_BOTTOM)<line->wrapped_rows)scroll_changed=1;
         if(scroll_changed)native_gui_multiedit_UpdateScrollbars(window,state,1);
         if(ME_I(state,ME_UNKNOWN1184))native_gui_InvalidateRect((unsigned)window,0,1);
         return 0;

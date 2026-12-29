@@ -2,6 +2,10 @@
  * Original204CBEE ends at204CED2. CF24 is a separate access wrapper.
  * All numeric addresses below denote existing ordinary data or strings.
  */
+#include "native_file_panel_rom.h"
+#include "native_dictionary_interaction_ram.h"
+#include "native_dictionary_panel_ram.h"
+#include "native_dictionary_view_ram.h"
 #include "native_dictionary_external_source.h"
 #include "fs_mutation_abi.h"
 #include "fs_read_abi.h"
@@ -60,61 +64,61 @@ int native_dictionary_OpenExternalSource(const char *name,unsigned char mode)
     native_addr32 buffer=native_runtime_malloc(0x2000);
     if(!buffer)return -1;
     frame.allocation=buffer;
-    frame.stream=native_fs_fopen(name,(const char *)0x22067b8u);
+    frame.stream=native_fs_fopen(name,(const char *)BBK_DICT_WINDOW_ROM(read_mode));
     if(!frame.stream)return -1; /* Original allocation leak is preserved. */
-    (void)native_fs_fseek(frame.stream,(long)DICT_WORD(0x23874acu),0);
+    (void)native_fs_fseek(frame.stream,(long)DICT_WORD(BBK_DICT_ROWS_ADDR(source_offset)),0);
     (void)native_fs_fread((void *)buffer,1,64,frame.stream);
     (void)native_runtime_memcpy((unsigned)frame.signature,buffer+6u,32);
     (void)native_fs_fread((void *)buffer,1,0x2000,frame.stream);
-    (void)native_runtime_memcpy(0x22f5c84u,buffer+0x1001u,32);
-    if(native_runtime_strcmp((unsigned)frame.signature,0x22f5c84u)!=0)
+    (void)native_runtime_memcpy(BBK_DICT_EXTERNAL(signature),buffer+0x1001u,32);
+    if(native_runtime_strcmp((unsigned)frame.signature,BBK_DICT_EXTERNAL(signature))!=0)
         return -1; /* Original allocation and stream leak are preserved. */
 
-    (void)native_runtime_strcpy(0x2387c18u,(unsigned)name);
-    DICT_WORD(0x22f6c60u)=0x2387c18u;
-    DICT_WORD(0x22f6c88u)=0x2387c18u;
-    DICT_WORD(0x22f6c44u)=DICT_WORD(0x23874acu)+0x2000u;
+    (void)native_runtime_strcpy(BBK_DICT_NAMES_RAM(external_path),(unsigned)name);
+    DICT_WORD(BBK_DICT_EXTERNAL(records[0].file_name))=BBK_DICT_NAMES_RAM(external_path);
+    DICT_WORD(BBK_DICT_EXTERNAL(records[1].file_name))=BBK_DICT_NAMES_RAM(external_path);
+    DICT_WORD(BBK_DICT_EXTERNAL(records[0].word0))=DICT_WORD(BBK_DICT_ROWS_ADDR(source_offset))+0x2000u;
     unsigned decoded=native_dictionary_ReadSourceBE32((const volatile unsigned char *)buffer);
-    unsigned origin=DICT_WORD(0x23874acu);
-    DICT_WORD(0x22f6c48u)=decoded+origin+0x2000u;
+    unsigned origin=DICT_WORD(BBK_DICT_ROWS_ADDR(source_offset));
+    DICT_WORD(BBK_DICT_EXTERNAL(records[0].word4))=decoded+origin+0x2000u;
     frame.secondary_displacement=native_dictionary_ReadSourceBE32((const volatile unsigned char *)(buffer+4u));
     unsigned short length=native_dictionary_ReadSourceBE16((const volatile unsigned char *)(buffer+8u));
-    SOURCE_SHORT(0x22f6c50u)=(short)length;
-    SOURCE_SHORT(0x22f6c58u)=(short)length;
-    DICT_WORD(0x22f6c5cu)=(unsigned short)native_dictionary_ReadSourceBE32((const volatile unsigned char *)(buffer+10u));
-    (void)native_runtime_memcpy(0x22f5ca4u,buffer+14u,(unsigned)(int)SOURCE_SHORT(0x22f6c50u));
-    (void)native_runtime_memcpy(0x22f608cu,buffer+14u+(unsigned)(int)SOURCE_SHORT(0x22f6c50u),(unsigned)(int)SOURCE_SHORT(0x22f6c58u));
-    for(unsigned short index=0;(int)index<(int)SOURCE_SHORT(0x22f6c50u)/2;index=(unsigned short)(index+1u)){
+    SOURCE_SHORT(BBK_DICT_EXTERNAL(records[0].count_a_raw))=(short)length;
+    SOURCE_SHORT(BBK_DICT_EXTERNAL(records[0].count_b_raw))=(short)length;
+    DICT_WORD(BBK_DICT_EXTERNAL(records[0].word24))=(unsigned short)native_dictionary_ReadSourceBE32((const volatile unsigned char *)(buffer+10u));
+    (void)native_runtime_memcpy(BBK_DICT_EXTERNAL(index[0][0]),buffer+14u,(unsigned)(int)SOURCE_SHORT(BBK_DICT_EXTERNAL(records[0].count_a_raw)));
+    (void)native_runtime_memcpy(BBK_DICT_EXTERNAL(index[0][1]),buffer+14u+(unsigned)(int)SOURCE_SHORT(BBK_DICT_EXTERNAL(records[0].count_a_raw)),(unsigned)(int)SOURCE_SHORT(BBK_DICT_EXTERNAL(records[0].count_b_raw)));
+    for(unsigned short index=0;(int)index<(int)SOURCE_SHORT(BBK_DICT_EXTERNAL(records[0].count_a_raw))/2;index=(unsigned short)(index+1u)){
         unsigned displacement=(unsigned)index*2u;
-        (void)native_dictionary_SwapSourceBE16((volatile unsigned char *)(0x22f5ca4u+displacement));
-        (void)native_dictionary_SwapSourceBE16((volatile unsigned char *)(0x22f608cu+displacement));
+        (void)native_dictionary_SwapSourceBE16((volatile unsigned char *)(BBK_DICT_EXTERNAL(index[0][0])+displacement));
+        (void)native_dictionary_SwapSourceBE16((volatile unsigned char *)(BBK_DICT_EXTERNAL(index[0][1])+displacement));
     }
-    DICT_WORD(0x22f6c4cu)=0x22f5ca4u;
-    DICT_WORD(0x22f6c54u)=0x22f608cu;
-    DICT_WORD(0x22f6c64u)=DICT_WORD(0x23874acu)+0x1540u;
-    (void)native_runtime_strcpy(DICT_WORD(0x22f6c60u),(unsigned)name);
-    DICT_BYTE(0x238739bu)=*(const volatile unsigned char *)(buffer+0x1000u);
-    DICT_WORD(0x22f5c80u)=native_dictionary_ReadSourceBE32((const volatile unsigned char *)(buffer+0x1040u));
+    DICT_WORD(BBK_DICT_EXTERNAL(records[0].table_a))=BBK_DICT_EXTERNAL(index[0][0]);
+    DICT_WORD(BBK_DICT_EXTERNAL(records[0].table_b))=BBK_DICT_EXTERNAL(index[0][1]);
+    DICT_WORD(BBK_DICT_EXTERNAL(records[0].word32))=DICT_WORD(BBK_DICT_ROWS_ADDR(source_offset))+0x1540u;
+    (void)native_runtime_strcpy(DICT_WORD(BBK_DICT_EXTERNAL(records[0].file_name)),(unsigned)name);
+    DICT_BYTE(BBK_DICT_VIEW_ADDR(language))=*(const volatile unsigned char *)(buffer+0x1000u);
+    DICT_WORD(BBK_DICT_EXTERNAL(capacity))=native_dictionary_ReadSourceBE32((const volatile unsigned char *)(buffer+0x1040u));
 
     if(frame.mode){
         buffer+=0x800u;
-        DICT_WORD(0x22f6c6cu)=DICT_WORD(0x22f6c48u)+frame.secondary_displacement;
+        DICT_WORD(BBK_DICT_EXTERNAL(records[1].word0))=DICT_WORD(BBK_DICT_EXTERNAL(records[0].word4))+frame.secondary_displacement;
         decoded=native_dictionary_ReadSourceBE32((const volatile unsigned char *)buffer);
-        origin=DICT_WORD(0x22f6c6cu);
-        DICT_WORD(0x22f6c70u)=decoded+origin;
+        origin=DICT_WORD(BBK_DICT_EXTERNAL(records[1].word0));
+        DICT_WORD(BBK_DICT_EXTERNAL(records[1].word4))=decoded+origin;
         length=native_dictionary_ReadSourceBE16((const volatile unsigned char *)(buffer+8u));
-        SOURCE_SHORT(0x22f6c78u)=(short)length;
-        SOURCE_SHORT(0x22f6c80u)=(short)length;
-        DICT_WORD(0x22f6c84u)=DICT_WORD(0x22f6c5cu);
-        (void)native_runtime_memcpy(0x22f6474u,buffer+14u,(unsigned)(int)SOURCE_SHORT(0x22f6c78u));
-        (void)native_runtime_memcpy(0x22f685cu,buffer+14u+(unsigned)(int)SOURCE_SHORT(0x22f6c78u),(unsigned)(int)SOURCE_SHORT(0x22f6c80u));
-        for(unsigned short index=0;(int)index<(int)SOURCE_SHORT(0x22f6c78u)/2;index=(unsigned short)(index+1u)){
+        SOURCE_SHORT(BBK_DICT_EXTERNAL(records[1].count_a_raw))=(short)length;
+        SOURCE_SHORT(BBK_DICT_EXTERNAL(records[1].count_b_raw))=(short)length;
+        DICT_WORD(BBK_DICT_EXTERNAL(records[1].word24))=DICT_WORD(BBK_DICT_EXTERNAL(records[0].word24));
+        (void)native_runtime_memcpy(BBK_DICT_EXTERNAL(index[1][0]),buffer+14u,(unsigned)(int)SOURCE_SHORT(BBK_DICT_EXTERNAL(records[1].count_a_raw)));
+        (void)native_runtime_memcpy(BBK_DICT_EXTERNAL(index[1][1]),buffer+14u+(unsigned)(int)SOURCE_SHORT(BBK_DICT_EXTERNAL(records[1].count_a_raw)),(unsigned)(int)SOURCE_SHORT(BBK_DICT_EXTERNAL(records[1].count_b_raw)));
+        for(unsigned short index=0;(int)index<(int)SOURCE_SHORT(BBK_DICT_EXTERNAL(records[1].count_a_raw))/2;index=(unsigned short)(index+1u)){
             unsigned displacement=(unsigned)index*2u;
-            (void)native_dictionary_SwapSourceBE16((volatile unsigned char *)(0x22f6474u+displacement));
-            (void)native_dictionary_SwapSourceBE16((volatile unsigned char *)(0x22f685cu+displacement));
+            (void)native_dictionary_SwapSourceBE16((volatile unsigned char *)(BBK_DICT_EXTERNAL(index[1][0])+displacement));
+            (void)native_dictionary_SwapSourceBE16((volatile unsigned char *)(BBK_DICT_EXTERNAL(index[1][1])+displacement));
         }
-        DICT_WORD(0x22f6c74u)=0x22f6474u;
-        DICT_WORD(0x22f6c7cu)=0x22f685cu;
+        DICT_WORD(BBK_DICT_EXTERNAL(records[1].table_a))=BBK_DICT_EXTERNAL(index[1][0]);
+        DICT_WORD(BBK_DICT_EXTERNAL(records[1].table_b))=BBK_DICT_EXTERNAL(index[1][1]);
     }
     native_runtime_free(frame.allocation);
     (void)native_fs_fclose(frame.stream);

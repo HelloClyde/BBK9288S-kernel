@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 - IME keyboard and page-button paint. */
+#include "native_ime_state_ram.h"
+#include "native_ime_input.h"
 #include "native_gui_ime.h"
 #include "native_gui_image_area.h"
 #include "native_gui_frames.h"
@@ -21,27 +23,27 @@ static void header_lines(int dc)
 FN(native_gui_ime_DrawKeyboard)
 int native_gui_ime_DrawKeyboard(int dc)
 {
-    switch(RW(0x22a4264u)){
-    case 0:image(dc,0,0,160,48,0x218f8e0u);break;
-    case 1:
-        if(RB(0x22a4280u)==1)image(dc,0,0,160,48,0x218f8e0u);
-        else if(RB(0x22a4280u)==0)image(dc,0,0,160,48,0x218f150u);
+    switch(RW(IME_MODE_ADDR(mode))){
+    case BKI_IME_NONE:image(dc,0,0,160,48,IME_IMAGE(lowercase));break;
+    case BIM_IME_ENGLISH:
+        if(RB(IME_WINDOW_ADDR(lowercase))==1)image(dc,0,0,160,48,IME_IMAGE(lowercase));
+        else if(RB(IME_WINDOW_ADDR(lowercase))==0)image(dc,0,0,160,48,IME_IMAGE(uppercase));
         break;
-    case 2:case 4:case 8:
-        header_lines(dc);image(dc,0,0,16,16,0x2191f00u);
-        image(dc,144,0,16,16,0x2191eb0u);
-        image(dc,0,32,160,48,RW(0x22a4264u)==8?0x2190f90u:0x218f8e0u);break;
-    case 16:image(dc,0,0,160,48,0x2191720u);break;
-    case 32:image(dc,0,0,160,48,RB(0x22a4273u)==1?0x2190800u:0x2190070u);break;
-    case 64:{
-        image(dc,0,0,0,0,0x2194df0u);
-        int x=RI(0x21cd5b4u),y=RI(0x21cd5b8u)+RB(0x22a4210u)*14+1;
-        crop(dc,x,y,24,13,0x21956c0u,x,y);break;
+    case BIM_IME_PINYIN:case BIM_IME_WUBI:case BIM_IME_BIHUA:
+        header_lines(dc);image(dc,0,0,16,16,IME_IMAGE(previous_page));
+        image(dc,144,0,16,16,IME_IMAGE(next_page));
+        image(dc,0,32,160,48,RW(IME_MODE_ADDR(mode))==BIM_IME_BIHUA?IME_IMAGE(strokes):IME_IMAGE(lowercase));break;
+    case BIM_IME_SHUZI:image(dc,0,0,160,48,IME_IMAGE(digits));break;
+    case BIM_IME_FUHAO:image(dc,0,0,160,48,RB(IME_MODE_ADDR(layout))==1?IME_IMAGE(punctuation_b):IME_IMAGE(punctuation_a));break;
+    case BIM_IME_SHOUXIE:{
+        image(dc,0,0,0,0,IME_IMAGE(grid));
+        int x=RI(IME_KEY(key_areas[4].left)),y=RI(IME_KEY(key_areas[4].top))+RB(IME_RECOGNITION_ADDR(choice))*14+1;
+        crop(dc,x,y,24,13,IME_IMAGE(grid_down),x,y);break;
     }
-    case 128:{
-        image(dc,0,0,0,0,0x2195f90u);
-        int x=RI(0x21cd584u)+(RB(0x22a4210u)+1)*20+1,y=RI(0x21cd588u);
-        crop(dc,x,y,19,13,0x2196540u,x,y);break;
+    case BIM_IME_QPSHOUXIE:{
+        image(dc,0,0,0,0,IME_IMAGE(row));
+        int x=RI(IME_KEY(key_areas[1].left))+(RB(IME_RECOGNITION_ADDR(choice))+1)*20+1,y=RI(IME_KEY(key_areas[1].top));
+        crop(dc,x,y,19,13,IME_IMAGE(row_down),x,y);break;
     }
     default:return 0;
     }
@@ -51,30 +53,30 @@ FN(native_gui_ime_PaintPage)
 void native_gui_ime_PaintPage(unsigned window)
 {
     volatile DC *context=native_gui_BeginPaint(window);int dc=(int)context;
-    unsigned mode=RW(0x22a4264u),page=RB(0x22a426cu),count=RB(0x22a426du);
-    if(mode==2||mode==4||mode==8){
-        image(dc,0,0,0,0,page?0x2191f00u:0x2194d50u);
-        image(dc,144,0,0,0,(page+1)*10u<count?0x2191eb0u:0x2194da0u);
-    }else if(mode==64){
-        int x=RI(0x21cd5b4u),y=RI(0x21cd5b8u)+43;
-        if(!page)image(dc,x,y,0,0,0x2196b98u);
-        else crop(dc,x,y,24,13,0x2194df0u,x,y);
-        x=RI(0x21cd5c4u);y=RI(0x21cd5c8u)+43;
-        if((page+1)*9u>=count)image(dc,x,y,0,0,0x2196bf8u);
-        else crop(dc,x,y,24,13,0x2194df0u,x,y);
-        x=RI(0x21cd5b4u);y=RI(0x21cd5b8u);
-        if(!(RW(0x22a420cu)&2u))image(dc,x,y+15,24,13,0x2196db4u);
-        if(!(RW(0x22a420cu)&4u))image(dc,x,y+29,24,13,0x2196e14u);
-    }else if(mode==128){
-        int x=RI(0x21cd584u)+1,y=RI(0x21cd588u);
-        if(!page)image(dc,x,y,0,0,0x2196b44u);
-        else crop(dc,x,y,19,13,0x2195f90u,x,y);
-        x=RI(0x21cd584u)+141;
-        if((page+1)*10u>=count)image(dc,x,y,0,0,0x2196af0u);
-        else crop(dc,x,y,19,13,0x2195f90u,x,y);
-        x=RI(0x21cd584u);
-        if(!(RW(0x22a420cu)&2u))image(dc,x+41,y,19,13,0x2196cacu);
-        if(!(RW(0x22a420cu)&4u))image(dc,x+61,y,19,13,0x2196d00u);
+    unsigned mode=RW(IME_MODE_ADDR(mode)),page=RB(IME_MODE_ADDR(page)),count=RB(IME_MODE_ADDR(count));
+    if(mode==BIM_IME_PINYIN||mode==BIM_IME_WUBI||mode==BIM_IME_BIHUA){
+        image(dc,0,0,0,0,page?IME_IMAGE(previous_page):IME_IMAGE(previous_page_disabled));
+        image(dc,144,0,0,0,(page+1)*10u<count?IME_IMAGE(next_page):IME_IMAGE(next_page_disabled));
+    }else if(mode==BIM_IME_SHOUXIE){
+        int x=RI(IME_KEY(key_areas[4].left)),y=RI(IME_KEY(key_areas[4].top))+43;
+        if(!page)image(dc,x,y,0,0,IME_IMAGE(grid_previous_disabled));
+        else crop(dc,x,y,24,13,IME_IMAGE(grid),x,y);
+        x=RI(IME_KEY(key_areas[5].left));y=RI(IME_KEY(key_areas[5].top))+43;
+        if((page+1)*9u>=count)image(dc,x,y,0,0,IME_IMAGE(grid_next_disabled));
+        else crop(dc,x,y,24,13,IME_IMAGE(grid),x,y);
+        x=RI(IME_KEY(key_areas[4].left));y=RI(IME_KEY(key_areas[4].top));
+        if(!(RW(IME_RECOGNITION_ADDR(available))&2u))image(dc,x,y+15,24,13,IME_IMAGE(grid_column_1_disabled));
+        if(!(RW(IME_RECOGNITION_ADDR(available))&4u))image(dc,x,y+29,24,13,IME_IMAGE(grid_column_2_disabled));
+    }else if(mode==BIM_IME_QPSHOUXIE){
+        int x=RI(IME_KEY(key_areas[1].left))+1,y=RI(IME_KEY(key_areas[1].top));
+        if(!page)image(dc,x,y,0,0,IME_IMAGE(row_previous_disabled));
+        else crop(dc,x,y,19,13,IME_IMAGE(row),x,y);
+        x=RI(IME_KEY(key_areas[1].left))+141;
+        if((page+1)*10u>=count)image(dc,x,y,0,0,IME_IMAGE(row_next_disabled));
+        else crop(dc,x,y,19,13,IME_IMAGE(row),x,y);
+        x=RI(IME_KEY(key_areas[1].left));
+        if(!(RW(IME_RECOGNITION_ADDR(available))&2u))image(dc,x+41,y,19,13,IME_IMAGE(row_column_2_disabled));
+        if(!(RW(IME_RECOGNITION_ADDR(available))&4u))image(dc,x+61,y,19,13,IME_IMAGE(row_column_3_disabled));
     }
     native_gui_EndPaint(window,context);
 }

@@ -8,7 +8,7 @@
 static int add(int a,int b){return(int)((unsigned)a+(unsigned)b);}
 FN(native_gui_GetSysCCharWidth)
 int native_gui_GetSysCCharWidth(void)
-{return native_gui_font_NameWidth((const signed char*)native_gui_font_default_mbc);}
+{return native_gui_font_NameWidth((const signed char*)native_gui_font_system_logfont.mbc_devfont);}
 FN(native_gui_GetSysTabbedTextExtent)
 void native_gui_GetSysTabbedTextExtent(const signed char *text,T_GUI_Extent *size)
 {

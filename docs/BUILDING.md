@@ -1,4 +1,32 @@
-# 构建原厂复原快照
+# 构建原厂系统还原版
+
+本页适用于 v0.3.0-recovery.1。运行环境为 Windows，验证时使用 Python 3.11.5、pyelftools 0.33、定制的 S1C33 native ABI 编译器和 QEMU。处理截图的工具另需 Pillow。依赖身份以[固定清单](../dependencies.lock.json)为准。常规 LLVM 和 QEMU 可能缺少本机型支持，未证明能从公开的上游源码逐字节复现全部依赖。
+
+## 一次构建两种布局
+
+从新检出的仓库根目录运行以下 PowerShell 命令。示例把私有输入放在仓库旁的 bbk-inputs 目录。把文件和目录改为你的实际位置。SDK 的 Down_Include 取自 [38dd15f](https://github.com/HelloClyde/BBK9288S-sdk/tree/38dd15f810dc69e12d754aa4d40480650dc20b5e/vendor/Down_Include)。原厂内核的字节数和 SHA-256 必须与清单相符。
+
+```powershell
+python -m pip install pyelftools==0.33
+$inputs = Resolve-Path ..\bbk-inputs
+$env:BBK9288S_SOURCE = Join-Path $inputs '9288s-kernel.bin'
+$env:BBK9288S_TOOLCHAIN = Join-Path $inputs 'toolchain'
+$env:BBK9288S_QEMU = Join-Path $inputs 'qemu\qemu-system-s1c33.exe'
+$env:BBK9288S_SDK_INCLUDE = Join-Path $inputs 'Down_Include'
+python -B build-recovery.py
+```
+
+编译器根目录下应有 bin 子目录，含 clang.exe、ld.lld.exe、llvm-objcopy.exe、llvm-readelf.exe 等。构建入口校验原厂输入、编译器和 QEMU 摘要，使用 SDK 头文件执行接口检查。脚本会保留失败日志和已有构建目录。复测请使用新的检出目录。
+
+日志在 firmware-rebuild/build/recovery-logs 下。两套布局分别使用 system-linked 和 system-moved。各布局的 kernel-system-C.bin 是对照镜像。精简镜像位于 guest-reduced 下对应布局的 guest-only.knl。脚本对四份文件核对[版本摘要](recovery-126.json)。不包含实机测试，也不会自动运行记录在案的所有模拟器专项。
+
+## 修改源码
+
+标签核验脚本用于还原固定版本。需要改动实现或布局时，可按[独立链接](../DIRECT-C.md)、[离线重编](../firmware-rebuild/RESOURCE-BUILD.md)和[开发构建](../firmware-rebuild/PORTABLE-BUILD.md)准备自己的输入。不要将原厂文件或私有资源目录加入 Git。
+
+## C1741 历史命令
+
+下面的旧验证及输入示例只针对 C1741。最新结果见[本版记录](VALIDATION.md)。
 
 从仓库根目录运行。需要 Python 3.11+、具有本项目 native ABI 的 S1C33 工具链、固定 QEMU；截图工具另需 Pillow。具体身份见根目录 `dependencies.lock.json`。原厂内核由使用者自行提供，本分支不自动下载或分发。
 

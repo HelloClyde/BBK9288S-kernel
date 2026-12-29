@@ -1,4 +1,5 @@
 /* Public GAL transfers retain the original clipping and coordinate policy. */
+#include "native_gui_encoded_image.h"
 #include "gui_gal_driver_completion.h"
 static int plus(int a,int b){return(int)((u32)a+(u32)b);}
 static int minus(int a,int b){return(int)((u32)a-(u32)b);}
@@ -69,11 +70,19 @@ static int image_area(SDKGC *handle,int x,int y,int width,int height,u8 *image,i
         if(last(y,height)>=gc->height)height=minus(gc->height,y);
         if(last(x,width)>=gc->width)width=minus(gc->width,x);
     }
-    return gc->put_image_area(handle,(unsigned)x,(unsigned)y,(unsigned)width,(unsigned)height,image+16,picture_x,picture_y,picture_width),0;
+    /* Fixed payload displacement even when dataoffset differs. */
+    return gc->put_image_area(handle,(unsigned)x,(unsigned)y,(unsigned)width,(unsigned)height,image+sizeof(BMP_HEADER),picture_x,picture_y,picture_width),0;
 }
 FN(native_gui_gal_PutImageArea)
 int native_gui_gal_PutImageArea(SDKGC *handle,int x,int y,int width,int height,u8 *image)
 {volatile GC *gc=(volatile GC*)handle;int pitch=(int)((u32)width*(u32)pixel_bytes(gc->bpp));return image_area(handle,x,y,width,height,image,x,y,pitch);}
 FN(native_gui_gal_PutSubImageArea)
 int native_gui_gal_PutSubImageArea(SDKGC *handle,int x,int y,int width,int height,u8 *image,int delta_x,int delta_y)
-{volatile GC *gc=(volatile GC*)handle;unsigned picture_width=(unsigned)image[8]|((unsigned)image[9]<<8);int pitch=(int)((u32)picture_width*(u32)pixel_bytes(gc->bpp));return image_area(handle,x,y,width,height,image,minus(x,delta_x),minus(y,delta_y),pitch);}
+{
+    volatile GC *gc=(volatile GC*)handle;
+    /* The subimage path reads two individual little-endian bytes. */
+    unsigned picture_width=(unsigned)image[GUI_BMP_OFFSET(width)] |
+                           ((unsigned)image[GUI_BMP_OFFSET(width)+1]<<8);
+    int pitch=(int)((u32)picture_width*(u32)pixel_bytes(gc->bpp));
+    return image_area(handle,x,y,width,height,image,minus(x,delta_x),minus(y,delta_y),pitch);
+}

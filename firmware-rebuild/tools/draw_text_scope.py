@@ -34,7 +34,7 @@ def validate(guests,lookup):
                 module=inputs['module'];base=int(module['address'],16);end=base+module['bytes']
                 if lookup[i][name]!=int(module['symbols'][name],16)or not base<=lookup[i][name]<end:raise ValueError('C provider does not match actual module '+name)
                 if lookup[i][name]==lookup[0][name]:raise ValueError('old body retained in C namespace '+name)
-        palette=int(spec['bindings']['native_gui_system_pixels'],16);ranges=FIXED_RANGES+((palette,68),)
+        palette=int(spec['fixed_RAM_objects']['native_gui_system_pixels']['address'],16);ranges=FIXED_RANGES+((palette,68),)
         if i and any(base<at+size and at<end for at,size in ranges):raise ValueError('text fixture overlaps the actual module')
         if len(spec.get('ROM_font_operation_slots',[]))!=29:raise ValueError('DrawTextEx requires exact29 typed font fields')
         all_inputs.append((inputs,ranges))

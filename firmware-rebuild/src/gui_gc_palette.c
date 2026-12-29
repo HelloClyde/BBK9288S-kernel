@@ -1,4 +1,5 @@
 /* Original default-palette construction; incoming palette arguments are unused. */
+#include "native_gui_rom_views.h"
 #include "gui_gc_lifecycle.h"
 FN(native_gui_gal_SetColorfulPalette)
 int native_gui_gal_SetColorfulPalette(SDKGC *handle)
@@ -12,7 +13,7 @@ int native_gui_gal_SetColorfulPalette(SDKGC *handle)
   palette[length]=palette[0];
  }else if(bpp==4){
   length=16;
-  for(unsigned i=0;i<16;++i)palette[i]=(GCColor){native_gui_color_palette[3*i],native_gui_color_palette[3*i+1],native_gui_color_palette[3*i+2],0};
+  for(unsigned i=0;i<16;++i)palette[i]=(GCColor){GUI_SYSTEM_RGB[3*i],GUI_SYSTEM_RGB[3*i+1],GUI_SYSTEM_RGB[3*i+2],0};
   palette[16]=palette[0];
  }else if(bpp==8){
   length=256;

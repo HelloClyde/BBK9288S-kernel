@@ -5,6 +5,7 @@ from desktop_component_bitblt import *
 class DesktopBitBltBoundaryTests(unittest.TestCase):
  def test_factory_and_two_actual_placements(self):
   for i,target in enumerate((FACTORY_BITBLT,0x2397000,0x23d1000)):
+   self.assertEqual(component_BitBlt_endpoint({PROVIDER:target},i),target)
    self.assertEqual(component_BitBlt_endpoint({PROVIDER:target,ALIAS:target},i),target)
  def test_stale_actual_provider_and_alias_are_rejected(self):
   for row in ({PROVIDER:FACTORY_BITBLT},{PROVIDER:0x2397000,ALIAS:FACTORY_BITBLT},{ALIAS:0x2397000}):

@@ -28,8 +28,22 @@ class ClassBootstrapFixtureTests(unittest.TestCase):
                 self.assertEqual(actual[:2],[raw[n]for n in names[stage]])
                 self.assertEqual(actual[2:],native[2:])
 
-    def test_screen_to_client_and_existing_color_boundaries_use_C_aliases(self):
-        aliases={'native_gui_backend_ScreenToClient':'native_gui_ScreenToClient',
+    def test_all_named_widgets_without_numbered_aliases(self):
+        kinds=('static','button','edit','progressbar','listbox','multiedit','toolbar','combobox','treeview','gif')
+        original=list(range(10))
+        for stage,action in [('init','register'),('end','unregister')]:
+            for base in (0x2000000,0x2396000,0x2700000):
+                mapping={'native_gui_'+kind+'_'+action:base+16*i for i,kind in enumerate(kinds)}
+                self.assertEqual(_bootstrap_targets(mapping,stage,original),list(mapping.values()))
+                mapping['native_gui_class_widget_'+stage+'_3']=base+4
+                with self.assertRaisesRegex(ValueError,'inconsistent class binding'):
+                    _bootstrap_targets(mapping,stage,original)
+        with self.assertRaisesRegex(ValueError,'fixture count'):
+            _bootstrap_targets({},'init',original[:-1])
+
+    def test_window_drawing_uses_real_providers_with_or_without_legacy_aliases(self):
+        aliases={'native_gui_backend_SelectClipRect':'native_gui_ClipRectIntersect',
+                 'native_gui_backend_ScreenToClient':'native_gui_ScreenToClient',
                  'native_gui_backend_SetPenColor':'native_gui_SetPenColor',
                  'native_gui_backend_SetBkColor':'native_gui_SetBkColor'}
         spec={'functions':[{'name':n}for n in aliases.values()],'bindings':aliases}
@@ -39,8 +53,16 @@ class ClassBootstrapFixtureTests(unittest.TestCase):
             self.assertEqual(paint._backend(mapping,'Pen'),raw['native_gui_SetPenColor'])
             self.assertEqual(paint._backend(mapping,'BkColor'),raw['native_gui_SetBkColor'])
             self.assertEqual(input_scroll._backend(mapping,'Pen'),raw['native_gui_SetPenColor'])
-            # This is a distinct, still-native boundary, even if a different
-            # ClientToScreen provider is present in the same mapping.
+            for table in (raw,mapping):
+                self.assertEqual(paint._backend(table,'SelectClip'),raw['native_gui_ClipRectIntersect'])
+                self.assertEqual(paint._backend(table,'ScreenToClient'),raw['native_gui_ScreenToClient'])
+                self.assertEqual(paint._backend(table,'Pen'),raw['native_gui_SetPenColor'])
+                self.assertEqual(paint._backend(table,'BkColor'),raw['native_gui_SetBkColor'])
+                self.assertEqual(input_scroll._backend(table,'Pen'),raw['native_gui_SetPenColor'])
+            # Selecting a new clip region and intersecting an existing region
+            # use different SDK entries. A lookup for one cannot replace the other.
+            self.assertEqual(paint._backend({'native_gui_SelectClipRect':base},'SelectClip'),paint.IMPORTS['SelectClip'])
+            self.assertEqual(paint._backend({'native_gui_WindowToScreen':base},'ClientToScreen'),base)
             mapping['native_gui_ClientToScreen']=base+0x100
             self.assertEqual(paint._backend(mapping,'ClientToScreen'),paint.IMPORTS['ClientToScreen'])
 

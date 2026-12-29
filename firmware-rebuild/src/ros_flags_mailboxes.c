@@ -1,39 +1,18 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Factory ROS event flags and pointer mailboxes. Policy is C; the veneers
- * implement only the PSR/RETI service ABI and the fifth stack argument.
+ * implement the PSR/RETI ABI, including a C call with one stack argument.
  */
+#include "native_ros_registry.h"
 #include "native_ros_sync.h"
 #define FN(n) __attribute__((section(".c_" #n)))
+#include "native_ros_service.h"
 #define BODY(n) __attribute__((used,noinline,section(".c_body_" #n)))
-#define SERVICE(n,...) \
- FN(n) __attribute__((naked)) int n(__VA_ARGS__) { \
- __asm__ volatile("ld.w %r4, %psr\nsub %sp, 1\nld.w [%sp+0], %r4\n" \
- "ext 3\nand %r4, -1\next 28\nor %r4, 0\nld.w %psr, %r4\ncall " #n "_body\nreti\n"); }
 
-typedef struct {
-    native_ros_link wait;
-    unsigned pattern,requested;
-    native_u8 mode,opaque17[3];
-} ros_event_flag;
-typedef struct ros_mail_message { struct ros_mail_message *next; } ros_mail_message;
-typedef struct { native_ros_link wait; ros_mail_message *messages; } ros_mailbox;
+#include "native_ros_task_number.h"
 typedef struct { unsigned waiting_task,value; } ros_sync_reference;
 _Static_assert(sizeof(ros_event_flag)==20 && offsetof(ros_event_flag,mode)==16,"flag ABI");
 _Static_assert(sizeof(ros_mailbox)==12,"mailbox ABI");
-extern volatile ros_event_flag *const native_ros_flag_set_root;
-extern volatile ros_event_flag *const native_ros_flag_clear_root;
-extern volatile ros_event_flag *const native_ros_flag_wait_root;
-extern volatile ros_event_flag *const native_ros_flag_reference_root;
-extern volatile ros_mailbox *const native_ros_mail_send_root;
-extern volatile ros_mailbox *const native_ros_mail_receive_root;
-extern volatile ros_mailbox *const native_ros_mail_reference_root;
-extern volatile native_ros_sync_task native_ros_first_task;
 
-/* TCB offsets 28/32 hold the caller's flag/message output pointer while
- * blocked. They remain separate from the scheduler's verified prefix. */
-static __attribute__((always_inline)) inline volatile native_addr32 *wait_output(
-    volatile native_ros_sync_task *task,unsigned offset)
-{ return (volatile native_addr32 *)((volatile native_u8 *)task+offset); }
 static __attribute__((always_inline)) inline void make_ready(volatile native_ros_sync_task *task)
 {
     native_ros_queue_remove((native_ros_link *)&task->timer);
@@ -48,13 +27,6 @@ static __attribute__((always_inline)) inline void set_deadline(unsigned timeout)
     task=native_ros_current_task;task->deadline=native_ros_tick+timeout;
     native_ros_timer_insert((native_ros_link *)&task->timer);
 }
-static __attribute__((always_inline)) inline unsigned waiting_id(native_ros_link *node)
-{
-    unsigned delta=(native_addr32)node-(native_addr32)&native_ros_first_task;
-    /* Preserve the factory low-product and arithmetic-shift operation even
-     * for synthetic, non-TCB pointers; C division would change that case. */
-    return ((int)(delta*0x38e38e39u)>>3)+1;
-}
 
 BODY(native_ros_set_flg)
 int native_ros_set_flg_body(int id,unsigned bits)
@@ -68,9 +40,9 @@ int native_ros_set_flg_body(int id,unsigned bits)
     if(flag->mode&2){if(!(flag->requested&flag->pattern))return 0;}
     else if((flag->requested&flag->pattern)!=flag->requested)return 0;
     volatile native_ros_sync_task *task=(void *)flag->wait.next;
-    task->state&=~4u;task->wait_flags&=~0x10u;
-    if(!task->context_flags)*(volatile unsigned *)task->saved_sp=0;
-    *(volatile unsigned *)*wait_output(task,28)=flag->pattern;
+    task->state&=~ROS_TASK_WAITING;task->wait_flags&=~ROS_WAIT_EVENT;
+    if(!task->context_flags)native_ros_write_wait_result(task,0);
+    *task->flag_output=flag->pattern;
     if(flag->mode&1)flag->pattern=0;
     make_ready(task);native_ros_schedule();return 0;
 }
@@ -85,7 +57,7 @@ int native_ros_clr_flg_body(int id,unsigned mask)
 BODY(native_ros_twai_flg)
 int native_ros_twai_flg_body(volatile unsigned *output,int id,unsigned requested,unsigned mode,int timeout)
 {
-    if(native_cpu_lock_depth || (native_ros_status&1))return -69;
+    if(native_cpu_lock_depth || (native_ros_status&ROS_DISPATCH_DISABLED))return -69;
     if(id<=0)return -35;
     if(id>8)return -52;
     if(!requested || mode>3 || timeout<=-2)return -33;
@@ -99,9 +71,9 @@ int native_ros_twai_flg_body(volatile unsigned *output,int id,unsigned requested
     }
     if(timeout==0)return -85;
     volatile native_ros_sync_task *task=native_ros_current_task;
-    task->state|=4;
-    task=native_ros_current_task;task->wait_flags|=0x10;
-    *wait_output(task,28)=(native_addr32)output;
+    task->state|=ROS_TASK_WAITING;
+    task=native_ros_current_task;task->wait_flags|=ROS_WAIT_EVENT;
+    task->flag_output=output;
     native_ros_queue_move((native_ros_link *)flag,(native_ros_link *)task);
     if(timeout!=-1)set_deadline((unsigned)timeout);
     return native_ros_schedule();
@@ -113,7 +85,7 @@ int native_ros_ref_flg_body(volatile ros_sync_reference *output,int id)
     if(id>8)return -52;
     volatile ros_event_flag *flag=native_ros_flag_reference_root+id;
     native_ros_link *node=flag->wait.next;
-    output->waiting_task=node==(native_ros_link *)flag?0:waiting_id(node);
+    output->waiting_task=node==(native_ros_link *)flag?0:native_ros_task_number(node);
     output->value=flag->pattern;return 0;
 }
 BODY(native_ros_snd_msg)
@@ -125,9 +97,9 @@ int native_ros_snd_msg_body(int id,volatile ros_mail_message *message)
     volatile ros_mailbox *mail=native_ros_mail_send_root+id;
     volatile native_ros_sync_task *task=(void *)mail->wait.next;
     if((native_ros_link *)task!=(native_ros_link *)mail){
-        *(volatile native_addr32 *)*wait_output(task,32)=(native_addr32)message;
-        task->state&=~4u;task->wait_flags&=~0x40u;
-        if(!task->context_flags)*(volatile unsigned *)task->saved_sp=0;
+        *task->mail_output=(native_addr32)message;
+        task->state&=~ROS_TASK_WAITING;task->wait_flags&=~ROS_WAIT_MAILBOX;
+        if(!task->context_flags)native_ros_write_wait_result(task,0);
         make_ready(task);native_ros_schedule();return 0;
     }
     volatile ros_mail_message *last=mail->messages;
@@ -138,7 +110,7 @@ int native_ros_snd_msg_body(int id,volatile ros_mail_message *message)
 BODY(native_ros_trcv_msg)
 int native_ros_trcv_msg_body(volatile native_addr32 *output,int id,int timeout)
 {
-    if(native_cpu_lock_depth || (native_ros_status&1))return -69;
+    if(native_cpu_lock_depth || (native_ros_status&ROS_DISPATCH_DISABLED))return -69;
     if(id<=0)return -35;
     if(id>8)return -52;
     if(timeout<=-2)return -33;
@@ -147,8 +119,8 @@ int native_ros_trcv_msg_body(volatile native_addr32 *output,int id,int timeout)
     if(message){*output=(native_addr32)message;mail->messages=mail->messages->next;return 0;}
     if(timeout==0)return -85;
     volatile native_ros_sync_task *task=native_ros_current_task;
-    *wait_output(task,32)=(native_addr32)output;task->state|=4;
-    task=native_ros_current_task;task->wait_flags|=0x40;
+    task->mail_output=output;task->state|=ROS_TASK_WAITING;
+    task=native_ros_current_task;task->wait_flags|=ROS_WAIT_MAILBOX;
     native_ros_queue_move((native_ros_link *)mail,(native_ros_link *)task);
     if(timeout!=-1)set_deadline((unsigned)timeout);
     return native_ros_schedule();
@@ -160,26 +132,31 @@ int native_ros_ref_mbx_body(volatile ros_sync_reference *output,int id)
     if(id>8)return -52;
     volatile ros_mailbox *mail=native_ros_mail_reference_root+id;
     native_ros_link *node=mail->wait.next;
-    output->waiting_task=node==(native_ros_link *)mail?0:waiting_id(node);
+    output->waiting_task=node==(native_ros_link *)mail?0:native_ros_task_number(node);
     unsigned messages=(native_addr32)mail->messages;
     output->value=messages?messages:~0u;return 0;
 }
 
-SERVICE(native_ros_set_flg,int id,unsigned bits)
-SERVICE(native_ros_clr_flg,int id,unsigned mask)
-SERVICE(native_ros_ref_flg,volatile ros_sync_reference *output,int id)
-SERVICE(native_ros_snd_msg,int id,volatile ros_mail_message *message)
-SERVICE(native_ros_trcv_msg,volatile native_addr32 *output,int id,int timeout)
-SERVICE(native_ros_ref_mbx,volatile ros_sync_reference *output,int id)
-FN(native_ros_twai_flg) __attribute__((naked))
-int native_ros_twai_flg(volatile unsigned *output,int id,unsigned requested,unsigned mode,int timeout)
+ROS_SERVICE(native_ros_set_flg,(id,bits),int id,unsigned bits)
+ROS_SERVICE(native_ros_clr_flg,(id,mask),int id,unsigned mask)
+ROS_SERVICE(native_ros_ref_flg,(output,id),volatile ros_sync_reference *output,int id)
+ROS_SERVICE(native_ros_snd_msg,(id,message),int id,volatile ros_mail_message *message)
+ROS_SERVICE(native_ros_trcv_msg,(output,id,timeout),volatile native_addr32 *output,int id,int timeout)
+ROS_SERVICE(native_ros_ref_mbx,(output,id),volatile ros_sync_reference *output,int id)
+/* The timeout is the caller's fifth word. Its volatile qualification
+ * keeps the read after masking interrupts. The compiler forwards it via
+ * R4 into the single outgoing slot below the saved PSR. RETI must see
+ * the saved PSR at SP, leaving the caller's timeout word untouched. */
+__attribute__((noinline,section(".c_native_ros_twai_flg")))
+int native_ros_twai_flg(volatile unsigned *output,int id,unsigned requested,
+                        unsigned mode,volatile int timeout)
 {
-    /* After the PSR push, the caller's fifth argument is SP+8. Copy it to
-     * the outgoing C argument slot before CALL; RETI still sees PSR/PC. */
-    __asm__ volatile("ld.w %r4, %psr\nsub %sp, 1\nld.w [%sp+0], %r4\n"
-        "ext 3\nand %r4, -1\next 28\nor %r4, 0\nld.w %psr, %r4\n"
-        "ld.w %r4, [%sp+2]\nsub %sp, 1\nld.w [%sp+0], %r4\n"
-        "call native_ros_twai_flg_body\nadd %sp, 1\nreti\n");
+    ROS_CAPTURE_AND_MASK();
+    register int forwarded __asm__("r4")=timeout;
+    __asm__ volatile("" : "+r"(forwarded));
+    register int result __asm__("r4")=native_ros_twai_flg_body(output,id,requested,mode,forwarded);
+    __asm__ volatile("add %%sp, 1\nreti" :: "r"(result) : "memory","cc");
+    return result;
 }
 FN(native_ros_iset_flg) int native_ros_iset_flg(int id,unsigned bits)
 { return native_ros_set_flg(id,bits); }

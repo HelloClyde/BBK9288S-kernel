@@ -1,7 +1,8 @@
 /* Pinned original BOT/SCSI state. Endpoint/FIFO and IRQ front end are separate. */
 #ifndef PRIVATE_USB_TRANSPORT_ABI_H
 #define PRIVATE_USB_TRANSPORT_ABI_H
-#include "native_subsystems.h"
+#include "usb_ram.h"
+#include "native_fs_block_calls.h"
 typedef unsigned u32;typedef unsigned char u8;typedef unsigned short u16;
 #define FN(n) __attribute__((section(".c_" #n)))
 typedef struct {
@@ -14,23 +15,17 @@ typedef struct {
 _Static_assert(offsetof(UsbBot,data)==36 && offsetof(UsbBot,lba)==0x824,"BOT buffer/tail ABI");
 _Static_assert(offsetof(UsbBot,io_flags)==32 && offsetof(UsbBot,ready_count)==0x831,"BOT flags ABI");
 extern volatile UsbBot native_usb_bot;
-extern volatile u8 native_usb_device_ram[],native_usb_storage_state[];
-extern volatile u32 native_usb_storage_busy,native_usb_storage_device;
+#include "native_usb_message.h"
+extern volatile u32 native_usb_storage_busy;
 extern const u8 native_usb_inquiry_data[],native_usb_mode_pages[];
-#define D8(o) (native_usb_device_ram[(o)])
-#define D16(o) (*(volatile u16*)&native_usb_device_ram[(o)])
-#define D32(o) (*(volatile u32*)&native_usb_device_ram[(o)])
-#define S32(o) (*(volatile u32*)&native_usb_storage_state[(o)])
 #define B8(a) (*(volatile u8*)(u32)(a))
 #define B32(a) (*(volatile u32*)(u32)(a))
-#define P8(o) B8(0x01000000u+(o))
+#include "native_usb_ports.h"
 #define BOT native_usb_bot
 typedef u32(*UsbProc)(void);
 void native_usb_tick_reset(void),native_usb_tick_finish(void),native_usb_trace_noop(u32);
 u32 native_usb_tick_expired(u32);
-void native_usb_cpu_enable(void),native_usb_cpu_disable(void),native_usb_backend_diagnostic(u32);
-u32 native_usb_backend_block_read(u32,u32,u32,u32),native_usb_backend_block_write(u32,u32,u32,u32);
-u32 native_usb_raw_read(u32,u32,u32,u32),native_usb_raw_write(u32,u32,u32,u32);
+void native_usb_ie_clear(void),native_usb_ie_set(void),native_usb_halt3(u32);
 u32 native_usb_decode_cbw(void),native_usb_get_max_lun(void);
 void native_usb_bot_init(void),native_usb_prepare_csw(void),native_usb_setup_dma(void),native_usb_stop_dma(void);
 void native_usb_bot_step(void),native_usb_bot_wait_cbw(void),native_usb_bot_dispatch(void),native_usb_bot_wait_data(void),native_usb_bot_wait_csw(void);
@@ -48,14 +43,14 @@ u32 native_usb_start_stop(void),native_usb_verify10(void),native_usb_write10(voi
 static inline void reset_bulk_pipes(void)
 {
     native_usb_trace_noop(5);
-    if(P8(0x92)&0x80){
-        native_usb_stop_dma();native_usb_cpu_enable();P8(0x92)|=2;
-        while(P8(0x92)&0x80){}
-        P8(0x26)|=1;P8(0x26)|=2;P8(3)=1;native_usb_cpu_disable();
-    }else{P8(0x26)|=1;P8(0x26)|=2;}
-    P8(0x41)|=2;D8(0x32)=2;D8(0x33)=2;D8(0x36)=0;
+    if(USB_IO(dma_control)&0x80){ /* Mask interrupts until the DMA and transfer flags are reset. */
+        native_usb_stop_dma();native_usb_ie_clear();USB_IO(dma_control)|=2;
+        while(USB_IO(dma_control)&0x80){}
+        USB_IO(pipe_reset)|=1;USB_IO(pipe_reset)|=2;USB_IO(irq.transfer)=1;native_usb_ie_set();
+    }else{USB_IO(pipe_reset)|=1;USB_IO(pipe_reset)|=2;}
+    USB_IO(endpoint_control[1])|=2;USB_DEVICE.ep_in=2;USB_DEVICE.ep_out=2;USB_DEVICE.bot_state=0;
 }
 static inline u32 cdb_lba(void)
-{u32 a=D8(0x1be);a=(a<<8)+D8(0x1bf);a=(a<<8)+D8(0x1c0);return(a<<8)+D8(0x1c1);}
-static inline u32 cdb_count(void){return((u32)D8(0x1c3)<<8)|D8(0x1c4);}
+{u32 a=USB_DEVICE.command.cdb[2];a=(a<<8)+USB_DEVICE.command.cdb[3];a=(a<<8)+USB_DEVICE.command.cdb[4];return(a<<8)+USB_DEVICE.command.cdb[5];}
+static inline u32 cdb_count(void){return((u32)USB_DEVICE.command.cdb[7]<<8)|USB_DEVICE.command.cdb[8];}
 #endif

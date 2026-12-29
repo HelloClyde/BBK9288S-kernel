@@ -3,6 +3,10 @@
  * setup are ordinary C. Only the hardware frame save/restore needs assembly.
  * This candidate is unvalidated until actual IRQ source/exit tests pass.
  */
+#include "native_interrupt_entry.h"
+#include "native_touch_state.h"
+#include "native_power_registers.h"
+#include "native_boot_io.h"
 #include "native_input_irq70.h"
 #define IRQ_BYTE(a) (*(volatile unsigned char*)(a))
 #define IRQ_HALF(a) (*(volatile unsigned short*)(a))
@@ -18,59 +22,59 @@ static void settle_serial_bus(void)
 __attribute__((used,noinline,section(".c_body_native_input_irq70")))
 void native_input_irq70_body(void)
 {
-    IRQ_BYTE(0x40287u)=16;
-    IRQ_BYTE(0x40277u)&=239;
-    IRQ_BYTE(0x4819eu)&=254;
+    C33_INTERRUPT.flags[7]=16;
+    C33_INTERRUPT.enable[7]&=239;
+    C33_TIMERS[3].control&=254;
     unsigned period;
-    if(IRQ_BYTE(0x23800bcu)==1)period=468;
-    else if(IRQ_BYTE(0x23800bcu)==2)period=1875;
+    if(IRQ_BYTE(BBK_IO_POINTER_SAMPLING_MODE)==1)period=468;
+    else if(IRQ_BYTE(BBK_IO_POINTER_SAMPLING_MODE)==2)period=1875;
     else period=937;
-    IRQ_HALF(0x4819au)=(unsigned short)period;
-    IRQ_BYTE(0x4819eu)|=2;
-    IRQ_BYTE(0x40283u)|=64;
-    IRQ_BYTE(0x40273u)|=64;
-    IRQ_BYTE(0x4819eu)|=1;
-    IRQ_BYTE(0x23800b9u)=0;
-    IRQ_BYTE(0x229230du)=0;
-    IRQ_BYTE(0x23800bau)=1;
-    IRQ_BYTE(0x23800b8u)=16;
+    C33_TIMERS[3].second=(unsigned short)period;
+    C33_TIMERS[3].control|=2;
+    C33_INTERRUPT.flags[3]|=64;
+    C33_INTERRUPT.enable[3]|=64;
+    C33_TIMERS[3].control|=1;
+    IRQ_BYTE(BBK_IO_POINTER_ADC9)=0;
+    native_input_TouchPacket.state=0;
+    IRQ_BYTE(BBK_IO_POINTER_PHASE)=1;
+    IRQ_BYTE(BBK_IO_POINTER_THRESHOLD)=16;
 
-    IRQ_BYTE(0x402d5u)&=253;
+    C33_PORTS.pins[5]&=253;
     unsigned char command=147;
     settle_serial_bus();
     for(unsigned bit=0;bit<8;++bit){
-        IRQ_BYTE(0x300020u)&=127;
+        BBK_PEN_BUS.lines&=127;
         settle_serial_bus();
-        unsigned char output=IRQ_BYTE(0x402d5u);
+        unsigned char output=C33_PORTS.pins[5];
         if(command&128u)output|=8;
         else output&=247;
-        IRQ_BYTE(0x402d5u)=output;
+        C33_PORTS.pins[5]=output;
         settle_serial_bus();
         command=(unsigned char)(command<<1);
-        IRQ_BYTE(0x300020u)|=128;
+        BBK_PEN_BUS.lines|=128;
         settle_serial_bus();
     }
-    IRQ_BYTE(0x402d5u)&=247;
-    IRQ_BYTE(0x300020u)&=127;
+    C33_PORTS.pins[5]&=247;
+    BBK_PEN_BUS.lines&=127;
     settle_serial_bus();
-    IRQ_BYTE(0x300020u)|=128;
+    BBK_PEN_BUS.lines|=128;
     settle_serial_bus();
-    IRQ_BYTE(0x300020u)&=127;
+    BBK_PEN_BUS.lines&=127;
     settle_serial_bus();
     /* The second low write is a separate native MMIO operation. */
-    IRQ_BYTE(0x300020u)&=127;
+    BBK_PEN_BUS.lines&=127;
     for(unsigned cycle=0;cycle<12;++cycle){
         settle_serial_bus();
-        IRQ_BYTE(0x300020u)|=128;
-        (void)IRQ_BYTE(0x300020u);
+        BBK_PEN_BUS.lines|=128;
+        (void)BBK_PEN_BUS.lines;
         settle_serial_bus();
-        IRQ_BYTE(0x300020u)&=127;
+        BBK_PEN_BUS.lines&=127;
         settle_serial_bus();
     }
     for(unsigned cycle=0;cycle<3;++cycle){
-        IRQ_BYTE(0x300020u)|=128;
+        BBK_PEN_BUS.lines|=128;
         settle_serial_bus();
-        IRQ_BYTE(0x300020u)&=127;
+        BBK_PEN_BUS.lines&=127;
     }
 }
 
@@ -78,11 +82,11 @@ void native_input_irq70_body(void)
  * already supplied the PSR/PC frame; RETI consumes that actual hardware frame.
  * This is the same complete CPU register-frame pattern as the proven USB IRQ
  * entry, and does not embed any original ordinary business instructions. */
-__attribute__((used,naked,section(".c_native_input_irq70")))
-void native_input_irq70(void)
+C33_IRQ_CHECK(native_input_irq70_body);
+C33_IRQ_ENTRY(native_input_irq70)
 {
-    __asm__ volatile(
-        "pushn %r15\nld.w %r0, %alr\nld.w %r1, %ahr\npushn %r1\n"
-        "call native_input_irq70_body\npopn %r1\nld.w %ahr, %r1\n"
-        "ld.w %alr, %r0\npopn %r15\nreti\n");
+    __asm__ volatile("pushn %%r15\nld.w %%r0, %%alr\nld.w %%r1, %%ahr\npushn %%r1" ::: "memory");
+    native_input_irq70_body();
+    __asm__ volatile("popn %%r1\nld.w %%ahr, %%r1\nld.w %%alr, %%r0\npopn %%r15\nreti" ::: "memory");
+    __builtin_unreachable();
 }

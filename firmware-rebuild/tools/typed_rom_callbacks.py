@@ -74,11 +74,11 @@ def catalog():
 
 
 
-    if len(rows)!=93 or len(set(addresses))!=93:_fail('catalog must contain 93 unique slots')
+    if len(rows)!=103 or len(set(addresses))!=103:_fail('catalog must contain 103 unique slots')
 
 
 
-    if sum(r['kind']=='GAL_GC_framebuffer_initialization'for r in rows)!=62 or sum(r['kind']=='USB_bounded_state_callback'for r in rows)!=18 or sum(r['kind']=='USB_standard_request_callback'for r in rows)!=13:
+    if sum(r['kind']=='GAL_GC_framebuffer_initialization'for r in rows)!=72 or sum(r['kind']=='USB_bounded_state_callback'for r in rows)!=18 or sum(r['kind']=='USB_standard_request_callback'for r in rows)!=13:
 
 
 
@@ -726,7 +726,7 @@ def _GAL_public_field_proof(memory,data,row):
 
 
 
-    fields={'native_gui_gal_FillRect':('FillBox',124),'native_gui_gal_DrawHLine':('DrawHLine',152),
+    fields={'native_gui_gal_DrawEllipse':('ellipse', 196),'native_gui_gal_DrawEllipseArc':('ellipsearc', 200),'native_gui_gal_FillEllipseArc':('fillellipsearc', 204),'native_gui_gal_GetBgColor':('GetBgColor', 76),'native_gui_gal_SetBgColor':('SetBgColor', 80),'native_gui_gal_PackColors':('PackColors', 100),'native_gui_gal_UnpackPixels':('UnpackPixels', 104),'native_gui_gal_BoxSize':('BoxSize', 120),'native_gui_gal_DrawCircle':('circle',184),'native_gui_gal_DrawArc':('arc',208),'native_gui_gal_FillRect':('FillBox',124),'native_gui_gal_DrawHLine':('DrawHLine',152),
 
 
 
@@ -774,7 +774,63 @@ def _GAL_public_field_proof(memory,data,row):
 
 
 
-    if field['field']=='BitsPerPixel':
+    color_contracts={
+        'GetBgColor':(0x2019298,0x20192a2,'int',['unsigned int *']),
+        'SetBgColor':(0x20192a2,0x20192aa,'int',['unsigned int']),
+        'PackColors':(0x2019396,0x2019408,'int',['void *','struct T_GUI_COLOR *','int']),
+        'UnpackPixels':(0x2019408,0x2019482,'int',['void *','struct T_GUI_COLOR *','int']),
+        'BoxSize':(0x20196d0,0x20196ea,'unsigned int',['int','int']),
+    }
+    ellipse_contracts={
+        'ellipse':(0x201a1ac,0x201a1f2,4,0x202137e,0x2021398,0x202139e,0x30f5,0x3054,0x0704),
+        'ellipsearc':(0x201a1f2,0x201a248,8,0x2021d94,0x2021db2,0x2021dc0,0x30f4,0x3044,0x0604),
+        'fillellipsearc':(0x201a248,0x201a29e,8,0x2021d6c,0x2021d8a,0x2021dc0,0x30f4,0x3044,0x0604),
+    }
+    if field['field'] in ellipse_contracts:
+        start,stop,count,read,load,call,read_op,load_op,call_op=ellipse_contracts[field['field']]
+        expected={'return':'int','parameters':['struct T_GAL_GraphicContext *']+['int']*count+['unsigned int'],'variadic':False,'unspecified_parameters':False}
+        if signature!=expected:_fail('ellipse GAL exact SDK signature differs')
+        if (int(row['original_target'],16),int(row['provider_end'],16))!=(start,stop):_fail('ellipse GAL range differs')
+        if sdk['ellipse_probe_sha256']!='f70aac0bfdab9e70b78d9864b28a034144e1d7dc695b113639a3cfbe6c7ba80c' or sdk['ellipse_object_sha256']!='0e6af17ba3d8a8d172c7be43076d30ea6085448385ba6de71dbe7bf929fdf438':_fail('ellipse GAL SDK probe differs')
+        routine=data['ellipse_GAL_methods'][field['field']]
+        if int(routine['start'],16)!=start or int(routine['end'],16)!=stop:_fail('ellipse GAL method differs')
+        _routine(memory,routine)
+        consumer=data['ellipse_GAL_consumer']
+        if (int(consumer['start'],16),int(consumer['end'],16))!=(0x20211c8,0x2021e00):_fail('ellipse GAL consumer differs')
+        ins=_routine(memory,consumer)['instructions']
+        if ins[read].word!=read_op or ins[read].ext!=(0x22925bc>>13,0x22925bc&8191):_fail('ellipse GAL output pointer differs')
+        if ins[load].word!=load_op or ins[load].ext!=(field['offset'],):_fail('ellipse GAL selector differs')
+        if ins[call].word!=call_op or ins[call].ext:_fail('ellipse GAL call differs')
+        if call_op==0x0704 and (ins[call+2].word!=0x6410 or ins[call+2].ext):_fail('ellipse GAL delay differs')
+        if field['field']=='fillellipsearc' and ins[0x2021d92].target!=0x2021dba:_fail('filled ellipse GAL branch differs')
+    elif field['field'] in color_contracts:
+        start,stop,result,args=color_contracts[field['field']]
+        expected={'return':result,'parameters':['struct T_GAL_GraphicContext *']+args,'variadic':False,'unspecified_parameters':False}
+        if signature!=expected:_fail('GAL color exact SDK signature differs')
+        if (int(row['original_target'],16),int(row['provider_end'],16))!=(start,stop):_fail('GAL color range differs')
+        if sdk['color_probe_sha256']!='c16d7c4328c600e102567a25f60a452a64b2de80a8e6edf4fcf5399ff54ffb4b' or sdk['color_object_sha256']!='2cd7927c82f32657c0fd9657e2ac7cd473a8aba9bdc2f6bce060e72e4a9e34a4':_fail('GAL color SDK probe differs')
+        routine=data['color_GAL_methods'][field['field']]
+        if int(routine['start'],16)!=start or int(routine['end'],16)!=stop:_fail('GAL color method differs')
+        _routine(memory,routine)
+    elif field['field'] in ('circle','arc'):
+        limits = {
+            'circle':(0x201a0dc,0x201a11c,0x202083a,0x20209c8,0x2020988,0x2020994,0x20209a0,0x2e29,3),
+            'arc':(0x201a29e,0x201a2e8,0x2021e00,0x2021fa8,0x2021f62,0x2021f74,0x2021f80,0x2e39,5),
+        }
+        start,stop,site,end,read,load,call,delay,count=limits[field['field']]
+        if (int(row['original_target'],16),int(row['provider_end'],16))!=(start,stop):_fail('circular GAL provider range differs')
+        expected={'return':'int','parameters':['struct T_GAL_GraphicContext *']+['int']*count+['unsigned int'],'variadic':False,'unspecified_parameters':False}
+        if signature!=expected:_fail('circular GAL exact SDK signature differs')
+        if sdk['circular_probe_sha256']!='dbb5d5fadc70eeef102b55c4364dcd84aef1c8c9a129cccf9377eb81ee662ad4':_fail('circular GAL SDK probe differs')
+        methods=data['circular_GAL_methods'][field['field']]
+        if any((int(methods[k]['start'],16),int(methods[k]['end'],16))!=(a,b)
+                for k,a,b in [('provider',start,stop),('consumer',site,end)]):_fail('circular GAL consumer range differs')
+        _routine(memory,methods['provider'])
+        ins=_routine(memory,methods['consumer'])['instructions']
+        if ins[read].word!=0x30f5 or ins[read].ext!=(0x22925bc>>13,0x22925bc&8191):_fail('circular GAL output pointer load differs')
+        if ins[load].word!=0x3054 or ins[load].ext!=(field['offset'],):_fail('circular GAL exact selector differs')
+        if ins[call].word!=0x0704 or ins[call].ext or ins[call+2].word!=delay or ins[call+2].ext:_fail('circular GAL call/delay differs')
+    elif field['field']=='BitsPerPixel':
 
 
 
@@ -884,16 +940,18 @@ def _GAL_public_field_proof(memory,data,row):
 
 
 
-        'actual_C_field_signature':signature,'SDK_target_layout_probe_sha256':data['widget_property_SDK_contract']['probe_sha256']if field['field']in ('width','height','colors')else data['frame_property_SDK_contract']['actual_fixed_target_probe_SHA256']if field['field']=='BitsPerPixel'else sdk['bitmap_fixed_target_probe_sha256']if field['field']in bitmap_types else sdk['fixed_target_probe_sha256'],
+        'actual_C_field_signature':signature,'SDK_target_layout_probe_sha256':sdk['ellipse_probe_sha256']if field['field']in ellipse_contracts else sdk['color_probe_sha256']if field['field']in color_contracts else sdk['circular_probe_sha256']if field['field']in ('circle','arc')else data['widget_property_SDK_contract']['probe_sha256']if field['field']in ('width','height','colors')else data['frame_property_SDK_contract']['actual_fixed_target_probe_SHA256']if field['field']=='BitsPerPixel'else sdk['bitmap_fixed_target_probe_sha256']if field['field']in bitmap_types else sdk['fixed_target_probe_sha256'],
 
 
 
-        'SDK_C_tag_equivalence_claimed':field['field']in ('BitsPerPixel','width','height','colors'),'producer_start':producer['start'],'producer_bytes_sha256':producer['bytes_sha256'],
+        'SDK_C_tag_equivalence_claimed':field['field']in ellipse_contracts or field['field']in color_contracts or field['field']in ('BitsPerPixel','width','height','colors','circle','arc'),'producer_start':producer['start'],'producer_bytes_sha256':producer['bytes_sha256'],
 
 
 
         'actual_native_producer_CFG_verified':True,'tpGAL_Output':field['tpGAL_Output'],
 
+        **({'actual_complete_consumer_CFGs_verified':1,'actual_complete_provider_CFG_verified':True}if field['field']in ellipse_contracts or field['field']in ('circle','arc')else {}),
+        **({'actual_native_static_method_consumer_proven':False,'actual_complete_provider_CFG_verified':True,'direct_actual_SDK_C_consumer_required':True}if field['field']in color_contracts else {}),
         **({'actual_complete_consumer_CFGs_verified':4,'arbitrary_word_value_classification_used':False}if field['field']in ('BitsPerPixel','width','height','colors')else{})}
 
 
@@ -1452,7 +1510,7 @@ def validate_C_callback_contracts(spec,slots,source_root,out):
 
 
 
-    from c_type_introspection import parse_one
+    from c_type_introspection import parse_fresh
 
 
 
@@ -1472,7 +1530,7 @@ def validate_C_callback_contracts(spec,slots,source_root,out):
 
 
 
-        if path not in rows:rows[path]=parse_one(path,out,False)
+        if path not in rows:rows[path]=parse_fresh(path,out)
 
 
 

@@ -3,17 +3,26 @@
  * Field access stays volatile because mapped input/output aliases are public
  * native behavior; full physical layouts are asserted against the SDK.
  */
+#include "native_fs_name_workspace.h"
+#include "native_fs_fat_errors.h"
+#include "native_fs_stream_flags.h"
+#include "fs_path_abi.h"
 #include "fs_attributes_abi.h"
+enum { FS_STAT_DIRECTORY = 0x4000 };
+_Static_assert(offsetof(fs_path_stat_record,st_atime)==12 &&
+               offsetof(fs_path_stat_record,st_mtime)==16 &&
+               FS_OPEN_SLOTS==100,"stat timestamps and open file slots");
+
 FT_FN(native_fs_read_clock_record)
-unsigned native_fs_read_clock_record(ft_u16 *record)
+unsigned native_fs_read_clock_record(fs_calendar_clock *record)
 {
-    unsigned char time[8],date[8];
-    native_runtime_memset((ft_u32)record,0,14);
-    native_rtc_read_calendar((ft_u32)time,(ft_u32)date);
-    record[0]=time[2];record[1]=time[1];record[2]=time[0];
-    record[3]=date[3];record[4]=date[2];record[5]=date[4];
-    record[6]=*(ft_u16*)date;
-    return record[6];
+    fs_calendar_time_slot time;fs_calendar_date_slot date;
+    native_runtime_memset((ft_u32)record,0,sizeof(*record));
+    native_rtc_read_calendar_words((ft_u32)&time,(ft_u32)&date);
+    record->second=time.second;record->minute=time.minute;record->hour=time.hour;
+    record->day=date.value.day;record->month=date.value.month;record->weekday=date.value.week;
+    record->year=date.value.year;
+    return record->year;
 }
 
 FT_FN(native_fs_packed_time)
@@ -38,33 +47,35 @@ unsigned native_fs_packed_time(short packed_time,short packed_date)
 FT_FN(native_fs_stat_file)
 int native_fs_stat_file(ft_fat_file *file,struct _stat *output)
 {
-    ft_u32 f=(ft_u32)file,o=(ft_u32)output;
-    if(!f){native_fs_fat_errno=20;return -1;}
-    if(FT_B(f+15)&0x10){FA_H(o+2)|=0x4000;FA_W(o+8)=0;}
-    else{FA_H(o+2)&=0xbfff;FA_W(o+8)=FA_W(f+32);}
-    ft_u16 clock[7];native_fs_read_clock_record(clock);
-    ft_u32 packed=((ft_u32)clock[6]-1980u)*512u+(ft_u32)clock[4]*32u+clock[3];
-    FA_H(f+22)=(ft_u16)packed;
-    FA_W(o+12)=native_fs_packed_time(0,(short)packed);
-    FA_W(o+16)=native_fs_packed_time((short)FA_H(f+26),(short)FA_H(f+28));
-    FA_W(o+20)=native_fs_packed_time((short)FA_H(f+18),(short)FA_H(f+20));
+    ft_u32 f=(ft_u32)file;
+    volatile struct _stat *status=output;
+    if(!f){native_fs_fat_errno=FS_FAT_STAT_FILE_UNAVAILABLE;return -1;}
+    if(FS_FILE_VIEW(f).record.attributes&FS_ATTR_DIRECTORY){status->st_mode|=FS_STAT_DIRECTORY;status->st_size=0;}
+    else{status->st_mode&=(ft_u16)~FS_STAT_DIRECTORY;status->st_size=FS_FILE_VIEW(f).record.file_size;}
+    fs_calendar_clock clock;native_fs_read_clock_record(&clock);
+    ft_u32 packed=fs_calendar_date(&clock);
+    FS_FILE_VIEW(f).record.access_date=(ft_u16)packed;
+    status->st_atime=native_fs_packed_time(0,(short)packed);
+    status->st_mtime=native_fs_packed_time((short)FS_FILE_VIEW(f).record.write_time,(short)FS_FILE_VIEW(f).record.write_date);
+    status->st_ctime=native_fs_packed_time((short)FS_FILE_VIEW(f).record.create_time,(short)FS_FILE_VIEW(f).record.create_date);
     return 0;
 }
 
 FT_FN(native_fs_stat_core)
 int native_fs_stat_core(ft_u32 path,struct _stat *output)
 {
-    native_fs_fat_errno=0;
-    if(!native_fs_initialized){native_fs_fat_errno=16;return -1;}
-    ft_fat_file *file=(ft_fat_file*)native_runtime_malloc(80);
-    if(!file){native_fs_fat_errno=20;return -1;}
-    native_runtime_memset((ft_u32)file,0,80);
+    native_fs_fat_errno=FS_FAT_OK;
+    if(!native_boot_ram_storage.initialized){native_fs_fat_errno=FS_FAT_NOT_INITIALIZED;return -1;}
+    ft_fat_file *file=(ft_fat_file*)native_runtime_malloc(sizeof(ft_fat_file));
+    if(!file){native_fs_fat_errno=FS_FAT_STAT_FILE_UNAVAILABLE;return -1;}
+    native_runtime_memset((ft_u32)file,0,sizeof(ft_fat_file));
     ft_lfn_cursor where;short drive;
     ft_u32 component=native_fs_parse_drive(path,&drive);
-    if(drive==-1){native_fs_fat_errno=9;native_runtime_free((ft_u32)file);return -1;}
-    ft_u32 o=(ft_u32)output;
+    if(drive==-1){native_fs_fat_errno=FS_FAT_INVALID_DRIVE;native_runtime_free((ft_u32)file);return -1;}
+    volatile struct _stat *status=output;
     if(FT_B(component)=='\\' && native_runtime_strlen(component)==1){
-        FA_H(o+2)|=0x4000;FA_W(o+8)=0;FA_W(o+12)=0;FA_W(o+16)=0;FA_W(o+20)=0;
+        status->st_mode|=FS_STAT_DIRECTORY;status->st_size=0;
+        status->st_atime=0;status->st_mtime=0;status->st_ctime=0;
     }else if(native_fs_find_directory(file,path,&where,0)==-1){native_runtime_free((ft_u32)file);return -1;}
     else native_fs_stat_file(file,output);
     native_runtime_free((ft_u32)file);return 0;
@@ -73,14 +84,16 @@ int native_fs_stat_core(ft_u32 path,struct _stat *output)
 FT_FN(native_fs_stat)
 int native_fs_stat(char *path,struct _stat *output)
 {
-    if(!native_fs_initialized){native_fs_fat_errno=16;return -1;}
+    if(!native_boot_ram_storage.initialized){native_fs_fat_errno=FS_FAT_NOT_INITIALIZED;return -1;}
     if(!path || !output)return -1;
-    ft_u32 normalized=native_runtime_malloc(522);
+    ft_u32 normalized=native_runtime_malloc(sizeof(NativeFatNameWorkspace));
     if(!normalized){native_fs_path_errno=1;return -1;}
     native_fs_path_errno=0;
     short drive=(short)native_fs_path_split_drive((ft_u32)path,normalized);
     if(drive==-1){native_runtime_free(normalized);return -1;}
-    FA_H((ft_u32)output)=(ft_u16)drive;FA_H((ft_u32)output+4)=(ft_u16)drive;
+    volatile struct _stat *status=output;
+    status->st_dev=(ft_u16)drive;
+    status->st_rdev=(ft_u16)drive;
     int result=native_fs_stat_core(normalized,output);
     native_fs_path_errno=native_fs_fat_errno;
     native_runtime_free(normalized);return result;
@@ -90,9 +103,9 @@ FT_FN(native_fs_cluster_is_open)
 int native_fs_cluster_is_open(ft_fat_file *file)
 {
     if(!file)return 0;
-    for(unsigned i=0;i<100;++i){
+    for(unsigned i=0;i<FS_OPEN_SLOTS;++i){
         ft_u32 other=native_fs_file_table[i];
-        if(other && FA_H((ft_u32)file+30)==FA_H(other+30))return 1;
+        if(other && FS_FILE_VIEW(file).record.first_cluster==FS_FILE_VIEW(other).record.first_cluster)return 1;
     }
     return 0;
 }
@@ -100,9 +113,9 @@ int native_fs_cluster_is_open(ft_fat_file *file)
 FT_FN(native_fs_access_core)
 int native_fs_access_core(ft_u32 path,int mode)
 {
-    ft_fat_file *file=(ft_fat_file*)native_runtime_malloc(80);
-    if(!file){native_fs_fat_errno=1;return -1;}
-    native_runtime_memset((ft_u32)file,0,80);
+    ft_fat_file *file=(ft_fat_file*)native_runtime_malloc(sizeof(ft_fat_file));
+    if(!file){native_fs_fat_errno=FS_FAT_NO_MEMORY;return -1;}
+    native_runtime_memset((ft_u32)file,0,sizeof(ft_fat_file));
     int result;ft_lfn_cursor where;
     if((FT_B(path)=='\\' || FT_B(path)=='/') && FT_B(path+1)==0)result=0;
     else{
@@ -115,34 +128,34 @@ int native_fs_access_core(ft_u32 path,int mode)
 FT_FN(native_fs_access)
 int native_fs_access(const char *path,int mode)
 {
-    if(!native_fs_initialized){native_fs_fat_errno=16;return -2;}
-    native_fs_fat_errno=0;
-    native_ros_twai_sem(1,-1);
+    if(!native_boot_ram_storage.initialized){native_fs_fat_errno=FS_FAT_NOT_INITIALIZED;return -2;}
+    native_fs_fat_errno=FS_FAT_OK;
+    native_ros_twai_sem(ROS_SEM_FILESYSTEM,ROS_SEM_WAIT_FOREVER);
     int result=native_fs_access_core((ft_u32)path,mode);
-    native_ros_sig_sem(1);return result;
+    native_ros_sig_sem(ROS_SEM_FILESYSTEM);return result;
 }
 
 FT_FN(native_fs_ftell)
 long native_fs_ftell(struct u_FAT_FILE *stream)
 {
-    if(!native_fs_initialized){native_fs_fat_errno=16;return 0;}
-    return (long)FA_W((ft_u32)stream+56);
+    if(!native_boot_ram_storage.initialized){native_fs_fat_errno=FS_FAT_NOT_INITIALIZED;return 0;}
+    return (long)FS_FILE_VIEW(stream).position_bits;
 }
 FT_FN(native_fs_feof)
 int native_fs_feof(struct u_FAT_FILE *stream)
 {
-    if(!native_fs_initialized){native_fs_fat_errno=16;return 1;}
-    return FA_W((ft_u32)stream+56)>=FA_W((ft_u32)stream+32);
+    if(!native_boot_ram_storage.initialized){native_fs_fat_errno=FS_FAT_NOT_INITIALIZED;return 1;}
+    return FS_FILE_VIEW(stream).position_bits>=FS_FILE_VIEW(stream).record.file_size;
 }
 FT_FN(native_fs_ferror)
 int native_fs_ferror(struct u_FAT_FILE *stream)
 {
-    if(!native_fs_initialized){native_fs_fat_errno=16;return 1;}
-    return FA_H((ft_u32)stream+62)&0x1000;
+    if(!native_boot_ram_storage.initialized){native_fs_fat_errno=FS_FAT_NOT_INITIALIZED;return 1;}
+    return FS_FILE_VIEW(stream).flags&FS_STREAM_ERROR;
 }
 FT_FN(native_fs_clearerr)
 void native_fs_clearerr(struct u_FAT_FILE *stream)
 {
-    if(!native_fs_initialized){native_fs_fat_errno=16;return;}
-    FA_H((ft_u32)stream+62)&=0xefff;
+    if(!native_boot_ram_storage.initialized){native_fs_fat_errno=FS_FAT_NOT_INITIALIZED;return;}
+    FS_FILE_VIEW(stream).flags&=(ft_u16)~FS_STREAM_ERROR;
 }

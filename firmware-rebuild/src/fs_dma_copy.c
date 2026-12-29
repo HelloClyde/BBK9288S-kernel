@@ -1,17 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Complete semantic recovery of 020830b4..02083264. Ordinary copying and
  * DMA setup/polling are C. Only PSR reads/writes require CPU assembly. */
+#include "native_fs_bus_registers.h"
 #include "native_fs_dma_copy.h"
+#include "physical_read_cpu.h"
 typedef unsigned u32;typedef unsigned short u16;typedef unsigned char u8;
 _Static_assert(sizeof(void*)==4&&sizeof(u32)==4&&sizeof(u16)==2,"C33 memory ABI");
 #define BYTE(a) (*(volatile u8*)(u32)(a))
 #define HALF(a) (*(volatile u16*)(u32)(a))
 #define WORD(a) (*(volatile u32*)(u32)(a))
 
-static __attribute__((naked,noinline)) u32 fs_dma_psr_enter(void)
-{__asm__ volatile("ld.w %r4, %psr\nld.w %r5, 0\nld.w %psr, %r5\nret\n");}
-static __attribute__((naked,noinline)) void fs_dma_psr_restore(u32 saved)
-{__asm__ volatile("ld.w %psr, %r6\nret\n");}
+static u32 fs_dma_psr_enter(void);
+static void fs_dma_psr_restore(u32 saved);
 
 /* The factory rounds signed addresses towards zero before comparing their
  * remainders. All arithmetic here wraps as C33 words, including high bits. */
@@ -57,19 +57,35 @@ unsigned native_fs_dma_copy(unsigned destination,unsigned source,unsigned size)
         return d;
     }
     u32 saved=fs_dma_psr_enter();
-    WORD(0x48240u)=0;
-    HALF(0x48240u)=(u16)(n>>1);
-    BYTE(0x48243u)=0x80u;
-    WORD(0x48244u)=s;
-    BYTE(0x48247u)&=0x0fu;
-    BYTE(0x48247u)|=0x70u;
-    WORD(0x48248u)=d;
-    BYTE(0x4824bu)&=0x0fu;
-    BYTE(0x4824bu)|=0x70u;
-    BYTE(0x4824cu)|=1u;
-    BYTE(0x4029au)|=4u;
-    while(BYTE(0x4824cu)&1u){}
+    FS_DMA.length.word=0;
+    FS_DMA.length.half=(u16)(n>>1);
+    FS_DMA.length.split.mode=0x80u;
+    FS_DMA.source.word=s;
+    FS_DMA.source.split.mode&=0x0fu;
+    FS_DMA.source.split.mode|=0x70u;
+    FS_DMA.destination.word=d;
+    FS_DMA.destination.split.mode&=0x0fu;
+    FS_DMA.destination.split.mode|=0x70u;
+    FS_DMA.run|=1u;
+    FS_DMA_REQUEST|=4u;
+    while(FS_DMA.run&1u){}
     fs_dma_psr_restore(saved);
     if(n&1u)BYTE(d+n-1u)=BYTE(s+n-1u);
     return d;
+}
+
+/* Preserve the complete PSR, including the prior interrupt setting. The
+ * original three-instruction transition uses R5 as scratch. Make this
+ * clobber explicit so the caller and the result register remain valid. */
+static __attribute__((noinline,used)) u32 fs_dma_psr_enter(void)
+{
+    unsigned saved;
+    __asm__ volatile("ld.w %0, %%psr\n\tld.w %%r5, 0\n\tld.w %%psr, %%r5"
+                     : "=&r"(saved) :: "r5","cc","memory");
+    return saved;
+}
+
+static __attribute__((noinline,used)) void fs_dma_psr_restore(u32 saved)
+{
+    physical_restore_psr(saved);
 }

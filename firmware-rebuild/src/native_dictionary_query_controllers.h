@@ -1,5 +1,4 @@
-/* Complete controller drafts; external private providers remain explicit.
- * No provider is implemented by dispatching into retained original code. */
+/* Dictionary query state and provider contracts. */
 #ifndef NATIVE_DICTIONARY_QUERY_CONTROLLERS_H
 #define NATIVE_DICTIONARY_QUERY_CONTROLLERS_H
 #include "native_dictionary_query_lookup.h"
@@ -35,27 +34,11 @@ int native_dictionary_RunResults(int raw_character);
 int native_dictionary_RunHistory(void);
 int native_dictionary_SearchResults(native_dictionary_search *);
 
-/* Unrecovered private boundaries, proved at exact original ranges in the
- * companion certificate. Scalar raw arguments retain machine call slots;
- * low-byte/halfword truncation belongs to the actual supplier. */
-unsigned dictionary_query_KindWord(unsigned);                  /* 204cb9c */
-const char *dictionary_query_KindLabel(unsigned);              /* 204cbca */
-unsigned dictionary_query_Configure(const char *,unsigned,unsigned); /* 204ca8a */
-void dictionary_query_InitResultState(unsigned);               /* 2049ede */
-void dictionary_query_InitHistoryView(native_dictionary_history_view *); /* 2049f2c */
-int dictionary_query_HistoryMessage(const char *);              /* 2049f58 */
-int dictionary_query_HistoryOpen(void);                         /* 2058b8c */
-unsigned dictionary_query_HistoryClose(void);                   /* 2058c5e */
-unsigned dictionary_query_HistoryPush(unsigned,unsigned);   /* 2058ce4 */
-unsigned dictionary_query_HistoryRead(unsigned,unsigned *,unsigned,unsigned); /* 20589cc */
 unsigned dictionary_query_SelectResult(int,native_dictionary_result_view *); /* 204efa8 */
-int dictionary_query_RunHistoryView(native_dictionary_history_view *); /* 204d7b8 */
 int dictionary_query_DeleteHistory(unsigned,unsigned);          /* 204adaa */
-int dictionary_query_RunViewer(unsigned,int);          /* 20484e0 */
 int dictionary_query_RunSearchView(int,native_dictionary_search *); /* 2044750 */
 int dictionary_query_RunSearchSelection(native_dictionary_search *); /* 204c05e */
 
-unsigned native_gui_GetSysPixelIndex(unsigned);
+#include "native_gui_text_calls.h"
 void native_gui_SetInstantPaint(unsigned);
-int native_gui_TextOutLen(int,int,int,const signed char *,int);
 #endif

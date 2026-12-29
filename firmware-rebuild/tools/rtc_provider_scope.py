@@ -6,11 +6,14 @@ def C_RTC_provider_targets(lookup):
     if len(lookup)!=3 or not all(present):raise ValueError('partial recovered RTC namespace')
     if lookup[0].get(GET)!=0x2004f34 or lookup[0].get(SET)!=0x2004ec0:
         raise ValueError('RTC factory ABI endpoints differ from fixed SDK input')
+    legacy=['native_rtc_read_calendar' in row for row in lookup]
+    if any(legacy) and not all(legacy):raise ValueError('partial legacy RTC alias namespace')
+    if lookup[0].get(WORDS)!=lookup[0][GET]:raise ValueError('RTC adapter must project the original getter')
     records=[]
     for index,row in enumerate(lookup):
-        if WORDS not in row or 'native_rtc_read_calendar'not in row or SET not in row:
+        if WORDS not in row or SET not in row:
             raise ValueError('recovered RTC lacks its typed FS word adapter or setter')
-        if row['native_rtc_read_calendar']!=row[WORDS]:raise ValueError('FS RTC alias bypasses its ordinary word adapter')
+        if legacy[index] and row['native_rtc_read_calendar']!=row[WORDS]:raise ValueError('FS RTC alias bypasses its ordinary word adapter')
         if index:
             if row[GET]==lookup[0][GET]or row[SET]==lookup[0][SET]or row[WORDS]==lookup[0][WORDS]:raise ValueError('recovered RTC endpoint still uses stock code')
             if row[GET]==row[WORDS]:raise ValueError('typed RTC and word-argument source contracts require distinct C definitions')

@@ -1,4 +1,4 @@
-/* Private original selector contracts. Draft, not a product selection. */
+/* Private selector interface shared by dictionary lookup and search. */
 #ifndef NATIVE_DICTIONARY_SOURCE_SELECTOR_H
 #define NATIVE_DICTIONARY_SOURCE_SELECTOR_H
 #include "native_dictionary_apps.h"
@@ -6,11 +6,11 @@
 #include "native_gui_image_area.h"
 int native_dictionary_SourceSelectorProc(int,int,unsigned,unsigned);
 void native_dictionary_BuildSourceSelector(volatile native_gui_main_create*);
-/* The native entry stores only R7.low8. Its raw word contract is shared
- * with the corrected private application declaration; SDK PFUN is unchanged. */
-int native_dictionary_SelectSource(int,unsigned);
+/* Both callers pass R7 as a word. The selector stores its low byte. */
+typedef int native_dictionary_select_call(int parent,unsigned raw_source);
+native_dictionary_select_call native_dictionary_SelectSource;
 /* Exact genuine SDK EmptyMessages@0x05C, distinct from ThrowAwayMessages. */
-unsigned native_gui_EmptyMessages(int);
+#include "native_gui_message_calls.h"
 /* Reuse the separately recovered Help provider; do not wrap its old entry. */
-void native_gui_Help(int,unsigned char*);
+#include "native_gui_help.h"
 #endif

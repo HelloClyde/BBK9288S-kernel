@@ -1,12 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Original key policy, population, row-output wrapper and byte conversion.
- * OPEN text engine is named and typed; no old implementation is called here.
+ * The list consumes a single row and ignores the text length result.
  */
+#include "native_dictionary_interaction_ram.h"
+#include "native_dictionary_panel_ram.h"
 #include "native_dictionary_key_list.h"
-#define LIST_CHILD DICT_WORD(0x22f6c94u)
-#define LIST_PAGE DICT_WORD(0x2387e50u)
+#include "native_dictionary_query_text.h"
+#define LIST_CHILD DICT_WORD(BBK_DICT_LIST(child))
+#define LIST_PAGE DICT_WORD(BBK_DICT_DIALOG_RAM(rows_per_page))
 static __attribute__((always_inline)) inline native_dictionary_lookup_view *list_view(void)
-{return(native_dictionary_lookup_view*)DICT_WORD(0x22f6c98u);}
+{return(native_dictionary_lookup_view*)DICT_WORD(BBK_DICT_LIST(lookup_view));}
 static __attribute__((always_inline)) inline int sum32(int a,int b)
 {return(int)((unsigned)a+(unsigned)b);}
 static __attribute__((always_inline)) inline int difference32(int a,int b)
@@ -19,10 +22,10 @@ void native_dictionary_HandleListKey(unsigned window,unsigned wp,unsigned lp)
 {
     unsigned key=(unsigned short)wp;
     if(key==1u || key==28u){
-        if(key==28u)DICT_BYTE(0x2387e54u)=1;
-        DICT_WORD(0x22f6d8cu)=0x10;
-        DICT_WORD(0x22f6d90u)=wp;
-        DICT_WORD(0x22f6d94u)=lp;
+        if(key==28u)DICT_BYTE(BBK_DICT_DIALOG_RAM(force))=1;
+        DICT_WORD(BBK_DICT_MODAL(message))=0x10;
+        DICT_WORD(BBK_DICT_MODAL(wp))=wp;
+        DICT_WORD(BBK_DICT_MODAL(lp))=lp;
         int selected=selection(0);
         list_view()->scroll=selected;
         (void)native_gui_PostMessage((int)window,0x66,0,0);
@@ -39,7 +42,7 @@ void native_dictionary_HandleListKey(unsigned window,unsigned wp,unsigned lp)
         if(absolute==(short)view->row_count){
             view->scroll=0;view->position=0;
             native_dictionary_PopulateList(window,0,0);
-            DICT_BYTE(0x2387e55u)=1;
+            DICT_BYTE(BBK_DICT_DIALOG_RAM(key_update))=1;
             return;
         }
         if((unsigned)next>=LIST_PAGE){
@@ -74,7 +77,7 @@ void native_dictionary_HandleListKey(unsigned window,unsigned wp,unsigned lp)
             }
             view=list_view();
             native_dictionary_PopulateList(window,view->position,view->scroll);
-            DICT_BYTE(0x2387e55u)=1;
+            DICT_BYTE(BBK_DICT_DIALOG_RAM(key_update))=1;
         }else if(selected!=0){
             list_view()->scroll=difference32(selected,1);
         }else{
@@ -109,7 +112,7 @@ void native_dictionary_HandleListKey(unsigned window,unsigned wp,unsigned lp)
 DICT_FN(native_dictionary_GetListRowText)
 unsigned char *native_dictionary_GetListRowText(unsigned char *destination,unsigned row)
 {
-    (void)dictionary_list_ReadText((int)row,destination,800,1);
+    (void)native_dictionary_ReadText((int)row,destination,800,1);
     return destination;
 }
 

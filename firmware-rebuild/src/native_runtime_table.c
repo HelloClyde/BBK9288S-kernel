@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Fixed CRTL ABI at 0200021C, cross-checked with SDK RelocationTable.h. */
 #include "native_runtime.h"
-typedef struct {
+typedef struct native_runtime_api {
     native_addr32(*malloc_entry)(unsigned);
     void(*free_entry)(native_addr32);
     native_addr32(*calloc_entry)(unsigned,unsigned);

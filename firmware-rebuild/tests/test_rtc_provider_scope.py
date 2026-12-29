@@ -13,6 +13,17 @@ class ProviderScopeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory()as out:
             with actual_RTC_bridges(guests,self.maps(),out)as rows:
                 self.assertEqual(len(rows),2);self.assertTrue(all(r['native_instruction_patches']==0 for r in rows))
+    def test_direct_calendar_adapter_and_malformed_projections(self):
+        direct=self.maps()
+        for row in direct:del row['native_rtc_read_calendar']
+        self.assertEqual(C_RTC_provider_targets(direct),C_RTC_provider_targets(self.maps()))
+        for kind in ('missing','collapsed','partial','original'):
+            rows=copy.deepcopy(direct)
+            if kind=='missing':del rows[1][WORDS]
+            elif kind=='collapsed':rows[2][WORDS]=rows[2][GET]
+            elif kind=='partial':rows[1]['native_rtc_read_calendar']=rows[1][WORDS]
+            else:rows[0][WORDS]+=2
+            with self.assertRaises(ValueError):C_RTC_provider_targets(rows)
     def test_partial_or_wrong_source_contract_is_rejected(self):
         for kind in ('missing','collapsed','stale'):
             rows=self.maps()

@@ -91,7 +91,7 @@ def _validate(guests,lookup):
             if r is None or (r['start'],r['end'],r['source'],r['return'])!=(start,end,filename,result):raise ValueError('Widget53 original range/C source/return differs: '+name)
         if not set(REQUIRED_C_PROVIDERS)<=table.keys():raise ValueError('Widget53 shared dependency closure incomplete')
         for alias,provider in(('native_gui_lifecycle_ToolbarProc','native_gui_toolbar_proc'),('native_gui_lifecycle_TreeViewProc','native_gui_treeview_proc')):
-            if spec['bindings'].get(alias)!=provider or lookup[i].get(alias)!=lookup[i][provider]:raise ValueError('class producer does not select actual C Widget callback')
+            if any(sym in spec[k] for sym in (alias,provider) for k in ('bindings','imports')) or alias in lookup[i] or not lookup[i].get(provider):raise ValueError('class producer does not select actual C Widget callback')
     validate_live_module_pair(guests[1:],[c['module']for c in contexts[1:]],lookup[1:])
     return contexts
 

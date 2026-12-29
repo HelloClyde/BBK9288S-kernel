@@ -8,7 +8,7 @@ void native_gui_GetTextExtent(int handle,const signed char *text,int length,T_GU
     volatile DC *dc=handle?(volatile DC*)(unsigned)handle:&native_gui_screen_dc;
     if(length<0)length=(int)native_runtime_strlen((unsigned)text);
     TextExtent measured;
-    native_gui_text_Measure(dc,(TextLogFont*)D32(dc,84),(const unsigned char*)text,length,&measured);
+    native_gui_text_Measure(dc,(TextLogFont*)D32(dc,BBK_DC_AT(font)),(const unsigned char*)text,length,&measured);
     output->cx=measured.width;output->cy=measured.height;
 }
 TEXT_FN(native_gui_DisabledTextOut)

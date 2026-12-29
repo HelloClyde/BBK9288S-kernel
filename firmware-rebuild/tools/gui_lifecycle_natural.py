@@ -15,7 +15,7 @@ def active_gui(g,n,index,spec,out,label):
    assigned.append({'name':name.decode(),'class_metadata':identifier});count+=1;node=U(g.remote,node+36)
  assert count==12
  assert g.run(n['native_gui_SetDesktopRect'],[0,0,159,239])[0]==1
- assert U(g.remote,int(spec['bindings']['native_gui_desk_private_dc'],0))!=0
+ assert U(g.remote,int(spec['fixed_RAM_objects']['native_gui_desk_private_dc']['address'],0))!=0
  snapshot(g,n,spec);return assigned
 def exercise(guests,lookup,out,spec):
  out=Path(out);out.mkdir(parents=True,exist_ok=True);records=[];counts=collections.Counter()

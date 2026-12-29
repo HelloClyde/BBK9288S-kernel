@@ -4,9 +4,9 @@ ME_FN(native_gui_multiedit_SetText)
 void native_gui_multiedit_SetText(int window,volatile NativeMultiEditState *state,const unsigned char *text,unsigned style)
 {
     int remaining=(int)native_runtime_strlen((unsigned)text),number=0;
-    volatile NativeMultiEditLine *line=(volatile NativeMultiEditLine*)native_runtime_malloc(1424);
+    volatile NativeMultiEditLine *line=(volatile NativeMultiEditLine*)native_runtime_malloc(sizeof(NativeMultiEditLine));
     ME_U(state,ME_HEAD)=(unsigned)line;if(!line)return;
-    ME_U(line,8)=0;line->next=0;ME_I(state,ME_WRAPPED_LINES)=0;
+    ME_U(line,ME_LINE_PREV)=0;line->next=0;ME_I(state,ME_WRAPPED_LINES)=0;
     while(remaining){
         int limit=remaining;if(limit>1000)limit=1000;
         int count=0;while(count<limit && text[count]!=10)count=add32(count,1);
@@ -24,14 +24,14 @@ void native_gui_multiedit_SetText(int window,volatile NativeMultiEditState *stat
         if(count<limit){text+=add32(count,1);remaining=sub32(remaining,1);}
         else text+=count;
         remaining=sub32(remaining,count);line->number=(unsigned)number;number=add32(number,1);
-        ME_I(line,4)=(int)native_runtime_strlen((unsigned)ME_TEXT(line));
-        if(!ME_I(line,4)){line->length=1;ME_I(line,1024)=0;ME_I(line,1028)=0;}
-        ME_I(state,ME_WRAPPED_LINES)=add32(ME_I(state,ME_WRAPPED_LINES),line->length);
-        ME_I(state,ME_TEXT_LENGTH)=add32(ME_I(state,ME_TEXT_LENGTH),ME_I(line,4));
+        ME_I(line,ME_LINE_BYTES)=(int)native_runtime_strlen((unsigned)ME_TEXT(line));
+        if(!ME_I(line,ME_LINE_BYTES)){line->wrapped_rows=1;ME_I(line,ME_BOUNDARIES)=0;ME_I(line,ME_SECOND_BOUNDARY)=0;}
+        ME_I(state,ME_WRAPPED_LINES)=add32(ME_I(state,ME_WRAPPED_LINES),line->wrapped_rows);
+        ME_I(state,ME_TEXT_LENGTH)=add32(ME_I(state,ME_TEXT_LENGTH),ME_I(line,ME_LINE_BYTES));
         if(ME_I(state,ME_TEXT_LENGTH)==ME_I(state,ME_LIMIT)){line->next=0;goto segment_done;}
-        volatile NativeMultiEditLine *next=(volatile NativeMultiEditLine*)native_runtime_malloc(1424);
+        volatile NativeMultiEditLine *next=(volatile NativeMultiEditLine*)native_runtime_malloc(sizeof(NativeMultiEditLine));
         line->next=(NativeMultiEditLine*)next;if(!next)goto allocation_failed;
-        ME_U(next,8)=(unsigned)line;next->next=0;line=next;
+        ME_U(next,ME_LINE_PREV)=(unsigned)line;next->next=0;line=next;
         if(remaining)continue;
 segment_done:
         if(remaining)goto final_segment;
@@ -47,21 +47,21 @@ final_segment:;
     int wanted=add32(trimmed,ME_I(state,ME_TEXT_LENGTH));
     if(wanted>=ME_I(state,ME_LIMIT)){
         int bytes=sub32(ME_I(state,ME_LIMIT),ME_I(state,ME_TEXT_LENGTH));
-        ME_I(line,4)=bytes;
-        if(sub32(bytes,2)>0 && text[bytes-2]==13)ME_I(line,4)=sub32(bytes,2);
-        else if(sub32(bytes,1)>0 && text[bytes-1]==10)ME_I(line,4)=sub32(bytes,1);
-        native_runtime_memcpy((unsigned)ME_TEXT(line),(unsigned)text,(unsigned)ME_I(line,4));
-        ME_TEXT(line)[ME_I(line,4)]=0;
+        ME_I(line,ME_LINE_BYTES)=bytes;
+        if(sub32(bytes,2)>0 && text[bytes-2]==13)ME_I(line,ME_LINE_BYTES)=sub32(bytes,2);
+        else if(sub32(bytes,1)>0 && text[bytes-1]==10)ME_I(line,ME_LINE_BYTES)=sub32(bytes,1);
+        native_runtime_memcpy((unsigned)ME_TEXT(line),(unsigned)text,(unsigned)ME_I(line,ME_LINE_BYTES));
+        ME_TEXT(line)[ME_I(line,ME_LINE_BYTES)]=0;
     }else{
         native_runtime_memcpy((unsigned)ME_TEXT(line),(unsigned)text,(unsigned)count);
         if(count>0 && ME_TEXT(line)[count-1]==13)ME_TEXT(line)[count-1]=0;
         else ME_TEXT(line)[count]=0;
-        ME_I(line,4)=(int)native_runtime_strlen((unsigned)ME_TEXT(line));line->next=0;
+        ME_I(line,ME_LINE_BYTES)=(int)native_runtime_strlen((unsigned)ME_TEXT(line));line->next=0;
     }
-    ME_I(state,ME_TEXT_LENGTH)=add32(ME_I(state,ME_TEXT_LENGTH),ME_I(line,4));
+    ME_I(state,ME_TEXT_LENGTH)=add32(ME_I(state,ME_TEXT_LENGTH),ME_I(line,ME_LINE_BYTES));
     if(ME_I(state,ME_TEXT_LENGTH)==sub32(ME_I(state,ME_LIMIT),1))ME_I(state,ME_TEXT_LENGTH)=ME_I(state,ME_LIMIT);
-    if(!ME_I(line,4)){line->length=1;ME_I(line,1024)=0;ME_I(line,1028)=0;}
-    ME_I(state,ME_WRAPPED_LINES)=add32(ME_I(state,ME_WRAPPED_LINES),line->length);
+    if(!ME_I(line,ME_LINE_BYTES)){line->wrapped_rows=1;ME_I(line,ME_BOUNDARIES)=0;ME_I(line,ME_SECOND_BOUNDARY)=0;}
+    ME_I(state,ME_WRAPPED_LINES)=add32(ME_I(state,ME_WRAPPED_LINES),line->wrapped_rows);
     line->number=(unsigned)number;number=add32(number,1);
 finished:
     ME_I(state,ME_LINES)=number;

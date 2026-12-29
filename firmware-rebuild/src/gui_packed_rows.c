@@ -1,5 +1,6 @@
 /* Packed row bit alignment and partial-byte merge. DMA submission is the
  * separately declared original hardware leaf, never a pixel-result fixture. */
+#include "native_gui_rom_views.h"
 #include "native_gui_packed_rows.h"
 #define S native_gui_row_state
 static inline u32 scratch_address(void){return (u32)&S.scratch[0];}
@@ -24,8 +25,8 @@ void native_gui_packed2_CopyRow(void)
         if(!tail)return;
         S.destination+=(u32)asr2(S.width);S.phase=tail*2;
         S.last_index=sub32(asr2(add32(S.width,3)),1);
-        u8 part=load_at(S.source,S.last_index)&native_gui_row_keep_high[S.phase];S.partial=part;
-        store_at(S.destination,0,(u8)((load_at(S.destination,0)&native_gui_row_keep_low[S.phase])|part));
+        u8 part=load_at(S.source,S.last_index)&GUI_ROW_KEEP_HIGH[S.phase];S.partial=part;
+        store_at(S.destination,0,(u8)((load_at(S.destination,0)&GUI_ROW_KEEP_LOW[S.phase])|part));
         return;
     }
     S.scratch_length=add32(asr2(add32(S.width,3)),2);
@@ -50,18 +51,18 @@ void native_gui_packed2_CopyRow(void)
     }
     S.destination=S.pixels+(u32)S.destination_offset;
     u32 first=scratch_address()+(u32)S.carry;
-    u8 part=load_at(first,0)&native_gui_row_keep_low[S.phase];store_at(first,0,part);
-    store_at(first,0,(u8)((load_at(S.destination,0)&native_gui_row_keep_high[S.phase])|part));
+    u8 part=load_at(first,0)&GUI_ROW_KEEP_LOW[S.phase];store_at(first,0,part);
+    store_at(first,0,(u8)((load_at(S.destination,0)&GUI_ROW_KEEP_HIGH[S.phase])|part));
     int edge=(int)((u32)sub32(S.width,1)*2u);
     if(edge>=S.shift)S.last_index=add32(S.carry,add32(edge,S.phase)/8);
     else S.last_index=S.carry;
     S.phase=8-((add32(S.x,S.width)&3)*2);
     if(S.phase!=8){
         int bits=8-S.phase;
-        S.partial=load_at(scratch_address(),S.last_index)&native_gui_row_keep_high[bits];
+        S.partial=load_at(scratch_address(),S.last_index)&GUI_ROW_KEEP_HIGH[bits];
         pitch=(int)native_gui_fb_read_width/4;
         S.destination=S.pixels+(u32)pitch*(u32)(int)S.y+(u32)asr2(sub32(add32(S.x,S.width),1));
-        S.partial=(u8)((load_at(S.destination,0)&native_gui_row_keep_low[bits])|S.partial);
+        S.partial=(u8)((load_at(S.destination,0)&GUI_ROW_KEEP_LOW[bits])|S.partial);
         store_at(scratch_address(),S.last_index,S.partial);
     }
     S.destination=S.pixels+(u32)S.destination_offset;
@@ -98,13 +99,22 @@ void native_gui_fb2_DrawVLine(volatile GC *gc,int x,int y,int height,unsigned co
     int end=add32(y,height);
     for(;y<end;y=add32(y,1))native_gui_fb2_DrawPixel(gc,x,y,color&3u);
 }
-typedef void (*HLine)(volatile GC*,int,int,int,unsigned);
 FN(native_gui_gc_FillRect)
 void native_gui_gc_FillRect(volatile GC *gc,int x,int y,int width,int height,unsigned color)
 {
     u32 remaining=(u32)height;
     while(remaining){
-        HLine draw=(HLine)(*(volatile u32*)((volatile u8*)gc+116));
+        RawAxis draw=gc->draw_hline;
         draw(gc,x,y,width,color);y=add32(y,1);--remaining;
     }
 }
+
+/* Existing GUI initialization owns all writes, including cold startup. */
+__attribute__((used,aligned(4),section(".bss.native_gui_row_state")))
+__typeof__(native_gui_row_state) native_gui_row_state;
+_Static_assert(sizeof(native_gui_row_state)==140,"native_gui_row_state RAM extent");
+
+/* Fixed uninitialized storage. Only existing GUI routines write it. */
+__attribute__((used,aligned(4),section(".bss.native_gui_fb_shadow_enabled")))
+__typeof__(native_gui_fb_shadow_enabled) native_gui_fb_shadow_enabled;
+_Static_assert(sizeof(native_gui_fb_shadow_enabled)==4,"native_gui_fb_shadow_enabled RAM extent");

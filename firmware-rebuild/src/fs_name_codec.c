@@ -2,6 +2,7 @@
  * Complete OEM/UCS2 pair conversion and directory-name presentation service.
  * The NLS arrays are typed immutable ROM data, never retained code providers.
  */
+#include "native_fs_directory_records.h"
 #include "fs_name_abi.h"
 FN(native_fs_oem_to_ucs)
 unsigned native_fs_oem_to_ucs(unsigned input)
@@ -66,9 +67,9 @@ void native_fs_short_name_to_text(const fn_u8 *entry,fn_u8 *output)
         while(index<=7 && B(entry+index)!=' ');
     }
     OUT(output+used)='.';++used;index=0;
-    if(B(entry+8)!=' '){
-        do{OUT(output+used)=B(entry+8+index);++index;++used;}
-        while(index<=2 && B(entry+8+index)!=' ');
+    if(B(entry+FS_SHORT(extension))!=' '){
+        do{OUT(output+used)=B(entry+FS_SHORT(extension)+index);++index;++used;}
+        while(index<=2 && B(entry+FS_SHORT(extension)+index)!=' ');
     }
     if(B(output+used-1)=='.')OUT(output+used-1)=0;
     else OUT(output+used)=0;

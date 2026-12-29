@@ -2,6 +2,7 @@
  * Draft: ordinary paths retain original ordering; safety recovery branches
  * are candidates pending their separately recorded native prefix oracle.
  */
+#include "native_fault_alarm_rom.h"
 #include "alarm_service_abi.h"
 AL_FN(native_alarm_WriteDefaults)
 int native_alarm_WriteDefaults(void)
@@ -12,14 +13,14 @@ int native_alarm_WriteDefaults(void)
     native_runtime_memset(AL_ADDR(&record),0,sizeof(record));
     record.date.year=2006;record.date.month=5;record.date.day=1;
     record.time.dayfrom1900=(unsigned short)((unsigned)native_alarm_DaysFromOrigin(2006,5,1)+0x6937u);
-    record.label[0]=*(const volatile unsigned char*)0x221dd9cu;
+    record.label[0]=*(const volatile unsigned char*)BBK_ALARM_FIELD(empty);
     native_runtime_memcpy(AL_ADDR(record.path),AL_ADDR(AL_DEFAULT_LABEL),9);
     unsigned buffer=native_runtime_malloc(AL_FILE_BYTES);if(!buffer)return 0;
     native_runtime_memset(buffer,0,AL_FILE_BYTES);
     for(unsigned i=0;i<5;++i)native_runtime_memcpy(buffer+200u+i*228u,AL_ADDR(&record),228);
     _Alignas(4) time_settings_rtc_time daily={0,0,0,0xc0,0,0};
     for(unsigned i=0;i<3;++i)native_runtime_memcpy(buffer+1500u+i*8u,AL_ADDR(&daily),8);
-    native_fs_mkdir((const char*)0x221ddacu);native_fs_mkdir((const char*)0x221ddb4u);
+    native_fs_mkdir((const char*)BBK_ALARM_FIELD(root));native_fs_mkdir((const char*)BBK_ALARM_FIELD(config_dir));
     struct u_FAT_FILE *file=native_fs_fopen(AL_PATH,AL_MODE_WB);unsigned long written=0;
     if(file){native_fs_fseek(file,0,0);written=native_fs_fwrite((const void*)buffer,AL_FILE_BYTES,1,file);native_fs_fclose(file);}
     native_runtime_free(buffer);return written!=0;

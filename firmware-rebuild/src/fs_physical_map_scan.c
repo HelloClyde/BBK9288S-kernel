@@ -1,18 +1,15 @@
+#include "native_fs_physical_state.h"
+#include "native_fs_block_maps.h"
+#include "usb_ram.h"
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Complete original MapScan283. Every protocol call uses the freshly loaded
  * actual typed RAM slot. No old code addresses, result fixtures or FP casts. */
 #include "native_fs_physical_init.h"
 #define MAP_FN(n) __attribute__((noinline,used,section(".c_" #n)))
-#define MW(a) (*(volatile unsigned *)(a))
-#define MH(a) (*(volatile unsigned short *)(a))
-#define MB(a) (*(volatile unsigned char *)(a))
-#define MOPS (*(volatile native_fs_nand_operations *)0x2308b90u)
-#define PHYSICAL(b) (*(volatile unsigned short *)(MW(0x23918d0u)+((b)<<1)))
-#define LOGICAL(encoded) (*(volatile unsigned short *)(MW(0x23918ccu)+((encoded)&0xfffeu)))
-#define opaque_original_data_at2234794 ((const unsigned char *)0x2234794u)
+#include "native_media_rom.h"
 static __attribute__((always_inline)) inline unsigned first_sector(unsigned block)
 {
-    unsigned shift=MB(0x2308bc0u)&31u;
+    unsigned shift=FS_SLOT(geometry).sector_shift_low&31u;
     /* STD register shifts only encode <=8 faithfully; match original chunks. */
     while(shift>8u){block<<=8;shift-=8u;}
     return block<<shift;
@@ -20,89 +17,93 @@ static __attribute__((always_inline)) inline unsigned first_sector(unsigned bloc
 MAP_FN(native_fs_ScanPhysicalMap)
 int native_fs_ScanPhysicalMap(void)
 {
+    /* Shared with the volume layer. Cache the slot address only. */
+    volatile unsigned *const sector_count=&FS_SLOT(device_sectors);
     native_fs_map_scan_frame f;
-    f.free_blocks=0;f.mapped_blocks=0;MW(0x2308bd8u)=0;
-    unsigned length=MW(0x2308bc8u)<<1;
-    (void)native_runtime_memset(MW(0x23918d0u),0,length);
-    length=MW(0x2308bc8u)<<1;
-    (void)native_runtime_memset(MW(0x23918ccu),f.free_blocks,length);
-    unsigned block=MW(0x2308bccu);
-    while(block<=MW(0x2308bd0u)){
-        native_fs_nand_block_proc block_fn=MOPS.check_bad;
-        if(block_fn(block)!=0){PHYSICAL(block)=0xffee;++block;continue;}
+    f.free_blocks=0;f.mapped_blocks=0;*sector_count=0;
+    unsigned length=FS_SLOT(geometry).block_limit<<1;
+    (void)native_runtime_memset((unsigned)FS_REVERSE_MAP,0,length);
+    length=FS_SLOT(geometry).block_limit<<1;
+    (void)native_runtime_memset((unsigned)FS_FORWARD_MAP,f.free_blocks,length);
+    unsigned block=FS_SLOT(geometry).first_block;
+    while(block<=FS_SLOT(geometry).last_block){
+        native_fs_nand_block_proc block_fn=FS_SLOT(ops).check_bad;
+        if(block_fn(block)!=0){FS_PHYSICAL_SLOT(block)=FS_BLOCK_REJECTED;++block;continue;}
         f.first_sector=first_sector(block);
-        native_fs_nand_read_proc read_fn=MOPS.read_spare;
-        if(read_fn(f.first_sector,f.spare)!=0){PHYSICAL(block)=0xffee;++block;continue;}
-        unsigned encoded=(unsigned)f.spare[6]|((unsigned)f.spare[7]<<8);
-        unsigned mirror=(unsigned)f.spare[11]|((unsigned)f.spare[12]<<8);
-        if(encoded!=mirror || f.spare[3]!=255u || f.spare[4]!=255u){
-            PHYSICAL(block)=0xffee;++block;continue;
+        native_fs_nand_read_proc read_fn=FS_SLOT(ops).read_spare;
+        if(read_fn(f.first_sector,f.spare)!=0){FS_PHYSICAL_SLOT(block)=FS_BLOCK_REJECTED;++block;continue;}
+        unsigned encoded=(unsigned)f.record.mapping.low|((unsigned)f.record.mapping.high<<8);
+        unsigned mirror=(unsigned)f.record.mirror.low|((unsigned)f.record.mirror.high<<8);
+        if(encoded!=mirror || f.record.scan_guard[0]!=255u || f.record.scan_guard[1]!=255u){
+            FS_PHYSICAL_SLOT(block)=FS_BLOCK_REJECTED;++block;continue;
         }
-        PHYSICAL(block)=(unsigned short)encoded;
-        if(encoded==0xffffu){++f.free_blocks;++block;continue;}
+        FS_PHYSICAL_SLOT(block)=(unsigned short)encoded;
+        if(encoded==FS_BLOCK_FREE){++f.free_blocks;++block;continue;}
         if(native_fs_CheckBlockParity(encoded)!=0){
-            block_fn=MOPS.erase_block;
+            block_fn=FS_SLOT(ops).erase_block;
             int erase_result=block_fn(block);
             if(erase_result==0){
-                block_fn=MOPS.check_blank;
-                if(block_fn(block)==0){PHYSICAL(block)=0xffff;++f.free_blocks;++block;continue;}
-                PHYSICAL(block)=0xffee;
+                block_fn=FS_SLOT(ops).check_blank;
+                if(block_fn(block)==0){FS_PHYSICAL_SLOT(block)=FS_BLOCK_FREE;++f.free_blocks;++block;continue;}
+                FS_PHYSICAL_SLOT(block)=FS_BLOCK_REJECTED;
             }
             /* Original failure branch writes marker first only after a
              * successful erase followed by failed blank check. The other
              * branch programs spare first; the calls can observe this map. */
-            (void)native_runtime_memset((unsigned)f.spare,0,16);
-            native_fs_nand_program_proc reject_fn=MOPS.program_spare;
+            (void)native_runtime_memset((unsigned)f.spare,0,sizeof(f.record));
+            native_fs_nand_program_proc reject_fn=FS_SLOT(ops).program_spare;
             (void)reject_fn(f.first_sector,f.spare);
-            if(erase_result!=0)PHYSICAL(block)=0xffee;
+            if(erase_result!=0)FS_PHYSICAL_SLOT(block)=FS_BLOCK_REJECTED;
             ++block;continue;
         }
-        if(encoded==0xffeeu){++block;continue;}
-        if(LOGICAL(encoded)==0){LOGICAL(encoded)=(unsigned short)block;++f.mapped_blocks;++block;continue;}
+        if(encoded==FS_BLOCK_REJECTED){++block;continue;}
+        if(FS_PARITY_SLOT(encoded)==0){FS_PARITY_SLOT(encoded)=(unsigned short)block;++f.mapped_blocks;++block;continue;}
         unsigned offset=0,damaged=0;
-        while(offset<MW(0x2308bbcu)){
-            read_fn=MOPS.read_spare;
+        while(offset<FS_SLOT(geometry).sectors_per_block){
+            read_fn=FS_SLOT(ops).read_spare;
             (void)read_fn(f.first_sector+offset,f.spare);
-            unsigned flag=f.spare[1];
+            unsigned flag=f.record.page_state;
             if(flag!=255u && flag!=0){damaged=1;break;}
             ++offset;
         }
         unsigned reclaim;
         if(damaged)reclaim=block;
-        else{reclaim=LOGICAL(encoded);LOGICAL(encoded)=(unsigned short)block;}
-        block_fn=MOPS.erase_block;
-        if(block_fn(reclaim)==0){PHYSICAL(reclaim)=0xffff;++f.free_blocks;++block;continue;}
-        (void)native_runtime_memset((unsigned)f.spare,0,16);
-        native_fs_nand_program_proc program_fn=MOPS.program_spare;
+        else{reclaim=FS_PARITY_SLOT(encoded);FS_PARITY_SLOT(encoded)=(unsigned short)block;}
+        block_fn=FS_SLOT(ops).erase_block;
+        if(block_fn(reclaim)==0){FS_PHYSICAL_SLOT(reclaim)=FS_BLOCK_FREE;++f.free_blocks;++block;continue;}
+        (void)native_runtime_memset((unsigned)f.spare,0,sizeof(f.record));
+        native_fs_nand_program_proc program_fn=FS_SLOT(ops).program_spare;
         unsigned sector=first_sector(reclaim);
         (void)program_fn(sector,f.spare);
-        PHYSICAL(reclaim)=0xffee;++block;
+        FS_PHYSICAL_SLOT(reclaim)=FS_BLOCK_REJECTED;++block;
     }
-    MH(0x2308bdcu)=(unsigned short)MH(0x2308bccu);
-    unsigned cursor=MW(0x2308bd0u);
-    if(cursor>=MW(0x2308bccu)){
-        if(PHYSICAL(cursor)!=0xffffu){
+    FS_SLOT(cursor)=(unsigned short)FS_SLOT(geometry).first_block_low;
+    unsigned cursor=FS_SLOT(geometry).last_block;
+    if(cursor>=FS_SLOT(geometry).first_block){
+        if(FS_PHYSICAL_SLOT(cursor)!=FS_BLOCK_FREE){
             --cursor;
-            while(cursor>=MW(0x2308bccu)){
-                unsigned value=PHYSICAL(cursor);
+            while(cursor>=FS_SLOT(geometry).first_block){
+                unsigned value=FS_PHYSICAL_SLOT(cursor);
                 --cursor; /* JRNE.D delay, also on equality. */
-                if(value==0xffffu){++cursor;break;}
+                if(value==FS_BLOCK_FREE){++cursor;break;}
             }
         }
-        while(cursor>=MW(0x2308bccu)){
-            unsigned value=PHYSICAL(cursor);
+        while(cursor>=FS_SLOT(geometry).first_block){
+            unsigned value=FS_PHYSICAL_SLOT(cursor);
             --cursor; /* JRUGT.D delay, also on final non-marker. */
-            if(value<=0xffedu){++cursor;MH(0x2308bdcu)=(unsigned short)(cursor+1u);break;}
+            if(value<=(FS_BLOCK_REJECTED-1u)){++cursor;FS_SLOT(cursor)=(unsigned short)(cursor+1u);break;}
         }
     }
     unsigned total=f.mapped_blocks+f.free_blocks;
-    MW(0x2308bd8u)=total;
-    if(total>39u)MW(0x2308bd8u)=total-40u;
-    unsigned capacity=MW(0x2308bd8u);
-    capacity=first_sector(capacity);MW(0x2308bd8u)=capacity;
-    MW(0x2308bf8u)=0;MW(0x2308bfcu)=512;MW(0x2308c00u)=capacity;
-    /* Ordinary readonly data, not code. Exact extent/indirect consumers of
-     * this legacy data pointer are explicitly OPEN; no guessed copy is made. */
-    MW(0x2308c04u)=(unsigned)opaque_original_data_at2234794;
+    *sector_count=total;
+    if(total>39u)*sector_count=total-40u;
+    unsigned capacity=*sector_count;
+    capacity=first_sector(capacity);*sector_count=capacity;
+    native_usb_storage_device=0;
+    native_usb_media_sector_size=512;
+    USB_DEVICE.media_capacity=capacity;
+    /* Only the address is passed on. The record following the geometry
+     * table is four bytes long, with no proven reader or payload format. */
+    USB_DEVICE.media_table=(unsigned)native_scan_anchor_bytes;
     return 0;
 }

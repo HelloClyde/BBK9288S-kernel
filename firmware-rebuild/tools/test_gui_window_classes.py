@@ -53,9 +53,19 @@ def w(n):
     return struct.pack('<I', n & 4294967295)
 
 def _bootstrap_targets(mapping, stage, native_table):
-    """Bind the same widget boundary fixture to each actual C placement."""
-    return [mapping.get('native_gui_class_widget_' + stage + '_' + str(no), native)
-            for no, native in enumerate(native_table)]
+    """Prefer the exact registered C function. Legacy partial profiles may have aliases."""
+    kinds=('static','button','edit','progressbar','listbox','multiedit','toolbar','combobox','treeview','gif')
+    action={'init':'register','end':'unregister'}[stage]
+    if len(native_table)!=len(kinds):
+        raise ValueError('window class fixture count')
+    result=[]
+    for i,(kind,native) in enumerate(zip(kinds,native_table)):
+        name='native_gui_'+kind+'_'+action
+        alias='native_gui_class_widget_'+stage+'_'+str(i)
+        if alias in mapping and name in mapping and mapping[alias]!=mapping[name]:
+            raise ValueError('inconsistent class binding '+name)
+        result.append(mapping.get(name,mapping.get(alias,native)))
+    return result
 
 def cstr(s):
     return s.encode('latin1') + b'\x00'

@@ -20,6 +20,5 @@ _Static_assert(sizeof(native_fs_device_format_frame)==544 &&
  "original local544; callback and data are distinct live objects");
 _Static_assert(__builtin_types_compatible_p(__typeof__(&native_fs_device_format),
  int (*)(ft_progress_callback)),"actual private format callback ABI");
-unsigned native_runtime_signed_divide(unsigned,unsigned);
-int native_fs_device_format(ft_progress_callback);
+#include "native_runtime_integer.h"
 #endif

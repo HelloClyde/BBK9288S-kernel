@@ -1,5 +1,6 @@
 /* Damage propagation before/after layer changes; callbacks retain real C. */
 #include "desktop_abi.h"
+#include "native_window_fields.h"
 FN(native_gui_desk_RedrawRects)
 unsigned native_gui_desk_RedrawRects(u32 window,const volatile Rect *damage,const volatile Rect *outer,const volatile Rect *client)
 {
@@ -29,7 +30,7 @@ unsigned native_gui_desk_InvalidateCovered(const volatile ZList *list,u32 target
         if(DRAWABLE(other)){
             Rect outer,intersection;native_gui_internal_OuterRectToScreen(other,&outer);
             if(native_gui_IntersectRect(&intersection,damage,&outer)){
-                volatile ClipState *state=(void*)W32(node->window,96);native_gui_SubtractClipRect(&state->region,damage);state->version=state->version+1;
+                volatile ClipState *state=(void*)GUI_WINDOW_WORD(node->window,visible_clip);native_gui_SubtractClipRect(&state->region,damage);state->version=state->version+1;
                 native_gui_desk_ScreenRectToClient(target,&intersection,&intersection);native_gui_internal_InvalidateRect(target,&intersection,1);changed=1;
             }
         }
@@ -58,7 +59,7 @@ void native_gui_desk_RebuildLower(const volatile ZList *list,u32 window,const vo
             Rect outer,local;native_gui_internal_OuterRectToScreen(other,&outer);native_gui_internal_SetWindowVisible(other,&outer);
             if(list==&native_gui_z_topmost)native_gui_internal_SubtractHigherWindows(&native_gui_z_topmost,other);
             else{native_gui_internal_SubtractAllWindows(&native_gui_z_topmost,other);native_gui_internal_SubtractHigherWindows(&native_gui_z_normal,other);}
-            volatile ClipState *state=(void*)W32(other,96);state->version=state->version+1;
+            volatile ClipState *state=(void*)GUI_WINDOW_WORD(other,visible_clip);state->version=state->version+1;
             if(native_gui_IntersectRect(&outer,damage,&outer)){
                 native_gui_desk_ScreenRectToOuter(other,&outer,&local);native_gui_SendMessage(other,0xb2,0,(u32)&local);
                 native_gui_desk_ScreenRectToClient(other,&outer,&local);native_gui_InvalidateRect(other,&local,1);
@@ -74,7 +75,7 @@ void native_gui_desk_RebuildNormal(const volatile ZList *list,const volatile Rec
         if(DRAWABLE(window)){
             Rect outer,local;native_gui_internal_OuterRectToScreen(window,&outer);native_gui_internal_SetWindowVisible(window,&outer);
             native_gui_internal_SubtractAllWindows(&native_gui_z_topmost,window);native_gui_internal_SubtractHigherWindows(&native_gui_z_normal,window);
-            volatile ClipState *state=(void*)W32(window,96);state->version=state->version+1;
+            volatile ClipState *state=(void*)GUI_WINDOW_WORD(window,visible_clip);state->version=state->version+1;
             if(native_gui_IntersectRect(&outer,damage,&outer)){
                 native_gui_desk_ScreenRectToOuter(window,&outer,&local);native_gui_SendMessage(window,0xb2,0,(u32)&local);
                 native_gui_desk_ScreenRectToClient(window,&outer,&local);native_gui_InvalidateRect(window,&local,1);

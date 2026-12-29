@@ -33,7 +33,12 @@ def validate(guests,lookup):
         if recovered_fill:
             fill=functions['native_gui_FillBox']
             if (fill['start'],fill['end'],fill['source'],fill['return'])!=('0x201d29a','0x201d4dc','gui_fillbox.c','void'):raise ValueError('unexpected actual FillBox contract')
-            if 'time_backend_FillBox' in spec['imports'] or spec['bindings'].get('time_backend_FillBox')!='native_gui_FillBox':raise ValueError('Time must bind the actual FillBox C provider')
+            # Current time controls call FillBox directly. Older profiles may
+            # still publish a private alias at the same provider address.
+            alias='time_backend_FillBox'
+            if alias in spec['imports'] or alias in functions:raise ValueError('Time must use the recovered FillBox provider')
+            if alias in spec['bindings'] and spec['bindings'][alias]!='native_gui_FillBox':raise ValueError('wrong Time FillBox binding')
+            if alias in lookup[i] and lookup[i][alias]!=lookup[i].get('native_gui_FillBox'):raise ValueError('Time FillBox alias mismatch')
             providers=providers+('native_gui_FillBox','native_gui_gal_FillRect','native_gui_gc_FillRect','native_gui_fb2_DrawHLine','native_gui_packed2_SolidRow')
             if not set(providers)<=functions.keys():raise ValueError('incomplete actual Time/FillBox rendering closure')
         else:
@@ -47,7 +52,7 @@ def validate(guests,lookup):
                 module=inputs['module'];base=int(module['address'],16);end=base+module['bytes']
                 if lookup[i][name]!=int(module['symbols'][name],16)or not base<=lookup[i][name]<end:raise ValueError('C provider does not match actual module '+name)
                 if lookup[i][name]==lookup[0][name]:raise ValueError('old body retained in C namespace '+name)
-        palette=int(spec['bindings']['native_gui_system_pixels'],16);ranges=FIXED_RANGES+((palette,68),)
+        palette=int(spec['fixed_RAM_objects']['native_gui_system_pixels']['address'],16);ranges=FIXED_RANGES+((palette,68),)
         if i and any(base<at+size and at<end for at,size in ranges):raise ValueError('text fixture overlaps the actual module')
         if len(spec.get('ROM_font_operation_slots',[]))!=29:raise ValueError('text requires exact29 typed font fields')
         all_inputs.append((inputs,ranges))

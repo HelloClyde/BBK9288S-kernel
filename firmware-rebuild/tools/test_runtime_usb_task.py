@@ -389,7 +389,7 @@ def _exercise(guests,lookup,out,quick=False):
                         v[19]=0x1234abcd;v[20]=0xdcba4321;v[17]^=15
                     return result,event
                 return call
-            handlers={0x2081e62:block('read'),0x2081ec0:block('write')};observers={}
+            handlers={lookup[i]['native_fs_block_read']:block('read'),lookup[i]['native_fs_block_write']:block('write')};observers={}
             if tick:
                 def clock(r,v):
                     # A hardware timer event, while the real predicate still executes.
@@ -479,7 +479,7 @@ def _exercise_task_context(guests,lookup,out):
             bus=UsbBus(r,[],True,True);bus.windows.extend([(0x40200,bytearray(r.read(0x40200,256))),(0x300f20,bytearray(r.read(0x300f20,32)))]);bus.start()
             v=[0x13579bdf^i*0x01010101 for i in range(21)];v[15]=0;v[16]=lookup[index][name];v[17]=0x10;v[18]=STACK;r.setregs(v)
             wait=lookup[index]['native_ros_twai_flg'];sched=lookup[index]['native_ros_schedule'];tick=lookup[index]['native_usb_tick_expired'];stops={wait,sched,OTHERSTOP};dynamic={};events=[];waits=[];schedules={};blocks=0;before_irq=None;tick_before=None;tick_done=False;subject_returned=False
-            backend_addresses=[0x2081e62,0x2081ec0]
+            backend_addresses=[lookup[index][k]for k in ('native_fs_block_read','native_fs_block_write')]
             if mode=='flush':stops.update(backend_addresses)
             if mode=='remote-wakeup':stops.add(tick)
             for pc in stops:assert r.command(f'Z0,{pc:x},2')=='OK'
@@ -492,7 +492,7 @@ def _exercise_task_context(guests,lookup,out):
                     answer=r.command('c');assert answer.startswith(('T05','S05')),answer;after=r.regs();pc=after[16]
                     if'awatch:'in answer:bus.after(after,answer);continue
                     if pc in backend_addresses:
-                        assert pc==0x2081e62;args=list(after[6:10]);assert args[0]==0 and args[2]==1 and 20<=args[1]<=23
+                        assert pc==backend_addresses[0];args=list(after[6:10]);assert args[0]==0 and args[2]==1 and 20<=args[1]<=23
                         result=-1 if args[1]==23 else 0
                         if not result:r.write(args[3],bytes((args[1]*17+j)&255 for j in range(512)))
                         after[4]=result&0xffffffff;after[16]=RET;r.setregs(after);events.append({'kind':'logical-block-read','args':args,'return':result,'real_FS_cache_algorithms_executed':True});continue
@@ -706,7 +706,7 @@ def _exercise_IRQ_PSR(guests,lookup,out):
                         regs[19]=0xab987654;regs[20]=0x12345678;regs[17]^=15
                         return 0,{'physical-block-write':args,'all_caller_scratch_and_ALR_AHR_clobbered':True}
                     try:
-                        _,events,_,regs=invoke(g,lookup[index][name],[],{0x2081ec0:write_block},{},bus,irq=True,saved_psr=high|ccr)
+                        _,events,_,regs=invoke(g,lookup[index][name],[],{lookup[index]['native_fs_block_write']:write_block},{},bus,irq=True,saved_psr=high|ccr)
                         results.append({'events':events,'full_PSR':regs[17],'RAM':r.read(RAM,RAMSIZE).hex(),'ROS':r.read(G,GS).hex(),'ports':r.read(0x1000000,256).hex(),'soc':r.read(0x40200,256).hex(),'register_fixture':r.read(REG,REGSIZE).hex()})
                     except BaseException as error:
                         (out/'IRQ-PSR-first-failure.json').write_text(json.dumps({'name':name,'target_psr':hex(high|ccr),'implementation':index,'error':repr(error)},indent=2)+'\n');raise

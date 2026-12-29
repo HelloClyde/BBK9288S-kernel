@@ -2,6 +2,7 @@
  * These are raw binary32/64 words through the recovered private soft ABI.
  * Sampling, screen drawing, busy waits and standby are separate open entries.
  */
+#include "native_retained_ram.h"
 #include "native_input_calibration.h"
 static __attribute__((always_inline)) inline unsigned half(unsigned value)
 {
@@ -39,9 +40,17 @@ unsigned native_input_ComputeCalibration(const volatile native_input_sample *poi
     if(native_soft_float_compare_wrapper_4(y_scale,0x41b00000u)<0)return 0;
     native_input_CalibrationScaleX=x_scale;
     native_input_CalibrationScaleY=y_scale;
-    native_input_BootScaleX=x_scale;
-    native_input_BootScaleY=y_scale;
-    native_input_BootOriginX=points[1].x;
-    native_input_BootOriginY=points[1].y;
+    BBK_RETAINED.touch_scale_x_bits=x_scale;
+    BBK_RETAINED.touch_scale_y_bits=y_scale;
+    BBK_RETAINED.touch_origin_x=points[1].x;
+    BBK_RETAINED.touch_origin_y=points[1].y;
     return 1;
 }
+
+/* Fixed uninitialized storage. Only existing GUI routines write it. */
+__attribute__((used,aligned(4),section(".bss.native_input_CalibrationScaleX")))
+__typeof__(native_input_CalibrationScaleX) native_input_CalibrationScaleX;
+_Static_assert(sizeof(native_input_CalibrationScaleX)==4,"native_input_CalibrationScaleX RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_input_CalibrationScaleY")))
+__typeof__(native_input_CalibrationScaleY) native_input_CalibrationScaleY;
+_Static_assert(sizeof(native_input_CalibrationScaleY)==4,"native_input_CalibrationScaleY RAM extent");

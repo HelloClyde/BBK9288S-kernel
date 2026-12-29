@@ -198,7 +198,7 @@ def exercise(guests, lookup, out):
                 assert val == 1
                 remote.write(FORWARD + 16, word(v[6] ^ 305419896))
                 return (reply, {'kind': 'WindowChanged', 'args': [v[6]], 'instant_paint': val})
-            handlers = {lookup[i].get('native_gui_desktop_proc', DESKTOP): callback, CALLBACK: callback, lookup[i].get('native_gui_backend_GetMenu', HOOKS['GetMenu']): get_menu, lookup[i].get('native_gui_backend_GetMenuItem', HOOKS['GetMenuItem']): get_item, lookup[i].get('native_gui_backend_GetMenuItemRect', HOOKS['GetMenuItemRect']): get_rect, lookup[i].get('native_gui_backend_ClientToScreen', HOOKS['ClientToScreen']): screen, lookup[i].get('native_gui_backend_GetMetric', HOOKS['GetMetric']): get_metric, lookup[i].get('native_gui_backend_SetMenuItemState', HOOKS['SetMenuItemState']): set_state, lookup[i].get('native_gui_backend_WindowChanged', HOOKS['WindowChanged']): changed}
+            handlers = {lookup[i].get('native_gui_desktop_proc', DESKTOP): callback, CALLBACK: callback, lookup[i].get('native_gui_GetMenu', HOOKS['GetMenu']): get_menu, lookup[i].get('native_gui_GetSubMenu', HOOKS['GetMenuItem']): get_item, lookup[i].get('native_gui_GetMenuBarItemRect', HOOKS['GetMenuItemRect']): get_rect, lookup[i].get('native_gui_WindowToScreen', HOOKS['ClientToScreen']): screen, lookup[i].get('native_gui_messagebox_GetMainWinMetrics', HOOKS['GetMetric']): get_metric, lookup[i].get('native_gui_HiliteMenuBarItem', HOOKS['SetMenuItemState']): set_state, lookup[i].get('native_gui_BlinkCaret', HOOKS['WindowChanged']): changed}
             if i:
 
                 def legacy_forbidden(remote, v):

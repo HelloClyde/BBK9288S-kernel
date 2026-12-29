@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 - original soft arithmetic bit policy. */
 #include "native_runtime_soft.h"
+#include "native_runtime_flags.h"
 
 static __attribute__((always_inline)) inline sf_u32 sum_flags(sf_u32 a,sf_u32 b,sf_u32 *flags)
-{*flags=sf_add_flags(*flags,a,b);return a+b;}
+{*flags=c33_psr_add(*flags,a,b);return a+b;}
 static __attribute__((always_inline)) inline sf_u32 difference_flags(sf_u32 a,sf_u32 b,sf_u32 *flags)
-{*flags=sf_sub_flags(*flags,a,b);return a-b;}
+{*flags=c33_psr_sub(*flags,a,b);return a-b;}
 static __attribute__((always_inline)) inline void compare_flags(sf_u32 a,sf_u32 b,sf_u32 *flags)
-{*flags=sf_sub_flags(*flags,a,b);}
+{*flags=c33_psr_sub(*flags,a,b);}
 
 typedef struct {sf_u32 low,high;} double_words;
 static __attribute__((always_inline)) inline double_words pair_right(double_words x,unsigned shift)
@@ -173,7 +174,7 @@ SF_CPU_ENTRY(native_soft_double_add,sf_u64,(sf_u64 left,sf_u64 right))
 SF_BODY(native_soft_double_sub)
 {
     sf_u32 right=f->r9^0x80000000u;
-    f->r9=right;f->psr=sf_nz_flags(f->psr,right);double_add_policy(f);
+    f->r9=right;f->psr=c33_psr_logic(f->psr,right);double_add_policy(f);
 }
 SF_CPU_ENTRY(native_soft_double_sub,sf_u64,(sf_u64 left,sf_u64 right))
 
@@ -185,14 +186,14 @@ align_right(sf_u32 value,sf_u32 count,sf_u32 *flags)
 {
     while(count>8){value>>=8;count-=8;}
     compare_flags(count,8,flags);value=sf_lsr32(value,count);
-    *flags=sf_nz_flags(*flags,value);return value;
+    *flags=c33_psr_logic(*flags,value);return value;
 }
 static __attribute__((always_inline)) inline sf_u32
 align_left(sf_u32 value,sf_u32 count,sf_u32 *flags)
 {
     while(count>8){value<<=8;count-=8;}
     compare_flags(count,8,flags);value=sf_lsl32(value,count);
-    *flags=sf_nz_flags(*flags,value);return value;
+    *flags=c33_psr_logic(*flags,value);return value;
 }
 
 /* The factory binary32 adder keeps one low guard bit, truncates aligned
@@ -284,10 +285,10 @@ normalize:
         result=align_left(result,exponent,&flags);exponent=0;
     }
 pack:
-    result&=mask;flags=sf_nz_flags(flags,result);
-    result|=sf_rotr32(exponent,9);flags=sf_nz_flags(flags,result);
+    result&=mask;flags=c33_psr_logic(flags,result);
+    result|=sf_rotr32(exponent,9);flags=c33_psr_logic(flags,result);
 finish:
-    result|=sign<<31;flags=sf_nz_flags(flags,result);
+    result|=sign<<31;flags=c33_psr_logic(flags,result);
     f->r4=result;f->r6=left;f->r7=right;f->r8=mask;f->r9=255;f->psr=flags;
 }
 
@@ -296,7 +297,7 @@ SF_CPU_ENTRY(native_soft_float_add,sf_u32,(sf_u32 left,sf_u32 right))
 SF_BODY(native_soft_float_sub)
 {
     sf_u32 right=f->r7^0x80000000u;
-    f->r7=right;f->psr=sf_nz_flags(f->psr,right);float_add_policy(f);
+    f->r7=right;f->psr=c33_psr_logic(f->psr,right);float_add_policy(f);
 }
 SF_CPU_ENTRY(native_soft_float_sub,sf_u32,(sf_u32 left,sf_u32 right))
 
@@ -421,13 +422,13 @@ SF_CPU_ENTRY(native_soft_float_div,sf_u32,(sf_u32 left,sf_u32 right))
 SF_BODY(native_soft_double_neg)
 {
     sf_u32 high=f->r7^0x80000000u;
-    f->r4=f->r6;f->r5=high;f->psr=sf_nz_flags(f->psr,high);
+    f->r4=f->r6;f->r5=high;f->psr=c33_psr_logic(f->psr,high);
 }
 SF_CPU_ENTRY(native_soft_double_neg,sf_u64,(sf_u64 value))
 
 SF_BODY(native_soft_float_neg)
 {
     sf_u32 value=f->r6^0x80000000u;
-    f->r4=value;f->psr=sf_nz_flags(f->psr,value);
+    f->r4=value;f->psr=c33_psr_logic(f->psr,value);
 }
 SF_CPU_ENTRY(native_soft_float_neg,sf_u32,(sf_u32 value))

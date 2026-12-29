@@ -1,4 +1,6 @@
 /* Remaining physical packed two-bit transfer methods. */
+#include "native_gui_rom_views.h"
+#include "native_clock_display.h"
 #include "gui_gal_driver_completion.h"
 
 /* The GC PutHLine input is LSB-first packed data. It is not the separate
@@ -65,7 +67,7 @@ void native_gui_packed2_ReadPackedRow(const volatile u8 *pixels,int x,int y,int 
          * defined; initialize them and avoid reading past this C object. */
         for(unsigned i=0;i<count;++i)
             packed[i]=(u8)((packed[i]>>shift)|(packed[i+1]<<(8u-shift)));
-        packed[count-1]&=native_gui_packed_tail_masks[2u*((unsigned)width&3u)];
+        packed[count-1]&=GUI_PACKED_TAIL_MASKS[2u*((unsigned)width&3u)];
     }
     native_gui_hw_CopyBytes(packed,output,count,0x77000000u);
 }
@@ -107,12 +109,12 @@ void native_gui_fb2_PutVLine(SDKGC *handle,int x,int y,int height,void *input)
             unsigned offset=(unsigned)(y+n)*(unsigned)gc->pitch+(unsigned)(x>>2);
             volatile u8 *pixel=native_gui_fb_shadow_pixels+offset;
             unsigned shift=(u8)(3-(x%4));
-            *pixel=(u8)((*pixel&native_gui_fb_pixel_masks[shift])|(color<<((shift*2u)&31u)));
+            *pixel=(u8)((*pixel&bbk_packed_pixel_mask(shift))|(color<<((shift*2u)&31u)));
         }
         unsigned offset=(unsigned)(y+n)*(unsigned)gc->pitch+(unsigned)(x>>2);
         volatile u8 *pixel=gc->pixels+offset;
         unsigned shift=(u8)(3-(x%4));
-        *pixel=(u8)((*pixel&native_gui_fb_pixel_masks[shift])|(color<<((shift*2u)&31u)));
+        *pixel=(u8)((*pixel&bbk_packed_pixel_mask(shift))|(color<<((shift*2u)&31u)));
     }
 }
 FN(native_gui_fb2_GetVLine)

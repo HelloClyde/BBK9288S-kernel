@@ -11,7 +11,7 @@ unsigned native_gui_internal_CleanupQueue(native_addr32);
 #define LIFE_WORD(a) (*(volatile unsigned*)(a))
 #define LIFE_BYTE(a) (*(volatile unsigned char*)(a))
 unsigned native_gui_InitGUI(void);
-void native_gui_TerminateGUI(void);
+#include "native_gui_window_lifecycle_api.h"
 int native_gui_gal_InitOutput(void);
 int native_gui_internal_InitDCSystem(void);
 void native_gui_internal_DestroyDCSystem(void);
@@ -45,7 +45,7 @@ void native_gui_lifecycle_ResetInputState(void);
 void native_gui_lifecycle_TextBackendNoop(void);
 /* SDK guiMsg.h T_MSG_IdleHandler: the first argument owns the message ring. */
 void native_gui_lifecycle_AcquireEvents(struct T_MSG_MsgQueue*,unsigned);
-int native_gui_lifecycle_Printf(const char*,...);
+#include "native_runtime_console.h"
 unsigned native_gui_caption_pool_init(void);
 void native_gui_caption_pool_terminate(void);
 unsigned native_gui_class_family_init(void),native_gui_class_family_terminate(void);

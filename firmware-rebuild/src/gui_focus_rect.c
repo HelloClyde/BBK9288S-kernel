@@ -4,9 +4,9 @@
 static int focus_map(volatile DC *dc,int value,unsigned axis)
 {
     if(dc==&native_gui_screen_dc)return value;
-    if(!I32(dc,112))return add32(value,I32(dc,64+axis));
-    unsigned product=(unsigned)sub32(value,I32(dc,132+axis))*(unsigned)I32(dc,124+axis);
-    return add32(add32((int)native_runtime_map_divide(product,(unsigned)I32(dc,140+axis)),I32(dc,64+axis)),I32(dc,116+axis));
+    if(!I32(dc,BBK_DC_AT(map_mode)))return add32(value,I32(dc,BBK_DC_AT(bounds.left)+axis));
+    unsigned product=(unsigned)sub32(value,I32(dc,BBK_DC_AT(logical_x)+axis))*(unsigned)I32(dc,BBK_DC_AT(viewport_width)+axis);
+    return add32(add32((int)native_runtime_map_divide(product,(unsigned)I32(dc,BBK_DC_AT(logical_width)+axis)),I32(dc,BBK_DC_AT(bounds.left)+axis)),I32(dc,BBK_DC_AT(viewport_x)+axis));
 }
 static void invert_alternate(unsigned char *first,unsigned char *second,int pixels,int bytes,unsigned mask)
 {

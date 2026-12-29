@@ -8,9 +8,9 @@ void native_dictionary_InitializeView(native_dictionary_lookup_view *view);
 int native_dictionary_ShowMessage(const char *text);
 /* Root's separately sealed ordinary SourceControl2 provider, not redefined. */
 const char *native_dictionary_SourceName(unsigned raw_kind);
-_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_InitResultState),__typeof__(&dictionary_query_InitResultState)),"existing controller state ABI");
-_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_InitializeView),__typeof__(&dictionary_query_InitializeView)),"existing Lookup44 ABI");
-_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_InitializeView),__typeof__(&dictionary_query_InitHistoryView)),"same canonical History44 ABI");
-_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_ShowMessage),__typeof__(&dictionary_query_ShowMessage)),"lookup message ABI");
-_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_ShowMessage),__typeof__(&dictionary_query_HistoryMessage)),"history message ABI");
+_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_InitResultState),void (*)(unsigned)),"existing controller state ABI");
+_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_InitializeView),void (*)(native_dictionary_lookup_view *)),"existing Lookup44 ABI");
+_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_InitializeView),void (*)(native_dictionary_history_view *)),"same canonical History44 ABI");
+_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_ShowMessage),int (*)(const char *)),"lookup message ABI");
+_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_ShowMessage),int (*)(const char *)),"history message ABI");
 #endif

@@ -48,6 +48,6 @@ int native_gui_ime_MouseHook(int,int,unsigned,unsigned);
 unsigned native_pen_CaptureAndRecognize(void);
 unsigned native_gui_ime_CreateSelector(int);
 int native_gui_ime_SelectorProc(int,int,unsigned,unsigned);
-int native_gui_GetHosting(int);
-int native_gui_text_ByteBoundary(unsigned char*,int);
+#include "native_gui_window_lifecycle_api.h"
+#include "native_gui_text_byte_boundary.h"
 #endif

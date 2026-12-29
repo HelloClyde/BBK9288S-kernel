@@ -135,13 +135,11 @@ _Static_assert(sizeof(TextLogFont)==72 && offsetof(TextLogFont,sbc_devfont)==64 
 _Static_assert(sizeof(TextDevFont)==108 && offsetof(TextDevFont,font_ops)==88 && offsetof(TextDevFont,data)==104,"SDK devfont");
 _Static_assert(sizeof(TextFontOps)==68 && sizeof(TextCharsetOps)==48 && sizeof(TextRawFontInfo)==24,"font operation records");
 #define TEXT_FN(n) __attribute__((section(".c_" #n),used,noinline))
-extern volatile unsigned char *volatile native_gui_text_front_pixels;
+extern volatile unsigned char *volatile native_gui_fb_front_pixels;
 extern volatile unsigned char native_gui_text_glyph_buffer[],native_gui_text_variant_buffer[];
-extern struct u_FAT_FILE *volatile native_gui_text_font_file;
-extern const volatile unsigned char native_gui_text_ROM12_symbols[],native_gui_text_ROM12_letters[],native_gui_text_ROM16_GBK[];
-unsigned native_runtime_strlen(unsigned);
-unsigned native_runtime_memcpy(unsigned,unsigned,unsigned);
-unsigned native_runtime_memset(unsigned,unsigned,unsigned);
+#include "native_font_file_slot.h"
+
+#include "native_runtime_bytes.h"
 int native_gui_internal_RefreshDCClip(volatile DC*,unsigned);
 unsigned native_gui_text_CharacterVariant(const unsigned char*);
 int native_gui_text_ISOCharLength(const unsigned char*,int);
@@ -167,7 +165,7 @@ void native_gui_text_StartString(TextLogFont*);
 int native_gui_text_DrawString(volatile DC*,int,int,const unsigned char*,int);
 int native_gui_text_CharAdvance(TextLogFont*,TextDevFont*,const unsigned char*,int,int);
 void native_gui_text_Measure(volatile DC*,TextLogFont*,const unsigned char*,int,TextExtent*);
-int native_gui_TextOutLen(int,int,int,const signed char*,int);
+#include "native_gui_text_calls.h"
 int native_gui_text_ISOSubstring(const unsigned char*,int);
 int native_gui_text_ISOPosition(const unsigned char*,int);
 const unsigned char *native_gui_text_ISONextWord(const unsigned char*,int,T_GUI_WordInfo*);

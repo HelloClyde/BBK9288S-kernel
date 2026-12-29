@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Directory search and create-mode free-group/short-alias planning. */
+#include "native_fs_fat_errors.h"
+#include "native_fs_fat_names.h"
 #include "fs_first_abi.h"
 static int sep(unsigned c){return c=='/' || c=='\\';}
 static void clear_location(volatile ft_lfn_cursor *p)
@@ -9,7 +11,7 @@ static void clear_bitmap(volatile ft_u8 *bitmap)
 static void remember_alias(ft_u32 entry,const ft_u8 *base,const ft_u8 *extension,volatile ft_u8 *bitmap)
 {
     int equal=1;
-    for(unsigned i=0;i<3;++i)if(extension[i]!=FT_B(entry+8+i))equal=0;
+    for(unsigned i=0;i<3;++i)if(extension[i]!=FT_B(entry+FS_SHORT(extension)+i))equal=0;
     if(!equal)return;
     unsigned position=0;
     while(position<=7){
@@ -49,12 +51,12 @@ FT_FN(native_fs_find_directory)
 int native_fs_find_directory(ft_fat_file *raw,ft_u32 original_path,volatile ft_lfn_cursor *where,int mode)
 {
     volatile ft_fat_file *file=raw;
-    ft_u32 sector_buffer=native_runtime_malloc(512);
-    if(!sector_buffer){native_fs_fat_errno=1;return -1;}
+    ft_u32 sector_buffer=native_runtime_malloc(FS_DIRECTORY_SECTOR_BYTES);
+    if(!sector_buffer){native_fs_fat_errno=FS_FAT_NO_MEMORY;return -1;}
     short drive;ft_u32 path=native_fs_parse_drive(original_path,&drive);
-    if(drive==-1){native_runtime_free(sector_buffer);native_fs_fat_errno=9;return -1;}
+    if(drive==-1){native_runtime_free(sector_buffer);native_fs_fat_errno=FS_FAT_INVALID_DRIVE;return -1;}
     ft_u32 cluster_buffer=native_runtime_malloc(native_fs_cluster_bytes);
-    if(!cluster_buffer){native_runtime_free(sector_buffer);native_fs_fat_errno=1;return -1;}
+    if(!cluster_buffer){native_runtime_free(sector_buffer);native_fs_fat_errno=FS_FAT_NO_MEMORY;return -1;}
     unsigned run=0;int free_found=0,root_free_eligible=0,needs_lfn=0,needed=1;
     volatile ft_u8 bitmap[32];ft_u8 base[9],extension[4];
     if(mode==1){
@@ -68,8 +70,8 @@ int native_fs_find_directory(ft_fat_file *raw,ft_u32 original_path,volatile ft_l
         if(needs_lfn==1){
             clear_bitmap(bitmap);
             int units=(short)native_fs_name_unit_count(path+last);
-            needed=(signed char)(units/13);
-            if((short)(units%13))needed=(signed char)(needed+1);
+            needed=(signed char)(units/FS_LFN_UNITS);
+            if((short)(units%FS_LFN_UNITS))needed=(signed char)(needed+1);
             needed=(signed char)(needed+1);
             run=0;
             native_fs_split_short_name(path+last,(ft_u32)base,(ft_u32)extension);
@@ -80,42 +82,42 @@ int native_fs_find_directory(ft_fat_file *raw,ft_u32 original_path,volatile ft_l
     ft_u32 entry=0,remaining=0;ft_lfn_cursor candidate;
     while(root_index<native_fs_root_sectors){
         native_fs_read_directory_sector(drive,root_start+root_index,sector_buffer);
-        for(offset=0;offset<=511;offset=(ft_u16)(offset+32)){
+        for(offset=0;offset<=FS_DIRECTORY_SECTOR_BYTES-1;offset=(ft_u16)(offset+FS_ENTRY_BYTES)){
             entry=sector_buffer+offset;
             if(mode==1 && root_free_eligible && !free_found && (int)run<needed){
                 unsigned first=FT_B(entry);
-                if(!first || first==0xe5)note_free(file,where,root_start+root_index,offset,needed,&run,&free_found);
+                if(!first || first==FS_FAT_DELETED)note_free(file,where,root_start+root_index,offset,needed,&run,&free_found);
                 else{run=0;where->previous=0;where->remaining=0;}
             }
-            if(mode==1 && needs_lfn==1 && FT_B(entry) && FT_B(entry)!=0xe5 && (FT_B(entry+11)&15)!=15)
+            if(mode==1 && needs_lfn==1 && FT_B(entry) && FT_B(entry)!=FS_FAT_DELETED && (FT_B(entry+FS_SHORT(attributes))&FS_LFN_ATTRIBUTES)!=FS_LFN_ATTRIBUTES)
                 remember_alias(entry,base,extension,bitmap);
             if(!FT_B(entry)){
-                native_fs_fat_errno=18;
+                native_fs_fat_errno=FS_FAT_LOOKUP_FAILED;
                 if(mode!=1)goto missing_both;
                 if(needs_lfn==1){select_alias(file,bitmap);if((int)run==needed)goto missing_both;}
                 else{
-                    file->root_sector=where->previous;file->nth_entry=(ft_u16)where->remaining>>5;
+                    file->root_sector=where->previous;file->nth_entry=(ft_u16)where->remaining>>FS_ENTRY_SHIFT;
                     goto missing_both;
                 }
-            }else if(FT_B(entry)==0xe5 || FT_B(entry)=='.')continue;
-            if((FT_B(entry+11)&15)==15)continue;
+            }else if(FT_B(entry)==FS_FAT_DELETED || FT_B(entry)=='.')continue;
+            if((FT_B(entry+FS_SHORT(attributes))&FS_LFN_ATTRIBUTES)==FS_LFN_ATTRIBUTES)continue;
             candidate=(ft_lfn_cursor){root_start+root_index,offset,root_index?root_start+root_index-1:0,0};
-            if(FT_B(entry)==5)FT_OUT(entry)=0xe5;
+            if(FT_B(entry)==FS_SHORT_E5_ESCAPE)FT_OUT(entry)=FS_FAT_DELETED;
             remaining=native_fs_match_component(drive,1,&candidate,entry,path);
             if(!remaining)continue;
-            file->root_sector=root_start+root_index;file->nth_entry=offset>>5;file->position=(int)((ft_u32)file->position+1u);
+            file->root_sector=root_start+root_index;file->nth_entry=offset>>FS_ENTRY_SHIFT;file->position=(int)((ft_u32)file->position+1u);
             run=0;free_found=0;clear_location(where);clear_bitmap(bitmap);path=remaining;
             goto matched;
         }
         root_index=(ft_u16)(root_index+1);
     }
     /* Native full-root exhaustion frees only the sector buffer. */
-    native_runtime_free(sector_buffer);native_fs_fat_errno=18;return -1;
+    native_runtime_free(sector_buffer);native_fs_fat_errno=FS_FAT_LOOKUP_FAILED;return -1;
 matched:
     {
-        unsigned attr=FT_B(entry+11),high=FT_B(entry+27),low=FT_B(entry+26);
+        unsigned attr=FT_B(entry+FS_SHORT(attributes)),high=FT_B(entry+FS_SHORT(first_cluster[1])),low=FT_B(entry+FS_SHORT(first_cluster));
         cluster=low|(high<<8);
-        if(!(attr&16) || !native_runtime_strlen(remaining)){
+        if(!(attr&FS_ATTR_DIRECTORY) || !native_runtime_strlen(remaining)){
             native_fs_decode_directory_entry(entry,(ft_u32)file->entry);
             native_runtime_free(cluster_buffer);native_runtime_free(sector_buffer);
             where->current=candidate.current;where->offset=candidate.offset;
@@ -127,30 +129,30 @@ matched:
 next_cluster:
     native_fs_read_directory_cluster(drive,cluster,cluster_buffer);
     file->subdirectory_cluster=cluster;
-    for(offset=0;offset<native_fs_cluster_bytes;offset=(ft_u16)(offset+32)){
+    for(offset=0;offset<native_fs_cluster_bytes;offset=(ft_u16)(offset+FS_ENTRY_BYTES)){
         entry=cluster_buffer+offset;
         if(mode==1 && !free_found && (int)run<needed){
             unsigned first=FT_B(entry);
-            if(!first || first==0xe5)note_free(file,where,cluster,offset,needed,&run,&free_found);
+            if(!first || first==FS_FAT_DELETED)note_free(file,where,cluster,offset,needed,&run,&free_found);
             else{run=0;where->previous=0;where->remaining=0;}
         }
-        if(mode==1 && needs_lfn==1 && FT_B(entry) && FT_B(entry)!=0xe5 && (FT_B(entry+11)&15)!=15)
+        if(mode==1 && needs_lfn==1 && FT_B(entry) && FT_B(entry)!=FS_FAT_DELETED && (FT_B(entry+FS_SHORT(attributes))&FS_LFN_ATTRIBUTES)!=FS_LFN_ATTRIBUTES)
             remember_alias(entry,base,extension,bitmap);
         if(!FT_B(entry)){
-            native_fs_fat_errno=18;
+            native_fs_fat_errno=FS_FAT_LOOKUP_FAILED;
             if(mode!=1)goto missing_both;
             if(needs_lfn==1){select_alias(file,bitmap);if((int)run==needed)goto missing_both;}
             else{
-                file->subdirectory_cluster=(ft_u16)where->previous;file->nth_in_cluster=(ft_u16)where->remaining>>5;
+                file->subdirectory_cluster=(ft_u16)where->previous;file->nth_in_cluster=(ft_u16)where->remaining>>FS_ENTRY_SHIFT;
                 goto missing_both;
             }
-        }else if(FT_B(entry)==0xe5 || FT_B(entry)=='.')continue;
-        if((FT_B(entry+11)&15)==15)continue;
+        }else if(FT_B(entry)==FS_FAT_DELETED || FT_B(entry)=='.')continue;
+        if((FT_B(entry+FS_SHORT(attributes))&FS_LFN_ATTRIBUTES)==FS_LFN_ATTRIBUTES)continue;
         candidate=(ft_lfn_cursor){cluster,offset,previous,0};
-        if(FT_B(entry)==5)FT_OUT(entry)=0xe5;
+        if(FT_B(entry)==FS_SHORT_E5_ESCAPE)FT_OUT(entry)=FS_FAT_DELETED;
         remaining=native_fs_match_component(drive,0,&candidate,entry,path);
         if(!remaining)continue;
-        file->position=(int)((ft_u32)file->position+1u);run=0;free_found=0;file->nth_in_cluster=offset>>5;
+        file->position=(int)((ft_u32)file->position+1u);run=0;free_found=0;file->nth_in_cluster=offset>>FS_ENTRY_SHIFT;
         clear_location(where);clear_bitmap(bitmap);path=remaining;goto matched;
     }
     {
@@ -163,7 +165,7 @@ next_cluster:
     }
     select_alias(file,bitmap);
     native_runtime_free(cluster_buffer);native_runtime_free(sector_buffer);
-    native_fs_fat_errno=18;return -1;
+    native_fs_fat_errno=FS_FAT_LOOKUP_FAILED;return -1;
 missing_both:
     native_runtime_free(sector_buffer);native_runtime_free(cluster_buffer);return -1;
 }

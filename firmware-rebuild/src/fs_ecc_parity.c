@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Four complete original179-instruction algorithms; no hardware or old body. */
+#include "native_fs_physical_state.h"
 #include "native_fs_ecc_parity.h"
 #define ECC_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 
@@ -58,7 +59,7 @@ ECC_FN(native_fs_EncodeBlockParity)
 unsigned native_fs_EncodeBlockParity(unsigned raw)
 {
     unsigned value=(unsigned short)raw;
-    unsigned bound=*(volatile unsigned*)0x2308bc8u;
+    unsigned bound=native_fs_ActiveGeometry.block_limit;
     if(value>=bound)return 0xffffu;
     value=(unsigned short)(value<<1);
     unsigned count=0;

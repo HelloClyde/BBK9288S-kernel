@@ -67,7 +67,7 @@ int native_gui_listbox_item_insert(unsigned style,volatile lb_state *state,volat
 {
     int index=0;item->next=0;volatile lb_item *previous=0,*at=state->items;
     if(at){
-        if(style&2){
+        if(style&BBK_STY_LB_SORT){
             if(native_runtime_strcmp((unsigned)item->text,(unsigned)at->text)>=0){
                 while(at->next && native_runtime_strcmp((unsigned)item->text,(unsigned)((volatile lb_item*)at->next)->text)>0){at=at->next;++index;}
                 previous=at;
@@ -108,11 +108,11 @@ int native_gui_listbox_select(unsigned style,volatile lb_state *state,int index)
 {
     if(!state->count)return -1;
     volatile lb_item *item=native_gui_listbox_item_at(state,index);
-    if(style&8){item->flags^=1u;return index;}
+    if(style&BBK_STY_LB_MULTIPLESEL){item->flags^=NATIVE_LIST_SELECTED;return index;}
     int old=state->current;
     if(old!=index){
         volatile lb_item *previous=native_gui_listbox_item_at(state,old);
-        previous->flags&=~1u;item->flags|=1u;return old;
+        previous->flags&=~(unsigned)NATIVE_LIST_SELECTED;item->flags|=NATIVE_LIST_SELECTED;return old;
     }
-    item->flags|=1u;return -1;
+    item->flags|=NATIVE_LIST_SELECTED;return -1;
 }

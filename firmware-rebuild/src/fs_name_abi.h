@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 - directory-name service ABI. */
 #ifndef PRIVATE_FS_NAME_ABI_H
 #define PRIVATE_FS_NAME_ABI_H
+#include "native_fs_name_calls.h"
 #include <stddef.h>
 typedef unsigned fn_u32;
 typedef unsigned short fn_u16;
@@ -15,15 +16,9 @@ _Static_assert(sizeof(fn_range)==16 && offsetof(fn_range,first)==4 &&
 extern const fn_u32 native_fs_nls_oem_count,native_fs_nls_ucs_count;
 extern const fn_range native_fs_nls_oem_ranges[],native_fs_nls_ucs_ranges[];
 extern const fn_u16 native_fs_nls_oem_data[],native_fs_nls_ucs_data[];
-unsigned native_fs_name_ascii_equal(unsigned,unsigned);
-unsigned native_fs_name_match(const fn_u8*,const void*,unsigned);
-void native_fs_short_name_to_text(const fn_u8*,fn_u8*);
-void native_fs_name_to_oem(const void*,fn_u8*,unsigned);
 unsigned native_fs_oem_to_ucs(unsigned);
 unsigned native_fs_ucs_to_oem(unsigned);
 void native_fs_oem_pair(unsigned,unsigned,fn_u8*,fn_u8*);
-unsigned native_fs_oem_pair_high(unsigned,unsigned);
-unsigned native_fs_oem_pair_low(unsigned,unsigned);
 void native_fs_ucs_pair(unsigned,unsigned,fn_u8*,fn_u8*);
 unsigned native_fs_ucs_pair_first(unsigned,unsigned);
 unsigned native_fs_ucs_pair_second(unsigned,unsigned);

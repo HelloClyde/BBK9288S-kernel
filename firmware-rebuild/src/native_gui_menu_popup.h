@@ -30,6 +30,6 @@ void native_gui_menu_Key(volatile native_gui_menu_track*,int,int,unsigned);
 void native_gui_menu_MouseMove(volatile native_gui_menu_track*,int,int);
 int native_gui_menu_MouseDown(volatile native_gui_menu_track*,int,int,int);
 unsigned native_gui_menu_MouseUp(volatile native_gui_menu_track*,int,int,int);
-unsigned native_gui_desk_MenuDispatch(unsigned,unsigned,unsigned,unsigned);
+#include "native_gui_message_calls.h"
 void native_gui_WindowToScreen(int,int*,int*);
 #endif

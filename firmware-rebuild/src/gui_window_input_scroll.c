@@ -1,4 +1,10 @@
-/* SPDX-License-Identifier: Apache-2.0 - isolated input/scroll/menu C policy. */
+/* SPDX-License-Identifier: Apache-2.0 */
+#include "native_gui_text_calls.h"
+#include "native_menu_bar_fields.h"
+#include "native_window_fields.h"
+#include "native_window_input.h"
+#include "native_ial_record.h"
+#include "native_gui_core_resources.h"
 #include "native_subsystems.h"
 #include "native_recovered_calls.h"
 #define FN(n) __attribute__((used,noinline,section(".c_" #n)))
@@ -6,9 +12,21 @@
 #define B(a) (*(volatile unsigned char*)(a))
 #define H(a) (*(volatile unsigned short*)(a))
 #define S(a) ((int)(a))
-extern volatile unsigned native_gui_default_input_state[];
-extern volatile unsigned native_gui_scroll_drag_state[];
-extern volatile unsigned native_gui_input_driver_pointer;
+/* Two capture slots, two pairs of scrollbar hit codes and three
+ * non-client press fields. The four scroll slots start at SCROLL_PART_NONE. */
+enum {
+    POINTER_CAPTURE_HOST=0, POINTER_CAPTURE_CHILD=1,
+    POINTER_HORIZONTAL=2, POINTER_VERTICAL=4,
+    POINTER_PRESSED_WINDOW=6, POINTER_PRESSED_PART=7, POINTER_CURRENT_PART=8
+};
+__attribute__((used,aligned(4),section(".bss.native_gui_default_input_state")))
+volatile unsigned native_gui_default_input_state[9];
+_Static_assert(sizeof(native_gui_default_input_state)==36,"window tracking state");
+/* The drag records are horizontal first. Preserve the distinct position
+ * commit timing of the two axes in message 11. */
+enum { DRAG_ACTION, DRAG_THUMB_START, DRAG_POSITION, DRAG_POINTER_START, DRAG_WORDS };
+enum { SCROLL_PRESSED, SCROLL_HOVER };
+extern volatile unsigned native_gui_scroll_drag_state[2*DRAG_WORDS];
 extern unsigned native_gui_geometry_ChildAt(unsigned,int,int,unsigned);
 extern unsigned native_gui_geometry_CaptionPartGeometry(unsigned,unsigned,unsigned,unsigned,unsigned,unsigned);
 extern unsigned native_gui_geometry_HScrollRect(unsigned,unsigned);
@@ -16,20 +34,13 @@ extern unsigned native_gui_geometry_VScrollRect(unsigned,unsigned);
 extern unsigned native_gui_geometry_HScrollHit(unsigned,int,int);
 extern unsigned native_gui_geometry_VScrollHit(unsigned,int,int);
 extern int native_gui_PostMessage(int,int,unsigned,unsigned);
-extern unsigned native_gui_SetCapture(unsigned);
-extern void native_gui_ReleaseCapture(void);
+#include "native_gui_hook_calls.h"
 extern void native_gui_after_cleanup(unsigned,unsigned,unsigned,unsigned);
-extern unsigned native_gui_GetWindowElementColor(unsigned);
-extern int native_gui_backend_GetMetric(int);
-extern unsigned native_gui_backend_SetPenColor(unsigned,unsigned);
-void native_gui_backend_Rectangle(int,int,int,int,int);
+#include "native_gui_window_calls.h"
+#include "native_gui_window_drawing.h"
+#include "native_gui_frames.h"
 #include "native_gui_image_area.h"
-static inline void native_gui_backend_DrawBitmap(unsigned a0,unsigned a1,unsigned a2,unsigned a3,unsigned a4,unsigned a5)
-{native_gui_PutImageArea((int)a0,(int)a1,(int)a2,(int)a3,(int)a4,(unsigned char*)a5);}
 #include "native_gui_menu_lifecycle.h"
-static inline unsigned native_gui_backend_SetMenuItemState(unsigned w,int at,unsigned flags)
-{return native_gui_HiliteMenuBarItem((int)w,at,flags);}
-extern int native_gui_backend_MenuHit(unsigned,int,int);
 extern unsigned native_gui_backend_TrackMenuBar(unsigned,int);
 extern unsigned native_gui_backend_TrackPopupMenu(unsigned,unsigned,int,int,unsigned);
 #include "native_runtime_integer.h"
@@ -39,65 +50,67 @@ FN(native_gui_input_transition)
 unsigned native_gui_input_transition(unsigned window,unsigned message,unsigned wp,unsigned x,unsigned y)
 {
     unsigned hit=0,capturehit=0,localx=0,localy=0,child=0;
-    if(message==0x165){
-        if(native_gui_default_input_state[1])native_gui_ReleaseCapture();
-        native_gui_default_input_state[1]=0;
-        unsigned p=native_gui_input_driver_pointer;((void(*)(void))W(p+4))();
-        p=native_gui_input_driver_pointer;((void(*)(void))W(p+8))();return 0;
+    if(message==WIN_MSG_WINDOWCHANGED){
+        if(native_gui_default_input_state[POINTER_CAPTURE_CHILD])native_gui_ReleaseCapture();
+        native_gui_default_input_state[POINTER_CAPTURE_CHILD]=0;
+        /* Refresh both axes even though capture cancellation ignores
+         * their return values. They are int(void) getters in the SDK. */
+        (void)native_gui_input_driver_pointer->GetMouseX();
+        (void)native_gui_input_driver_pointer->GetMouseY();return 0;
     }
-    unsigned capture=native_gui_default_input_state[1];
+    unsigned capture=native_gui_default_input_state[POINTER_CAPTURE_CHILD];
     if(capture){
-        unsigned host=native_gui_default_input_state[0];x-=W(host+20);y-=W(host+24);
-        capturehit=(unsigned)native_gui_SendMessage(capture,0x21,x,y);
+        unsigned host=native_gui_default_input_state[POINTER_CAPTURE_HOST];x-=W(GUI_WINDOW_ADDR(host,client.left));y-=W(GUI_WINDOW_ADDR(host,client.top));
+        capturehit=(unsigned)native_gui_SendMessage(capture,WIN_MSG_NCHITTEST,x,y);
     }else{
         child=native_gui_geometry_ChildAt(window,(int)x,(int)y,(unsigned)&hit);
-        if(child){localx=x-W(child+20);localy=y-W(child+24);}
+        if(child){localx=x-W(GUI_WINDOW_ADDR(child,client.left));localy=y-W(GUI_WINDOW_ADDR(child,client.top));}
     }
     switch(message){
-    case 4:
-        capture=native_gui_default_input_state[1];
-        if(capture)return post_zero(capture,11,capturehit,packed(x,y));
-        {unsigned old=W(window+200);
+    case WIN_MSG_MOUSEMOVE:
+        capture=native_gui_default_input_state[POINTER_CAPTURE_CHILD];
+        if(capture)return post_zero(capture,WIN_MSG_NCMOUSEMOVE,capturehit,packed(x,y));
+        {unsigned old=W(GUI_WINDOW_ADDR(window,hover));
         if(old!=child){
-            if(old){native_gui_PostMessage(old,0x50,0,child);old=W(window+200);native_gui_PostMessage(old,11,1,packed(x,y));}
-            if(child)native_gui_PostMessage(child,0x50,1,W(window+200));
-            W(window+200)=child;
+            if(old){native_gui_PostMessage(old,WIN_MSG_MOUSEMOVEIN,0,child);old=W(GUI_WINDOW_ADDR(window,hover));native_gui_PostMessage(old,WIN_MSG_NCMOUSEMOVE,WIN_HT_OUT,packed(x,y));}
+            if(child)native_gui_PostMessage(child,WIN_MSG_MOUSEMOVEIN,1,W(GUI_WINDOW_ADDR(window,hover)));
+            W(GUI_WINDOW_ADDR(window,hover))=child;
         }}
-        if(!child){W(window+200)=0;return 0;}
-        if(W(child+36)&0x4000000)return 0;
-        if(hit==12){native_gui_PostMessage(child,11,12,packed(x,y));return post_zero(child,4,wp,packed(localx,localy));}
-        return post_zero(child,11,hit,packed(x,y));
-    case 1:case 5:
+        if(!child){W(GUI_WINDOW_ADDR(window,hover))=0;return 0;}
+        if(W(GUI_WINDOW_ADDR(child,style))&WIN_WS_DISABLED)return 0;
+        if(hit==WIN_HT_CLIENT){native_gui_PostMessage(child,WIN_MSG_NCMOUSEMOVE,WIN_HT_CLIENT,packed(x,y));return post_zero(child,WIN_MSG_MOUSEMOVE,wp,packed(localx,localy));}
+        return post_zero(child,WIN_MSG_NCMOUSEMOVE,hit,packed(x,y));
+    case WIN_MSG_LBUTTONDOWN:case WIN_MSG_RBUTTONDOWN:
         if(!child)break;
-        {unsigned disabled=W(child+36)&0x4000000;if(disabled)return 0;
-        native_gui_PostMessage(child,0x32,hit,disabled);}
-        if(hit==12){
+        {unsigned disabled=W(GUI_WINDOW_ADDR(child,style))&WIN_WS_DISABLED;if(disabled)return 0;
+        native_gui_PostMessage(child,WIN_MSG_MOUSEACTIVE,hit,disabled);}
+        if(hit==WIN_HT_CLIENT){
             native_gui_PostMessage(child,(int)message,wp,packed(localx,localy));
-            if(native_gui_default_input_state[1])native_gui_ReleaseCapture();
-            native_gui_default_input_state[1]=0;return 0;
+            if(native_gui_default_input_state[POINTER_CAPTURE_CHILD])native_gui_ReleaseCapture();
+            native_gui_default_input_state[POINTER_CAPTURE_CHILD]=0;return 0;
         }
-        if(hit&16){native_gui_SetCapture(child);native_gui_default_input_state[0]=window;native_gui_default_input_state[1]=child;}
-        else{if(native_gui_default_input_state[1])native_gui_ReleaseCapture();native_gui_default_input_state[1]=0;}
-        return post_zero(child,(int)message+7,hit,packed(x,y));
-    case 2:case 6:
-        capture=native_gui_default_input_state[1];
+        if(hit&WIN_HT_NEEDCAPTURE){native_gui_SetCapture(child);native_gui_default_input_state[POINTER_CAPTURE_HOST]=window;native_gui_default_input_state[POINTER_CAPTURE_CHILD]=child;}
+        else{if(native_gui_default_input_state[POINTER_CAPTURE_CHILD])native_gui_ReleaseCapture();native_gui_default_input_state[POINTER_CAPTURE_CHILD]=0;}
+        return post_zero(child,(int)message+WIN_MSG_NCMOUSEOFF,hit,packed(x,y));
+    case WIN_MSG_LBUTTONUP:case WIN_MSG_RBUTTONUP:
+        capture=native_gui_default_input_state[POINTER_CAPTURE_CHILD];
         if(capture){
-            native_gui_PostMessage(capture,(int)message+7,capturehit,packed(x,y));native_gui_ReleaseCapture();
-            native_gui_default_input_state[0]=0;native_gui_default_input_state[1]=0;return 0;
+            native_gui_PostMessage(capture,(int)message+WIN_MSG_NCMOUSEOFF,capturehit,packed(x,y));native_gui_ReleaseCapture();
+            native_gui_default_input_state[POINTER_CAPTURE_HOST]=0;native_gui_default_input_state[POINTER_CAPTURE_CHILD]=0;return 0;
         }
         if(!child)break;
-        if(W(child+36)&0x4000000)return 0;
-        if(hit==12)return post_zero(child,(int)message,wp,packed(localx,localy));
-        return post_zero(child,(int)message+7,hit,packed(x,y));
-    case 3:case 7:
+        if(W(GUI_WINDOW_ADDR(child,style))&WIN_WS_DISABLED)return 0;
+        if(hit==WIN_HT_CLIENT)return post_zero(child,(int)message,wp,packed(localx,localy));
+        return post_zero(child,(int)message+WIN_MSG_NCMOUSEOFF,hit,packed(x,y));
+    case WIN_MSG_LBUTTONDBLCLK:case WIN_MSG_RBUTTONDBLCLK:
         if(!child)break;
-        if(W(child+36)&0x4000000)return 0;
-        if(hit==12)return post_zero(child,(int)message,wp,packed(localx,localy));
-        return post_zero(child,(int)message+7,hit,packed(x,y));
+        if(W(GUI_WINDOW_ADDR(child,style))&WIN_WS_DISABLED)return 0;
+        if(hit==WIN_HT_CLIENT)return post_zero(child,(int)message,wp,packed(localx,localy));
+        return post_zero(child,(int)message+WIN_MSG_NCMOUSEOFF,hit,packed(x,y));
     default:return 0;
     }
-    unsigned focus=W(window+196);
-    return focus?post_zero(focus,(int)message+7,1,packed(x,y)):0;
+    unsigned focus=W(GUI_WINDOW_ADDR(window,keyboard_focus));
+    return focus?post_zero(focus,(int)message+WIN_MSG_NCMOUSEOFF,WIN_HT_OUT,packed(x,y)):0;
 }
 FN(native_gui_input_PressPart)
 unsigned native_gui_input_PressPart(unsigned window,unsigned hit)
@@ -106,10 +119,10 @@ unsigned native_gui_input_PressPart(unsigned window,unsigned hit)
     if(!native_gui_geometry_CaptionPartGeometry(window,hit,(unsigned)&x,(unsigned)&y,(unsigned)&width,(unsigned)&height))return 0;
     native_gui_SetInstantPaint(1);unsigned dc=(unsigned)native_gui_GetDC(window);
     width=width-1+x;height=height-1+y;
-    unsigned color=native_gui_GetWindowElementColor(0x23);native_gui_backend_SetPenColor(dc,color);
-    native_gui_backend_Rectangle(dc,x,y,width,height);
-    color=native_gui_GetWindowElementColor(0x21);native_gui_backend_SetPenColor(dc,color);
-    native_gui_backend_Rectangle(dc,x+1,y+1,width-1,height-1);
+    unsigned color=native_gui_GetWindowElementColor(0x23);native_gui_SetPenColor(dc,color);
+    native_gui_Rectangle(dc,x,y,width,height);
+    color=native_gui_GetWindowElementColor(0x21);native_gui_SetPenColor(dc,color);
+    native_gui_Rectangle(dc,x+1,y+1,width-1,height-1);
     native_gui_ReleaseDC((volatile struct native_gui_device_context*)dc);native_gui_SetInstantPaint(0);return 1;
 }
 FN(native_gui_input_RestorePart)
@@ -118,72 +131,81 @@ unsigned native_gui_input_RestorePart(unsigned window,unsigned hit)
     unsigned x,y,width,height,bitmap=0;
     if(!native_gui_geometry_CaptionPartGeometry(window,hit,(unsigned)&x,(unsigned)&y,(unsigned)&width,(unsigned)&height))return 0;
     native_gui_SetInstantPaint(1);unsigned dc=(unsigned)native_gui_GetDC(window);
-    switch(hit){case 0x16:bitmap=0x209ae4c;break;case 0x17:bitmap=0x209ae94;break;case 0x15:bitmap=0x209aedc;break;case 0x85:bitmap=0x209a6e8;break;case 0x86:bitmap=0x209a750;break;case 0x81:bitmap=0x209a7b8;break;case 0x82:bitmap=0x209a820;break;}
-    if(bitmap)native_gui_backend_DrawBitmap(dc,x,y,width,height,bitmap);
+    switch(hit){case WIN_HT_MAXBUTTON:bitmap=GUI_CONTROL_IMAGE(maximize);break;case WIN_HT_MINBUTTON:bitmap=GUI_CONTROL_IMAGE(minimize);break;case WIN_HT_CLOSEBUTTON:bitmap=GUI_CONTROL_IMAGE(close);break;case SCROLL_PART_UP:bitmap=GUI_CONTROL_IMAGE(up);break;case SCROLL_PART_DOWN:bitmap=GUI_CONTROL_IMAGE(down);break;case SCROLL_PART_LEFT:bitmap=GUI_CONTROL_IMAGE(left);break;case SCROLL_PART_RIGHT:bitmap=GUI_CONTROL_IMAGE(right);break;}
+    if(bitmap)native_gui_PutImageArea((int)dc,(int)x,(int)y,(int)width,(int)height,(unsigned char*)bitmap);
     native_gui_ReleaseDC((volatile struct native_gui_device_context*)dc);native_gui_SetInstantPaint(0);return 1;
 }
 FN(native_gui_input_MenuHover)
 void native_gui_input_MenuHover(unsigned window,unsigned message,unsigned wp,unsigned x,unsigned y)
 {
-    unsigned menu=W(window+48);if(!menu)return;
-    int old=(int)W(menu+8);
-    if(wp==1){if(old>=0)native_gui_backend_SetMenuItemState(window,old,0);return;}
-    int next=native_gui_backend_MenuHit(window,(int)x,(int)y);if(next==old)return;
-    if(old>=0)native_gui_backend_SetMenuItemState(window,old,0);
-    if(next>=0){W(menu+8)=(unsigned)next;W(menu+12)=1;}
-    else W(menu+8)=~0u;
+    unsigned menu=W(GUI_WINDOW_ADDR(window,menu));if(!menu)return;
+    int old=(int)W(menu+MENU_BAR_OFFSET(hover_index));
+    if(wp==1){if(old>=0)native_gui_HiliteMenuBarItem((int)window,old,0);return;}
+    int next=native_gui_menu_BarHit(window,(int)x,(int)y);if(next==old)return;
+    if(old>=0)native_gui_HiliteMenuBarItem((int)window,old,0);
+    if(next>=0){W(menu+MENU_BAR_OFFSET(hover_index))=(unsigned)next;W(menu+MENU_BAR_OFFSET(hover_state))=1;}
+    else W(menu+MENU_BAR_OFFSET(hover_index))=~0u;
 }
 static unsigned scroll_input(unsigned window,unsigned message,unsigned x,unsigned y,unsigned horizontal)
 {
     unsigned r[4];
     if(horizontal)native_gui_geometry_HScrollRect(window,(unsigned)r);else native_gui_geometry_VScrollRect(window,(unsigned)r);
     unsigned arrow=horizontal?27:26;
-    r[horizontal?0:1]+=(unsigned)native_gui_backend_GetMetric((int)arrow);
-    r[horizontal?2:3]-=(unsigned)native_gui_backend_GetMetric((int)arrow);
+    r[horizontal?0:1]+=(unsigned)native_gui_messagebox_GetMainWinMetrics((int)arrow);
+    r[horizontal?2:3]-=(unsigned)native_gui_messagebox_GetMainWinMetrics((int)arrow);
     unsigned hit=horizontal?native_gui_geometry_HScrollHit(window,(int)x,(int)y):native_gui_geometry_VScrollHit(window,(int)x,(int)y);
-    unsigned scroll=window+(horizontal?156:128),coord=horizontal?x:y;
-    volatile unsigned *drag=native_gui_scroll_drag_state+(horizontal?0:4);
-    volatile unsigned *active=native_gui_default_input_state+(horizontal?2:4);
-    if(B(scroll+24)&3)active[0]=0x80;
-    if(hit==0x80&&active[0]==0x80)return 0;
-    unsigned msg=horizontal?0x42:0x43;
-    if(message==8){
-        drag[1]=W(scroll+16);drag[2]=W(scroll+8);drag[3]=coord;active[0]=hit;active[1]=hit;
-        unsigned first=horizontal?0x81:0x85;
-        if(hit==first){native_gui_input_PressPart(window,hit);if(W(scroll+8)==W(scroll))return 1;drag[0]=horizontal?3:1;}
-        else if(hit==first+1){native_gui_input_PressPart(window,hit);if(W(scroll+8)==W(scroll+4))return 1;drag[0]=horizontal?4:2;}
-        else if(hit==first+2){if(W(scroll+8)==W(scroll))return 1;drag[0]=horizontal?7:5;}
-        else if(hit==first+3){if(W(scroll+8)==W(scroll+4))return 1;drag[0]=horizontal?8:6;}
-        else if(hit==0x89){drag[0]=10;return 1;}
-        native_gui_SendNotifyMessage(window,(unsigned)msg,drag[0],0);
+    unsigned scroll=window+(horizontal?offsetof(struct NativeWindowFields,horizontal):
+                                       offsetof(struct NativeWindowFields,vertical));
+    unsigned coord=horizontal?x:y;
+    volatile unsigned *drag=native_gui_scroll_drag_state+(horizontal?0:DRAG_WORDS);
+    volatile unsigned *active=native_gui_default_input_state+(horizontal?POINTER_HORIZONTAL:POINTER_VERTICAL);
+    if(B(GUI_SCROLL_ADDR(scroll,flags))&3)active[SCROLL_PRESSED]=SCROLL_PART_NONE;
+    if(hit==SCROLL_PART_NONE&&active[SCROLL_PRESSED]==SCROLL_PART_NONE)return 0;
+    unsigned msg=horizontal?WIN_MSG_HSCROLL:WIN_MSG_VSCROLL;
+    if(message==WIN_MSG_NCLBUTTONDOWN){
+        drag[DRAG_THUMB_START]=W(GUI_SCROLL_ADDR(scroll,thumb_position));
+        drag[DRAG_POSITION]=W(GUI_SCROLL_ADDR(scroll,position));
+        drag[DRAG_POINTER_START]=coord;
+        active[SCROLL_PRESSED]=hit;active[SCROLL_HOVER]=hit;
+        unsigned first=horizontal?SCROLL_PART_LEFT:SCROLL_PART_UP;
+        if(hit==first){native_gui_input_PressPart(window,hit);if(W(GUI_SCROLL_ADDR(scroll,position))==W(GUI_SCROLL_ADDR(scroll,minimum)))return 1;drag[DRAG_ACTION]=horizontal?WIN_SB_LINELEFT:WIN_SB_LINEUP;}
+        else if(hit==first+1){native_gui_input_PressPart(window,hit);if(W(GUI_SCROLL_ADDR(scroll,position))==W(GUI_SCROLL_ADDR(scroll,maximum)))return 1;drag[DRAG_ACTION]=horizontal?WIN_SB_LINERIGHT:WIN_SB_LINEDOWN;}
+        else if(hit==first+2){if(W(GUI_SCROLL_ADDR(scroll,position))==W(GUI_SCROLL_ADDR(scroll,minimum)))return 1;drag[DRAG_ACTION]=horizontal?WIN_SB_PAGELEFT:WIN_SB_PAGEUP;}
+        else if(hit==first+3){if(W(GUI_SCROLL_ADDR(scroll,position))==W(GUI_SCROLL_ADDR(scroll,maximum)))return 1;drag[DRAG_ACTION]=horizontal?WIN_SB_PAGERIGHT:WIN_SB_PAGEDOWN;}
+        else if(hit==SCROLL_PART_THUMB){drag[DRAG_ACTION]=WIN_SB_THUMBTRACK;return 1;}
+        native_gui_SendNotifyMessage(window,(unsigned)msg,drag[DRAG_ACTION],0);
         native_gui_after_cleanup(window,message,0,packed(x,y));return 1;
     }
-    if(message==9){
-        if(drag[0]==10&&active[0]==0x89){
-            unsigned lo=W(scroll),hi=W(scroll+4);
-            unsigned candidate=native_runtime_unsigned_divide((coord+drag[1]-drag[3])*(hi-lo),r[horizontal?2:3]-r[horizontal?0:1])+lo;
-            if(candidate!=drag[2]&&S(candidate)>=S(lo)&&S(candidate)<=S(hi))native_gui_SendNotifyMessage(window,(unsigned)msg,9,candidate);
-            active[0]=0x80;active[1]=0x80;native_gui_after_cleanup(0,0,0,0);return 1;
+    if(message==WIN_MSG_NCLBUTTONUP){
+        if(drag[DRAG_ACTION]==WIN_SB_THUMBTRACK&&active[SCROLL_PRESSED]==SCROLL_PART_THUMB){
+            unsigned lo=W(GUI_SCROLL_ADDR(scroll,minimum)),hi=W(GUI_SCROLL_ADDR(scroll,maximum));
+            unsigned candidate=native_runtime_map_divide(
+                (coord+drag[DRAG_THUMB_START]-drag[DRAG_POINTER_START])*(hi-lo),
+                r[horizontal?2:3]-r[horizontal?0:1])+lo;
+            if(candidate!=drag[DRAG_POSITION]&&S(candidate)>=S(lo)&&S(candidate)<=S(hi))native_gui_SendNotifyMessage(window,(unsigned)msg,WIN_SB_THUMBPOSITION,candidate);
+            active[SCROLL_PRESSED]=SCROLL_PART_NONE;active[SCROLL_HOVER]=SCROLL_PART_NONE;native_gui_after_cleanup(0,0,0,0);return 1;
         }
-        if(active[0]!=0x80){native_gui_input_RestorePart(window,hit);native_gui_SendNotifyMessage(window,(unsigned)msg,11,0);native_gui_after_cleanup(0,0,0,0);}
-        active[0]=0x80;active[1]=0x80;return 1;
+        if(active[SCROLL_PRESSED]!=SCROLL_PART_NONE){native_gui_input_RestorePart(window,hit);native_gui_SendNotifyMessage(window,(unsigned)msg,WIN_SB_ENDSCROLL,0);native_gui_after_cleanup(0,0,0,0);}
+        active[SCROLL_PRESSED]=SCROLL_PART_NONE;active[SCROLL_HOVER]=SCROLL_PART_NONE;return 1;
     }
-    if(message==11){
-        unsigned action=drag[0];
-        if(action==10&&active[0]==0x89){
-            unsigned lo=W(scroll),hi=W(scroll+4);
-            unsigned candidate=native_runtime_unsigned_divide((coord+drag[1]-drag[3])*(hi-lo),r[horizontal?2:3]-r[horizontal?0:1])+lo;
-            if(candidate!=drag[2]&&S(candidate)>=S(lo)&&S(candidate)<=S(hi)){
+    if(message==WIN_MSG_NCMOUSEMOVE){
+        unsigned action=drag[DRAG_ACTION];
+        if(action==WIN_SB_THUMBTRACK&&active[SCROLL_PRESSED]==SCROLL_PART_THUMB){
+            unsigned lo=W(GUI_SCROLL_ADDR(scroll,minimum)),hi=W(GUI_SCROLL_ADDR(scroll,maximum));
+            unsigned candidate=native_runtime_map_divide(
+                (coord+drag[DRAG_THUMB_START]-drag[DRAG_POINTER_START])*(hi-lo),
+                r[horizontal?2:3]-r[horizontal?0:1])+lo;
+            if(candidate!=drag[DRAG_POSITION]&&S(candidate)>=S(lo)&&S(candidate)<=S(hi)){
                 native_gui_SendNotifyMessage(window,(unsigned)msg,action,candidate);
-                if(horizontal){native_gui_after_cleanup(0,0,0,0);drag[2]=candidate;}
+                if(horizontal){native_gui_after_cleanup(0,0,0,0);drag[DRAG_POSITION]=candidate;}
             }
-            if(!horizontal){drag[2]=candidate;native_gui_after_cleanup(0,0,0,0);}
+            if(!horizontal){drag[DRAG_POSITION]=candidate;native_gui_after_cleanup(0,0,0,0);}
         }else{
-            unsigned hover=active[1],pressed=active[0];
+            unsigned hover=active[SCROLL_HOVER],pressed=active[SCROLL_PRESSED];
             if(hover==pressed){if(hit!=hover)native_gui_input_RestorePart(window,hover);}
             else if(hit==pressed)native_gui_input_PressPart(window,hit);
         }
-        active[1]=hit;return 1;
+        active[SCROLL_HOVER]=hit;return 1;
     }
     return 1;
 }
@@ -194,35 +216,39 @@ unsigned native_gui_input_VScroll(unsigned window,unsigned message,unsigned x,un
 FN(native_gui_default_08_0f)
 unsigned native_gui_default_08_0f(unsigned window,unsigned message,unsigned hit,unsigned x,unsigned y)
 {
-    if(H(window+2)==0x11&&message==11)native_gui_input_MenuHover(window,message,hit,x,y);
-    if((W(window+36)&0x40000)&&native_gui_input_HScroll(window,message,x,y))return 0;
-    if((W(window+36)&0x80000)&&native_gui_input_VScroll(window,message,x,y))return 0;
+    if(H(GUI_WINDOW_ADDR(window,kind))==DESKTOP_MAIN_KIND&&message==WIN_MSG_NCMOUSEMOVE)native_gui_input_MenuHover(window,message,hit,x,y);
+    if((W(GUI_WINDOW_ADDR(window,style))&WIN_WS_HSCROLL)&&native_gui_input_HScroll(window,message,x,y))return 0;
+    if((W(GUI_WINDOW_ADDR(window,style))&WIN_WS_VSCROLL)&&native_gui_input_VScroll(window,message,x,y))return 0;
     switch(message){
-    case 8:
-        if(hit==2){int index=native_gui_backend_MenuHit(window,(int)x,(int)y);if(index>=0)native_gui_backend_TrackMenuBar(window,index);return 0;}
-        native_gui_default_input_state[7]=hit;native_gui_default_input_state[8]=hit;native_gui_default_input_state[6]=window;native_gui_input_PressPart(window,hit);return 0;
-    case 11:{
-        unsigned hover=W(window+200);
-        if(hover&&hit==1){native_gui_PostMessage(hover,0x50,0,0);native_gui_PostMessage(W(window+200),11,hit,packed(x,y));W(window+200)=0;}
-        unsigned pressed=native_gui_default_input_state[7];
-        if(!pressed||(pressed==19&&native_gui_default_input_state[6]==window))return 0;
-        unsigned old=native_gui_default_input_state[8];
-        if(old==pressed){if(hit!=old){native_gui_input_RestorePart(window,old);native_gui_default_input_state[8]=hit;}}
-        else if(hit==native_gui_default_input_state[7]){native_gui_input_PressPart(window,hit);native_gui_default_input_state[8]=hit;}
+    case WIN_MSG_NCLBUTTONDOWN:
+        if(hit==WIN_HT_MENUBAR){int index=native_gui_menu_BarHit(window,(int)x,(int)y);if(index>=0)native_gui_backend_TrackMenuBar(window,index);return 0;}
+        native_gui_default_input_state[POINTER_PRESSED_PART]=hit;native_gui_default_input_state[POINTER_CURRENT_PART]=hit;native_gui_default_input_state[POINTER_PRESSED_WINDOW]=window;native_gui_input_PressPart(window,hit);return 0;
+    case WIN_MSG_NCMOUSEMOVE:{
+        unsigned hover=W(GUI_WINDOW_ADDR(window,hover));
+        if(hover&&hit==WIN_HT_OUT){native_gui_PostMessage(hover,WIN_MSG_MOUSEMOVEIN,0,0);native_gui_PostMessage(W(GUI_WINDOW_ADDR(window,hover)),WIN_MSG_NCMOUSEMOVE,hit,packed(x,y));W(GUI_WINDOW_ADDR(window,hover))=0;}
+        unsigned pressed=native_gui_default_input_state[POINTER_PRESSED_PART];
+        if(!pressed||(pressed==WIN_HT_CAPTION&&native_gui_default_input_state[POINTER_PRESSED_WINDOW]==window))return 0;
+        unsigned old=native_gui_default_input_state[POINTER_CURRENT_PART];
+        if(old==pressed){if(hit!=old){native_gui_input_RestorePart(window,old);native_gui_default_input_state[POINTER_CURRENT_PART]=hit;}}
+        else if(hit==native_gui_default_input_state[POINTER_PRESSED_PART]){native_gui_input_PressPart(window,hit);native_gui_default_input_state[POINTER_CURRENT_PART]=hit;}
         return 0;}
-    case 9:{
-        unsigned pressed=native_gui_default_input_state[7];
-        if(pressed!=19&&hit==pressed){
+    case WIN_MSG_NCLBUTTONUP:{
+        unsigned pressed=native_gui_default_input_state[POINTER_PRESSED_PART];
+        if(pressed!=WIN_HT_CAPTION&&hit==pressed){
             native_gui_input_RestorePart(window,hit);
-            if(hit==21)native_gui_SendNotifyMessage(window,0x66,0,0);
-            else if(hit==22)native_gui_SendNotifyMessage(window,0x68,0,0);
-            else if(hit==23)native_gui_SendNotifyMessage(window,0x69,0,0);
-            else if(hit==20&&W(window+56))native_gui_backend_TrackPopupMenu(W(window+56),0x2000,(int)x,(int)y,window);
+            if(hit==WIN_HT_CLOSEBUTTON)native_gui_SendNotifyMessage(window,WIN_MSG_CLOSE,0,0);
+            else if(hit==WIN_HT_MAXBUTTON)native_gui_SendNotifyMessage(window,WIN_MSG_MAXIMIZE,0,0);
+            else if(hit==WIN_HT_MINBUTTON)native_gui_SendNotifyMessage(window,WIN_MSG_MINIMIZE,0,0);
+            else if(hit==WIN_HT_ICON&&W(GUI_WINDOW_ADDR(window,system_menu)))native_gui_backend_TrackPopupMenu(W(GUI_WINDOW_ADDR(window,system_menu)),0x2000,(int)x,(int)y,window);
         }
-        native_gui_default_input_state[7]=0;native_gui_default_input_state[8]=0;native_gui_default_input_state[6]=0;return 0;}
-    case 13:if(hit==19&&W(window+56))native_gui_backend_TrackPopupMenu(W(window+56),0x2000,(int)x,(int)y,window);return 0;
-    case 10:if(hit==20)native_gui_SendNotifyMessage(window,0x66,0,0);return 0;
+        native_gui_default_input_state[POINTER_PRESSED_PART]=0;native_gui_default_input_state[POINTER_CURRENT_PART]=0;native_gui_default_input_state[POINTER_PRESSED_WINDOW]=0;return 0;}
+    case WIN_MSG_NCRBUTTONUP:if(hit==WIN_HT_CAPTION&&W(GUI_WINDOW_ADDR(window,system_menu)))native_gui_backend_TrackPopupMenu(W(GUI_WINDOW_ADDR(window,system_menu)),0x2000,(int)x,(int)y,window);return 0;
+    case WIN_MSG_NCLBUTTONDBLCLK:if(hit==WIN_HT_ICON)native_gui_SendNotifyMessage(window,WIN_MSG_CLOSE,0,0);return 0;
     default:return 0;
     }
 }
 
+/* Fixed uninitialized storage. Only existing GUI routines write it. */
+__attribute__((used,aligned(4),section(".bss.native_gui_scroll_drag_state")))
+volatile unsigned native_gui_scroll_drag_state[2*DRAG_WORDS];
+_Static_assert(sizeof(native_gui_scroll_drag_state)==32,"native_gui_scroll_drag_state RAM extent");

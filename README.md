@@ -1,22 +1,28 @@
-# BBK 9288S 原厂固件 C 复原
+# BBK 9288S 原厂系统 C 还原
 
-`original-firmware-c` 保存原厂行为复原源码，当前为 **C1741 开发快照**：1741 个原入口纳入统一构建，358 个 C 对象／布局。入口数量不代表完成率。
+**[v0.3.0-recovery.1](docs/VALIDATION.md) · 源码构建里程碑 · 仅供模拟器验证**
 
-原厂保留代码和未闭合动态引用仍存在，完整系统 C 复原与真机可刷写验收尚未完成。现有升级功能留在 `main`；XP 桌面、USB Debug、V600／SD 适配与扩展设置尚未迁入本分支。
+本分支还原 9288S 原厂内核、桌面和内置程序。现在可以在干净目录编译两种内存布局，分别生成对照镜像和精简镜像，并核验四份产物的 SHA-256。
 
-## 构建与现状
+**请勿刷机。** 构建仍需自备原厂输入，精简镜像仍依赖 3,186 字节的原厂可执行模块。BBK 9288S 和 BBK V600 均未完成本版真机验证。升级分支的 XP 桌面、USB Debug、V600 背光和 SD 扩展未包含在内。
 
-需要自行提供固定原厂内核、S1C33 native ABI 工具链、QEMU 和 SDK 头文件；身份见 [dependencies.lock.json](dependencies.lock.json)。本分支不分发原厂 KNL／NAND、字库、工具链或生成固件。
+![9288S 原厂桌面，160×240](docs/desktop-recovery.png)
+
+模拟器冷启动截图。使用空白易失存储，桌面显示十个分类和底部状态栏，中间没有应用资源。[截图及镜像校验信息](docs/recovery-126.json)
+
+## 从源码构建
+
+在 Windows 的干净检出中准备 Python 3.11+、pyelftools、S1C33 native ABI 工具链、固定的 QEMU、原厂 KNL 和 [SDK 头文件](https://github.com/HelloClyde/BBK9288S-sdk/tree/38dd15f810dc69e12d754aa4d40480650dc20b5e/vendor/Down_Include)。参考[输入清单](dependencies.lock.json)和[构建说明](docs/BUILDING.md)设置四个环境变量，再从仓库根目录运行。
 
 ```powershell
-$env:BBK9288S_SOURCE = 'D:\inputs\9288s-kernel.bin'
-$env:BBK9288S_TOOLCHAIN = 'D:\tools\s1c33-native'
-$env:BBK9288S_QEMU = 'D:\tools\qemu\qemu-system-s1c33.exe'
-python firmware-rebuild/tools/rebuild_native.py
-python firmware-rebuild/tools/rebuild_subsystems.py
-python firmware-rebuild/tools/build_system_c.py
+python -B build-recovery.py
 ```
 
-完整步骤见 [构建说明](docs/BUILDING.md)，各模块的源码范围、验证与剩余依赖见 [详细现状](docs/MODULE_STATUS.md)。
+输出位于 `firmware-rebuild/build/`。对照版在 `system-linked/` 和 `system-moved/`，精简版在 `guest-reduced/` 下对应的布局目录。构建器不会下载原厂文件，也不写入设备。镜像哈希按本标签的源码锁定。
 
-独立发布目录的两个布局共 806 个目标产物与冻结 C1741 逐字一致；[验证说明](docs/VALIDATION.md)区分当前快照、发布目录直接验证与历史限定域测试。代码位于 [src](firmware-rebuild/src)，入口与 ABI 合同位于 [profiles](firmware-rebuild/profiles)。来源和许可范围见 [NOTICE.md](NOTICE.md)。
+## 开发入口
+
+- [系统模块与已知入口](docs/MODULE_STATUS.md)和[验证范围](docs/VALIDATION.md)
+- [实现代码](firmware-rebuild/src)、[地址与 ABI](firmware-rebuild/profiles)和[CPU 入口审计](firmware-rebuild/CPU-INVENTORY.md)
+- [独立链接](DIRECT-C.md)、[离线重编](firmware-rebuild/RESOURCE-BUILD.md)和[修改 C 代码后的开发构建](firmware-rebuild/PORTABLE-BUILD.md)
+- [来源与许可范围](NOTICE.md)和[自有工具许可证](LICENSE)

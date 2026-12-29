@@ -59,18 +59,18 @@ void native_gui_toolbar_Paint(unsigned window,unsigned dc_address,unsigned state
     for(volatile ToolbarItem *item=state->first;item;item=item->next){
         int left=item->bounds.left,top=item->bounds.top;
         switch(item->type){
-        case 1:
+        case BBK_TYPE_BARITEM:
             color=native_gui_GetSysPixelIndex(15);
             native_gui_Draw3DDownThinFrame((int)dc_address,left+3,2,left+5,client.bottom-2,(int)color);break;
-        case 2:
+        case BBK_TYPE_BMPITEM:
             native_gui_FillBoxWithBitmap((int)dc_address,left+2,top+2,item->bounds.right-left-4,item->bounds.bottom-top-4,item->bitmap);break;
-        case 3:{
+        case BBK_TYPE_TEXTITEM:{
             const signed char *text=(const signed char*)item->caption;
             if(!text||!native_runtime_strlen((unsigned)text))break;
             native_gui_SetBkMode(dc_address,1);
             T_GUI_Extent extent;native_gui_GetTextExtent((int)dc_address,text,-1,&extent);
             int y=top+(state->height-extent.cy)/2;
-            if(item->enabled)native_gui_DisabledTextOut((int)dc_address,left+2,y,text);
+            if(item->draw_disabled)native_gui_DisabledTextOut((int)dc_address,left+2,y,text);
             else native_gui_TextOutLen((int)dc_address,left+2,y,text,-1);
             break;
         }

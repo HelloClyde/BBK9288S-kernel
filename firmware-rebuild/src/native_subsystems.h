@@ -8,7 +8,7 @@
 typedef unsigned native_u32;
 typedef unsigned short native_u16;
 typedef unsigned char native_u8;
-typedef unsigned native_addr32;
+#include "native_addr32.h"
 typedef int (*native_proc4)(int,int,unsigned,unsigned);
 _Static_assert(sizeof(native_u32)==4&&sizeof(void*)==4,"native C33 ABI required");
 
@@ -18,26 +18,6 @@ typedef struct {
     native_u32 wp,lp,time;
     int x,y;
 } native_message;
-typedef struct {
-    native_u8 opaque0[16];
-    native_addr32 ring;
-    native_u32 capacity,read_index,write_index;
-} native_message_queue_prefix;
-typedef struct {
-    native_u32 type_tag;
-    native_u8 opaque04[0x3c-4];
-    native_addr32 private_dc;
-    native_u8 opaque40[0x74-0x40];
-    native_proc4 proc;
-    native_addr32 caption;
-    native_u8 opaque7c[0xb8-0x7c];
-    native_addr32 owner_or_host;
-} native_window_prefix;
-typedef struct {
-    native_window_prefix common;
-    native_u8 opaquebc[0xd4-0xbc];
-    native_addr32 first_hosted,next_hosted,queue;
-} native_main_window_prefix;
 typedef struct {
     native_u8 opaque00[16];
     native_addr32 saved_sp,initial_sp,entry;
@@ -61,11 +41,6 @@ typedef struct __attribute__((packed)) {
 } native_find_prefix;
 
 _Static_assert(sizeof(native_message)==28,"message stride");
-_Static_assert(sizeof(native_message_queue_prefix)==32,"queue prefix");
-_Static_assert(offsetof(native_window_prefix,proc)==0x74,"window proc");
-_Static_assert(offsetof(native_window_prefix,caption)==0x78,"window caption");
-_Static_assert(offsetof(native_window_prefix,owner_or_host)==0xb8,"control owner");
-_Static_assert(offsetof(native_main_window_prefix,queue)==0xdc,"main queue");
 _Static_assert(sizeof(native_tcb)==72,"native TCB stride");
 _Static_assert(offsetof(native_tcb,entry)==24,"task entry");
 _Static_assert(offsetof(native_tcb,priority_index)==60,"stored priority index");
@@ -82,16 +57,18 @@ int native_gui_DispatchMessage(native_message*);
 native_addr32 native_gui_GetActiveWindow(void);
 native_proc4 native_gui_GetWindowCallbackProc(int);
 native_proc4 native_gui_SetWindowCallbackProc(int,native_proc4);
-int native_gui_GetWindowClassInfo(void*);
+#include "native_gui_window_class_api.h"
 native_addr32 native_gui_CreateMainWindow(void*);
-int native_gui_DestroyMainWindow(native_addr32);
+#include "native_gui_window_lifecycle_api.h"
 int native_ros_sta_tsk(int,int);
 int native_ros_sus_tsk(int);
 int native_ros_rsm_tsk(int);
 int native_ros_loc_cpu(void);
 int native_ros_unl_cpu(void);
 int native_ros_dly_tsk(int);
-int native_ros_vcre_tsk(int,void(*)(int),int,unsigned);
+/* Private C33 register ABI. The second argument carries an entry PC for RETI.
+ * The public BDA function table and its SDK prototype are unchanged. */
+int native_ros_vcre_tsk(int id,native_addr32 entry_pc,int priority,unsigned stack_top);
 void native_ros_ext_tsk(void);
 struct u_FAT_FILE;
 struct u_FAT_FILE *native_fs_fopen(const char*,const char*);
@@ -122,5 +99,5 @@ unsigned long native_fs_abs_read(void*,unsigned long,unsigned long,struct u_FAT_
 int native_fs_get_free(unsigned char,struct diskfree_t*);
 int native_fs_getfn(const char*,unsigned long*);
 int native_fs_init(void);
-int native_fs_format(const char*,int(*)(int));
+#include "native_fs_format_contract.h"
 #endif

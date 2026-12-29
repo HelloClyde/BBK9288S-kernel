@@ -2,9 +2,10 @@
 /* Private complete original physical-media initialization and FTL scan. */
 #ifndef NATIVE_FS_PHYSICAL_INIT_DRAFT_H
 #define NATIVE_FS_PHYSICAL_INIT_DRAFT_H
+#include "native_fs_spare.h"
 #include "native_runtime.h"
 #include "native_fs_ecc_parity.h"
-unsigned native_runtime_memset(unsigned,unsigned,unsigned);
+#include "native_runtime_bytes.h"
 #include "native_fs_nand_operations.h"
 typedef struct {
     unsigned short device_id,family;
@@ -12,7 +13,7 @@ typedef struct {
     unsigned copyback_capable,geometry_word20;
 } native_fs_nand_geometry;
 typedef struct {
-    unsigned char spare[16];
+    union { unsigned char spare[16]; native_fs_spare record; };
     unsigned free_blocks,mapped_blocks,first_sector;
 } native_fs_map_scan_frame;
 _Static_assert(sizeof(unsigned)==4 && sizeof(void*)==4,"actual C33 word");
@@ -36,7 +37,7 @@ _Static_assert(sizeof(native_fs_map_scan_frame)==28 &&
  __builtin_offsetof(native_fs_map_scan_frame,free_blocks)==16 &&
  __builtin_offsetof(native_fs_map_scan_frame,mapped_blocks)==20 &&
  __builtin_offsetof(native_fs_map_scan_frame,first_sector)==24,"complete original MapScan local frame28");
-int native_fs_InitializePhysicalMedia(void);
+#include "native_fs_physical_io.h"
 int native_fs_ScanPhysicalMap(void);
 /* These providers belong to the separately recovered Read7/Protocol18 family.
  * Declarations are real typed edges, never implementations or native casts. */

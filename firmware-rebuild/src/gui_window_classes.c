@@ -1,43 +1,21 @@
 /* SPDX-License-Identifier: Apache-2.0
- * GUI class registry safety candidate: explicitly terminate 15-byte copies.
- * Explicit NUL termination is a documented deterministic correction.
+ * The registry explicitly terminates 15-byte name copies. This remains a
+ * documented correction to the factory lookup path.
  */
+#include "native_gui_rom_views.h"
+#include "native_gui_control_messages.h"
+#include "native_builtin_control_classes.h"
 #include "native_subsystems.h"
 #include "native_recovered_calls.h"
 #define FN(n) __attribute__((section(".c_" #n)))
-typedef struct class_record {
-    char name[16];
-    unsigned style,background;
-    native_proc4 callback;
-    unsigned additional_data,use_count;
-    struct class_record *next;
-} class_record;
-typedef struct native_gui_class_info {
-    native_addr32 name;
-    unsigned mask,style,background;
-    native_proc4 callback;
-    unsigned additional_data;
-} class_info;
-_Static_assert(sizeof(class_record)==40 && offsetof(class_record,next)==36,"factory class record");
-_Static_assert(sizeof(class_info)==24 && offsetof(class_info,callback)==16,"SDK class descriptor");
+#include "native_gui_class_records.h"
+#include "native_window_fields.h"
+typedef native_gui_class_record class_record;
+typedef struct native_gui_class_info class_info;
 extern class_record *volatile native_gui_class_buckets[26];
-extern const char native_gui_main_class_name[];
 extern native_addr32 native_runtime_malloc(unsigned);
 extern void native_runtime_free(native_addr32);
-extern native_addr32 native_runtime_strncpy(native_addr32,native_addr32,unsigned);
-extern native_addr32 native_runtime_strcpy(native_addr32,native_addr32);
-extern int native_runtime_strcmp(native_addr32,native_addr32);
-#define WIDGET(n) extern int native_gui_class_widget_init_##n(void); \
-                  extern int native_gui_class_widget_end_##n(void);
-extern unsigned native_gui_class_widget_init_0(void),native_gui_class_widget_init_1(void);
-extern void native_gui_class_widget_end_0(void);
-extern unsigned native_gui_class_widget_end_1(void);
-extern int native_gui_class_widget_init_2(void);
-extern void native_gui_class_widget_end_2(void);
-WIDGET(3) WIDGET(4)
-extern int native_gui_class_widget_init_5(void);
-extern void native_gui_class_widget_end_5(void);
-WIDGET(6) WIDGET(7) WIDGET(8) WIDGET(9)
+#include "native_runtime_bytes.h"
 
 FN(native_runtime_toupper)
 int native_runtime_toupper(int value)
@@ -70,16 +48,16 @@ int native_gui_class_info(unsigned operation,volatile class_info *info)
 {
     volatile class_record *node=(void *)native_gui_class_lookup(info->name);
     if(!node)return -8;
-    if(operation==1){
-        if(info->mask&1)info->style=node->style;
-        if(info->mask&4)info->background=node->background;
-        if(info->mask&8)info->callback=node->callback;
-        if(info->mask&16)info->additional_data=node->additional_data;
+    if(operation==NATIVE_CLASS_GET_INFO){
+        if(info->mask&BBK_COP_STYLE)info->style=node->style;
+        if(info->mask&BBK_COP_BKCOLOR)info->background=node->background;
+        if(info->mask&BBK_COP_WINPROC)info->callback=node->callback;
+        if(info->mask&BBK_COP_ADDDATA)info->additional_data=node->additional_data;
     }else{
-        if(info->mask&1)node->style=info->style;
-        if(info->mask&4)node->background=info->background;
-        if(info->mask&8)node->callback=info->callback;
-        if(info->mask&16)node->additional_data=info->additional_data;
+        if(info->mask&BBK_COP_STYLE)node->style=info->style;
+        if(info->mask&BBK_COP_BKCOLOR)node->background=info->background;
+        if(info->mask&BBK_COP_WINPROC)node->callback=info->callback;
+        if(info->mask&BBK_COP_ADDDATA)node->additional_data=info->additional_data;
     }
     return 0;
 }
@@ -100,7 +78,7 @@ int native_gui_class_register(volatile class_info *info)
         node=node->next;
     }
     volatile class_record *head=native_gui_class_buckets[bucket];
-    volatile class_record *record=(void *)native_runtime_malloc(40);
+    volatile class_record *record=(void *)native_runtime_malloc(sizeof(class_record));
     if(!record)return -10;
     record->next=0;
     native_runtime_strcpy((native_addr32)record,(native_addr32)copy);
@@ -151,37 +129,47 @@ FN(native_gui_class_family_init)
 unsigned native_gui_class_family_init(void)
 {
     for(unsigned i=0;i<26;++i)native_gui_class_buckets[i]=0;
-    if(!native_gui_class_widget_init_0())return 0;
-    if(!native_gui_class_widget_init_1())return 0;
-    if(!native_gui_class_widget_init_2())return 0;
-    if(!native_gui_class_widget_init_3())return 0;
-    if(!native_gui_class_widget_init_4())return 0;
-    if(!native_gui_class_widget_init_5())return 0;
-    if(!native_gui_class_widget_init_6())return 0;
-    if(!native_gui_class_widget_init_7())return 0;
-    if(!native_gui_class_widget_init_8())return 0;
-    return native_gui_class_widget_init_9()!=0;
+    if(!native_gui_static_register())return 0;
+    if(!native_gui_button_register())return 0;
+    if(!native_gui_edit_register())return 0;
+    if(!native_gui_progressbar_register())return 0;
+    if(!native_gui_listbox_register())return 0;
+    if(!native_gui_multiedit_register())return 0;
+    if(!native_gui_toolbar_register())return 0;
+    if(!native_gui_combobox_register())return 0;
+    if(!native_gui_treeview_register())return 0;
+    return native_gui_gif_register()!=0;
 }
 FN(native_gui_class_family_terminate)
 unsigned native_gui_class_family_terminate(void)
 {
-    native_gui_class_widget_end_0();native_gui_class_widget_end_1();
-    native_gui_class_widget_end_2();native_gui_class_widget_end_3();
-    native_gui_class_widget_end_4();native_gui_class_widget_end_5();
-    native_gui_class_widget_end_6();native_gui_class_widget_end_7();
-    native_gui_class_widget_end_8();native_gui_class_widget_end_9();
+    native_gui_static_unregister();
+    native_gui_button_unregister();
+    native_gui_edit_unregister();
+    native_gui_progressbar_unregister();
+    native_gui_listbox_unregister();
+    native_gui_multiedit_unregister();
+    native_gui_toolbar_unregister();
+    native_gui_combobox_unregister();
+    native_gui_treeview_unregister();
+    native_gui_gif_unregister();
     return native_gui_class_clear_all();
 }
 FN(native_gui_RegisterWindowClass)
-unsigned native_gui_RegisterWindowClass(native_addr32 info)
-{return (unsigned)native_gui_SendMessage(0,0x167,0,info)==0;}
+unsigned native_gui_RegisterWindowClass(struct T_GUI_WndClass *info)
+{return (unsigned)native_gui_SendMessage(0,BBK_MSG_REGISTERWNDCLASS,0,(native_addr32)info)==0;}
 FN(native_gui_UnregisterWindowClass)
-unsigned native_gui_UnregisterWindowClass(native_addr32 name)
-{return (unsigned)native_gui_SendMessage(0,0x168,0,name)==0;}
+unsigned native_gui_UnregisterWindowClass(const signed char *name)
+{return (unsigned)native_gui_SendMessage(0,BBK_MSG_UNREGISTERWNDCLASS,0,(native_addr32)name)==0;}
 FN(native_gui_GetClassName)
 native_addr32 native_gui_GetClassName(native_addr32 window)
 {
-    if(!window || *(volatile short *)(window+2)==0x11)return (native_addr32)native_gui_main_class_name;
-    if(*(volatile short *)(window+2)==0x12)return *(volatile native_addr32 *)(window+216);
+    if(!window || *(volatile short *)GUI_WINDOW_ADDR(window,kind)==DESKTOP_MAIN_KIND)return (native_addr32)GUI_MAIN_CLASS;
+    if(*(volatile short *)GUI_WINDOW_ADDR(window,kind)==DESKTOP_CONTROL_KIND)return *(volatile native_addr32 *)GUI_WINDOW_ADDR(window,link.control.class_record);
     return 0;
 }
+
+/* Existing GUI initialization owns all writes, including cold startup. */
+__attribute__((used,aligned(4),section(".bss.native_gui_class_buckets")))
+__typeof__(native_gui_class_buckets) native_gui_class_buckets;
+_Static_assert(sizeof(native_gui_class_buckets)==104,"native_gui_class_buckets RAM extent");

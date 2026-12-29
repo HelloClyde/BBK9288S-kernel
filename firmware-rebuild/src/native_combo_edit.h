@@ -5,9 +5,9 @@
 #include "native_recovered_calls.h"
 #include "native_runtime_integer.h"
 #include "native_gui_rectangles.h"
+#include "native_control_presentation.h"
 #define CE_FN(n) __attribute__((used,noinline,section(".c_" #n)))
-unsigned native_runtime_memset(unsigned,unsigned,unsigned);
-unsigned native_runtime_memmove(unsigned,unsigned,unsigned);
+#include "native_runtime_bytes.h"
 /* Neutral names remain for fields whose message ownership is not yet decoded. */
 typedef struct native_single_edit_state {
     unsigned flags;
@@ -24,21 +24,28 @@ typedef struct native_combo_edit_control {
     int outer_left,outer_top,outer_right,outer_bottom;
     int client_left,client_top,client_right,client_bottom;
     unsigned style;
-    unsigned char opaque28[68];
+    struct NativeControlPresentation presentation;
     unsigned additional_data;
     ce_edit_state *state;
     native_proc4 callback;
     unsigned caption;
     unsigned short identifier,reserved7e;
-    unsigned char opaque80[56];
+    native_scrollbar_state vertical,horizontal;
     unsigned main_window,parent;
 } ce_control;
+_Static_assert(offsetof(ce_control,presentation)==40 &&
+               offsetof(ce_control,additional_data)==108 &&
+               offsetof(ce_control,caption)==120 && offsetof(ce_control,reserved7e)==126,
+               "ce_control window presentation and data offsets");
+_Static_assert(offsetof(ce_control,vertical)==128 && offsetof(ce_control,horizontal)==156,
+               "Edit and ComboBox scroll bars");
+_Static_assert(offsetof(ce_control,main_window)==184 && offsetof(ce_control,parent)==188 &&
+               sizeof(ce_control)==192,"control owner and parent prefix");
 _Static_assert(offsetof(ce_control,style)==36 && offsetof(ce_control,state)==112 && offsetof(ce_control,callback)==116,"existing canonical control prefix");
 _Static_assert(offsetof(ce_control,client_left)==20 && offsetof(ce_control,client_right)==28,"client rectangle fields");
 _Static_assert(offsetof(ce_control,additional_data)==108 && offsetof(ce_control,identifier)==124,"control additional data and notification id");
-int combo_edit_backend_FontWidth(void);
-int combo_edit_backend_FontHeight(void);
-int combo_edit_backend_CharacterBoundary(unsigned char*,int);
+#include "native_gui_system_font_metrics.h"
+#include "native_gui_text_byte_boundary.h"
 int native_gui_edit_font_width(unsigned);
 int native_gui_edit_font_height(unsigned);
 int native_gui_edit_client_width(unsigned);
@@ -58,11 +65,9 @@ typedef struct native_combo_box_state {
     int field56,item_count;
 } ce_combo_state;
 _Static_assert(sizeof(ce_combo_state)==64 && offsetof(ce_combo_state,edit)==12 && offsetof(ce_combo_state,list)==16 && offsetof(ce_combo_state,bitmap)==20 && offsetof(ce_combo_state,button_left)==24 && offsetof(ce_combo_state,list_left)==40 && offsetof(ce_combo_state,item_count)==60,"original ComboBox state and child fields");
-unsigned combo_edit_backend_GetAdditionalData2(int);
+#include "native_gui_window_calls.h"
 #include "native_gui_image_area.h"
-static inline void combo_edit_backend_PutImageArea(unsigned a0,int a1,int a2,int a3,int a4,const unsigned char* a5)
-{native_gui_PutImageArea((int)a0,a1,a2,a3,a4,(unsigned char*)a5);}
-void combo_edit_backend_DrawHVDotLine(int,int,int,int,unsigned);
+#include "native_gui_frames.h"
 int native_gui_combobox_draw_button(unsigned,unsigned);
 void native_gui_edit_clear_background(unsigned,unsigned,unsigned,const native_gui_rectangle*);
 unsigned native_gui_combobox_messages(unsigned,unsigned,unsigned,unsigned);
@@ -74,21 +79,8 @@ void native_gui_edit_unregister(void);
 int native_gui_combobox_proc(int,int,unsigned,unsigned);
 int native_gui_edit_proc(int,int,unsigned,unsigned);
 _Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_combobox_proc),native_proc4) && __builtin_types_compatible_p(__typeof__(&native_gui_edit_proc),native_proc4),"existing canonical dispatcher callback types");
-struct native_console_stream;
-extern struct native_console_stream *volatile combo_edit_stderr;
-int combo_edit_backend_fprintf(struct native_console_stream*,const char*,...);
-int combo_edit_backend_printf(const char*,...);
-int combo_edit_backend_Metric(int);
-extern volatile int combo_edit_desktop_bottom;
-extern volatile unsigned combo_edit_saved_background;
-#include "native_gui_bitmap.h"
-unsigned combo_edit_backend_CreateCaret(int,T_GUI_Bitmap*,int,int);
-unsigned combo_edit_backend_ChangeCaretSize(int,int,int);
-unsigned combo_edit_backend_ActiveCaret(int);
-unsigned combo_edit_backend_DestroyCaret(int);
-unsigned combo_edit_backend_HideCaret(int);
-unsigned combo_edit_backend_ShowCaret(int);
-unsigned combo_edit_backend_SetCaretPos(int,int,int);
-unsigned combo_edit_backend_SetCaretBlinkTime(int,unsigned);
-void combo_edit_backend_SetInstantPaint(unsigned);
+#include "native_runtime_console.h"
+#include "native_gui_messagebox.h"
+#include "native_gui_caret.h"
+#include "native_gui_caret_dialog.h"
 #endif

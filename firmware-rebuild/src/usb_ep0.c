@@ -1,132 +1,138 @@
+#include "native_usb_endpoint_bits.h"
+#include "native_usb_device_flags.h"
+#include "native_usb_endpoint_event.h"
+#include "native_usb_bot_flags.h"
+#include "native_usb_commands.h"
+#include "native_usb_command_result.h"
 #include "usb_control_abi.h"
 FN(native_usb_ep0_setup) void native_usb_ep0_setup(void)
 {
-    D8(0x68)&=0xfc;P8(0x25)|=1;P8(0x3a)&=0xbf;u32 event=P8(7);P8(7)=event;P8(0x17)|=32;P8(0)=1;
-    if(P8(0x30)&128)P8(0x39)|=128;else P8(0x39)&=0x7f;
-    u32 hi=P8(0x37),lo=P8(0x36);D16(0x70)=(hi<<8)|lo;
-    u32 type=P8(0x30)&0x60,result=1;
-    if(type==0)result=native_usb_standard_request();else if(type==0x20)result=native_usb_class_request();else if(type==0x40)result=native_usb_vendor_request();
+    USB_DEVICE.flags&=USB_CLEAR_BITS8(USB_EP0_SETUP_PENDING | USB_EP0_RESET_COMPLETE);USB_IO(sequence) |= USB_SEQUENCE_CONTROL;USB_IO(ep0_in) &= USB_CLEAR_BITS8(USB_EP_IN_COMMIT);u32 event=USB_IO(irq.ep0);USB_IO(irq.ep0)=event;USB_IO(mask.ep0) |= USB_IRQ_IN_COMPLETE;USB_IO(irq.summary)=1;
+    if(USB_IO(setup.request_type)&USB_SETUP_IN)USB_IO(ep0_command) |= USB_EP0_DIRECTION_IN;else USB_IO(ep0_command) &= USB_CLEAR_BITS8(USB_EP0_DIRECTION_IN);
+    u32 hi=USB_IO(setup.length_high),lo=USB_IO(setup.length_low);USB_DEVICE.control_offset=(hi<<8)|lo;
+    u32 type=USB_IO(setup.request_type)&USB_SETUP_TYPE_MASK,result=1;
+    if(type==USB_SETUP_STANDARD)result=native_usb_standard_request();else if(type==USB_SETUP_CLASS)result=native_usb_class_request();else if(type==USB_SETUP_VENDOR)result=native_usb_vendor_request();
     u32 state;
-    if(result){ep0_stall();state=8;}
-    else if(!D16(0x70))state=6;
-    else if(P8(0x39)&128)state=1;
-    else{P8(0x3b)&=0xfd;state=4;}
-    D8(0x31)=state;
+    if(result){ep0_stall();state=USB_EP0_IDLE;}
+    else if(!USB_DEVICE.control_offset)state=USB_EP0_STATUS_START;
+    else if(USB_IO(ep0_command) & USB_EP0_DIRECTION_IN)state=USB_EP0_IN_START;
+    else{USB_IO(ep0_out) &= USB_CLEAR_BITS8(USB_EP_HOLD);state=USB_EP0_OUT_READ;}
+    USB_DEVICE.ep0=state;
 }
 FN(native_usb_ep0_in_start) void native_usb_ep0_in_start(void)
 {
-    u32 flags=D8(0x68);
-    if(flags&16){
-        D8(0x68)=flags&0xef;P8(0x17)&=0xdf;
-        P8(0x88)=D32(0x6c)>>8;P8(0x89)=D8(0x6c);P8(0x8a)=D16(0x74)>>8;P8(0x8b)=D8(0x74);P8(0x39)|=1;
-    }else if(D16(0x74)>=D8(0x181)){
-        P8(0x81)=0;P8(0x82)|=2;u32 n=D8(0x181);
-        while(n--){u32 ptr=D32(0x6c);u32 byte=B8(ptr++);P8(0x83)=byte;D32(0x6c)=ptr;}
-        P8(0x82)&=0xfd;u32 max=D8(0x181);D16(0x74)=D16(0x74)-max;
+    u32 flags=USB_DEVICE.flags;
+    if(flags&USB_EP0_USE_DESCRIPTOR){
+        USB_DEVICE.flags=flags&USB_CLEAR_BITS8(USB_EP0_USE_DESCRIPTOR);USB_IO(mask.ep0) &= USB_CLEAR_BITS8(USB_IRQ_IN_COMPLETE);
+        USB_IO(descriptor_high)=USB_DEVICE.control_pointer>>8;USB_IO(descriptor_low)=USB_LOW_BYTE(control_pointer);USB_IO(ep0_count_high)=USB_DEVICE.control_count>>8;USB_IO(ep0_count_low)=USB_LOW_BYTE(control_count);USB_IO(ep0_command) |= USB_EP0_DESCRIPTOR_START;
+    }else if(USB_DEVICE.control_count>=USB_DEVICE.max_packet){
+        USB_IO(fifo_address_low)=0;USB_IO(fifo_control) |= USB_FIFO_WRITE;u32 n=USB_DEVICE.max_packet;
+        while(n--){u32 ptr=USB_DEVICE.control_pointer;u32 byte=B8(ptr++);USB_IO(fifo_data)=byte;USB_DEVICE.control_pointer=ptr;}
+        USB_IO(fifo_control) &= USB_CLEAR_BITS8(USB_FIFO_WRITE);u32 max=USB_DEVICE.max_packet;USB_DEVICE.control_count=USB_DEVICE.control_count-max;
     }else{
-        P8(0x81)=0;P8(0x82)|=2;u32 n=D16(0x74);
-        while(n--){u32 ptr=D32(0x6c);u32 byte=B8(ptr++);P8(0x83)=byte;D32(0x6c)=ptr;}
-        P8(0x82)&=0xfd;D16(0x74)=0;P8(0x3a)|=64;
+        USB_IO(fifo_address_low)=0;USB_IO(fifo_control) |= USB_FIFO_WRITE;u32 n=USB_DEVICE.control_count;
+        while(n--){u32 ptr=USB_DEVICE.control_pointer;u32 byte=B8(ptr++);USB_IO(fifo_data)=byte;USB_DEVICE.control_pointer=ptr;}
+        USB_IO(fifo_control) &= USB_CLEAR_BITS8(USB_FIFO_WRITE);USB_DEVICE.control_count=0;USB_IO(ep0_in) |= USB_EP_IN_COMMIT;
     }
-    D8(0x31)=2;D8(0x17c)=0;P8(0x3a)&=0xfd;
+    USB_DEVICE.ep0=USB_EP0_IN_WAIT;USB_DEVICE.event_code.control=USB_EVENT_NONE;USB_IO(ep0_in) &= USB_CLEAR_BITS8(USB_EP_HOLD);
 }
 FN(native_usb_ep0_in_wait) void native_usb_ep0_in_wait(void)
 {
-    u32 event=D8(0x17c);
-    if(event==4){
-        D8(0x17c)=0;D8(0x76)=0;
-        if(D16(0x74)){D8(0x31)=1;return;}
-        u32 host=D16(0x70),total=D16(0x72);if(host==total){D8(0x31)=6;return;}
-        u32 len=D16(0x72),mask=(u32)D8(0x181)-1;if(len&mask){D8(0x31)=6;return;}
-        P8(0x3a)|=64;return;
+    u32 event=USB_DEVICE.event_code.control;
+    if(event==USB_EVENT_IN_COMPLETE){
+        USB_DEVICE.event_code.control=USB_EVENT_NONE;USB_DEVICE.retries.control=0;
+        if(USB_DEVICE.control_count){USB_DEVICE.ep0=USB_EP0_IN_START;return;}
+        u32 host=USB_DEVICE.control_offset,total=USB_DEVICE.control_remaining;if(host==total){USB_DEVICE.ep0=USB_EP0_STATUS_START;return;}
+        u32 len=USB_DEVICE.control_remaining,mask=(u32)USB_DEVICE.max_packet-1;if(len&mask){USB_DEVICE.ep0=USB_EP0_STATUS_START;return;}
+        USB_IO(ep0_in) |= USB_EP_IN_COMMIT;return;
     }
-    if(event==6){D8(0x17c)=0;if(P8(0x3a)&1)native_usb_backend_diagnostic(7);return;}
-    if(D8(0x17c)==7){
-        u32 hi=P8(0x8a),lo=P8(0x8b);D16(0x74)=(hi<<8)|lo;D8(0x76)=0;P8(0x25)|=1;
-        u32 rem=D16(0x74),host=D16(0x70);if(rem==host){ep0_stall();D8(0x31)=8;}else D8(0x31)=6;return;
+    if(event==USB_EVENT_IN_CHECK_HALT){USB_DEVICE.event_code.control=USB_EVENT_NONE;if(USB_IO(ep0_in) & USB_EP_HALT)native_usb_halt3(7);return;}
+    if(USB_DEVICE.event_code.control==USB_EVENT_CONTROL_COUNT){
+        u32 hi=USB_IO(ep0_count_high),lo=USB_IO(ep0_count_low);USB_DEVICE.control_count=(hi<<8)|lo;USB_DEVICE.retries.control=0;USB_IO(sequence) |= USB_SEQUENCE_CONTROL;
+        u32 rem=USB_DEVICE.control_count,host=USB_DEVICE.control_offset;if(rem==host){ep0_stall();USB_DEVICE.ep0=USB_EP0_IDLE;}else USB_DEVICE.ep0=USB_EP0_STATUS_START;return;
     }
-    if(D8(0x68)&1){D8(0x31)=0;return;}
-    if(!(P8(7)&4))return;P8(7)=4;D8(0x76)=D8(0x76)+1;
-    if(D8(0x76)<=2)return;D8(0x76)=0;D16(0x74)=0;P8(0x25)|=1;D8(0x31)=6;
+    if(USB_DEVICE.flags&USB_EP0_SETUP_PENDING){USB_DEVICE.ep0=USB_EP0_SETUP;return;}
+    if(!(USB_IO(irq.ep0) & USB_IRQ_OUT_RETRY))return;USB_IO(irq.ep0) = USB_IRQ_OUT_RETRY;USB_DEVICE.retries.control=USB_DEVICE.retries.control+1;
+    if(USB_DEVICE.retries.control<=USB_ENDPOINT_RETRY_LIMIT)return;USB_DEVICE.retries.control=0;USB_DEVICE.control_count=0;USB_IO(sequence) |= USB_SEQUENCE_CONTROL;USB_DEVICE.ep0=USB_EP0_STATUS_START;
 }
 FN(native_usb_ep0_out_wait) void native_usb_ep0_out_wait(void)
 {
-    u32 event=D8(0x17c);
-    if(event==1){D8(0x17c)=0;D8(0x76)=0;D8(0x31)=4;return;}
-    if(event==3){if(P8(0x3b)&1)native_usb_backend_diagnostic(8);return;}
-    if(D8(0x68)&1){D8(0x31)=0;return;}
-    if(!(P8(7)&8))return;P8(7)=8;D8(0x76)=D8(0x76)+1;
-    if(D8(0x76)<=2)return;D8(0x76)=0;D16(0x74)=0;P8(0x25)|=1;D8(0x31)=6;
+    u32 event=USB_DEVICE.event_code.control;
+    if(event==USB_EVENT_OUT_READY){USB_DEVICE.event_code.control=USB_EVENT_NONE;USB_DEVICE.retries.control=0;USB_DEVICE.ep0=USB_EP0_OUT_READ;return;}
+    if(event==USB_EVENT_OUT_CHECK_HALT){if(USB_IO(ep0_out) & USB_EP_HALT)native_usb_halt3(8);return;}
+    if(USB_DEVICE.flags&USB_EP0_SETUP_PENDING){USB_DEVICE.ep0=USB_EP0_SETUP;return;}
+    if(!(USB_IO(irq.ep0) & USB_IRQ_IN_RETRY))return;USB_IO(irq.ep0) = USB_IRQ_IN_RETRY;USB_DEVICE.retries.control=USB_DEVICE.retries.control+1;
+    if(USB_DEVICE.retries.control<=USB_ENDPOINT_RETRY_LIMIT)return;USB_DEVICE.retries.control=0;USB_DEVICE.control_count=0;USB_IO(sequence) |= USB_SEQUENCE_CONTROL;USB_DEVICE.ep0=USB_EP0_STATUS_START;
 }
 FN(native_usb_ep0_out_read) void native_usb_ep0_out_read(void)
 {
-    D8(0x17c)=0;P8(0x80)=0;u32 hi=P8(0x84),lo=P8(0x85),n=(hi<<8)|lo;
-    if(!n){u32 rem=D16(0x74);if(!rem)D8(0x31)=6;else if(D16(0x72)==rem)D8(0x31)=3;else D8(0x31)=5;return;}
-    if(D16(0x74)<n){ep0_stall();D8(0x31)=8;return;}
-    P8(0x80)=0;P8(0x82)|=1;
-    for(u32 i=0;i<n;i++){u32 ptr=D32(0x6c);u32 byte=P8(0x83);B8(ptr)=byte;D32(0x6c)=D32(0x6c)+1;}
-    P8(0x82)&=0xfe;u16 rem=D16(0x74)-n;D16(0x74)=rem;
-    if(rem){P8(0x3b)&=0xfd;D8(0x31)=3;}else D8(0x31)=5;
+    USB_DEVICE.event_code.control=USB_EVENT_NONE;USB_IO(fifo_address_high)=0;u32 hi=USB_IO(fifo_count_high),lo=USB_IO(fifo_count_low),n=(hi<<8)|lo;
+    if(!n){u32 rem=USB_DEVICE.control_count;if(!rem)USB_DEVICE.ep0=USB_EP0_STATUS_START;else if(USB_DEVICE.control_remaining==rem)USB_DEVICE.ep0=USB_EP0_OUT_WAIT;else USB_DEVICE.ep0=USB_EP0_COMMIT_OUT;return;}
+    if(USB_DEVICE.control_count<n){ep0_stall();USB_DEVICE.ep0=USB_EP0_IDLE;return;}
+    USB_IO(fifo_address_high)=0;USB_IO(fifo_control) |= USB_FIFO_READ;
+    for(u32 i=0;i<n;i++){u32 ptr=USB_DEVICE.control_pointer;u32 byte=USB_IO(fifo_data);B8(ptr)=byte;USB_DEVICE.control_pointer=USB_DEVICE.control_pointer+1;}
+    USB_IO(fifo_control) &= USB_CLEAR_BITS8(USB_FIFO_READ);u16 rem=USB_DEVICE.control_count-n;USB_DEVICE.control_count=rem;
+    if(rem){USB_IO(ep0_out) &= USB_CLEAR_BITS8(USB_EP_HOLD);USB_DEVICE.ep0=USB_EP0_OUT_WAIT;}else USB_DEVICE.ep0=USB_EP0_COMMIT_OUT;
 }
 FN(native_usb_ep0_commit_out) void native_usb_ep0_commit_out(void)
 {
-    u32 request=P8(0x31);
-    if(request==0){native_usb_ep0_command();return;}
-    if(request==6&&!D16(0x74)){D8(0x31)=6;return;}
-    ep0_stall();D8(0x31)=8;
+    u32 request=USB_IO(setup.request);
+    if(request==USB_REQ_ADSC){native_usb_ep0_command();return;}
+    if(request==USB_REQ_VENDOR_OUT&&!USB_DEVICE.control_count){USB_DEVICE.ep0=USB_EP0_STATUS_START;return;}
+    ep0_stall();USB_DEVICE.ep0=USB_EP0_IDLE;
 }
 FN(native_usb_ep0_command) void native_usb_ep0_command(void)
 {
-    if(D8(0x36)==1){
-        if(D8(0x7c)==0x1d&&D8(0x7d)==4){ep0_stall();D8(0x31)=8;return;}
-        D8(0x36)=0;D8(0x34)=2;
-    }else if(D8(0x36)==2){D8(0x36)=0;D8(0x34)=2;}
-    for(u32 i=0;i<=11;i++)D8(0x1bc+i)=D8(0x7c+i);
-    D8(0x38)|=1;D8(0x31)=6;if(D8(0x4c)==1){P8(0x40)&=0xfe;P8(0x41)&=0xfe;}
+    if(USB_DEVICE.bot_state==USB_COMMAND_DATA){
+        if(USB_DEVICE.control_reply[0]==USB_SCSI_SEND_DIAGNOSTIC&&USB_DEVICE.control_reply[1]==USB_DIAG_SELF_TEST){ep0_stall();USB_DEVICE.ep0=USB_EP0_IDLE;return;}
+        USB_DEVICE.bot_state=USB_COMMAND_IDLE;USB_DEVICE.cbi=USB_PIPE_IDLE;
+    }else if(USB_DEVICE.bot_state==USB_COMMAND_STATUS){USB_DEVICE.bot_state=USB_COMMAND_IDLE;USB_DEVICE.cbi=USB_PIPE_IDLE;}
+    for(u32 i=0;i<USB_CBI_COMMAND_BYTES;i++)USB_DEVICE.command.cdb[i]=USB_DEVICE.control_reply[i];
+    USB_DEVICE.command_flags|=USB_COMMAND_READY;USB_DEVICE.ep0=USB_EP0_STATUS_START;if(USB_DEVICE.status==USB_RESULT_FAILED){USB_IO(endpoint_control[0]) &= USB_CLEAR_BITS8(USB_EP_HALT);USB_IO(endpoint_control[1]) &= USB_CLEAR_BITS8(USB_EP_HALT);}
 }
 FN(native_usb_ep0_status_start) void native_usb_ep0_status_start(void)
 {
-    u32 value=P8(7);P8(7)=value;
-    if(P8(0x39)&128){P8(0x39)&=0x7f;P8(0x3b)&=0xfd;}
+    u32 value=USB_IO(irq.ep0);USB_IO(irq.ep0)=value;
+    if(USB_IO(ep0_command) & USB_EP0_DIRECTION_IN){USB_IO(ep0_command) &= USB_CLEAR_BITS8(USB_EP0_DIRECTION_IN);USB_IO(ep0_out) &= USB_CLEAR_BITS8(USB_EP_HOLD);}
     else{
-        u32 flags=D8(0x68);if(flags&4){D8(0x68)=flags&0xfb;P8(0x38)|=128;}
-        P8(0x39)|=128;P8(0x3a)&=0xfd;P8(0x3a)|=64;
+        u32 flags=USB_DEVICE.flags;if(flags&USB_EP0_APPLY_ADDRESS){USB_DEVICE.flags=flags&USB_CLEAR_BITS8(USB_EP0_APPLY_ADDRESS);USB_IO(device_address) |= USB_ADDRESS_ENABLE;}
+        USB_IO(ep0_command) |= USB_EP0_DIRECTION_IN;USB_IO(ep0_in) &= USB_CLEAR_BITS8(USB_EP_HOLD);USB_IO(ep0_in) |= USB_EP_IN_COMMIT;
     }
-    D8(0x17c)=0;D8(0x31)=7;
+    USB_DEVICE.event_code.control=USB_EVENT_NONE;USB_DEVICE.ep0=USB_EP0_STATUS_WAIT;
 }
 FN(native_usb_ep0_status_wait) void native_usb_ep0_status_wait(void)
 {
-    u32 event=D8(0x17c);
-    if(event==4||event==1){
-        D8(0x17c)=0;D8(0x76)=0;P8(0x80)=0;u32 hi=P8(0x84),lo=P8(0x85);
-        if((hi<<8)|lo){ep0_stall();D8(0x31)=8;return;}
-        u32 flags=D8(0x68);if(flags&8){D8(0x68)=flags&0xf7;native_usb_test_mode();}D8(0x31)=8;return;
+    u32 event=USB_DEVICE.event_code.control;
+    if(event==USB_EVENT_IN_COMPLETE||event==USB_EVENT_OUT_READY){
+        USB_DEVICE.event_code.control=USB_EVENT_NONE;USB_DEVICE.retries.control=0;USB_IO(fifo_address_high)=0;u32 hi=USB_IO(fifo_count_high),lo=USB_IO(fifo_count_low);
+        if((hi<<8)|lo){ep0_stall();USB_DEVICE.ep0=USB_EP0_IDLE;return;}
+        u32 flags=USB_DEVICE.flags;if(flags&USB_EP0_APPLY_TEST_MODE){USB_DEVICE.flags=flags&USB_CLEAR_BITS8(USB_EP0_APPLY_TEST_MODE);native_usb_test_mode();}USB_DEVICE.ep0=USB_EP0_IDLE;return;
     }
-    if(event==6||event==3){D8(0x17c)=0;if(P8(0x3b)&1)native_usb_backend_diagnostic(10);return;}
-    if(D8(0x68)&1){D8(0x31)=0;return;}
-    if(P8(0x39)&128){
-        if(!(P8(7)&4))return;D8(0x76)=0;P8(0x39)&=0x7f;
-        if(D16(0x70)&&!D16(0x74)){P8(0x3b)&=0xfd;D8(0x31)=4;}
-        else{ep0_stall();D8(0x31)=8;}
+    if(event==USB_EVENT_IN_CHECK_HALT||event==USB_EVENT_OUT_CHECK_HALT){USB_DEVICE.event_code.control=USB_EVENT_NONE;if(USB_IO(ep0_out) & USB_EP_HALT)native_usb_halt3(10);return;}
+    if(USB_DEVICE.flags&USB_EP0_SETUP_PENDING){USB_DEVICE.ep0=USB_EP0_SETUP;return;}
+    if(USB_IO(ep0_command) & USB_EP0_DIRECTION_IN){
+        if(!(USB_IO(irq.ep0) & USB_IRQ_OUT_RETRY))return;USB_DEVICE.retries.control=0;USB_IO(ep0_command) &= USB_CLEAR_BITS8(USB_EP0_DIRECTION_IN);
+        if(USB_DEVICE.control_offset&&!USB_DEVICE.control_count){USB_IO(ep0_out) &= USB_CLEAR_BITS8(USB_EP_HOLD);USB_DEVICE.ep0=USB_EP0_OUT_READ;}
+        else{ep0_stall();USB_DEVICE.ep0=USB_EP0_IDLE;}
     }else{
-        if(!(P8(7)&8))return;D8(0x76)=0;P8(0x39)|=128;
-        if(D16(0x74)){ep0_stall();D8(0x31)=8;}
-        else{P8(0x3a)&=0xfd;P8(0x3a)|=64;D8(0x31)=2;}
+        if(!(USB_IO(irq.ep0) & USB_IRQ_IN_RETRY))return;USB_DEVICE.retries.control=0;USB_IO(ep0_command) |= USB_EP0_DIRECTION_IN;
+        if(USB_DEVICE.control_count){ep0_stall();USB_DEVICE.ep0=USB_EP0_IDLE;}
+        else{USB_IO(ep0_in) &= USB_CLEAR_BITS8(USB_EP_HOLD);USB_IO(ep0_in) |= USB_EP_IN_COMMIT;USB_DEVICE.ep0=USB_EP0_IN_WAIT;}
     }
 }
 FN(native_usb_test_mode) __attribute__((noreturn)) void native_usb_test_mode(void)
 {
-    P8(0x10)=0;P8(0x11)=0;P8(0x12)=0;P8(0x13)=0;P8(0x14)=0;
-    if((P8(0x24)&4)||(P8(0x24)&2))P8(0x23)=(P8(0x23)&0xfc)|2;
-    P8(0x21)&=0xbf;P8(0x21)|=128;P8(0x24)|=128;while(native_usb_vbus()){}
-    P8(0x24)&=0x7f;P8(0x23)=(P8(0x23)&0xfc)|1;P8(0x23)&=0x7f;P8(0x21)&=0xfe;for(;;){}
+    USB_IO(mask.summary)=0;USB_IO(mask.device)=0;USB_IO(mask.endpoint)=0;USB_IO(mask.transfer)=0;USB_IO(mask.bus)=0;
+    if((USB_IO(control24)&4)||(USB_IO(control24)&2))USB_IO(control23)=(USB_IO(control23)&0xfc)|2;
+    USB_IO(control21)&=0xbf;USB_IO(control21)|=128;USB_IO(control24)|=128;while(native_usb_vbus()){}
+    USB_IO(control24)&=0x7f;USB_IO(control23)=(USB_IO(control23)&0xfc)|1;USB_IO(control23)&=0x7f;USB_IO(control21)&=0xfe;for(;;){}
 }
 FN(native_usb_ep0_step) void native_usb_ep0_step(void)
 {
-    switch(D8(0x31)){
-        case 0:native_usb_ep0_setup();return;case 1:native_usb_ep0_in_start();return;case 2:native_usb_ep0_in_wait();return;
-        case 3:native_usb_ep0_out_wait();return;case 4:native_usb_ep0_out_read();return;case 5:native_usb_ep0_commit_out();return;
-        case 6:native_usb_ep0_status_start();return;case 7:native_usb_ep0_status_wait();return;
-        default:native_usb_backend_diagnostic(6);return;
+    switch(USB_DEVICE.ep0){
+        case USB_EP0_SETUP:native_usb_ep0_setup();return;case USB_EP0_IN_START:native_usb_ep0_in_start();return;case USB_EP0_IN_WAIT:native_usb_ep0_in_wait();return;
+        case USB_EP0_OUT_WAIT:native_usb_ep0_out_wait();return;case USB_EP0_OUT_READ:native_usb_ep0_out_read();return;case USB_EP0_COMMIT_OUT:native_usb_ep0_commit_out();return;
+        case USB_EP0_STATUS_START:native_usb_ep0_status_start();return;case USB_EP0_STATUS_WAIT:native_usb_ep0_status_wait();return;
+        default:native_usb_halt3(6);return;
     }
 }

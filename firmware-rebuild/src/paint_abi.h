@@ -2,10 +2,13 @@
 #define PRIVATE_PAINT_ABI_H
 #include "native_recovered_calls.h"
 #include "dc_abi.h"
-#define INVALID(w) ((volatile ClipRgn*)((w)+64))
-#define KIND(w) (*(volatile short*)((w)+2))
-#define TAG(w) (*(volatile short*)(w))
-extern volatile u32 native_gui_instant_paint,native_gui_display_backend_active;
+#include "native_window_fields.h"
+_Static_assert(sizeof(((struct NativeWindowFields*)0)->invalid_region)==sizeof(ClipRgn),
+               "embedded invalid region");
+#define INVALID(w) ((volatile ClipRgn*)GUI_WINDOW_ADDR(w,invalid_region))
+#define KIND(w) (*(volatile short*)GUI_WINDOW_ADDR(w,kind))
+#define TAG(w) (*(volatile short*)GUI_WINDOW_ADDR(w,tag))
+extern volatile u32 native_gui_fb_shadow_enabled,native_gui_display_backend_active;
 int native_gui_IsCovered(const volatile Rect*,const volatile Rect*);
 int native_gui_SubtractClipRect(volatile ClipRgn*,const volatile Rect*);
 int native_gui_internal_RefreshDCClip(volatile DC*,unsigned);

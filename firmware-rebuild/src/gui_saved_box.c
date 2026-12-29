@@ -5,16 +5,16 @@
 static int box_map(volatile DC *dc,int coordinate,unsigned axis)
 {
     if(dc==&native_gui_screen_dc)return coordinate;
-    if(!I32(dc,112))return add32(coordinate,I32(dc,64+axis));
-    unsigned product=(unsigned)sub32(coordinate,I32(dc,132+axis))*(unsigned)I32(dc,124+axis);
-    int quotient=(int)native_runtime_map_divide(product,(unsigned)I32(dc,140+axis));
-    return add32(add32(quotient,I32(dc,64+axis)),I32(dc,116+axis));
+    if(!I32(dc,BBK_DC_AT(map_mode)))return add32(coordinate,I32(dc,BBK_DC_AT(bounds.left)+axis));
+    unsigned product=(unsigned)sub32(coordinate,I32(dc,BBK_DC_AT(logical_x)+axis))*(unsigned)I32(dc,BBK_DC_AT(viewport_width)+axis);
+    int quotient=(int)native_runtime_map_divide(product,(unsigned)I32(dc,BBK_DC_AT(logical_width)+axis));
+    return add32(add32(quotient,I32(dc,BBK_DC_AT(bounds.left)+axis)),I32(dc,BBK_DC_AT(viewport_x)+axis));
 }
 FN(native_gui_PutSavedBoxOnDC)
 void native_gui_PutSavedBoxOnDC(volatile DC *handle,int x,int y,int width,int height,u32 pixels)
 {
     volatile DC *dc=screen_if_zero(handle);
-    if(handle&&D32(dc,4)==0x82u&&!native_gui_internal_RefreshDCClip(dc,0))return;
+    if(handle&&D32(dc,BBK_DC_PREFIX(flags))==0x82u&&!native_gui_internal_RefreshDCClip(dc,0))return;
     int ex=add32(x,width),ey=add32(y,height);
     x=box_map(dc,x,0);y=box_map(dc,y,4);ex=box_map(dc,ex,0);ey=box_map(dc,ey,4);
     Rect area={x,y,sub32(ex,1),sub32(ey,1)};native_gui_NormalizeRect(&area);

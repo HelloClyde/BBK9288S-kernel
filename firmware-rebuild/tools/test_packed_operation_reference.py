@@ -28,7 +28,7 @@ cases=[(1,0,2,2,1)]+[(x,1,width,phase,op)for x in [0,1,3,4]for width in [1,2,5,8
 for label,meta,blob in [('linked-target-C',primary,B/'C/C-probe.bin'),('moved-target-C',moved,moved_folder/'C-probe.bin')]:
  g=OracleGuest(B/'kernel-system-C.bin',out,label);journal=(out/(label+'-calls.jsonl')).open('a')
  try:
-  assert hashlib.sha256(blob.read_bytes()).hexdigest()==meta['sha256'];g.remote.write(int(meta['address'],0),blob.read_bytes());g.remote.write(int(spec['bindings']['native_gui_fb_read_width'],0),struct.pack('<I',160));assert g.remote.read(int(spec['bindings']['native_gui_fb_read_width'],0),4)==struct.pack('<I',160)
+  assert hashlib.sha256(blob.read_bytes()).hexdigest()==meta['sha256'];g.remote.write(int(meta['address'],0),blob.read_bytes());g.remote.write(int(spec['fixed_RAM_objects']['native_gui_screen_width']['address'],0),struct.pack('<I',160));assert g.remote.read(int(spec['fixed_RAM_objects']['native_gui_screen_width']['address'],0),4)==struct.pack('<I',160)
   for at in old:assert g.remote.command(f'Z0,{at:x},2')=='OK'
   digests=[]
   for index,(x,y,width,phase,op)in enumerate(cases):

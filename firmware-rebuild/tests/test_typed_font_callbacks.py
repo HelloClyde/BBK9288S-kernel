@@ -66,7 +66,7 @@ class FontCallbackGuards(unittest.TestCase):
 class TextCallerMetadataGuards(unittest.TestCase):
     def setUp(self):
         self.spec=json.loads((FW/'profiles/system-c-recovery-9288s.json').read_text())
-        self.modules=[None,json.loads((FW/'build/system-linked/C/C-probe.json').read_text()),json.loads((FW/'build/draw-moved/C-probe.json').read_text())]
+        self.modules=[None,json.loads((FW/'build/system-linked/C/C-probe.json').read_text()),json.loads((FW/'build/system-moved/C/C-probe.json').read_text())]
         raw=[original_provider_symbols(self.spec)]+[selected_C_provider_symbols(self.spec,{**m['symbols'],**m.get('C_support',{}),**m.get('CPU_labels',{})})for m in self.modules[1:]]
         self.lookup=[expand_provider_aliases(self.spec,r)for r in raw]
         self.guests=[SimpleNamespace(text_rendering_inputs={'profile':self.spec,'module':m,'breakpoints':{STOP,STOP+64}})for m in self.modules]

@@ -20,8 +20,44 @@ def validate_candidate(kernel,spec,inputs):
     if metadata.get('output_sha256')!=inputs['kernel']:raise ValueError('candidate metadata does not match image')
     for function in spec['functions']:
         at=int(metadata.get('symbols',{}).get(function['name'],'0'),16)
+        import iram_idle as idle
+        import iram_power as power
+        import prefix_hardware as early
+        if function['name']in early.REGIONS:
+            early.require(early.active(spec)and at==early.REGIONS[function['name']][0],'wrong fixed ROM entry')
+            raw,_=early.inspect(kernel.parent/'system-C.elf')
+            early.require(kernel.read_bytes()[64+early.FIRST-early.BASE:64+early.LAST-early.BASE]==raw,'fixed ROM bytes')
+            continue
+        if function['name']in power.wake.REGIONS:
+            if not power.active(spec) or at!=power.wake.REGIONS[function['name']][0]:raise ValueError('wrong wake entry')
+            raw,_=power.wake.inspect(kernel.parent/'system-C.elf')
+            a,z,*_=power.wake.REGIONS[function['name']]
+            off=a+power.wake.OFFSET-0x2000000+64
+            if kernel.read_bytes()[off:off+z-a]!=raw[a-power.wake.FIRST:z-power.wake.FIRST]:raise ValueError('wake image mismatch')
+            continue
+        if function['name']==power.NAME:
+            if not power.active(spec) or at!=power.VMA:raise ValueError('invalid staged power address')
+            raw,_=power.inspect(kernel.parent/'system-C.elf')
+            if kernel.read_bytes()[64+0xfd8:64+0xfd8+power.SIZE]!=raw:raise ValueError('power copy differs from ELF')
+            continue
+        import iram_speech as speech
+        if function['name']in speech.REGIONS:
+            if not speech.active(spec) or at!=speech.REGIONS[function['name']][0]:raise ValueError('invalid speech address')
+            raw,_=speech.inspect(kernel.parent/'system-C.elf')
+            data=kernel.read_bytes()[64:]
+            if not all(raw[p-speech.FIRST:q-speech.FIRST]==data[speech.OFFSET+p-0x2000000:speech.OFFSET+q-0x2000000]for p,q in speech.RANGES):
+                raise ValueError('speech copy differs from ELF')
+            continue
+        if function['name']==idle.NAME:
+            if not idle.active(spec) or at!=idle.VMA:raise ValueError('invalid fixed IRAM address')
+            raw,_=idle.inspect(kernel.parent/'system-C.elf')
+            rotation,_=idle.rotation.inspect(kernel.parent/'system-C.elf')
+            if kernel.read_bytes()[64+0x1bfc:64+0x1cd6]!=rotation:raise ValueError('rotation copy differs from ELF')
+            if kernel.read_bytes()[64+0x1b9c:64+0x1bfc]!=raw:raise ValueError('boot copy differs from ELF')
+            continue
         if not 0x2396000<=at<0x2400000:
-            raise ValueError('candidate lacks linked C entry: '+function['name'])
+            from low_provider import check
+            check(kernel,kernel.read_bytes()[64:],function['name'],at)
     for support in spec.get('cpu_support',[]):
         if not 0x2396000<=int(metadata.get('symbols',{}).get(support['name'],'0'),16)<0x2400000:
             raise ValueError('candidate lacks audited CPU support: '+support['name'])

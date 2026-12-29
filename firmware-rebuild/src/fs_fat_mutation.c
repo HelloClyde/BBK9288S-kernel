@@ -4,10 +4,11 @@
  * That ordering is retained for mapped buffer/metadata aliases.
  */
 #include "fs_mutation_abi.h"
+#include "native_fs_fat_cache.h"
 static volatile ft_sector_record *
 write_record(int drive,unsigned sector,int mark_before,int *fresh)
 {
-    for(unsigned i=0;i<8;++i){
+    for(unsigned i=0;i<FS_FAT_CACHE_COUNT;++i){
         volatile ft_sector_record *p=&native_fs_fat_cache[i];
         if(p->sector==sector){
             if(mark_before){p->dirty=1;p->hits+=1;}
@@ -15,16 +16,12 @@ write_record(int drive,unsigned sector,int mark_before,int *fresh)
         }
     }
     unsigned minimum=~0u,victim=0;
-    for(unsigned i=0;i<8;++i){
+    for(unsigned i=0;i<FS_FAT_CACHE_COUNT;++i){
         unsigned hits=native_fs_fat_cache[i].hits;
         if(hits<=minimum){minimum=hits;victim=i;}
     }
     volatile ft_sector_record *p=&native_fs_fat_cache[victim];
-    if(p->dirty==1){
-        if(native_fs_block_write(0,p->sector,1,p->buffer)==-1){native_fs_fat_errno=198;return 0;}
-        if(native_fs_first_fat!=native_fs_second_fat && native_fs_block_write(0,p->sector+native_fs_sectors_per_fat,1,p->buffer)==-1){native_fs_fat_errno=198;return 0;}
-    }
-    if(native_fs_block_read(0,sector,1,p->buffer)==-1){native_fs_fat_errno=197;return 0;}
+    FAT_CACHE_REFILL_OR_RETURN(p,sector,0);
     if(mark_before){p->drive=(short)drive;p->sector=sector;p->dirty=1;p->hits=1;}
     *fresh=1;return p;
 }
@@ -35,8 +32,8 @@ int native_fs_set_next_cluster(int drive,unsigned raw_cluster,unsigned raw_value
     unsigned cluster=(ft_u16)raw_cluster,value=(ft_u16)raw_value;
     if(cluster>=(unsigned)native_fs_cluster_count+2u || cluster<=1u)return -1;
     int fresh;
-    if(native_fs_fat_kind==1){
-        unsigned position=cluster*3u/2u,sector=native_fs_first_fat+(position>>9),offset=position&511u;
+    if(native_fs_fat_kind==FS_FAT12_KIND){
+        unsigned position=fat12_byte_index(cluster),sector=native_fs_first_fat+(position>>FS_FAT_SECTOR_BITS),offset=position&(FS_FAT_SECTOR_BYTES-1u);
         unsigned low=(cluster&1u)?(value&15u)<<4:value&255u;
         unsigned high=(cluster&1u)?(value>>4)&255u:(value&0xf00u)>>8;
         volatile ft_sector_record *p=write_record((short)drive,sector,1,&fresh);
@@ -44,7 +41,7 @@ int native_fs_set_next_cluster(int drive,unsigned raw_cluster,unsigned raw_value
         ft_u32 buffer=p->buffer;
         if(cluster&1u)FT_OUT(buffer+offset)=(ft_u8)(low|(FT_B(buffer+offset)&15u));
         else FT_OUT(buffer+offset)=(ft_u8)low;
-        if(++offset==512){
+        if(++offset==FS_FAT_SECTOR_BYTES){
             p=write_record((short)drive,sector+1,1,&fresh);
             if(!p)return -1;
             buffer=p->buffer;offset=0;
@@ -53,10 +50,10 @@ int native_fs_set_next_cluster(int drive,unsigned raw_cluster,unsigned raw_value
         else FT_OUT(buffer+offset)=(ft_u8)(high|(FT_B(buffer+offset)&0xf0u));
         return 0;
     }
-    unsigned sector=native_fs_first_fat+(cluster>>8);
+    unsigned sector=native_fs_first_fat+(cluster/FS_FAT16_ENTRIES);
     volatile ft_sector_record *p=write_record((short)drive,sector,0,&fresh);
     if(!p)return -1;
-    FA_H(p->buffer+2u*(cluster&255u))=(ft_u16)value;
+    FA_H(p->buffer+2u*(cluster&(FS_FAT16_ENTRIES-1u)))=(ft_u16)value;
     if(fresh){p->drive=(short)drive;p->sector=sector;p->dirty=1;p->hits=1;}
     else{p->dirty=1;p->hits+=1;}
     return 0;

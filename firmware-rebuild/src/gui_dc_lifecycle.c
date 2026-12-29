@@ -1,14 +1,19 @@
 /* Private C recovery: DC cache, private/compatible GC and clipping ownership. */
+#include "native_gui_window_style.h"
+#include "native_window_fields.h"
+#include "raster_pixel.h"
+#undef FN
 #include "dc_abi.h"
+_Static_assert(offsetof(struct raster_gc,pixels)==68,"storage exchanged by compatible DC");
 FN(native_gui_GetSysPixelIndex)
 u32 native_gui_GetSysPixelIndex(unsigned index)
 { return index<=16?native_gui_system_pixels[index]:0xffffffffu; }
 FN(native_gui_internal_ControlByKind)
 u32 native_gui_internal_ControlByKind(u32 window)
-{ return window && *(volatile short*)(window+2)==0x12?window:0; }
+{ return window && *(volatile short*)GUI_WINDOW_ADDR(window,kind)==DESKTOP_CONTROL_KIND?window:0; }
 FN(native_gui_internal_WindowClipState)
 volatile ClipState *native_gui_internal_WindowClipState(u32 window)
-{ return window?(volatile ClipState*)W32(window,96):&native_gui_screen_clip_state; }
+{ return window?(volatile ClipState*)GUI_WINDOW_WORD(window,visible_clip):&native_gui_screen_clip_state; }
 FN(native_gui_GetGDCapability)
 int native_gui_GetGDCapability(volatile DC *dc,unsigned index)
 {
@@ -37,40 +42,41 @@ void native_gui_internal_InitCachedRegions(void)
 static __attribute__((noinline)) void defaults(volatile DC *dc,u32 window)
 {
     dc->window=window;dc->gc=native_gui_gal_output->physical;
-    D32(dc,20)=native_gui_GetSysPixelIndex(15);D32(dc,24)=0;D32(dc,28)=0;
-    D32(dc,32)=native_gui_GetSysPixelIndex(15);D32(dc,40)=0;D32(dc,36)=0;D32(dc,44)=0;
-    D32(dc,48)=native_gui_GetSysPixelIndex(16);D32(dc,52)=0;D32(dc,56)=0;
-    D32(dc,80)=native_gui_GetSysPixelIndex(16);D32(dc,84)=(u32)native_gui_default_font;D32(dc,88)=8;
-    D32(dc,92)=0;D32(dc,96)=0;D32(dc,100)=0;D32(dc,104)=0;D32(dc,108)=0;D32(dc,112)=0;
-    D32(dc,116)=0;D32(dc,120)=0;D32(dc,124)=1;D32(dc,128)=1;D32(dc,132)=0;D32(dc,136)=0;D32(dc,140)=1;D32(dc,144)=1;
+    D32(dc,BBK_DC_AT(background))=native_gui_GetSysPixelIndex(15);D32(dc,BBK_DC_AT(background_mode))=0;D32(dc,BBK_DC_AT(brush_type))=0;
+    D32(dc,BBK_DC_AT(brush_colour))=native_gui_GetSysPixelIndex(15);D32(dc,BBK_DC_AT(field40))=0;D32(dc,BBK_DC_AT(field36))=0;D32(dc,BBK_DC_AT(pen_type))=0;
+    D32(dc,BBK_DC_AT(pen_colour))=native_gui_GetSysPixelIndex(16);D32(dc,BBK_DC_AT(pen_x))=0;D32(dc,BBK_DC_AT(pen_y))=0;
+    D32(dc,BBK_DC_AT(text_colour))=native_gui_GetSysPixelIndex(16);D32(dc,BBK_DC_AT(font))=(u32)&native_gui_font_system_logfont;D32(dc,BBK_DC_AT(tab_stop))=8;
+    D32(dc,BBK_DC_AT(text_x))=0;D32(dc,BBK_DC_AT(text_y))=0;D32(dc,BBK_DC_AT(character_extra))=0;D32(dc,BBK_DC_AT(above_extra))=0;D32(dc,BBK_DC_AT(below_extra))=0;D32(dc,BBK_DC_AT(map_mode))=0;
+    D32(dc,BBK_DC_AT(viewport_x))=0;D32(dc,BBK_DC_AT(viewport_y))=0;D32(dc,BBK_DC_AT(viewport_width))=1;D32(dc,BBK_DC_AT(viewport_height))=1;D32(dc,BBK_DC_AT(logical_x))=0;D32(dc,BBK_DC_AT(logical_y))=0;D32(dc,BBK_DC_AT(logical_width))=1;D32(dc,BBK_DC_AT(logical_height))=1;
 }
 static __attribute__((noinline)) void set_window_bounds(volatile DC *dc,unsigned client)
 {
     volatile Rect *r=R64(dc);u32 window=dc->window;
     if(!window){bytes_copy(r,&native_gui_desktop_outer,16);return;}
-    unsigned offset=client?20:4;
-    r->left=(int)W32(window,offset);r->top=(int)W32(window,offset+4);
-    r->right=(int)W32(window,offset+8);r->bottom=(int)W32(window,offset+12);
-    u32 parent=W32(window,188);
+    unsigned offset=client ? offsetof(struct NativeWindowFields,client) :
+                             offsetof(struct NativeWindowFields,outer);
+    r->left=(int)W32(window,offset+offsetof(struct NativeWindowBox,left));r->top=(int)W32(window,offset+offsetof(struct NativeWindowBox,top));
+    r->right=(int)W32(window,offset+offsetof(struct NativeWindowBox,right));r->bottom=(int)W32(window,offset+offsetof(struct NativeWindowBox,bottom));
+    u32 parent=GUI_WINDOW_WORD(window,parent);
     while(parent){
-        r->left=add32(r->left,(int)W32(parent,20));r->top=add32(r->top,(int)W32(parent,24));
-        r->right=add32(r->right,(int)W32(parent,20));r->bottom=add32(r->bottom,(int)W32(parent,24));
-        parent=W32(parent,188);
+        r->left=add32(r->left,(int)GUI_WINDOW_WORD(parent,client.left));r->top=add32(r->top,(int)GUI_WINDOW_WORD(parent,client.top));
+        r->right=add32(r->right,(int)GUI_WINDOW_WORD(parent,client.left));r->bottom=add32(r->bottom,(int)GUI_WINDOW_WORD(parent,client.top));
+        parent=GUI_WINDOW_WORD(parent,parent);
     }
 }
 FN(native_gui_internal_ClipDCToParents)
 void native_gui_internal_ClipDCToParents(volatile ClipRgn *region,u32 window)
 {
-    u32 owner=W32(window,184);int x=0,y=0;
+    u32 owner=GUI_WINDOW_WORD(window,owner);int x=0,y=0;
     for(;;){
         Rect rect;
-        rect.left=add32((int)W32(owner,20),x);rect.top=add32((int)W32(owner,24),y);
-        rect.right=add32((int)W32(owner,28),x);rect.bottom=add32((int)W32(owner,32),y);
+        rect.left=add32((int)GUI_WINDOW_WORD(owner,client.left),x);rect.top=add32((int)GUI_WINDOW_WORD(owner,client.top),y);
+        rect.right=add32((int)GUI_WINDOW_WORD(owner,client.right),x);rect.bottom=add32((int)GUI_WINDOW_WORD(owner,client.bottom),y);
         native_gui_IntersectClipRect(region,&rect);
-        if(owner==W32(window,188))break;
-        x=add32(x,(int)W32(owner,20));y=add32(y,(int)W32(owner,24));
+        if(owner==GUI_WINDOW_WORD(window,parent))break;
+        x=add32(x,(int)GUI_WINDOW_WORD(owner,client.left));y=add32(y,(int)GUI_WINDOW_WORD(owner,client.top));
         u32 candidate=window;
-        while(W32(owner,192)!=W32(W32(candidate,188),192))candidate=W32(candidate,188);
+        while(GUI_WINDOW_WORD(owner,first_child)!=GUI_WINDOW_WORD(GUI_WINDOW_WORD(candidate,parent),first_child))candidate=GUI_WINDOW_WORD(candidate,parent);
         owner=candidate;
     }
 }
@@ -79,16 +85,16 @@ void native_gui_internal_InitializeWindowDC(volatile DC *dc,u32 window,unsigned 
 {
     defaults(dc,window);dc->state=native_gui_internal_WindowClipState(window);dc->version=dc->state->version;
     native_gui_ClipRgnCopy(&dc->effective,&dc->state->region);
-    set_window_bounds(dc,client);D32(dc,60)=client;
+    set_window_bounds(dc,client);D32(dc,BBK_DC_AT(client))=client;
     if(client)native_gui_IntersectClipRect(&dc->effective,R64(dc));
     u32 control=native_gui_internal_ControlByKind(dc->window);
-    if(control && !(W32(control,40)&0x40000000u))native_gui_internal_ClipDCToParents(&dc->effective,control);
+    if(control && !(GUI_WINDOW_WORD(control,extra_style)&(unsigned)BBK_WS_EX_CTRLASMAINWIN))native_gui_internal_ClipDCToParents(&dc->effective,control);
 }
 FN(native_gui_internal_InitScreenDC)
 void native_gui_internal_InitScreenDC(void)
 {
     volatile DC *dc=&native_gui_screen_dc;
-    dc->type=8;dc->flags=0x81;defaults(dc,0);D32(dc,60)=0;
+    dc->type=8;dc->flags=0x81;defaults(dc,0);D32(dc,BBK_DC_AT(client))=0;
     native_gui_InitClipRgn(&dc->logical,(BlockHeap*)&native_gui_clip_node_heap);
     native_gui_InitClipRgn(&dc->effective,(BlockHeap*)&native_gui_clip_node_heap);
     dc->state=0;dc->version=0;
@@ -124,11 +130,11 @@ FN(native_gui_ReleaseDC)
 void native_gui_ReleaseDC(volatile DC *handle)
 {
     volatile DC *dc=screen_if_zero(handle);native_gui_EmptyClipRgn(&dc->logical);
-    if(W32(dc->window,60)==(u32)handle){
+    if(GUI_WINDOW_WORD(dc->window,private_dc)==(u32)handle){
         dc->version=dc->state->version;native_gui_ClipRgnCopy(&dc->effective,&dc->state->region);
-        if(D32(dc,60))native_gui_IntersectClipRect(&dc->effective,R64(dc));
+        if(D32(dc,BBK_DC_AT(client)))native_gui_IntersectClipRect(&dc->effective,R64(dc));
         u32 control=native_gui_internal_ControlByKind(dc->window);
-        if(control && !(W32(control,40)&0x40000000u))native_gui_internal_ClipDCToParents(&dc->effective,control);
+        if(control && !(GUI_WINDOW_WORD(control,extra_style)&(unsigned)BBK_WS_EX_CTRLASMAINWIN))native_gui_internal_ClipDCToParents(&dc->effective,control);
     }else{
         dc->version=0;dc->state=0;native_gui_EmptyClipRgn(&dc->effective);dc->busy=0;
     }
@@ -159,7 +165,7 @@ volatile DC *native_gui_internal_CreateCompatibleDCWithBuffer(volatile DC *handl
     volatile DC *source=screen_if_zero(handle);Rect r={0,0,width,height};bytes_copy(R64(source),&r,16);
     volatile DC *dc=(void*)native_runtime_malloc(212);if(!dc)return 0;
     struct T_GAL_GraphicContext *gc;int result=native_gui_gal_output->allocate((struct T_GAL_GraphicContext*)source->gc,width,height,depth,&gc);if(result)return 0;
-    *previous=W32(gc,68);W32(gc,68)=buffer;compatible_state(dc,source,(u32)gc);return dc;
+    *previous=W32(gc,offsetof(struct raster_gc,pixels));W32(gc,offsetof(struct raster_gc,pixels))=buffer;compatible_state(dc,source,(u32)gc);return dc;
 }
 FN(native_gui_DeleteCompatibleDC)
 void native_gui_DeleteCompatibleDC(volatile DC *handle)
@@ -170,7 +176,7 @@ void native_gui_DeleteCompatibleDC(volatile DC *handle)
 FN(native_gui_internal_DeleteCompatibleDCWithBuffer)
 void native_gui_internal_DeleteCompatibleDCWithBuffer(volatile DC *handle,u32 previous)
 {
-    volatile DC *dc=screen_if_zero(handle);W32(dc->gc,68)=previous;
+    volatile DC *dc=screen_if_zero(handle);W32(dc->gc,offsetof(struct raster_gc,pixels))=previous;
     native_gui_gal_output->release((struct T_GAL_GraphicContext*)dc->gc);native_gui_EmptyClipRgn(&dc->logical);native_gui_EmptyClipRgn(&dc->effective);native_runtime_free((u32)dc);
 }
 static __attribute__((noinline)) volatile DC *create_private(u32 window,unsigned client)
@@ -198,9 +204,9 @@ int native_gui_internal_RefreshDCClip(volatile DC *dc,unsigned force)
 {
     if(!force){
         if(dc->flags==0x82 && dc->window){
-            u32 host=W32(dc->window,184);
-            if(host && !(W32(host,36)&0x08000000u))return 0;
-            if(!(W32(dc->window,36)&0x08000000u))return 0;
+            u32 host=GUI_WINDOW_WORD(dc->window,owner);
+            if(host && !(GUI_WINDOW_WORD(host,style)&(unsigned)BBK_WS_VISIBLE))return 0;
+            if(!(GUI_WINDOW_WORD(dc->window,style)&(unsigned)BBK_WS_VISIBLE))return 0;
         }
         if(dc->version==dc->state->version)return 1;
     }
@@ -209,12 +215,12 @@ int native_gui_internal_RefreshDCClip(volatile DC *dc,unsigned force)
     for(;node;node=node->next){
         Rect r;bytes_copy(&r,node,16);
         if(dc!=&native_gui_screen_dc){
-            if(!D32(dc,112)){r.left=add32(r.left,I32(dc,64));r.top=add32(r.top,I32(dc,68));}
-            else{r.left=mapped(dc,r.left,132,124,140,116,64);r.top=mapped(dc,r.top,136,128,144,120,68);}
+            if(!D32(dc,BBK_DC_AT(map_mode))){r.left=add32(r.left,I32(dc,BBK_DC_AT(bounds.left)));r.top=add32(r.top,I32(dc,BBK_DC_AT(bounds.top)));}
+            else{r.left=mapped(dc,r.left,BBK_DC_AT(logical_x),BBK_DC_AT(viewport_width),BBK_DC_AT(logical_width),BBK_DC_AT(viewport_x),BBK_DC_AT(bounds.left));r.top=mapped(dc,r.top,BBK_DC_AT(logical_y),BBK_DC_AT(viewport_height),BBK_DC_AT(logical_height),BBK_DC_AT(viewport_y),BBK_DC_AT(bounds.top));}
         }
         if(dc!=&native_gui_screen_dc){
-            if(!D32(dc,112)){r.right=add32(r.right,I32(dc,64));r.bottom=add32(r.bottom,I32(dc,68));}
-            else{r.right=mapped(dc,r.right,132,124,140,116,64);r.bottom=mapped(dc,r.bottom,136,128,144,120,68);}
+            if(!D32(dc,BBK_DC_AT(map_mode))){r.right=add32(r.right,I32(dc,BBK_DC_AT(bounds.left)));r.bottom=add32(r.bottom,I32(dc,BBK_DC_AT(bounds.top)));}
+            else{r.right=mapped(dc,r.right,BBK_DC_AT(logical_x),BBK_DC_AT(viewport_width),BBK_DC_AT(logical_width),BBK_DC_AT(viewport_x),BBK_DC_AT(bounds.left));r.bottom=mapped(dc,r.bottom,BBK_DC_AT(logical_y),BBK_DC_AT(viewport_height),BBK_DC_AT(logical_height),BBK_DC_AT(viewport_y),BBK_DC_AT(bounds.top));}
         }
         for(volatile ClipNode *screen=dc->state->region.head;screen;screen=screen->next){
             Rect screen_rect,intersection;bytes_copy(&screen_rect,screen,16);
@@ -222,8 +228,31 @@ int native_gui_internal_RefreshDCClip(volatile DC *dc,unsigned force)
         }
     }
     if(!dc->logical.head)native_gui_ClipRgnCopy(&dc->effective,&dc->state->region);
-    set_window_bounds(dc,D32(dc,60));native_gui_IntersectClipRect(&dc->effective,R64(dc));
+    set_window_bounds(dc,D32(dc,BBK_DC_AT(client)));native_gui_IntersectClipRect(&dc->effective,R64(dc));
     u32 control=native_gui_internal_ControlByKind(dc->window);
-    if(control && !(W32(control,40)&0x40000000u))native_gui_internal_ClipDCToParents(&dc->effective,control);
+    if(control && !(GUI_WINDOW_WORD(control,extra_style)&(unsigned)BBK_WS_EX_CTRLASMAINWIN))native_gui_internal_ClipDCToParents(&dc->effective,control);
     dc->version=dc->state->version;return 1;
 }
+
+/* Existing GUI initialization owns all writes, including cold startup. */
+__attribute__((used,aligned(4),section(".bss.native_gui_gal_output")))
+__typeof__(native_gui_gal_output) native_gui_gal_output;
+_Static_assert(sizeof(native_gui_gal_output)==4,"native_gui_gal_output RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_system_pixels")))
+__typeof__(native_gui_system_pixels) native_gui_system_pixels;
+_Static_assert(sizeof(native_gui_system_pixels)==68,"native_gui_system_pixels RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_screen_clip_state")))
+__typeof__(native_gui_screen_clip_state) native_gui_screen_clip_state;
+_Static_assert(sizeof(native_gui_screen_clip_state)==32,"native_gui_screen_clip_state RAM extent");
+
+/* Fixed uninitialized storage. Only existing GUI routines write it. */
+__attribute__((used,aligned(4),section(".bss.native_gui_screen_dc")))
+__typeof__(native_gui_screen_dc) native_gui_screen_dc;
+_Static_assert(sizeof(native_gui_screen_dc)==212,"native_gui_screen_dc RAM extent");
+
+/* The DC system creates the 16-node clip allocator. The descriptor
+ * immediately follows the 0x424-byte cache, not an extra DC record. */
+__attribute__((used,aligned(4),section(".bss.native_gui_clip_node_heap")))
+__typeof__(native_gui_clip_node_heap) native_gui_clip_node_heap;
+_Static_assert(sizeof(native_gui_clip_node_heap)==16,"clip allocator bytes");
+_Static_assert(0x2292adc+5*sizeof(DC)==0x2292f00,"cache and allocator boundary");

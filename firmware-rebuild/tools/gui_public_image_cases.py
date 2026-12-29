@@ -51,8 +51,8 @@ def exercise(adapters,lookup,out,spec,traces):
         trace=traces[i]
         initialize(a,lookup[i],spec,i);active_gui(a,lookup[i],i,spec,out,'images');r=a.remote;r.write(IMG,image);values=[];code_identity_witnesses=[]
         for label,full,kind,x,y,w,h,dx,dy,mapping,clip in scenes:
-            handle=0 if kind=='screen'else int(spec['bindings']['native_gui_screen_dc'],0)if kind=='explicit-screen'else a.run(lookup[i]['native_gui_GetClientDC'],[0])[0]
-            dc=handle or int(spec['bindings']['native_gui_screen_dc'],0)
+            handle=0 if kind=='screen'else int(spec['fixed_RAM_objects']['native_gui_screen_dc']['address'],0)if kind=='explicit-screen'else a.run(lookup[i]['native_gui_GetClientDC'],[0])[0]
+            dc=handle or int(spec['fixed_RAM_objects']['native_gui_screen_dc']['address'],0)
             if mapping:
                 # Valid private DC mapping data, set before the normal public call.
                 a.run(lookup[i]['native_gui_SetMapMode'],[handle,1]);r.write(dc+116,W(2,3,2,2,0,0,1,1));mx,my=2*x+2,2*y+3;mw,mh=2*w,2*h
@@ -60,7 +60,7 @@ def exercise(adapters,lookup,out,spec,traces):
             if clip and len(clip)==1:
                 r.write(RECT,W(*clip[0]));a.run(lookup[i]['native_gui_SelectClipRect'],[handle,RECT])
             elif clip:
-                a.run(lookup[i]['native_gui_InitClipRgn'],[REGION,int(spec['bindings']['native_gui_clip_node_heap'],0)])
+                a.run(lookup[i]['native_gui_InitClipRgn'],[REGION,int(spec['fixed_RAM_objects']['native_gui_clip_node_heap']['address'],0)])
                 for j,q in enumerate(clip):
                     r.write(RECT,W(*q));a.run(lookup[i]['native_gui_SetClipRgn'if j==0 else'native_gui_AddClipRect'],[REGION,RECT])
                 a.run(lookup[i]['native_gui_SelectClipRegion'],[handle,REGION]);a.run(lookup[i]['native_gui_EmptyClipRgn'],[REGION])

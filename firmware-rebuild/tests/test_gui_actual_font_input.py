@@ -16,7 +16,11 @@ class Tests(unittest.TestCase):
   self.spec=json.loads((TOOLS.parent/'profiles/system-c-recovery-9288s.json').read_text())
   self.lookup={f['name']:int(f['start'],16)for f in self.spec['functions']}
   self.g=types.SimpleNamespace(text_rendering_inputs={'profile':self.spec,'module':None,'breakpoints':{0x27ff040}})
- def test_factory_contract(self):self.assertEqual(len(A.contract(self.g,self.lookup)[1]),31)
+ def test_factory_contract(self):
+  _,rows=A.contract(self.g,self.lookup)
+  self.assertEqual(len(rows),32)
+  self.assertEqual(len({r['address'] for r in rows}),32)
+  self.assertEqual(sum(r['provider']=='native_gui_font_GB2312Matches' for r in rows),1)
  def test_context_required(self):
   with self.assertRaisesRegex(ValueError,'caller must'):A.contract(types.SimpleNamespace(),self.lookup)
  def test_provider_required(self):
@@ -105,7 +109,11 @@ class Tests(unittest.TestCase):
  def test_Init_exception_restores_caller_allocator_READY_errno(self):
   r=Memory();self.g.remote=r
   heap=A.W(0x2730100,0x2753f00,0x2730200,0x2753ee0,3);r.write(0x231a790,heap)
-  ready=int(self.spec['bindings']['native_fs_initialized'],16);r.write(ready,A.W(0x12345678));r.write(0x2268278,A.W(91))
+  storage=self.spec['fixed_RAM_objects']['native_boot_ram_storage']
+  self.assertEqual(storage,dict(address='0x2391878',bytes=128))
+  ready=int(storage['address'],16)+16
+  self.assertEqual(ready,0x2391888)
+  r.write(ready,A.W(0x12345678));r.write(0x2268278,A.W(91))
   _,rows=A.contract(self.g,self.lookup)
   for row in rows:r.write(0x2252aa0+int(row['initialized_RAM_address'],16)-0x2380394,A.W(int(row['original_target'],16)))
   def invoke(g,pc,args,handlers=None):

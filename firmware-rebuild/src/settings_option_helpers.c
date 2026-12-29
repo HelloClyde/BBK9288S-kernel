@@ -1,8 +1,9 @@
+#include "native_options_ram.h"
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "settings_option_helpers.h"
 #include "native_runtime.h"
-unsigned native_runtime_map_divide(unsigned,unsigned),native_runtime_signed_remainder(unsigned,unsigned);
-unsigned native_runtime_memset(unsigned,unsigned,unsigned);
+#include "native_runtime_integer.h"
+#include "native_runtime_bytes.h"
 
 FN(native_settings_IndexPoint)
 unsigned native_settings_IndexPoint(unsigned output,unsigned index,unsigned x0,unsigned y0,
@@ -45,16 +46,17 @@ void native_settings_DrawOptionBitmap(unsigned dc,unsigned x,unsigned y,unsigned
 {
     option=(unsigned short)option;
     if(option==4||option==10)return;
-    unsigned bitmap=U32(0x238f0dc+option*4);if(!bitmap)return;
+    unsigned bitmap=U32((unsigned)&BBK_OPTIONS_RAM.bitmap[0]+option*4);if(!bitmap)return;
     if(!width||!height){
         unsigned header=native_runtime_malloc(16);
         native_runtime_memset(header,0,16);
-        native_runtime_memcpy(header,U32(0x238f0dc+option*4),16);
+        native_runtime_memcpy(header,U32((unsigned)&BBK_OPTIONS_RAM.bitmap[0]+option*4),16);
         if(!width)width=U16(header+8);
         if(!height)height=U16(header+10);
         native_runtime_free(header);
     }
-    settings_backend_DrawBitmap(dc,(int)x,(int)y,(int)width,(int)height,U32(0x238f0dc+option*4));
+    native_gui_PutImageArea((int)dc,(int)x,(int)y,(int)width,(int)height,
+                            (unsigned char*)U32((unsigned)&BBK_OPTIONS_RAM.bitmap[0]+option*4));
 }
 
 FN(native_settings_OptionInit)

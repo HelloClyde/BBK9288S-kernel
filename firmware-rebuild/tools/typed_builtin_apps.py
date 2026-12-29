@@ -38,6 +38,34 @@ def registry_facts(body, base):
             raise ValueError('builtin AppEntry original caption differs')
     return records
 
+# The display order of the first twelve applications differs from
+# the physical image sequence. Name every consumer and its original field.
+BUILTIN_ICON_FIELDS = {
+    0: (0x21e5b10, 'BBK_BUILTIN_IMAGE(contemporary)'),
+    1: (0x21e5d20, 'BBK_BUILTIN_IMAGE(bilingual)'),
+    2: (0x21e5f30, 'BBK_BUILTIN_IMAGE(vocabulary)'),
+    3: (0x21e6560, 'BBK_BUILTIN_IMAGE(english_chinese)'),
+    4: (0x21e6350, 'BBK_BUILTIN_IMAGE(modern_chinese)'),
+    5: (0x21e6770, 'BBK_BUILTIN_IMAGE(idioms)'),
+    6: (0x21e6b90, 'BBK_BUILTIN_IMAGE(phrases)'),
+    7: (0x21e6140, 'BBK_BUILTIN_IMAGE(new_words)'),
+    8: (0x21e6980, 'BBK_BUILTIN_IMAGE(chinese_english)'),
+    9: (0x21e6da0, 'BBK_BUILTIN_IMAGE(classical)'),
+    10: (0x21e6fb0, 'BBK_BUILTIN_IMAGE(search)'),
+    11: (0x21e71c0, 'BBK_BUILTIN_IMAGE(downloads)'),
+    12: (0x2233c18, 'BBK_PLAYLIST_IMAGE(player)'),
+    13: (0x221e7c8, 'BBK_OPTION_GRAPHIC(settings_icon)'),
+    15: (0x2231520, 'BBK_FILES_IMAGE(icon)'),
+    16: (0x22300d4, 'BBK_TIME_IMAGE(icon)'),
+    18: (0x21e73d0, 'BBK_BUILTIN_IMAGE(format)'),
+}
+
+def emit_builtin_registry(body, base, directory):
+    from rebuild_native import emit_app_registry
+    rows = registry_facts(body, base)
+    reg = dict(address=TABLE, records=rows)
+    emit_app_registry(body, base, reg, directory, icon_fields=BUILTIN_ICON_FIELDS)
+
 def validated_builtin_slots(body, base, spec, memory):
     if spec.get('source_sha256') != SOURCE_SHA256:
         raise ValueError('builtin AppEntry source mismatch')
@@ -120,6 +148,15 @@ def verify_builtin_C_registry(body, base, spec, slots, source_root, directory, f
     cache.mkdir(exist_ok=True)
     source, obj = directory/'native_registry.c', directory/'native_registry.o'
     actual = parse_one(source, cache, False, [source_root])
+    source_text = source.read_text('ascii')
+    icon_fields = []
+    for index, (expected_icon, member) in BUILTIN_ICON_FIELDS.items():
+        if source_text.count('.icon='+member+'},') != 1:
+            raise ValueError('missing builtin icon field '+member)
+        offset = TABLE + index * STRIDE + 340
+        if struct.unpack_from('<I', rebuilt, offset-base)[0] != expected_icon:
+            raise ValueError('builtin icon object offset differs from its original address')
+        icon_fields.append(dict(index=index, slot=hex(offset), member=member, address=hex(expected_icon)))
     references = [r for r in actual['function_references'] if r['caller'] == 'initializer:native_builtin_apps']
     if [r['callee'] for r in references] != [r['symbol'] for r in records] or any(r['visible_type'] != 'int (int)' for r in references):
         raise ValueError('builtin registry is not emitted with all19 actual PFUN declarations')
@@ -157,4 +194,5 @@ def verify_builtin_C_registry(body, base, spec, slots, source_root, directory, f
     return {'result': 'PASS', 'records': COUNT, 'recovered_C_entries': len(slots),
             'C_source_sha256': sha(source), 'C_object_sha256': sha(obj),
             'registry_header_sha256': sha(source_root/'native_registry.h'),
+            'typed_icon_fields': icon_fields,
             'actual_C_initializer_references': references, 'object_relocations_and_linked_fields': result}

@@ -3,8 +3,12 @@
  * gui/guiSliderCtrl.h with C33 Clang AST. Methods are separately typed. */
 #ifndef SETTINGS_SLIDER_SDK_H
 #define SETTINGS_SLIDER_SDK_H
+/* When included after sysGUI.h use its actual slider and rectangle.
+ * Standalone firmware builds carry the same C33 field declarations. */
+#ifdef _SLIDERCTRL_H_
+typedef struct tagSliderCtrl SettingsSlider;
+#else
 #include "native_sdk_rectangle.h"
-typedef T_GUI_Rect SettingsRectangle;
 typedef struct tagSliderCtrl {
     int m_hwnd;
     unsigned int m_dwStyle;
@@ -58,6 +62,8 @@ typedef struct tagSliderCtrl {
     void (*Enable) ( struct tagSliderCtrl * );
     void (*Disable) ( struct tagSliderCtrl * );
 } SettingsSlider;
+#endif
+typedef T_GUI_Rect SettingsRectangle;
 _Static_assert(sizeof(SettingsRectangle)==16,"SDK rectangle");
 _Static_assert(sizeof(SettingsSlider)==228,"SDK SliderCtrl allocation");
 _Static_assert(offsetof(SettingsSlider,SetRange)==148,"range callback slot");

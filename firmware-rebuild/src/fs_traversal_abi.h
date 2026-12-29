@@ -2,6 +2,7 @@
 #ifndef PRIVATE_FS_TRAVERSAL_ABI_H
 #define PRIVATE_FS_TRAVERSAL_ABI_H
 #include <stddef.h>
+#include "native_fs_block_calls.h"
 typedef unsigned ft_u32;typedef unsigned short ft_u16;typedef unsigned char ft_u8;
 typedef struct {short drive;ft_u16 reserved;ft_u32 sector,buffer,hits,dirty;} ft_sector_record;
 typedef struct {short drive;ft_u16 cluster;ft_u32 buffer,hits,dirty;} ft_cluster_record;
@@ -19,9 +20,6 @@ extern volatile ft_u16 native_fs_sectors_per_cluster,native_fs_sectors_per_fat,n
 extern volatile ft_u32 native_fs_first_data_sector,native_fs_first_fat,native_fs_second_fat,native_fs_fat_errno;
 extern volatile ft_u8 native_fs_fat_kind;
 extern ft_u32 native_runtime_malloc(unsigned);extern void native_runtime_free(ft_u32);
-/* Actual unrecovered block interface. No filesystem/name algorithm fixture. */
-extern int native_fs_block_read(unsigned,unsigned,unsigned,ft_u32);
-extern int native_fs_block_write(unsigned,unsigned,unsigned,ft_u32);
 /* Recovered private copy/DMA helper; three unsigned C33 words. */
 #include "native_fs_dma_copy.h"
 unsigned native_fs_lfn_checksum(ft_u32);

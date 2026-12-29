@@ -5,7 +5,7 @@
 #include "native_runtime.h"
 #include "fs_read_queries_abi.h"
 #include "fs_path_abi.h"
-unsigned native_runtime_memset(unsigned,unsigned,unsigned);
+#include "native_runtime_bytes.h"
 /* Rows are packed byte representations: the first row starts at byte1,
  * not an aligned word boundary. The original moves them with memcpy. */
 typedef struct native_dictionary_history_record {

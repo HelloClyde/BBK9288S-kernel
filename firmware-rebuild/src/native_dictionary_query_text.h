@@ -12,10 +12,8 @@ unsigned native_dictionary_ReadTextBit(void);
 unsigned native_dictionary_ReadTextOffset(void);
 /* Existing C1612 provider2046F4E; declaration only, no duplicate body. */
 int native_dictionary_ErrorMessage(const char *text);
-/* Future same-type symbol binding for the sealed KeyList4 caller. */
-int dictionary_list_ReadText(int,unsigned char *,int,int);
-_Static_assert(__builtin_types_compatible_p(__typeof__(&dictionary_list_ReadText),
-    __typeof__(&native_dictionary_ReadText)),"same raw-word private text ABI");
+_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictionary_ReadText),
+    int (*)(int,unsigned char *,int,int)),"signed private text arguments");
 _Static_assert(sizeof(int)==4 && sizeof(unsigned)==4 && sizeof(short)==2 &&
     sizeof(void*)==4,"actual C33 widths");
 #endif

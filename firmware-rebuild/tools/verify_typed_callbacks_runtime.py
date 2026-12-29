@@ -11,21 +11,22 @@ import gzip
 
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
-def ordinary_selectors(spec):return [*spec.get('ROM_audio_API_slots',[]),*spec.get('ROM_provider_slots',[]),*spec.get('ROM_font_operation_slots',[]),*spec.get('ROM_font_lifecycle_slots',[]),*spec.get('ROM_gui_lifecycle_slots',[]),*spec.get('ROM_gui_event_slots',[])]
+def ordinary_selectors(spec):return [*spec.get('ROM_dictionary_API_slots',[]),*spec.get('ROM_audio_API_slots',[]),*spec.get('ROM_provider_slots',[]),*spec.get('ROM_font_operation_slots',[]),*spec.get('ROM_font_lifecycle_slots',[]),*spec.get('ROM_gui_lifecycle_slots',[]),*spec.get('ROM_gui_event_slots',[])]
 
 def runtime_inventory(spec,metadata,receipt,slots):
     """Separate normal CALL cells, initialized RAM fields and IRQ-only words."""
     assert receipt['ROM_pointer_slots_validated']==len(slots),'typed position receipt differs'
     normal={at:row for at,row in slots.items()if 'provider'in row}
     vectors={at:row for at,row in slots.items()if 'interrupt_provider'in row}
+    courses={at:row for at,row in slots.items()if 'course_app_provider'in row}
     builtins={at:row for at,row in slots.items()if 'builtin_app_provider'in row}
     dictionary={at:row for at,row in slots.items()if 'dictionary_method_provider'in row}
     counts={at:row for at,row in slots.items()if 'dictionary_count_provider'in row}
     configures={at:row for at,row in slots.items()if 'dictionary_configure_provider'in row}
     classifiers={at:row for at,row in slots.items()if 'dictionary_classify_provider'in row}
-    assert len(set(normal)|set(vectors)|set(builtins)|set(dictionary)|set(counts)|set(configures)|set(classifiers))==len(normal)+len(vectors)+len(builtins)+len(dictionary)+len(counts)+len(configures)+len(classifiers),'typed pointer classifications overlap'
+    assert len(set(courses)|set(normal)|set(vectors)|set(builtins)|set(dictionary)|set(counts)|set(configures)|set(classifiers))==len(courses)+len(normal)+len(vectors)+len(builtins)+len(dictionary)+len(counts)+len(configures)+len(classifiers),'typed pointer classifications overlap'
     for key,actual in [('ROM_provider_slots',normal),('ROM_interrupt_vector_slots',vectors),('ROM_builtin_app_slots',builtins)]:
-        selections=ordinary_selectors(spec)if key=='ROM_provider_slots'else ([*spec.get('ROM_interrupt_vector_slots',[]),*spec.get('ROM_input_interrupt_vector_slots',[])]if key=='ROM_interrupt_vector_slots'else spec.get(key,[]))
+        selections=ordinary_selectors(spec)if key=='ROM_provider_slots'else ([*spec.get('ROM_interrupt_vector_slots',[]),*spec.get('ROM_input_interrupt_vector_slots',[]),*spec.get('ROM_uart_interrupt_vector_slots',[]),*spec.get('ROM_timer_interrupt_vector_slots',[]),*spec.get('ROM_fault_vector_slots',[])]if key=='ROM_interrupt_vector_slots'else spec.get(key,[]))
         selected={int(row['address'],16):row for row in selections}
         assert len(selected)==len(selections)and set(selected)==set(actual),'selector inventory differs'
         for at,row in selected.items():
@@ -36,6 +37,18 @@ def runtime_inventory(spec,metadata,receipt,slots):
     assert receipt['typed_ROM_callback_slots']==len(normal),'ordinary callback count differs'
     assert receipt.get('typed_ROM_interrupt_vector_slots',0)==len(vectors),'IRQ vector count differs'
     assert receipt.get('typed_ROM_builtin_app_slots',0)==len(builtins),'builtin AppEntry count differs'
+    selected_courses={int(row['address'],16):row for row in spec.get('ROM_course_app_slots',[])}
+    assert len(selected_courses)==len(spec.get('ROM_course_app_slots',[])) and set(selected_courses)==set(courses)
+    assert receipt.get('typed_ROM_course_app_slots',0)==len(courses)
+    course_records=[]
+    for at,row in sorted(courses.items()):
+        field=selected_courses[at]
+        name=row['course_app_provider']
+        assert name==field['provider'] and row['attr']==field['attr'] in (2,3)
+        assert field['original_target']==row['original_target'] and field['registry_index']==row['registry_index']
+        assert row['PFUN_C_signature']=={'return':'int','parameters':['int'],'variadic':False,'unspecified_parameters':False}
+        course_records.append(dict(ROM=hex(at),provider=name,target=metadata['symbols'][name],attr=row['attr'],
+                                   registry_index=row['registry_index'],entry_invoked_by_this_tool=False))
     selected_dictionary={int(row['address'],16):row for row in spec.get('ROM_dictionary_method_slots',[])}
     assert set(selected_dictionary)==set(dictionary),'dictionary method positions differ'
     assert receipt.get('typed_dictionary_method_slots',0)==len(dictionary),'dictionary method count differs'
@@ -95,7 +108,7 @@ def runtime_inventory(spec,metadata,receipt,slots):
     configure_methods=[dict(ROM=hex(at),provider=row['dictionary_configure_provider'],target=metadata['symbols'][row['dictionary_configure_provider']],C_signature=row['C_signature'],entry_invoked_by_this_tool=False)for at,row in sorted(configures.items())]
     classify_methods=[dict(ROM=hex(at),provider=row['dictionary_classify_provider'],target=metadata['symbols'][row['dictionary_classify_provider']],C_signature=row['C_signature'],entry_invoked_by_this_tool=False)for at,row in sorted(classifiers.items())]
     return {'dictionary_classify_methods':classify_methods,'dictionary_configure_methods':configure_methods,'dictionary_count_methods':count_methods,'ordinary_callbacks':callbacks,'initialized_RAM_fields':initialized,'IRQ_vectors':interrupts,
-        'builtin_app_entries':apps,'dictionary_methods':methods,'typed_positions':len(slots)}
+        'course_app_entries':course_records,'builtin_app_entries':apps,'dictionary_methods':methods,'typed_positions':len(slots)}
 def invoke_real(guest,entry,tracked):
     remote=guest.remote;before=[0x13579bdf^i*0x01010101 for i in range(21)]
     before[15]=0;before[16]=entry;before[17]=0;before[18]=STACK
@@ -136,6 +149,21 @@ def main():
     api=read(ROOT/'firmware-rebuild/profiles/subsystems-9288s.json')
     slots=validated_ROM_pointer_slots(body,0x2000000,spec,api,memory)
     inventory=runtime_inventory(spec,metadata,receipt,slots)
+    import prefix_hardware as early
+    prefix_types=None
+    if early.active(spec):
+        import prefix_storage as fixed_data
+        prefix_storage_proof=fixed_data.validate(args.kernel.parent/'system-C.elf',args.kernel.read_bytes()[64:],body,spec)
+        early.require(prefix_storage_proof==receipt['fixed_prefix_storage'],'prefix storage')
+        early.require(sha(ROOT/'firmware-rebuild/src'/fixed_data.SOURCE)==receipt['C_data_sources_sha256'][fixed_data.SOURCE],'prefix storage source')
+        prefix_types=early.types(ROOT/'firmware-rebuild/src',out/'prefix-types')
+        block,entries=early.inspect(args.kernel.parent/'system-C.elf')
+        early.require((block,entries)==early.inspect(args.kernel.parent/'C/C-probe.elf'),'typed ELF')
+        early.require(block==args.kernel.read_bytes()[64+early.FIRST-early.BASE:64+early.LAST-early.BASE],'typed ROM')
+        early.require(receipt['fixed_ROM_prefix']['types']==prefix_types and module['fixed_ROM_prefix']==entries,'typed contract')
+        for n,row in early.REGIONS.items():
+            early.require(int(metadata['symbols'][n],0)==row[0],'typed entry')
+
     tc=config.TOOLCHAIN;source=ROOT/'firmware-rebuild/tests/fixtures/typed_callback_probe.c'
     obj=out/'probe.o';elf=out/'probe.elf';binary=out/'probe.bin';script=out/'probe.ld'
     subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin',
@@ -146,7 +174,7 @@ def main():
     found=symbols(elf,tc/'llvm-readelf.exe');guest=OracleGuest(args.kernel,out,'candidate')
     try:
         r=guest.remote
-        for row in inventory['ordinary_callbacks']+inventory['IRQ_vectors']+inventory['builtin_app_entries']+inventory['dictionary_methods']+inventory['dictionary_count_methods']+inventory['dictionary_configure_methods']+inventory['dictionary_classify_methods']:
+        for row in inventory['ordinary_callbacks']+inventory['IRQ_vectors']+inventory['course_app_entries']+inventory['builtin_app_entries']+inventory['dictionary_methods']+inventory['dictionary_count_methods']+inventory['dictionary_configure_methods']+inventory['dictionary_classify_methods']:
             assert int.from_bytes(r.read(int(row['ROM'],16),4),'little')==int(row['target'],16),'actual candidate ROM pointer differs'
         from initialized_data_state import run_initialized_data
         from oracle_provider_aliases import selected_C_provider_symbols,expand_provider_aliases
@@ -181,6 +209,7 @@ def main():
             'C_functions_linked':receipt['C_functions_linked'],'ROM_pointer_positions_validated':inventory['typed_positions'],
             'ROM_slots_read':len(inventory['ordinary_callbacks']),'ordinary_ROM_callback_slots_verified':inventory['ordinary_callbacks'],
             'ROM_interrupt_vector_slots_read':len(inventory['IRQ_vectors']),'IRQ_ROM_vector_slots_verified':inventory['IRQ_vectors'],
+            'ROM_course_AppEntry_slots_read':len(inventory['course_app_entries']),'course_AppEntry_slots_verified':inventory['course_app_entries'],
             'ROM_builtin_AppEntry_slots_read':len(inventory['builtin_app_entries']),'builtin_AppEntry_slots_verified':inventory['builtin_app_entries'],
             'ROM_dictionary_classify_method_slots_read':len(inventory['dictionary_classify_methods']),'dictionary_Classify_method_slots_verified':inventory['dictionary_classify_methods'],
             'ROM_dictionary_configure_method_slots_read':len(inventory['dictionary_configure_methods']),'dictionary_Configure_method_slots_verified':inventory['dictionary_configure_methods'],
@@ -193,6 +222,8 @@ def main():
             'coverage':'All selected ordinary ROM callback words, separate IRQ vector words and AppEntry PFUN fields read from the actual candidate; actual native initializer and all selected initialized callback RAM fields verified. Only GAL DisableClipping and USB BOT wait-CSW are called indirectly and execute full C bodies. IRQ and AppEntry entries are not invoked by this tool.',
             'old_entries_guarded':list(map(hex,old_guards)),'test_C_source_sha256':sha(source),'test_probe_part_of_firmware':False,
             'C_entry_instruction_single_stepped_before_full_body':True,'callback_return_stubs':False,'NAND_opened':False,'physical_device':False}
+        if prefix_types:result['fixed_ROM_prefix_types']=prefix_types
+        if prefix_types:result['fixed_prefix_storage']=prefix_storage_proof
         (out/'validation.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
         print(json.dumps({k:v for k,v in result.items()if k!='RAM_slots_verified'},indent=2))
     finally:

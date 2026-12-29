@@ -36,6 +36,11 @@ def sector_frames(adapters,lookup,contexts):
             m=contexts[i]['module'];base=int(m['address'],0);data=g.remote.read(base,m['bytes']);assert hashlib.sha256(data).hexdigest()==m['sha256'];im=Image(data,base,base,base+len(data),g.lifecycle_opcodes)
         else:
             data=config.SOURCE.read_bytes();assert hashlib.sha256(data).hexdigest()==spec['source_sha256'];im=Image(data[64:],0x2000000,0x2000e54,0x2099016,g.lifecycle_opcodes)
+        wait=im.trace(lookup[i]['native_gui_ial_WaitEvent'])
+        reads=wait['calls'].get(lookup[i]['native_ros_trcv_msg'],[])
+        packets=wait['calls'].get(lookup[i][FAMILY[0]],[])
+        if len(reads)!=1 or len(packets)!=1 or int(reads[0]['address'],0)>=int(packets[0]['address'],0):
+            raise ValueError('expected the mailbox read followed by direct ProcessPacket')
         entry=lookup[i]['native_fs_abs_read'];flow=im.trace(entry);end=max(v.end for v in flow['instructions'].values());frame=own_frame(im,entry,end);sites=flow['calls'][FS.BLOCK_READ];assert len(sites)==1
         call=int(sites[0]['address'],0);first=im.decode(entry);assert first.word==0x0203 and not first.ext
         assert len(frame['stack_operations'])==4,'sector object needs the exact fixed prologue/epilogue only'
@@ -176,9 +181,19 @@ def validate(guests,lookup):
     for name,start,end in CONTRACTS:
         f=table.get(name)
         if f is None or(int(f['start'],0),int(f['end'],0),f['source'],f['return'])!=(start,end,'gui_connection.c','void'):raise ValueError('connection exact source/ABI differs '+name)
-    for alias,target in [('native_gui_event_backend_62D26',FAMILY[0]),('launcher_flow_backend_connection_action',FAMILY[3])]:
-        if alias in spec['imports']or spec['bindings'].get(alias)!=target:raise ValueError('connection remains numeric native backend '+alias)
-    if 'native_launcher_backend_access_mask'in spec['imports']or spec['bindings'].get('native_launcher_backend_access_mask')!=ACCESS[0]:raise ValueError('resource access remains native boundary')
+    alias='native_gui_event_backend_62D26'
+    if alias in spec['imports'] or alias in spec['bindings'] or alias in table:
+        raise ValueError('obsolete connection receiver alias '+alias)
+    alias='launcher_flow_backend_connection_action'
+    if alias in spec['imports'] or alias in spec['bindings'] or alias in table:
+        raise ValueError('stale connection alias '+alias)
+    if FAMILY[3]!='native_gui_connection_MaskTouchTransition' or any(FAMILY[3] not in m or alias in m for m in lookup):
+        raise ValueError('direct C touch-transition provider required')
+    alias='native_launcher_backend_access_mask'
+    if alias in spec['imports'] or alias in spec['bindings'] or alias in table or ACCESS[0]!='native_launcher_RefreshBuiltinAccess':
+        raise ValueError('obsolete resource-cache provider alias')
+    if any(alias in m or ACCESS[0] not in m for m in lookup):
+        raise ValueError('direct C resource-cache provider required')
     for name,(start,end)in zip(ACCESS,ACCESS_RANGES):
         row=table.get(name)
         if row is None or(int(row['start'],0),int(row['end'],0),row['source'],row['return'])!=(start,end,'launcher_resource_access.c','unsigned'if name==ACCESS[0]else'void'):raise ValueError('resource-cache private ABI differs '+name)

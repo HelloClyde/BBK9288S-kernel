@@ -7,7 +7,7 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
     out=F/'build/audio-API-static';out.mkdir()
     spec=json.loads((F/'profiles/system-c-recovery-9288s.json').read_text());body=config.SOURCE.read_bytes()[64:]
-    slots=validated_audio_API_slots(body,0x2000000,spec);assert len(slots)==3
+    slots=validated_audio_API_slots(body,0x2000000,spec);assert len(slots)==30
     cases=[]
     for label in('missing','partial','duplicate','wrong-offset','wrong-target','wrong-provider','wrong-source','wrong-base','changed-body'):
         candidate=copy.deepcopy(spec);raw=body;base=0x2000000
@@ -35,6 +35,6 @@ def main():
             assert all(proof[k]==v for k,v in row.items())
             selected.append(dict(address=hex(at),provider=row['provider'],actual_target=hex(target),SDK_member=row['native_consumer_proof']['SDK_member']))
         images.append(dict(folder=folder,kernel_sha256=sha(kernel),module_sha256=module['sha256'],C_address=hex(address),root='0x200020c',table='0x2000234',slots=selected))
-    report=dict(result='PASS_AUDIO_API_CATALOG_NEGATIVES_AND_TWO_FULL_IMAGE_POSITIONS',negative_gates=cases,images=images,genuine_RT_Audio_sha256=RT_SHA,active_codec_supplier_ABI_verified=False)
+    report=dict(result='PASS_AUDIO_API_CATALOG_NEGATIVES_AND_TWO_FULL_IMAGE_POSITIONS',negative_gates=cases,images=images,pinned_RT_Audio_sha256=RT_SHA,active_codec_supplier_ABI_verified=False)
     (out/'validation.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 if __name__=='__main__':main()

@@ -2,16 +2,18 @@
 #ifndef NATIVE_ALARM_SERVICE_ABI_H
 #define NATIVE_ALARM_SERVICE_ABI_H
 struct native_alarm_settings_record;
+#include "native_fault_alarm_rom.h"
+#include "native_retained_ram.h"
 #include "rtc_driver_abi.h"
 #include "fs_read_abi.h"
 #include "fs_directory_mutation_abi.h"
 #define AL_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 #define AL_ADDR(p) ((unsigned)(p))
-#define AL_PATH ((const char*)0x221ddc4u)
-#define AL_MODE_RB ((const char*)0x221dde0u)
-#define AL_MODE_WB ((const char*)0x221dddcu)
-#define AL_DEFAULT_LABEL ((const char*)0x221dda0u)
-#define AL_CURRENT (*(volatile time_settings_rtc_time*)0x3fc0u)
+#define AL_PATH ((const char*)BBK_ALARM_FIELD(alarm_file))
+#define AL_MODE_RB ((const char*)BBK_ALARM_FIELD(read_binary))
+#define AL_MODE_WB ((const char*)BBK_ALARM_FIELD(write_binary))
+#define AL_DEFAULT_LABEL ((const char*)BBK_ALARM_FIELD(unset))
+#define AL_CURRENT BBK_RETAINED.alarm.time
 #define AL_FILE_BYTES 1524u
 
 typedef struct native_alarm_settings_record {
@@ -36,5 +38,4 @@ int native_alarm_ValidateDailyTime(const volatile time_settings_rtc_time*);
 char *native_alarm_CopyDirectoryPrefix(char*,const char*);
 char *native_alarm_CopyStem(char*,const char*);
 int native_alarm_ValidateRecord(const struct native_alarm_settings_record*);
-int native_alarm_GetNewestAlarmInfo(void);
 #endif

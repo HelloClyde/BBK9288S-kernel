@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 - original ListBox metrics/invalidation. */
 #include "native_listbox.h"
+#include "native_gui_font_cell.h"
 static int add(int a,int b){return (int)((unsigned)a+(unsigned)b);}
 static int sub(int a,int b){return (int)((unsigned)a-(unsigned)b);}
 static int mul(int a,int b){return (int)((unsigned)a*(unsigned)b);}
@@ -7,13 +8,13 @@ static int divide(int a,int b){return (int)native_runtime_map_divide((unsigned)a
 LB_FN(native_gui_listbox_metrics)
 void native_gui_listbox_metrics(volatile lb_state *state,unsigned style,lb_rect client)
 {
-    int height=state->font?*(volatile int*)(state->font+56):listbox_backend_default_font_height();
+    int height=state->font?*(volatile int*)(GUI_FONT_SIZE_ADDR(state->font)):native_gui_GetSysCharHeight();
     state->item_height=height;
-    if(style&0x200){
+    if(style&BBK_STY_LB_MULTICOLUMN){
         state->column_width=64;
         volatile lb_item *item=state->items;
         while(item){state->column_width=64;state->item_height=add(height,2);item=item->next;}
-        if(style&0x2000){if(state->column_width<32)state->column_width=32;height=add(height,34);}
+        if(style&BBK_STY_LB_USEICON){if(state->column_width<32)state->column_width=32;height=add(height,34);}
         if(state->item_height<height)state->item_height=height;
         state->columns=2;
         int width=sub(sub(client.right,client.left),sub(mul(state->column_width,2),1));
@@ -23,7 +24,7 @@ void native_gui_listbox_metrics(volatile lb_state *state,unsigned style,lb_rect 
         if(state->item_height)state->rows=divide(add(sub(client.bottom,client.top),1),add(state->item_height,2));
     }else{
         state->item_spacing=0;
-        if(style&0x2000){int minimum=height<16?16:height;if(state->item_height<minimum)state->item_height=minimum;}
+        if(style&BBK_STY_LB_USEICON){int minimum=height<16?16:height;if(state->item_height<minimum)state->item_height=minimum;}
         else if(state->item_height<height)state->item_height=height;
         state->columns=1;state->item_spacing=2;
         if(state->item_height)state->rows=divide(add(sub(client.bottom,client.top),2),add(state->item_height,2));
@@ -34,7 +35,7 @@ LB_FN(native_gui_listbox_item_rect)
 void native_gui_listbox_item_rect(volatile lb_state *state,int first,int last,volatile lb_rect *out,unsigned style)
 {
     if(first<0)first=0;
-    if(style&0x200){
+    if(style&BBK_STY_LB_MULTICOLUMN){
         int column=(int)native_runtime_signed_remainder((unsigned)first,(unsigned)state->columns);
         int column_width=state->column_width,spacing=state->column_spacing;
         int left=add(mul(column,add(column_width,spacing)),spacing);out->left=left;

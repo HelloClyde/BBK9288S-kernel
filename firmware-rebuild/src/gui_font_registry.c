@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 - original raw-font registration data. */
+#include "native_gui_font_rom.h"
 #include "native_gui_font_lifecycle.h"
 #include "native_subsystems.h"
 FONT_FN(native_gui_font_SetDefaultCharset)
@@ -6,10 +7,10 @@ unsigned native_gui_font_SetDefaultCharset(const unsigned char *charset)
 {
     int index=0;while(index<native_gui_font_count && native_gui_font_raw_records[index].charset_ops->is_this_charset(charset)!=1)++index;
     if(index==native_gui_font_count)return 0;
-    native_gui_font_default_sbc=native_gui_font_dev_records;
-    if(index==0)native_gui_font_default_mbc=0;
-    else native_gui_font_default_mbc=native_gui_font_dev_records+index;
-    for(int i=0;i<index;++i)if(native_gui_font_raw_records[i].height==native_gui_font_raw_records[index].height){native_gui_font_default_sbc=native_gui_font_dev_records+i;break;}
+    native_gui_font_system_logfont.sbc_devfont=native_gui_font_dev_records;
+    if(index==0)native_gui_font_system_logfont.mbc_devfont=0;
+    else native_gui_font_system_logfont.mbc_devfont=native_gui_font_dev_records+index;
+    for(int i=0;i<index;++i)if(native_gui_font_raw_records[i].height==native_gui_font_raw_records[index].height){native_gui_font_system_logfont.sbc_devfont=native_gui_font_dev_records+i;break;}
     return 1;
 }
 FONT_FN(native_gui_font_InitRawFonts)
@@ -35,14 +36,24 @@ unsigned native_gui_font_InitRawFonts(void)
     }
     for(int i=0;i<native_gui_font_count-3;++i)native_gui_font_RegisterSBC(native_gui_font_dev_records+i);
     for(int i=native_gui_font_count-3;i<native_gui_font_count;++i)native_gui_font_RegisterMBC(native_gui_font_dev_records+i);
-    native_runtime_strcpy((unsigned)native_gui_font_system_logfont.type,0x20cd164);
-    native_runtime_strcpy((unsigned)native_gui_font_system_logfont.family,0x20cd168);
-    native_runtime_strcpy((unsigned)native_gui_font_system_logfont.charset,0x20cd168);
+    native_runtime_strcpy((unsigned)native_gui_font_system_logfont.type,BBK_FONT_NAME(rbf));
+    native_runtime_strcpy((unsigned)native_gui_font_system_logfont.family,BBK_FONT_NAME(system));
+    native_runtime_strcpy((unsigned)native_gui_font_system_logfont.charset,BBK_FONT_NAME(system));
     native_gui_font_system_logfont.style=0;native_gui_font_system_logfont.size=native_gui_font_raw_records[0].height;
-    native_gui_font_SetDefaultCharset((const unsigned char*)0x20cd170);
-    native_gui_text_font_file=native_fs_fopen((const char*)0x20cd174,(const char*)0x20cd164);
-    native_gui_font_backend_printf((const char*)0x20cd190);return 1;
+    native_gui_font_SetDefaultCharset((const unsigned char*)BBK_FONT_NAME(charset));
+    native_gui_text_font_file=native_fs_fopen((const char*)BBK_FONT_NAME(library),(const char*)BBK_FONT_NAME(rbf));
+    native_runtime_printf((const char*)BBK_FONT_NAME(init_text));return 1;
 fail:
     native_runtime_free((unsigned)native_gui_font_raw_records);native_runtime_free((unsigned)native_gui_font_dev_records);
     native_gui_font_raw_records=0;native_gui_font_dev_records=0;return 0;
 }
+
+/* Fixed uninitialized storage. Only existing GUI routines write it. */
+__attribute__((used,aligned(4),section(".bss.native_gui_font_count")))
+__typeof__(native_gui_font_count) native_gui_font_count;
+_Static_assert(sizeof(native_gui_font_count)==4,"native_gui_font_count RAM extent");
+
+/* Fixed uninitialized storage. Only existing GUI routines write it. */
+__attribute__((used,aligned(4),section(".bss.native_gui_font_system_logfont")))
+__typeof__(native_gui_font_system_logfont) native_gui_font_system_logfont;
+_Static_assert(sizeof(native_gui_font_system_logfont)==72,"native_gui_font_system_logfont RAM extent");

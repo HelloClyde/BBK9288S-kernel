@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 - original caret blink/resize ordering. */
+#include "native_window_fields.h"
 #include "native_gui_caret.h"
 #include "native_gui_caret_dialog.h"
 #include "paint_abi.h"
@@ -7,7 +8,7 @@
 #undef FN
 #define FN(n) __attribute__((used,noinline,section(".c_" #n)))
 static volatile NativeCaret *caret(int window)
-{return *(NativeCaret *volatile*)((unsigned)window+104u);}
+{return *(NativeCaret *volatile*)(GUI_WINDOW_ADDR(window,auxiliary.caret));}
 static void put(volatile DC *dc,volatile NativeCaret *c,unsigned inverted)
 {
     native_gui_PutSavedBoxOnDC(dc,c->x,c->y,c->full_width,c->full_height,

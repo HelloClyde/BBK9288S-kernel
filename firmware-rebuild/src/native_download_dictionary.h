@@ -8,7 +8,7 @@
 #include "native_gui_font_lifecycle.h"
 #include "runtime_format_abi.h"
 #include "fs_attributes_abi.h"
-unsigned native_gui_DestroyControl(unsigned);
+#include "native_gui_window_calls.h"
 typedef struct {
     unsigned char filename[520],title[20];
     unsigned word_count,file_bytes;
@@ -28,5 +28,5 @@ int native_download_dictionary_SwapHalfwords(unsigned char*);
 /* These two common engine providers have the root dictionary owner. */
 void native_dictionary_SetContextText(const char*);
 int native_dictionary_OpenDownloaded(const char*,unsigned);
-void native_gui_Help(int,unsigned char*);
+#include "native_gui_help.h"
 #endif

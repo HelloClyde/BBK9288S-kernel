@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 - actual FAT file-piece and stream writes. */
+#include "native_fs_fat_errors.h"
+#include "native_fs_stream_flags.h"
 #include "fs_mutation_abi.h"
 extern unsigned __udivsi3(unsigned,unsigned);
 
@@ -44,11 +46,11 @@ unsigned native_fs_write_file_piece(ft_fat_file *file,ft_u32 source,unsigned raw
     int drive=file->drive;
     unsigned current;
     if(!file->last_cluster){
-        current=FA_H((ft_u32)file+30);
+        current=FS_FILE_VIEW(file).record.first_cluster;
         if(!current){
             current=(ft_u16)native_fs_allocate_cluster(drive);
-            if(!current){native_fs_fat_errno=32;return 0;}
-            FA_H((ft_u32)file+30)=(ft_u16)current;
+            if(!current){native_fs_fat_errno=FS_FAT_NO_FREE_CLUSTER;return 0;}
+            FS_FILE_VIEW(file).record.first_cluster=(ft_u16)current;
         }
         while(quotient){
             if((ft_u16)native_fs_next_cluster(drive,current)>=native_fs_end_cluster){
@@ -61,7 +63,7 @@ unsigned native_fs_write_file_piece(ft_fat_file *file,ft_u32 source,unsigned raw
         file->last_cluster=(ft_u16)current;
     }else{
         current=file->last_cluster;
-        if((unsigned)file->position==FA_W((ft_u32)file+32) && !offset){
+        if((unsigned)file->position==FS_FILE_LANE(file,record.file_size) && !offset){
             unsigned fresh=(ft_u16)native_fs_allocate_cluster(drive);
             if(!fresh || native_fs_set_next_cluster(drive,current,fresh)==-1)return 0;
             current=(ft_u16)native_fs_next_cluster(drive,current);
@@ -81,7 +83,7 @@ unsigned native_fs_write_file_piece(ft_fat_file *file,ft_u32 source,unsigned raw
     if(remaining){
         if((ft_u16)native_fs_next_cluster(drive,current)>=native_fs_end_cluster){
             unsigned flags=file->flags;
-            if((flags&0x80u) || ((flags&0x40u) && target>=file->buffer+native_fs_cluster_bytes)){
+            if((flags&FS_STREAM_BINARY) || ((flags&FS_STREAM_TEXT) && target>=file->buffer+native_fs_cluster_bytes)){
                 unsigned fresh=(ft_u16)native_fs_allocate_cluster(drive);
                 if(!fresh || native_fs_set_next_cluster(drive,current,fresh)==-1)return total;
             }
@@ -96,7 +98,7 @@ unsigned native_fs_write_file_piece(ft_fat_file *file,ft_u32 source,unsigned raw
             return (ft_u16)(total-remaining);
         }
     }
-    if((unsigned)file->position>FA_W((ft_u32)file+32))FA_W((ft_u32)file+32)=(unsigned)file->position;
+    if((unsigned)file->position>FS_FILE_LANE(file,record.file_size))FS_FILE_LANE(file,record.file_size)=(unsigned)file->position;
     unsigned bytes=native_fs_cluster_bytes;
     unsigned old_index=(ft_u16)((int)old_position/(int)bytes);
     unsigned new_index=(ft_u16)(file->position/(int)bytes);
@@ -110,7 +112,7 @@ unsigned native_fs_write_file_piece(ft_fat_file *file,ft_u32 source,unsigned raw
 FT_FN(native_fs_fwrite_core)
 unsigned native_fs_fwrite_core(ft_u32 source,unsigned size,unsigned count,ft_fat_file *file)
 {
-    if(!file){native_fs_fat_errno=17;return 0;}
+    if(!file){native_fs_fat_errno=FS_FAT_FILE_SLOT_UNAVAILABLE;return 0;}
     int product=(int)(size*count),bytes=native_fs_cluster_bytes;
     unsigned full=(unsigned)(product/bytes),tail=(ft_u16)(product%bytes),written=0;
     for(unsigned i=0;i<full;++i){
@@ -121,15 +123,15 @@ unsigned native_fs_fwrite_core(ft_u32 source,unsigned size,unsigned count,ft_fat
     }
     if(tail)written+=(ft_u16)native_fs_write_file_piece(file,source,tail);
 finish:
-    file->flags|=0x4000u;
+    file->flags|=FS_STREAM_DIRTY;
     return __udivsi3(written,size);
 }
 
 FT_FN(native_fs_fwrite)
 unsigned long native_fs_fwrite(const void *source,unsigned long size,unsigned long count,struct u_FAT_FILE *stream)
 {
-    if(!native_fs_initialized){native_fs_fat_errno=16;return ~0u;}
-    native_ros_twai_sem(1,-1);
+    if(!native_boot_ram_storage.initialized){native_fs_fat_errno=FS_FAT_NOT_INITIALIZED;return ~0u;}
+    native_ros_twai_sem(ROS_SEM_FILESYSTEM,ROS_SEM_WAIT_FOREVER);
     unsigned result=native_fs_fwrite_core((ft_u32)source,size,count,(ft_fat_file*)stream);
-    native_ros_sig_sem(1);return result;
+    native_ros_sig_sem(ROS_SEM_FILESYSTEM);return result;
 }

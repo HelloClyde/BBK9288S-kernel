@@ -170,7 +170,7 @@ def _capture_r1(g,n,spec,fields,watch,app,window,phase):
             proof.append(dict(field=hex(0x238019c+dest),source=hex(0x2380010+src),kind='actual GC_Open method copy'))
     projected['initialized_RAM']=data.hex()
     for bucket in range(26):
-        node=U(r,int(spec['bindings']['native_gui_class_buckets'],0)+4*bucket);seen=set()
+        node=U(r,int(spec['fixed_RAM_objects']['native_gui_class_buckets']['address'],0)+4*bucket);seen=set()
         while node:
             assert HEAP<=node<=HEAP+HEAP_BYTES-40 and node not in seen;seen.add(node)
             ptr=U(r,node+24)

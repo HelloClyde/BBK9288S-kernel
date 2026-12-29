@@ -14,5 +14,4 @@ int native_fs_flush_cache(void);
 int native_fs_reset_directory_cache(void);
 int native_fs_reset_cluster_cache(void);
 int native_fs_reload_FAT_cache(void);
-int native_fs_refresh_cache(void);
 #endif

@@ -1,17 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Complete original block-loop policies, including retry and prefix quirks.
- * Physical NAND providers remain explicit ordinary, typed OPEN dependencies.
- */
+ * Re-read the active NAND geometry on each retry and each completed block. */
+#include "native_fs_physical_state.h"
 #include "native_fs_block_dispatch.h"
-#define LOCK_BYPASS 0x2308be0u
-#define PREFIX_POLICY 0x2308be8u
-#define BLOCK_SECTORS 0x2308bbcu
-#define BLOCK_SHIFT 0x2308bc0u
+#include "usb_transport_abi.h"
 
 static void release_if_required(void)
 {
     /* The original reloads this word on exit; do not cache lock ownership. */
-    if(!BLOCK_WORD(LOCK_BYPASS))(void)native_ros_sig_sem(2);
+    if(!native_usb_storage_busy)(void)native_ros_sig_sem(ROS_SEM_BLOCK_IO);
 }
 
 static int write_fixed_range(unsigned first,unsigned last,ft_u32 input)
@@ -25,7 +22,7 @@ static int write_current_block(unsigned first,ft_u32 input)
 {
     for(unsigned attempt=0;attempt<3u;++attempt){
         /* The original reloads geometry inside each retry. */
-        unsigned last=first+BLOCK_WORD(BLOCK_SECTORS)-1u;
+        unsigned last=first+FS_SLOT(geometry).sectors_per_block-1u;
         if(native_fs_WritePhysicalRange(first,last,input)==0)return 0;
     }
     return -1;
@@ -36,12 +33,12 @@ int native_fs_block_read(unsigned drive,unsigned sector,unsigned count,ft_u32 ou
 {
     (void)drive; /* R6 is overwritten; this entry has no drive dispatch. */
     if(!count)return 0;
-    if(!BLOCK_WORD(LOCK_BYPASS))(void)native_ros_twai_sem(2,-1);
+    if(!native_usb_storage_busy)(void)native_ros_twai_sem(ROS_SEM_BLOCK_IO,ROS_SEM_WAIT_FOREVER);
     int status=0;
     do{
         /* Failure is exactly -1; later sectors are still attempted. */
         if(native_fs_ReadPhysicalSector(sector,output)==-1)status=-1;
-        output+=512u;++sector;
+        output+=FS_SECTOR_BYTES;++sector;
     }while(--count);
     release_if_required();
     return status;
@@ -53,15 +50,15 @@ int native_fs_block_write(unsigned drive,unsigned sector,unsigned count,ft_u32 i
     (void)drive;
     if(!count)return 0;
     /* Original EXT+cmp imm19 is sign-extended -3305, not a guessed key. */
-    if(BLOCK_WORD(PREFIX_POLICY)!=0xfffff317u && sector<=255u){
+    if(FS_SLOT(prefix_policy)!=0xfffff317u && sector<FS_PREFIX_SECTORS){
         do{
             if(!--count)return 0;
             ++sector;
-        }while(sector<=255u);
+        }while(sector<FS_PREFIX_SECTORS);
         /* Original quirk: skipping protected sectors does not advance input. */
     }
-    if(!BLOCK_WORD(LOCK_BYPASS))(void)native_ros_twai_sem(2,-1);
-    unsigned geometry=BLOCK_WORD(BLOCK_SECTORS);
+    if(!FS_SLOT(storage_busy))(void)native_ros_twai_sem(ROS_SEM_BLOCK_IO,ROS_SEM_WAIT_FOREVER);
+    unsigned geometry=FS_SLOT(geometry).sectors_per_block;
     unsigned offset=sector&(geometry-1u);
     if(offset){
         unsigned part=geometry-offset;
@@ -69,10 +66,10 @@ int native_fs_block_write(unsigned drive,unsigned sector,unsigned count,ft_u32 i
         if(write_fixed_range(sector,sector+part-1u,input)){
             release_if_required();return -1;
         }
-        input+=part*512u;count-=part;sector+=part;
+        input+=part*FS_SECTOR_BYTES;count-=part;sector+=part;
         if(!count){release_if_required();return 0;}
     }
-    unsigned blocks=count,shift=BLOCK_BYTE(BLOCK_SHIFT)&31u;
+    unsigned blocks=count,shift=FS_SLOT(geometry).sector_shift_low&31u;
     while(shift>8u){blocks>>=8;shift-=8u;}
     blocks>>=shift;
     /* The native loop uses signed JRLT on these word values. */
@@ -80,8 +77,8 @@ int native_fs_block_write(unsigned drive,unsigned sector,unsigned count,ft_u32 i
         if(write_current_block(sector,input)){
             release_if_required();return -1;
         }
-        geometry=BLOCK_WORD(BLOCK_SECTORS);
-        input+=geometry*512u;count-=geometry;sector+=geometry;
+        geometry=FS_SLOT(geometry).sectors_per_block;
+        input+=geometry*FS_SECTOR_BYTES;count-=geometry;sector+=geometry;
         if(!count){release_if_required();return 0;}
     }
     int status=write_fixed_range(sector,sector+count-1u,input);
@@ -89,7 +86,7 @@ int native_fs_block_write(unsigned drive,unsigned sector,unsigned count,ft_u32 i
     return status;
 }
 
-/* Ordinary C support only; no new factory entry or CPU wrapper. */
+/* Preserve the original status bits across the unsigned USB interface. */
 __attribute__((used,noinline))
 unsigned native_usb_BlockReadCAdapter(unsigned d,unsigned s,unsigned n,unsigned p)
 {return (unsigned)native_fs_block_read(d,s,n,p);}

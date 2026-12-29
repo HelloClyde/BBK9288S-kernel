@@ -2,18 +2,23 @@
  * original strings/data, never embedded executable firmware bytes. */
 #ifndef NATIVE_DICTIONARY_APPS_H
 #define NATIVE_DICTIONARY_APPS_H
+#include "native_sprintf.h"
+#include "native_dictionary_event_ram.h"
+#include "native_dictionary_catalog_ram.h"
+#include "native_dictionary_navigation_ram.h"
+#include "native_dictionary_view_ram.h"
 #include "native_launcher.h"
 #include "native_runtime.h"
 #include "native_gui_messagebox_api.h"
 #define DICT_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 #define DICT_WORD(a) (*(volatile unsigned *)(unsigned)(a))
 #define DICT_BYTE(a) (*(volatile unsigned char *)(unsigned)(a))
-#define DICT_WINDOW DICT_WORD(0x2387b20u)
-#define DICT_DC DICT_WORD(0x2387b24u)
-#define DICT_FONT DICT_WORD(0x2387bc0u)
-#define DICT_KIND DICT_BYTE(0x2386d7cu)
-#define DICT_SOURCE DICT_BYTE(0x238739cu)
-#define DICT_MESSAGE (*(volatile native_message *)0x22f5c0cu)
+#define DICT_WINDOW DICT_WORD(BBK_DICT_NAV_ADDR(ui.window))
+#define DICT_DC DICT_WORD(BBK_DICT_NAV_ADDR(ui.dc))
+#define DICT_FONT DICT_WORD(BBK_DICT_MENU_ADDR(font))
+#define DICT_KIND DICT_BYTE(BBK_DICT_VIEW_ADDR(kind))
+#define DICT_SOURCE DICT_BYTE(BBK_DICT_VIEW_ADDR(selected_source))
+#define DICT_MESSAGE (*(volatile native_message *)BBK_DICT_CURRENT_EVENT)
 
 /* The raw search frame contains separately initialized fields. Undecoded
  * fields are not initialized merely to make a comparison deterministic. */
@@ -40,21 +45,6 @@ struct T_GUI_LogFont;
 void native_gui_DestroyLogFont(struct T_GUI_LogFont *);
 struct T_GUI_LogFont *native_gui_SetHdcFont(int,unsigned char);
 void native_gui_SetRect(volatile native_gui_rectangle *,int,int,int,int);
-int native_runtime_sprintf(char *,const char *,...);
-
-/* Original business providers not yet recovered in this application batch.
- * These are explicit typed boundaries, not four-register callback casts. */
-void dictionary_backend_Reset(void);
-void dictionary_backend_ReleaseView(void);
-int dictionary_backend_ReleaseBuffers(void);
-void dictionary_backend_Cleanup(int);
-unsigned char dictionary_backend_OpenSource(int,const char *,unsigned char);
-int dictionary_backend_SelectSource(int, unsigned);
-int dictionary_backend_RunLookup(void);
-int dictionary_backend_RunHistory(void);
-int dictionary_backend_RunResults(int);
-int dictionary_backend_SearchInitialize(void);
-int dictionary_backend_SearchResults(native_dictionary_search *);
 
 int native_dictionary_WindowProc(int,int,unsigned,unsigned);
 void native_dictionary_BuildWindow(volatile native_gui_main_create *);

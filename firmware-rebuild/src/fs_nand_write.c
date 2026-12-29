@@ -1,57 +1,49 @@
 /* Full original program/erase/copyback algorithms. Static draft only: no
  * hardware, timing, FTL session, live slots or whole-image validation claimed. */
+#include "native_fs_nand_address.h"
+#include "native_fs_physical_state.h"
 #include "native_fs_nand_protocol.h"
-#include "physical_read_cpu.h"
+#include "native_fs_nand_transfer.h"
 #define NAND_FN(n) __attribute__((noinline,used,section(".c_" #n)))
-#define NW(a) (*(volatile unsigned *)(a))
-#define NH(a) (*(volatile unsigned short *)(a))
-#define NB(a) (*(volatile unsigned char *)(a))
 
 static __attribute__((always_inline)) inline void finish_write(void)
-{physical_atomic_set(0x300022u,1);physical_atomic_clear(0x402d9u,7);}
+{physical_atomic_set(FS_REG_ADDR(FS_NAND_SELECT),1);physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_WRITE);}
 static __attribute__((always_inline)) inline void begin_write(void)
-{physical_atomic_set(0x402d9u,7);physical_atomic_clear(0x300022u,1);physical_atomic_set(0x402d9u,4);}
+{physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_WRITE);physical_atomic_clear(FS_REG_ADDR(FS_NAND_SELECT),1);physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);}
 static __attribute__((always_inline)) inline void begin_addresses(void)
-{physical_atomic_clear(0x402d9u,4);physical_atomic_set(0x402d9u,5);}
+{physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);}
 static __attribute__((always_inline)) inline void program_confirm(void)
 {
-    physical_atomic_set(0x402d9u,4);NB(0x4000000u)=0x10;
-    physical_atomic_clear(0x402d9u,4);
+    physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);FS_NAND_IO=FS_NAND_CMD_PROGRAM_CONFIRM;
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
 }
 static __attribute__((always_inline)) inline int program_dma(const unsigned char *input)
 {
-    physical_atomic_set(0x300101u,0);
-    physical_atomic_set(0x300102u,0);
+    physical_atomic_set(FS_REG_ADDR(FS_NAND_ECC.completion),0);
+    physical_atomic_set(FS_REG_ADDR(FS_NAND_ECC.active),0);
     unsigned saved_psr=physical_save_clear_psr();
-    NW(0x48240u)=0;
-    NH(0x48240u)=512;
-    NB(0x48243u)=0x80;
-    NW(0x48244u)=(unsigned)input;
-    unsigned mode=NB(0x48247u)&0x3fu;
-    NB(0x48247u)=(unsigned char)mode;
-    mode=NB(0x48247u)|0x30u; /* Required second actual MMIO read. */
-    NB(0x48247u)=(unsigned char)mode;
-    NW(0x48248u)=0x4000000u;
-    mode=NB(0x4824bu)&0x0fu;
-    NB(0x4824bu)=(unsigned char)mode;
-    physical_atomic_set(0x4824bu,6);
-    physical_atomic_set(0x4824cu,0);
-    physical_atomic_set(0x4029au,2);
-    unsigned remaining=59;
-    while(remaining){
-        unsigned busy=NB(0x4824cu)&1u;
-        --remaining; /* JRNE.D always consumes its decrement slot. */
-        if(!busy){++remaining;break;}
-    }
+    FS_DMA.length.word=0;
+    FS_DMA.length.half=FS_NAND_SECTOR_BYTES;
+    FS_DMA.length.split.mode=0x80;
+    FS_DMA.source.word=(unsigned)input;
+    unsigned mode=FS_DMA.source.split.mode&0x3fu;
+    FS_DMA.source.split.mode=(unsigned char)mode;
+    mode=FS_DMA.source.split.mode|0x30u; /* Required second actual MMIO read. */
+    FS_DMA.source.split.mode=(unsigned char)mode;
+    FS_DMA.destination.word=FS_REG_ADDR(FS_NAND_IO);
+    mode=FS_DMA.destination.split.mode&0x0fu;
+    FS_DMA.destination.split.mode=(unsigned char)mode;
+    physical_atomic_set(FS_REG_ADDR(FS_DMA.destination.split.mode),6);
+    unsigned remaining=fs_nand_launch_dma();
     physical_restore_psr(saved_psr);
-    physical_atomic_clear(0x300102u,0);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_ECC.active),0);
     return remaining?0:-1;
 }
 static __attribute__((always_inline)) inline int wait_program_ecc(void)
 {
-    unsigned remaining=0x752fu;
+    unsigned remaining=FS_NAND_ECC_POLLS;
     do{
-        unsigned ready=NB(0x300101u)&1u;
+        unsigned ready=FS_NAND_ECC.completion&1u;
         --remaining; /* Also decremented by the successful original JRNE.D. */
         if(ready)return 0;
     }while(remaining);
@@ -61,176 +53,152 @@ static __attribute__((always_inline)) inline int wait_program_ecc(void)
 NAND_FN(native_fs_Nand0ProgramData)
 int native_fs_Nand0ProgramData(unsigned sector,const unsigned char *input)
 {
-    unsigned block=sector>>5;
-    if(block<=0x13fu)return -1;
-    if(block>=NW(0x2308bc8u))return -1;
+    unsigned block=sector>>FS_NAND0_BLOCK_SHIFT;
+    if(block<=FS_NAND0_LAST_RESERVED_BLOCK)return -1;
+    if(block>=native_fs_ActiveGeometry.block_limit)return -1;
     begin_write();
-    NB(0x4000000u)=0;
-    NB(0x4000000u)=0x80;
+    FS_NAND_IO=FS_NAND_CMD_READ;
+    FS_NAND_IO=FS_NAND_CMD_PROGRAM;
     begin_addresses();
-    NB(0x4000000u)=0;
-    NB(0x4000000u)=(unsigned char)sector;
-    NB(0x4000000u)=(unsigned char)(sector>>8);
-    NB(0x4000000u)=(unsigned char)(sector>>16);
-    physical_atomic_clear(0x402d9u,5);
+    fs_nand0_sector(sector);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
     if(program_dma(input)==-1){finish_write();return -1;}
     program_confirm();
-    if(native_fs_Nand0WaitReady(0x1d4c0u)==-1){finish_write();return -1;}
+    if(native_fs_Nand0WaitReady(FS_NAND_PROGRAM_LIMIT)==-1){finish_write();return -1;}
     unsigned char status;
     if(native_fs_Nand0ReadStatus(&status)==-1){finish_write();return -1;}
     finish_write();
-    if(status&1u)return -1;
+    if(status&FS_NAND_STATUS_FAILED)return -1;
     return wait_program_ecc();
 }
 NAND_FN(native_fs_Nand1ProgramData)
 int native_fs_Nand1ProgramData(unsigned sector,const unsigned char *input)
 {
-    unsigned block=sector>>8;
-    if(block<=0x27u)return -1;
-    if(block>=NW(0x2308bc8u))return -1;
+    unsigned block=sector>>FS_NAND1_BLOCK_SHIFT;
+    if(block<=FS_NAND1_LAST_RESERVED_BLOCK)return -1;
+    if(block>=native_fs_ActiveGeometry.block_limit)return -1;
     begin_write();
-    NB(0x4000000u)=0x80;
+    FS_NAND_IO=FS_NAND_CMD_PROGRAM;
     begin_addresses();
-    NB(0x4000000u)=0;
-    NB(0x4000000u)=(unsigned char)((sector&3u)<<1);
-    NB(0x4000000u)=(unsigned char)(sector>>2);
-    NB(0x4000000u)=(unsigned char)(sector>>10);
-    NB(0x4000000u)=(unsigned char)(sector>>18);
-    physical_atomic_clear(0x402d9u,5);
+    fs_nand1_data(sector);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
     if(program_dma(input)==-1){finish_write();return -1;}
     program_confirm();
-    if(native_fs_Nand1WaitReady(0x1d4c0u)==-1){finish_write();return -1;}
+    if(native_fs_Nand1WaitReady(FS_NAND_PROGRAM_LIMIT)==-1){finish_write();return -1;}
     unsigned char status;
     if(native_fs_Nand1ReadStatus(&status)==-1){finish_write();return -1;}
     finish_write();
-    if(status&1u)return -1;
+    if(status&FS_NAND_STATUS_FAILED)return -1;
     return wait_program_ecc();
 }
 NAND_FN(native_fs_Nand0ProgramSpare)
 int native_fs_Nand0ProgramSpare(unsigned sector,const unsigned char *input)
 {
-    unsigned block=sector>>5;
-    if(block<=0x13fu)return -1;
-    if(block>=NW(0x2308bc8u))return -1;
+    unsigned block=sector>>FS_NAND0_BLOCK_SHIFT;
+    if(block<=FS_NAND0_LAST_RESERVED_BLOCK)return -1;
+    if(block>=native_fs_ActiveGeometry.block_limit)return -1;
     begin_write();
-    NB(0x4000000u)=0x50;
-    NB(0x4000000u)=0x80;
+    FS_NAND_IO=FS_NAND_CMD_READ_SPARE;
+    FS_NAND_IO=FS_NAND_CMD_PROGRAM;
     begin_addresses();
-    NB(0x4000000u)=0;
-    NB(0x4000000u)=(unsigned char)sector;
-    NB(0x4000000u)=(unsigned char)(sector>>8);
-    NB(0x4000000u)=(unsigned char)(sector>>16);
-    physical_atomic_clear(0x402d9u,5);
-    for(unsigned i=0;i<16;++i){unsigned byte=input[i];NB(0x4000000u)=(unsigned char)byte;}
+    fs_nand0_sector(sector);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
+    for(unsigned i=0;i<FS_NAND_SPARE_BYTES;++i){unsigned byte=input[i];FS_NAND_IO=(unsigned char)byte;}
     program_confirm();
-    if(native_fs_Nand0WaitReady(0x1d4c0u)==-1){finish_write();return -1;}
+    if(native_fs_Nand0WaitReady(FS_NAND_PROGRAM_LIMIT)==-1){finish_write();return -1;}
     unsigned char status;
     if(native_fs_Nand0ReadStatus(&status)==-1){finish_write();return -1;}
     finish_write();
-    return(status&1u)?-1:0;
+    return(status&FS_NAND_STATUS_FAILED)?-1:0;
 }
 NAND_FN(native_fs_Nand1ProgramSpare)
 int native_fs_Nand1ProgramSpare(unsigned sector,const unsigned char *input)
 {
-    unsigned block=sector>>8;
-    if(block<=0x27u)return -1;
-    if(block>=NW(0x2308bc8u))return -1;
+    unsigned block=sector>>FS_NAND1_BLOCK_SHIFT;
+    if(block<=FS_NAND1_LAST_RESERVED_BLOCK)return -1;
+    if(block>=native_fs_ActiveGeometry.block_limit)return -1;
     begin_write();
-    NB(0x4000000u)=0x80;
+    FS_NAND_IO=FS_NAND_CMD_PROGRAM;
     begin_addresses();
-    NB(0x4000000u)=(unsigned char)((sector&3u)<<4);
-    NB(0x4000000u)=8;
-    NB(0x4000000u)=(unsigned char)(sector>>2);
-    NB(0x4000000u)=(unsigned char)(sector>>10);
-    NB(0x4000000u)=(unsigned char)(sector>>18);
-    physical_atomic_clear(0x402d9u,5);
-    for(unsigned i=0;i<16;++i){unsigned byte=input[i];NB(0x4000000u)=(unsigned char)byte;}
+    fs_nand1_spare(sector);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
+    for(unsigned i=0;i<FS_NAND_SPARE_BYTES;++i){unsigned byte=input[i];FS_NAND_IO=(unsigned char)byte;}
     program_confirm();
-    if(native_fs_Nand1WaitReady(0x1d4c0u)==-1){finish_write();return -1;}
+    if(native_fs_Nand1WaitReady(FS_NAND_PROGRAM_LIMIT)==-1){finish_write();return -1;}
     unsigned char status;
     if(native_fs_Nand1ReadStatus(&status)==-1){finish_write();return -1;}
     finish_write();
-    return(status&1u)?-1:0;
+    return(status&FS_NAND_STATUS_FAILED)?-1:0;
 }
 
 NAND_FN(native_fs_Nand0EraseBlock)
 int native_fs_Nand0EraseBlock(unsigned block)
 {
-    if(block<=0x13fu)return -1;
-    if(block>=NW(0x2308bc8u))return -1;
+    if(block<=FS_NAND0_LAST_RESERVED_BLOCK)return -1;
+    if(block>=FS_SLOT(geometry).block_limit)return -1;
     if(native_fs_Nand0CheckBad(block)==-1)return -1;
-    unsigned row=block<<5;
+    unsigned row=block<<FS_NAND0_BLOCK_SHIFT;
     begin_write();
-    NB(0x4000000u)=0x60;
+    FS_NAND_IO=FS_NAND_CMD_ERASE;
     begin_addresses();
-    NB(0x4000000u)=(unsigned char)row;
-    NB(0x4000000u)=(unsigned char)(row>>8);
-    NB(0x4000000u)=(unsigned char)(row>>16);
-    physical_atomic_clear(0x402d9u,5);
-    physical_atomic_set(0x402d9u,4);
-    NB(0x4000000u)=0xd0;
-    physical_atomic_clear(0x402d9u,4);
-    if(native_fs_Nand0WaitReady(0x249f0du)==-1){finish_write();return -1;}
+    fs_nand_row(row);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
+    physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+    FS_NAND_IO=FS_NAND_CMD_ERASE_CONFIRM;
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+    if(native_fs_Nand0WaitReady(FS_NAND_ERASE_LIMIT)==-1){finish_write();return -1;}
     unsigned char status;
     if(native_fs_Nand0ReadStatus(&status)==-1){finish_write();return -1;}
     finish_write();
-    if(status&1u)return -1;
-    NW(0x2308be4u)=1; /* Family0 only: original store2082238. */
+    if(status&FS_NAND_STATUS_FAILED)return -1;
+    FS_SLOT(family0_program)=1; /* Family0 only: original store2082238. */
     return 0;
 }
 NAND_FN(native_fs_Nand1EraseBlock)
 int native_fs_Nand1EraseBlock(unsigned block)
 {
-    if(block<=0x27u)return -1;
-    if(block>=NW(0x2308bc8u))return -1;
+    if(block<=FS_NAND1_LAST_RESERVED_BLOCK)return -1;
+    if(block>=native_fs_ActiveGeometry.block_limit)return -1;
     if(native_fs_Nand1CheckBad(block)==-1)return -1;
     begin_write();
-    NB(0x4000000u)=0x60;
+    FS_NAND_IO=FS_NAND_CMD_ERASE;
     begin_addresses();
-    NB(0x4000000u)=(unsigned char)(block<<6);
-    NB(0x4000000u)=(unsigned char)(block>>2);
-    NB(0x4000000u)=(unsigned char)(block>>10);
-    physical_atomic_clear(0x402d9u,5);
-    physical_atomic_set(0x402d9u,4);
-    NB(0x4000000u)=0xd0;
-    physical_atomic_clear(0x402d9u,4);
-    if(native_fs_Nand1WaitReady(0x249f0du)==-1){finish_write();return -1;}
+    fs_nand_row(block<<FS_NAND1_ROW_SHIFT);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
+    physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+    FS_NAND_IO=FS_NAND_CMD_ERASE_CONFIRM;
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+    if(native_fs_Nand1WaitReady(FS_NAND_ERASE_LIMIT)==-1){finish_write();return -1;}
     unsigned char status;
     if(native_fs_Nand1ReadStatus(&status)==-1){finish_write();return -1;}
     finish_write();
-    return(status&1u)?-1:0; /* No family0 modification-word store here. */
+    return(status&FS_NAND_STATUS_FAILED)?-1:0; /* No family0 modification-word store here. */
 }
 
 NAND_FN(native_fs_Nand0CopyBack)
 int native_fs_Nand0CopyBack(unsigned destination_sector,unsigned source_sector,unsigned count)
 {
-    if((destination_sector>>5)<=0x13fu)return -1;
+    if((destination_sector>>FS_NAND0_BLOCK_SHIFT)<=FS_NAND0_LAST_RESERVED_BLOCK)return -1;
     if(count==0)return 0; /* Original R4 was reloaded with count before JP. */
-    physical_atomic_set(0x402d9u,7);
-    physical_atomic_clear(0x300022u,1);
+    physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_WRITE);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_SELECT),1);
     do{
-        physical_atomic_set(0x402d9u,4);
-        NB(0x4000000u)=0;
+        physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+        FS_NAND_IO=FS_NAND_CMD_READ;
         begin_addresses();
-        NB(0x4000000u)=0;
-        NB(0x4000000u)=(unsigned char)source_sector;
-        NB(0x4000000u)=(unsigned char)(source_sector>>8);
-        NB(0x4000000u)=(unsigned char)(source_sector>>16);
-        physical_atomic_clear(0x402d9u,5);
-        if(native_fs_Nand0WaitReady(600)==-1){finish_write();return -1;}
-        physical_atomic_set(0x402d9u,4);
-        NB(0x4000000u)=0x8a;
+        fs_nand0_sector(source_sector);
+        physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
+        if(native_fs_Nand0WaitReady(FS_NAND_READ_LIMIT)==-1){finish_write();return -1;}
+        physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+        FS_NAND_IO=FS_NAND_CMD_COPY_SMALL_PAGE;
         begin_addresses();
-        NB(0x4000000u)=0;
-        NB(0x4000000u)=(unsigned char)destination_sector;
-        NB(0x4000000u)=(unsigned char)(destination_sector>>8);
-        NB(0x4000000u)=(unsigned char)(destination_sector>>16);
-        physical_atomic_clear(0x402d9u,5);
+        fs_nand0_sector(destination_sector);
+        physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
         program_confirm();
-        if(native_fs_Nand0WaitReady(0x1d4c0u)==-1){finish_write();return -1;}
+        if(native_fs_Nand0WaitReady(FS_NAND_PROGRAM_LIMIT)==-1){finish_write();return -1;}
         unsigned char status;
         if(native_fs_Nand0ReadStatus(&status)==-1){finish_write();return -1;}
-        if(status&1u){finish_write();return -1;}
+        if(status&FS_NAND_STATUS_FAILED){finish_write();return -1;}
         ++source_sector;
         --count;
         ++destination_sector; /* Branch delay executes on final iteration too. */
@@ -241,37 +209,29 @@ int native_fs_Nand0CopyBack(unsigned destination_sector,unsigned source_sector,u
 NAND_FN(native_fs_Nand1CopyBack)
 int native_fs_Nand1CopyBack(unsigned destination_sector,unsigned source_sector,unsigned count)
 {
-    unsigned source_page=source_sector>>2;
-    unsigned destination_page=destination_sector>>2;
-    physical_atomic_set(0x402d9u,7);
-    physical_atomic_clear(0x300022u,1);
-    unsigned pages=count>>2; /* Original truncates; no added bounds/alignment. */
+    unsigned source_page=source_sector>>FS_NAND1_PAGE_SHIFT;
+    unsigned destination_page=destination_sector>>FS_NAND1_PAGE_SHIFT;
+    physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_WRITE);
+    physical_atomic_clear(FS_REG_ADDR(FS_NAND_SELECT),1);
+    unsigned pages=count>>FS_NAND1_PAGE_SHIFT; /* Original truncates; no added bounds/alignment. */
     while(pages){
-        physical_atomic_set(0x402d9u,4);
-        NB(0x4000000u)=0;
+        physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+        FS_NAND_IO=FS_NAND_CMD_READ;
         begin_addresses();
-        NB(0x4000000u)=0;
-        NB(0x4000000u)=0;
-        NB(0x4000000u)=(unsigned char)source_page;
-        NB(0x4000000u)=(unsigned char)(source_page>>8);
-        NB(0x4000000u)=(unsigned char)(source_page>>16);
-        physical_atomic_clear(0x402d9u,5);
-        physical_atomic_set(0x402d9u,4);
-        NB(0x4000000u)=0x35;
-        physical_atomic_clear(0x402d9u,4);
-        int result=native_fs_Nand1WaitReady(600);
+        fs_nand1_page(source_page,0);
+        physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
+        physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+        FS_NAND_IO=FS_NAND_CMD_COPY_READ_CONFIRM;
+        physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+        int result=native_fs_Nand1WaitReady(FS_NAND_READ_LIMIT);
         if(result==-1){finish_write();return result;}
-        physical_atomic_set(0x402d9u,4);
-        NB(0x4000000u)=0x85;
+        physical_atomic_set(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_COMMAND);
+        FS_NAND_IO=FS_NAND_CMD_COPY_DESTINATION;
         begin_addresses();
-        NB(0x4000000u)=0;
-        NB(0x4000000u)=0;
-        NB(0x4000000u)=(unsigned char)destination_page;
-        NB(0x4000000u)=(unsigned char)(destination_page>>8);
-        NB(0x4000000u)=(unsigned char)(destination_page>>16);
-        physical_atomic_clear(0x402d9u,5);
+        fs_nand1_page(destination_page,0);
+        physical_atomic_clear(FS_REG_ADDR(FS_NAND_PORT.lines),FS_NAND_ADDRESS);
         program_confirm();
-        result=native_fs_Nand1WaitReady(0x1d4c0u);
+        result=native_fs_Nand1WaitReady(FS_NAND_PROGRAM_LIMIT);
         if(result==-1){finish_write();return result;}
         unsigned char status;
         result=native_fs_Nand1ReadStatus(&status);

@@ -26,5 +26,5 @@ int native_gui_gif_GetCode(const u8**,int,int);
 int native_gui_gif_LZWByte(const u8**,int,int);
 int native_gui_gif_ReadImage(const u8**,T_GUI_MyBitmap*,T_GUI_Rgb*,int,int,int,const u8*,int,int,int);
 int native_gui_gif_PaintNextFrame(int,int,int,int,int,NativeGifState*);
-int native_gui_gif_proc(int,int,unsigned,unsigned);
+#include "native_builtin_control_classes.h"
 #endif

@@ -55,7 +55,7 @@ def exercise_home(gs,lookup,out):
   for i,g in enumerate(gs):
    block=BlockModel(g,setup_volume(g,lookup[i]));r=g.remote
    r.write(0x22a6c30,bytes(512));r.write(0x22a6c30,bytes([1]));r.write(0x22a6c38,b'A:'+bytes([92])+b'demo.exe'+bytes(1));r.write(0x2380748,w(1));r.write(0x22f856c,bytes([1]));r.write(0x2380860,w(1));r.write(0x2380668,w(WIN));r.write(0x238066c,w(WIN));r.write(0x22929c4,bytes(68))
-   desktop_queue=int(SPEC['bindings']['native_gui_desktop_queue_bytes'],16);r.write(desktop_queue,bytes(164))
+   desktop_queue=int(SPEC['fixed_RAM_objects']['native_gui_desktop_queue']['address'],16);r.write(desktop_queue,bytes(164))
    handlers={BLOCK_READ:block.handler,BLOCK_WRITE:block.handler}
    def ret(kind,n,value=0):
     def f(r,v):return value,{'kind':kind,'args':args_at(r,v,n)}

@@ -3,8 +3,8 @@
 This supplements the existing table initializer/10-cell/geometry byte gates.
 Those gates must still run. A correct address and payload do not prove that
 the ELF symbol remains the actual C OBJECT: a linker assignment can erase it.
-Whole images require section-backed OBJECTs. C-probe deliberately imports the
-same fixed addresses as ABS symbols and is checked by a separate contract.
+The C probe and whole images both own the four dictionary tables and
+the nine NAND geometry rows in their dedicated read-only sections.
 """
 from __future__ import annotations
 
@@ -148,19 +148,9 @@ def verify_elf_bytes(data, *, mode='whole', active_names=None,
     if expected_payloads is not None:
         require(set(expected_payloads) == {r.name for r in rows},
                 'exact payload contract must cover precisely the active names')
-        require(mode != 'probe', 'probe has external bindings, no owned payload')
     checked = []
     for row in rows:
         s = _one_symbol(elf, row)
-        if mode == 'probe':
-            require(s['shndx'] == 0xFFF1 and s['type'] == 0 and s['size'] == 0,
-                    row.name + ': probe requires ABS NOTYPE0 external binding')
-            require(s['value'] == row.address, row.name + ': wrong probe address')
-            require(not any(q['name'] == row.section for q in elf.sections),
-                    row.name + ': probe must not also own a fixed-data section')
-            checked.append(dict(name=row.name, address=hex(s['value']),
-                                kind='ABS_NOTYPE_EXTERNAL_BINDING', size=0))
-            continue
         require(s['type'] == 1, row.name + ': expected actual STT_OBJECT')
         require(s['size'] == row.size, row.name + ': wrong OBJECT size')
         expected_address = 0 if mode == 'object' else row.address
@@ -195,7 +185,7 @@ def verify_elf(path, **options):
 
 
 def verify_layout(text, *, mode='whole', active_names=None):
-    """Reject whole linker reassignment; require exact probe numeric imports.
+    """Reject assignment over C data. Both links must preserve the C object.
 
     A whole fixed C-data name must not occur on any assignment LHS, including
     PROVIDE/HIDDEN or compound assignments. Section placements remain allowed.
@@ -207,18 +197,10 @@ def verify_layout(text, *, mode='whole', active_names=None):
     for row in rows:
         lhs = list(re.finditer(r'\b' + re.escape(row.name) +
                    r'\s*(?:<<|>>|[+\-*/%&|^])?=(?!=)', clean))
-        if mode == 'whole':
-            require(not lhs, row.name + ': whole layout redeclares actual C data')
-        else:
-            pattern = r'(?m)^\s*' + re.escape(row.name) + r'\s*=\s*([^;]+);'
-            exact = list(re.finditer(pattern, clean))
-            require(len(lhs) == 1 and len(exact) == 1,
-                    row.name + ': probe needs one plain external assignment')
-            literal = exact[0].group(1).strip()
-            require(bool(re.fullmatch(r'0[xX][0-9a-fA-F]+|[0-9]+', literal)),
-                    row.name + ': probe binding must be a numeric address')
-            value = int(literal, 16 if literal.lower().startswith('0x') else 10)
-            require(value == row.address, row.name + ': wrong probe layout address')
+        require(not lhs, row.name + ': layout redeclares actual C data')
+        if mode == 'probe' and row.name == 'native_fs_nand_geometries':
+            clause = f'{row.section} {row.address:#x} : {{ KEEP(*({row.section})) }}'
+            require(clean.count(clause) == 1, row.name + ': fixed probe section missing or repeated')
         checked.append(row.name)
     return dict(result='PASS_FIXED_C_DATA_LINKER_ASSIGNMENT_POLICY', mode=mode,
                 active_names=checked)

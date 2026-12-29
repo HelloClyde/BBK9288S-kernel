@@ -5,6 +5,7 @@ struct T_GAL_GraphicContext;
 int native_gui_gal_BitsPerPixel(struct T_GAL_GraphicContext*);
 void native_gui_MoveTo(int,int,int);
 void native_gui_LineTo(int,int,int);
+void native_gui_DrawHVDotLine(int,int,int,int,unsigned);
 void native_gui_Rectangle(int,int,int,int,int);
 void native_gui_Draw3DUpFrame(int,int,int,int,int,int);
 void native_gui_Draw3DDownFrame(int,int,int,int,int,int);

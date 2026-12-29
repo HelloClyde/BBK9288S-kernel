@@ -113,7 +113,9 @@ def exercise(gs, lookup, out):
             for at, handler in [(33763552, extent), (33792008, half), (33751380, primitive('SetScrollPos', 3)), (33751166, primitive('EnableScrollBar', 3)), (33752334, primitive('ShowScrollBar', 3)), (33751906, scroll_info)]:
                 handlers[at] = handler
             for target, kind, n in [('native_gui_backend_BasicFillBox', 'FillBox', 5), ('native_gui_backend_BasicPutSubImage', 'PutSubImage', 8), ('native_gui_backend_BasicTextOutLen', 'TextOutLen', 5)]:
-                actual = lookup[i].get(target, NATIVE_BACKENDS.get(target, 0))
+                from basic_renderer_components import BASIC_DRAWING, basic_drawing_address
+                assert NATIVE_BACKENDS[target] == BASIC_DRAWING[target][1]
+                actual = basic_drawing_address(lookup[i], i, target)
                 assert actual
                 handlers[actual] = primitive(kind, n)
             handlers[lookup[i]['native_gui_internal_ControlByKind']] = memory('ControlByKind', 1, CONTROL)

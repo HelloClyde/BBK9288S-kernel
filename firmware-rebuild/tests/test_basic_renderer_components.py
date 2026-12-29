@@ -7,6 +7,7 @@ class BasicRendererBoundaryTests(unittest.TestCase):
   for factory,(name,aliases)in CONTRACTS.items():
    for i,target in enumerate((factory,0x23b0000,0x23e0000)):
     row={name:target,**{a:target for a in aliases}}
+    self.assertEqual(renderer_component_endpoint({name:target},i,factory),target)
     self.assertEqual(renderer_component_endpoint(row,i,factory),target)
  def test_stale_provider_or_alias_is_rejected(self):
   factory=0x2027574;name,aliases=CONTRACTS[factory]

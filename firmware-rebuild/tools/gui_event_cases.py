@@ -1,4 +1,5 @@
 """Normal event inputs; all event algorithms and recovered dependencies execute."""
+from ros_roots import address as ros_registry_address
 from pathlib import Path
 import collections,gzip,hashlib,json,struct
 from gui_lifecycle_cases import initialize as base_initialize,snapshot as base_snapshot,INPUT,OUTPUT,U,W
@@ -8,8 +9,8 @@ EVENT=INPUT+0x700
 QUEUE=INPUT+0x800
 MESSAGE=INPUT+0x900
 
-def flag_address(g,spec):return U(g.remote,int(spec['bindings']['native_ros_flag_wait_root'],0))+20
-def mailbox_address(g,spec):return U(g.remote,int(spec['bindings']['native_ros_mail_receive_root'],0))+12
+def flag_address(g,spec):return U(g.remote,ros_registry_address(spec,'native_ros_flag_wait_root'))+20
+def mailbox_address(g,spec):return U(g.remote,ros_registry_address(spec,'native_ros_mail_receive_root'))+12
 
 def prepare_flag(g,n,spec,pattern):
     address=flag_address(g,spec)

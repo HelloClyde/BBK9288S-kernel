@@ -24,4 +24,9 @@ unsigned native_gui_vbf_BitmapSize(TextLogFont*,TextDevFont*,const unsigned char
 unsigned native_gui_vbf_MaxBitmapSize(TextLogFont*,TextDevFont*);
 const void *native_gui_vbf_Bitmap(TextLogFont*,TextDevFont*,const unsigned char*,int);
 TextCharsetOps *native_gui_vbf_NameCharset(const LifecycleVBF*);
+/* Boot copies the VBF methods and source definition pointer. The
+ * registered device is separately allocated and owned by the GUI. */
+extern TextFontOps native_gui_vbf_methods;
+extern const LifecycleVBF *volatile native_gui_vbf_definition;
+extern TextDevFont *volatile native_gui_vbf_device;
 #endif

@@ -3227,6 +3227,30 @@
       }
     },
     {
+      "address": "0x2252af0",
+      "original_target": "0x2031d00",
+      "provider": "native_gui_font_GB2312Matches",
+      "provider_end": "0x2031d6a",
+      "kind": "Charset_identity_initialization",
+      "initialized_RAM_address": "0x23803e4",
+      "initialization_offset": "0x3e4",
+      "typed_field": {
+        "record": "T_GUI_CharsetOps",
+        "record_ROM": "0x2252ad0",
+        "record_RAM": "0x23803c4",
+        "field": "is_this_charset",
+        "offset": 32
+      },
+      "C_signature": {
+        "return": "unsigned int",
+        "parameters": [
+          "const unsigned char *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
       "address": "0x2252b20",
       "original_target": "0x2031ea2",
       "provider": "native_gui_font_GBKMatches",

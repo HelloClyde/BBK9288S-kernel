@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #ifndef NATIVE_RUNTIME_FORMAT_ABI_H
 #define NATIVE_RUNTIME_FORMAT_ABI_H
+#include "native_sprintf.h"
 #include <stdarg.h>
 #include <stddef.h>
 #include "native_runtime.h"
@@ -24,8 +25,6 @@ static inline unsigned format_length(const char *s)
 { return native_runtime_strlen((unsigned)s); }
 int native_format_emit_packet(unsigned,const char *,int);
 int native_format_digit_character(unsigned);
-int native_runtime_sprintf(char *,const char *,...);
-int native_format_sprintf_words(unsigned,unsigned,...);
 int native_format_core(unsigned,void *,const char *,const unsigned *);
 char *native_format_conversion(struct native_format_state *,char *,char *);
 void native_format_integer(struct native_format_state *,unsigned,unsigned,const char *);

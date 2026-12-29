@@ -1,111 +1,117 @@
 /* Packet policy, byte streaming, completion and block commit remain C.
  * Volatile port transactions retain stock read/ACK/RMW/write ordering. */
+#include "native_usb_endpoint_bits.h"
+#include "native_usb_endpoint_event.h"
+#include "native_usb_bot_flags.h"
+#include "native_usb_states.h"
+#include "native_usb_command_result.h"
+#include "native_usb_dma_registers.h"
 #include "usb_transport_abi.h"
 static void count_to_dma_ports(void)
-{u32 count=BOT.transfer_bytes;P8(0x9c)=count>>24;P8(0x9d)=count>>16;P8(0x9e)=count>>8;P8(0x9f)=(u8)BOT.transfer_bytes;}
+{u32 count=BOT.transfer_bytes;USB_IO(dma_count[0])=count>>24;USB_IO(dma_count[1])=count>>16;USB_IO(dma_count[2])=count>>8;USB_IO(dma_count[3])=(u8)BOT.transfer_bytes;}
 static void send_bytes(u32 count)
 {
     if((int)count<=0)return;
-    do{u32 p=BOT.data_pointer;u8 byte=B8(p);++p;P8(0x83)=byte;BOT.data_pointer=p;}while((int)--count>0);
+    do{u32 p=BOT.data_pointer;u8 byte=B8(p);++p;USB_IO(fifo_data)=byte;BOT.data_pointer=p;}while((int)--count>0);
 }
 FN(native_usb_bulk_in_start)
 void native_usb_bulk_in_start(void)
 {
-    u8 value=P8(9);P8(9)=value;value=P8(10);P8(10)=value;
-    if(BOT.io_flags&0x80){
-        P8(0x91)&=0xfd;P8(0x91)|=1;P8(0x26)|=1;P8(0x40)&=0xfd;
-        if(((u32)D16(0x182)-1)&BOT.transfer_bytes)P8(0x90)|=0x40;
-        count_to_dma_ports();P8(0x92)|=1;BOT.transfer_bytes=0;
+    u8 value=USB_IO(irq.data[1]);USB_IO(irq.data[1])=value;value=USB_IO(irq.data[2]);USB_IO(irq.data[2])=value;
+    if(BOT.io_flags&USB_BOT_USE_DMA){
+        USB_IO(dma_direction)&=0xfd;USB_IO(dma_direction)|=1;USB_IO(pipe_reset) |= USB_PIPE_BULK_IN_BIT;USB_IO(endpoint_control[0]) &= USB_CLEAR_BITS8(USB_EP_HOLD);
+        if(((u32)USB_DEVICE.ep_length[0]-1)&BOT.transfer_bytes)USB_IO(dma_mode)|=0x40;
+        count_to_dma_ports();USB_IO(dma_control)|=1;BOT.transfer_bytes=0;
     }else{
-        value=P8(8);P8(8)=value;P8(0x18)|=0x20;P8(0x90)&=0xbf;P8(0x40)|=2;
-        if(BOT.transfer_bytes>=D16(0x182)){
-            P8(0x81)|=1;P8(0x82)|=2;send_bytes(D16(0x182));P8(0x82)&=0xfd;P8(0x81)&=0xfe;
-            BOT.transfer_bytes-=D16(0x182);
+        value=USB_IO(irq.data[0]);USB_IO(irq.data[0])=value;USB_IO(mask.data[0]) |= USB_IRQ_IN_COMPLETE;USB_IO(dma_mode)&=0xbf;USB_IO(endpoint_control[0]) |= USB_EP_HOLD;
+        if(BOT.transfer_bytes>=USB_DEVICE.ep_length[0]){
+            USB_IO(fifo_address_low) |= USB_PIPE_BULK_IN_BIT;USB_IO(fifo_control) |= USB_FIFO_WRITE;send_bytes(USB_DEVICE.ep_length[0]);USB_IO(fifo_control) &= USB_CLEAR_BITS8(USB_FIFO_WRITE);USB_IO(fifo_address_low) &= USB_CLEAR_BITS8(USB_PIPE_BULK_IN_BIT);
+            BOT.transfer_bytes-=USB_DEVICE.ep_length[0];
         }else{
-            P8(0x81)|=1;P8(0x82)|=2;send_bytes(BOT.transfer_bytes);P8(0x82)&=0xfd;P8(0x81)&=0xfe;
-            BOT.transfer_bytes=0;P8(0x40)|=0x40;
+            USB_IO(fifo_address_low) |= USB_PIPE_BULK_IN_BIT;USB_IO(fifo_control) |= USB_FIFO_WRITE;send_bytes(BOT.transfer_bytes);USB_IO(fifo_control) &= USB_CLEAR_BITS8(USB_FIFO_WRITE);USB_IO(fifo_address_low) &= USB_CLEAR_BITS8(USB_PIPE_BULK_IN_BIT);
+            BOT.transfer_bytes=0;USB_IO(endpoint_control[0]) |= USB_EP_IN_COMMIT;
         }
-        P8(0x40)&=0xfd;
+        USB_IO(endpoint_control[0]) &= USB_CLEAR_BITS8(USB_EP_HOLD);
     }
-    D8(0x32)=1;D8(0x17d)=0;
+    USB_DEVICE.ep_in=USB_PIPE_WAIT;USB_DEVICE.event_code.bulk_in=USB_EVENT_NONE;
 }
 FN(native_usb_bulk_in_wait)
 void native_usb_bulk_in_wait(void)
 {
-    u8 event=D8(0x17d);
-    if(event==7){D8(0x17d)=0;D8(0x77)=0;D8(0x36)=2;D8(0x32)=2;BOT.io_flags|=1;return;}
-    if(event==4){
-        D8(0x17d)=0;D8(0x77)=0;P8(0x18)&=0xdf;
-        if(BOT.transfer_bytes){D8(0x32)=0;return;}
-        D8(0x36)=2;D8(0x32)=2;BOT.io_flags|=1;
-        if(!D8(0x69)&&BOT.host_bytes!=BOT.device_bytes){P8(0x40)|=1;D8(0x36)=1;D8(0x32)=3;}return;
+    u8 event=USB_DEVICE.event_code.bulk_in;
+    if(event==USB_EVENT_BULK_IN_COMPLETE){USB_DEVICE.event_code.bulk_in=USB_EVENT_NONE;USB_DEVICE.retries.bulk_in=0;USB_DEVICE.bot_state=USB_COMMAND_STATUS;USB_DEVICE.ep_in=USB_PIPE_IDLE;BOT.io_flags|=USB_BOT_TRANSFER_COMPLETE;return;}
+    if(event==USB_EVENT_IN_COMPLETE){
+        USB_DEVICE.event_code.bulk_in=USB_EVENT_NONE;USB_DEVICE.retries.bulk_in=0;USB_IO(mask.data[0]) &= USB_CLEAR_BITS8(USB_IRQ_IN_COMPLETE);
+        if(BOT.transfer_bytes){USB_DEVICE.ep_in=USB_PIPE_START;return;}
+        USB_DEVICE.bot_state=USB_COMMAND_STATUS;USB_DEVICE.ep_in=USB_PIPE_IDLE;BOT.io_flags|=USB_BOT_TRANSFER_COMPLETE;
+        if(!USB_DEVICE.interface_no&&BOT.host_bytes!=BOT.device_bytes){USB_IO(endpoint_control[0]) |= USB_EP_HALT;USB_DEVICE.bot_state=USB_COMMAND_DATA;USB_DEVICE.ep_in=USB_PIPE_HALTED;}return;
     }
-    if(event==6){D8(0x17d)=0;if(P8(0x40)&1)native_usb_backend_diagnostic(14);return;}
-    if(!D8(0x69)){
-        if(!(P8(9)&4))return;P8(9)=4;D8(0x77)=(u8)(D8(0x77)+1);
-        if(D8(0x77)<=2)return;D8(0x17d)=0;D8(0x77)=0;P8(0x25)|=0x40;D8(0x36)=3;D8(0x32)=3;D8(0x33)=3;
+    if(event==USB_EVENT_IN_CHECK_HALT){USB_DEVICE.event_code.bulk_in=USB_EVENT_NONE;if(USB_IO(endpoint_control[0]) & USB_EP_HALT)native_usb_halt3(14);return;}
+    if(!USB_DEVICE.interface_no){
+        if(!(USB_IO(irq.data[1]) & USB_IRQ_OUT_RETRY))return;USB_IO(irq.data[1]) = USB_IRQ_OUT_RETRY;USB_DEVICE.retries.bulk_in=(u8)(USB_DEVICE.retries.bulk_in+1);
+        if(USB_DEVICE.retries.bulk_in<=USB_ENDPOINT_RETRY_LIMIT)return;USB_DEVICE.event_code.bulk_in=USB_EVENT_NONE;USB_DEVICE.retries.bulk_in=0;USB_IO(sequence) |= USB_SEQUENCE_RECOVER;USB_DEVICE.bot_state=USB_COMMAND_RECOVERY;USB_DEVICE.ep_in=USB_PIPE_HALTED;USB_DEVICE.ep_out=USB_PIPE_HALTED;
     }else{
-        if(!(P8(9)&4)&&!(P8(10)&8))return;P8(9)=4;P8(10)=8;
+        if(!(USB_IO(irq.data[1]) & USB_IRQ_OUT_RETRY)&&!(USB_IO(irq.data[2]) & USB_IRQ_IN_RETRY))return;USB_IO(irq.data[1]) = USB_IRQ_OUT_RETRY;USB_IO(irq.data[2]) = USB_IRQ_IN_RETRY;
         /* Stock legacy-interface IN path tests retry without incrementing it. */
-        if(D8(0x77)<=2)return;D8(0x17d)=0;D8(0x77)=0;P8(0x40)|=1;P8(0x41)|=1;
-        D8(0x36)=2;D8(0x4c)=2;D8(0x32)=3;D8(0x33)=3;D8(0x34)=0;
+        if(USB_DEVICE.retries.bulk_in<=USB_ENDPOINT_RETRY_LIMIT)return;USB_DEVICE.event_code.bulk_in=USB_EVENT_NONE;USB_DEVICE.retries.bulk_in=0;USB_IO(endpoint_control[0]) |= USB_EP_HALT;USB_IO(endpoint_control[1]) |= USB_EP_HALT;
+        USB_DEVICE.bot_state=USB_COMMAND_STATUS;USB_DEVICE.status=USB_RESULT_PHASE_ERROR;USB_DEVICE.ep_in=USB_PIPE_HALTED;USB_DEVICE.ep_out=USB_PIPE_HALTED;USB_DEVICE.cbi=USB_PIPE_START;
     }
 }
 FN(native_usb_bulk_in)
 void native_usb_bulk_in(void)
-{switch(D8(0x32)){case 0:native_usb_bulk_in_start();break;case 1:native_usb_bulk_in_wait();break;default:native_usb_backend_diagnostic(13);break;}}
+{switch(USB_DEVICE.ep_in){case USB_PIPE_START:native_usb_bulk_in_start();break;case USB_PIPE_WAIT:native_usb_bulk_in_wait();break;default:native_usb_halt3(13);break;}}
 FN(native_usb_bulk_out_start)
 void native_usb_bulk_out_start(void)
 {
-    D8(0x17e)=0;u8 value=P8(8);P8(8)=value;value=P8(10);P8(10)=value;
-    if(BOT.io_flags&0x80){
-        P8(0x91)&=0xfe;P8(0x91)|=2;P8(0x26)|=2;P8(0x41)&=0xfd;count_to_dma_ports();P8(0x92)|=1;BOT.transfer_bytes=0;D8(0x33)=1;return;
+    USB_DEVICE.event_code.bulk_out=USB_EVENT_NONE;u8 value=USB_IO(irq.data[0]);USB_IO(irq.data[0])=value;value=USB_IO(irq.data[2]);USB_IO(irq.data[2])=value;
+    if(BOT.io_flags&USB_BOT_USE_DMA){
+        USB_IO(dma_direction)&=0xfe;USB_IO(dma_direction)|=2;USB_IO(pipe_reset) |= USB_PIPE_BULK_OUT_BIT;USB_IO(endpoint_control[1]) &= USB_CLEAR_BITS8(USB_EP_HOLD);count_to_dma_ports();USB_IO(dma_control)|=1;BOT.transfer_bytes=0;USB_DEVICE.ep_out=USB_PIPE_WAIT;return;
     }
-    P8(0x80)|=2;value=P8(0x22);(void)value;u32 count=(u32)P8(0x84)<<8;count|=P8(0x85);P8(0x80)&=0xfd;
+    USB_IO(fifo_address_high) |= USB_PIPE_BULK_OUT_BIT;value=USB_IO(line_status);(void)value;u32 count=(u32)USB_IO(fifo_count_high)<<8;count|=USB_IO(fifo_count_low);USB_IO(fifo_address_high) &= USB_CLEAR_BITS8(USB_PIPE_BULK_OUT_BIT);
     if(!count){
         if(!BOT.transfer_bytes)goto finished;
-        P8(0x19)|=0x10;P8(0x41)&=0xfd;D8(0x33)=1;return;
+        USB_IO(mask.data[1]) |= USB_IRQ_OUT_READY;USB_IO(endpoint_control[1]) &= USB_CLEAR_BITS8(USB_EP_HOLD);USB_DEVICE.ep_out=USB_PIPE_WAIT;return;
     }
-    P8(0x41)|=2;
+    USB_IO(endpoint_control[1]) |= USB_EP_HOLD;
     if(BOT.transfer_bytes<count){
-        if(!D8(0x69)){P8(0x25)|=0x40;D8(0x36)=3;}
-        else{P8(0x40)|=1;P8(0x41)|=1;D8(0x36)=2;D8(0x4c)=2;D8(0x34)=0;}
-        P8(0x19)&=0xef;D8(0x32)=3;D8(0x33)=3;return;
+        if(!USB_DEVICE.interface_no){USB_IO(sequence) |= USB_SEQUENCE_RECOVER;USB_DEVICE.bot_state=USB_COMMAND_RECOVERY;}
+        else{USB_IO(endpoint_control[0]) |= USB_EP_HALT;USB_IO(endpoint_control[1]) |= USB_EP_HALT;USB_DEVICE.bot_state=USB_COMMAND_STATUS;USB_DEVICE.status=USB_RESULT_PHASE_ERROR;USB_DEVICE.cbi=USB_PIPE_START;}
+        USB_IO(mask.data[1]) &= USB_CLEAR_BITS8(USB_IRQ_OUT_READY);USB_DEVICE.ep_in=USB_PIPE_HALTED;USB_DEVICE.ep_out=USB_PIPE_HALTED;return;
     }
-    P8(0x80)|=2;P8(0x82)|=1;
+    USB_IO(fifo_address_high) |= USB_PIPE_BULK_OUT_BIT;USB_IO(fifo_control) |= USB_FIFO_READ;
     u32 left=count;if((int)left>0)do{
-        u32 p=BOT.data_pointer;u8 byte=P8(0x83);B8(p)=byte;
+        u32 p=BOT.data_pointer;u8 byte=USB_IO(fifo_data);B8(p)=byte;
         /* Reread after the destination byte store: preserve pointer aliases. */
         BOT.data_pointer=BOT.data_pointer+1;
     }while((int)--left>0);
-    P8(0x82)&=0xfe;P8(0x80)&=0xfd;BOT.transfer_bytes-=count;
-    if(BOT.transfer_bytes){P8(0x19)|=0x10;D8(0x33)=1;P8(0x41)&=0xfd;return;}
+    USB_IO(fifo_control) &= USB_CLEAR_BITS8(USB_FIFO_READ);USB_IO(fifo_address_high) &= USB_CLEAR_BITS8(USB_PIPE_BULK_OUT_BIT);BOT.transfer_bytes-=count;
+    if(BOT.transfer_bytes){USB_IO(mask.data[1]) |= USB_IRQ_OUT_READY;USB_DEVICE.ep_out=USB_PIPE_WAIT;USB_IO(endpoint_control[1]) &= USB_CLEAR_BITS8(USB_EP_HOLD);return;}
 finished:
-    D8(0x36)=2;BOT.io_flags|=1;D8(0x33)=2;P8(0x19)&=0xef;
+    USB_DEVICE.bot_state=USB_COMMAND_STATUS;BOT.io_flags|=USB_BOT_TRANSFER_COMPLETE;USB_DEVICE.ep_out=USB_PIPE_IDLE;USB_IO(mask.data[1]) &= USB_CLEAR_BITS8(USB_IRQ_OUT_READY);
 }
 FN(native_usb_commit_write)
 void native_usb_commit_write(void)
 {
-    u32 p=D32(0x0c);B8(p+0x271)&=0xf7;p=D32(0x0c);B8(p+0x281)|=8;
-    if(native_usb_raw_write(native_usb_storage_device,S32(8),S32(12),(u32)&native_usb_device_ram[0x1cc]))native_usb_backend_diagnostic(0x2a);
+    u32 p=USB_DEVICE.controller_base;USB_IRQ_BYTE(p,enable[1])&=0xf7;p=USB_DEVICE.controller_base;USB_IRQ_BYTE(p,flags[1])|=8;
+    if(native_usb_raw_write(native_usb_storage_device,USB_SESSION.write_lba,USB_SESSION.write_count,(u32)&USB_DEVICE.dma_window[0]))native_usb_halt3(0x2a);
 }
 FN(native_usb_bulk_out_wait)
 void native_usb_bulk_out_wait(void)
 {
-    u8 event=D8(0x17e);
-    if(event==8){D8(0x17e)=0;D8(0x78)=0;D8(0x36)=2;D8(0x33)=2;BOT.io_flags|=1;native_usb_commit_write();return;}
-    if(event==1){D8(0x17e)=0;D8(0x78)=0;D8(0x33)=0;return;}
-    if(event==3){D8(0x17e)=0;if(P8(0x41)&1)native_usb_backend_diagnostic(12);return;}
-    if(!D8(0x69)){
-        if(!(P8(8)&8))return;u8 busy=P8(0x92);if(busy&0x80)return;
-        P8(8)=8;D8(0x78)=(u8)(D8(0x78)+1);if(D8(0x78)<=2)return;
-        D8(0x17e)=0;D8(0x78)=0;P8(0x25)|=0x40;D8(0x36)=3;D8(0x32)=3;D8(0x33)=3;
+    u8 event=USB_DEVICE.event_code.bulk_out;
+    if(event==USB_EVENT_BULK_OUT_COMPLETE){USB_DEVICE.event_code.bulk_out=USB_EVENT_NONE;USB_DEVICE.retries.bulk_out=0;USB_DEVICE.bot_state=USB_COMMAND_STATUS;USB_DEVICE.ep_out=USB_PIPE_IDLE;BOT.io_flags|=USB_BOT_TRANSFER_COMPLETE;native_usb_commit_write();return;}
+    if(event==USB_EVENT_OUT_READY){USB_DEVICE.event_code.bulk_out=USB_EVENT_NONE;USB_DEVICE.retries.bulk_out=0;USB_DEVICE.ep_out=USB_PIPE_START;return;}
+    if(event==USB_EVENT_OUT_CHECK_HALT){USB_DEVICE.event_code.bulk_out=USB_EVENT_NONE;if(USB_IO(endpoint_control[1]) & USB_EP_HALT)native_usb_halt3(12);return;}
+    if(!USB_DEVICE.interface_no){
+        if(!(USB_IO(irq.data[0]) & USB_IRQ_IN_RETRY))return;u8 busy=USB_IO(dma_control);if(busy&0x80)return;
+        USB_IO(irq.data[0]) = USB_IRQ_IN_RETRY;USB_DEVICE.retries.bulk_out=(u8)(USB_DEVICE.retries.bulk_out+1);if(USB_DEVICE.retries.bulk_out<=USB_ENDPOINT_RETRY_LIMIT)return;
+        USB_DEVICE.event_code.bulk_out=USB_EVENT_NONE;USB_DEVICE.retries.bulk_out=0;USB_IO(sequence) |= USB_SEQUENCE_RECOVER;USB_DEVICE.bot_state=USB_COMMAND_RECOVERY;USB_DEVICE.ep_in=USB_PIPE_HALTED;USB_DEVICE.ep_out=USB_PIPE_HALTED;
     }else{
-        if(!(P8(8)&8)||!(P8(10)&8))return;P8(8)=8;P8(10)=8;D8(0x78)=(u8)(D8(0x78)+1);
-        if(D8(0x78)<=2)return;D8(0x17e)=0;D8(0x78)=0;P8(0x25)|=0x40;P8(0x40)|=1;P8(0x41)|=1;
-        D8(0x36)=2;D8(0x4c)=2;D8(0x32)=3;D8(0x33)=3;D8(0x34)=0;
+        if(!(USB_IO(irq.data[0]) & USB_IRQ_IN_RETRY)||!(USB_IO(irq.data[2]) & USB_IRQ_IN_RETRY))return;USB_IO(irq.data[0]) = USB_IRQ_IN_RETRY;USB_IO(irq.data[2]) = USB_IRQ_IN_RETRY;USB_DEVICE.retries.bulk_out=(u8)(USB_DEVICE.retries.bulk_out+1);
+        if(USB_DEVICE.retries.bulk_out<=USB_ENDPOINT_RETRY_LIMIT)return;USB_DEVICE.event_code.bulk_out=USB_EVENT_NONE;USB_DEVICE.retries.bulk_out=0;USB_IO(sequence) |= USB_SEQUENCE_RECOVER;USB_IO(endpoint_control[0]) |= USB_EP_HALT;USB_IO(endpoint_control[1]) |= USB_EP_HALT;
+        USB_DEVICE.bot_state=USB_COMMAND_STATUS;USB_DEVICE.status=USB_RESULT_PHASE_ERROR;USB_DEVICE.ep_in=USB_PIPE_HALTED;USB_DEVICE.ep_out=USB_PIPE_HALTED;USB_DEVICE.cbi=USB_PIPE_START;
     }
 }
 FN(native_usb_bulk_out)
 void native_usb_bulk_out(void)
-{switch(D8(0x33)){case 0:native_usb_bulk_out_start();break;case 1:native_usb_bulk_out_wait();break;default:native_usb_backend_diagnostic(11);break;}}
+{switch(USB_DEVICE.ep_out){case USB_PIPE_START:native_usb_bulk_out_start();break;case USB_PIPE_WAIT:native_usb_bulk_out_wait();break;default:native_usb_halt3(11);break;}}

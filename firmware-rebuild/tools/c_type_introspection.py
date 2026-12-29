@@ -33,9 +33,18 @@ def function_return_text(raw):
         raise ValueError('unbalanced function type: '+raw)
     return raw.split('(',1)[0].strip()
 
-def parse_one(source,cache,reuse=True,include_dirs=()):
+def parse_fresh(source,cache):
+    """Check a TU once. Return declarations, references and records in memory.
+
+    The registry and callback validators only consume the result, never a
+    persisted AST. Diagnostics and the semantic probe source are still saved.
+    Consumers that inspect the raw tree should continue to use parse_one.
+    """
+    return parse_one(source,cache,reuse=False,cache_ast=False)
+
+def parse_one(source,cache,reuse=True,include_dirs=(),*,cache_ast=True):
     ast_path=cache/(source.stem+'.AST.json.gz');diagnostics=cache/(source.stem+'.diagnostics.txt')
-    if reuse and ast_path.exists():
+    if cache_ast and reuse and ast_path.exists():
         with gzip.open(ast_path,'rt')as stream:raw=stream.read()
         errors=diagnostics.read_text()
     else:
@@ -45,7 +54,8 @@ def parse_one(source,cache,reuse=True,include_dirs=()):
         errors=run.stderr;diagnostics.write_text(errors)
         assert run.returncode==0,(source.name,errors)
         raw=run.stdout
-        with gzip.open(ast_path,'wt')as stream:stream.write(raw)
+        if cache_ast:
+            with gzip.open(ast_path,'wt',compresslevel=1)as stream:stream.write(raw)
     root=json.loads(raw);typedefs={};records={};anonymous={};nodes=list(walk(root));byid={n.get('id'):n for n in nodes}
     for n in root.get('inner',[]):
         if n.get('kind')=='TypedefDecl'and n.get('name'):
@@ -79,7 +89,7 @@ def parse_one(source,cache,reuse=True,include_dirs=()):
     for node in {**records,**anonymous}.values():
         spellings.update(type_text(c['type'])for c in node.get('inner',[])if c.get('kind')=='FieldDecl')
     semantic=resolve(source,cache,[text for text in spellings if '*'in expand(text)and
-        ('('in text or any(token in typedefs for token in re.findall(r'[A-Za-z_]\w*',text)))],config.TOOLCHAIN/'clang.exe',include_dirs,raw)
+        ('('in text or any(token in typedefs for token in re.findall(r'[A-Za-z_]\w*',text)))],config.TOOLCHAIN/'clang.exe',include_dirs,raw,cache_ast=cache_ast)
     def canonical(text,parameter=False):
         if text in semantic:return render(semantic[text],parameter=parameter)
         result=expand(text)

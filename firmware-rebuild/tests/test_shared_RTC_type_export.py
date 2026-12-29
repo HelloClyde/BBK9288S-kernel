@@ -5,7 +5,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
 from link_c_module import config
 from native_api_registry import public_contracts
-from typed_C_support import ordinary_C_support,TIME,RTC,FORMAT
+from typed_C_support import ordinary_C_support,TIME,RTC,FORMAT,USB_READ,USB_WRITE
 from oracle_provider_aliases import original_provider_symbols,expand_provider_aliases
 class SharedRTCTypes(unittest.TestCase):
     def setUp(self):
@@ -29,18 +29,22 @@ class SharedRTCTypes(unittest.TestCase):
                 with self.assertRaises(ValueError):public_contracts(self.FW/'src',Path(folder),headers)
     def test_two_nonentry_roles_project_original_endpoints_and_bind_actual_C(self):
         support=ordinary_C_support(self.spec);expected={TIME['name'],RTC['name']}
-        if any(f['name']==FORMAT['owner']for f in self.spec['functions']):expected.add(FORMAT['name'])
+        for role in (FORMAT,USB_READ,USB_WRITE):
+            if any(f['name']==role['owner']for f in self.spec['functions']):expected.add(role['name'])
         self.assertEqual(set(support),expected)
         original=expand_provider_aliases(self.spec,original_provider_symbols(self.spec))
         self.assertEqual(original[TIME['name']],0x206b0fa);self.assertEqual(original[RTC['name']],0x2004f34)
-        self.assertEqual(original['native_rtc_read_calendar'],0x2004f34)
+        self.assertNotIn('native_rtc_read_calendar',original)
+        self.assertEqual(original[RTC['name']],original[RTC['owner']])
         module=json.loads((self.FW/'build/system-linked/C/C-probe.json').read_text(encoding='utf8'))
         actual=expand_provider_aliases(self.spec,{n:int(v,16)for n,v in {**module['symbols'],**module['C_support']}.items()})
-        self.assertEqual(actual['native_rtc_read_calendar'],actual['native_rtc_read_calendar_words'])
+        self.assertNotIn('native_rtc_read_calendar',actual)
+        self.assertEqual(actual[RTC['name']],int(module['C_support'][RTC['name']],16))
         self.assertNotEqual(actual['native_rtc_read_calendar_words'],actual['native_rtc_GetCurrDateTime'])
         if FORMAT['name']in support:
             self.assertEqual(original[FORMAT['name']],0x20962b4)
-            self.assertEqual(actual['settings_backend_sprintf'],actual[FORMAT['name']])
+            self.assertNotIn('settings_backend_sprintf',actual)
+            self.assertEqual(actual[FORMAT['name']],int(module['C_support'][FORMAT['name']],16))
             self.assertNotEqual(actual[FORMAT['name']],actual[FORMAT['owner']])
         self.assertFalse(set(support)&{f['name']for f in self.spec['functions']})
     def test_missing_or_unverified_helper_role_rejected(self):

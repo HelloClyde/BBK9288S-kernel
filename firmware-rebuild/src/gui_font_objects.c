@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 - logical font ownership and selection. */
+#include "native_gui_core_resources.h"
 #include "native_gui_font_lifecycle.h"
 FONT_FN(native_gui_font_Create)
 TextLogFont *native_gui_font_Create(const signed char *type,const signed char *family,const signed char *charset,unsigned style,int size,int rotation)
@@ -7,7 +8,7 @@ TextLogFont *native_gui_font_Create(const signed char *type,const signed char *f
     TextLogFont *font=(TextLogFont*)native_runtime_malloc(72);if(!font)return 0;
     font->style=style;
     if(type){native_runtime_strncpy((unsigned)font->type,(unsigned)type,15);font->type[15]=0;}
-    else native_runtime_strcpy((unsigned)font->type,0x209a3c8);
+    else native_runtime_strcpy((unsigned)font->type,GUI_FONT_KEY(all));
     native_runtime_strncpy((unsigned)font->family,(unsigned)family,15);font->family[15]=0;
     native_runtime_strncpy((unsigned)font->charset,(unsigned)charset,15);font->charset[15]=0;
     font->size=size>256?256:size<4?4:size;font->rotation=rotation;
@@ -48,10 +49,10 @@ TextLogFont *native_gui_SetHdcFont(int hdc,unsigned char requested_type)
     native_gui_font_last_type=index;
     if(index<=11){size=index<4?12:index<8?16:24;bold=(index&1)!=0;italic=(index&2)!=0;}
     signed char charset[16],family[16];
-    native_runtime_strcpy((unsigned)charset,0x20d401c);native_runtime_strcpy((unsigned)family,0x20d4020);
-    if(bold && italic)native_runtime_strcpy((unsigned)family,0x20d4028);
-    else if(bold)native_runtime_strcpy((unsigned)family,0x20d4030);
-    else if(italic)native_runtime_strcpy((unsigned)family,0x20d4038);
-    native_gui_font_last_hdc_font=native_gui_CreateLogFont((const signed char*)0x20d4040,family,charset,*(const signed char*)0x20d4044,*(const signed char*)0x20d4044,'n','c','n','n',size,0);
+    native_runtime_strcpy((unsigned)charset,GUI_HDC_FONT(charset));native_runtime_strcpy((unsigned)family,GUI_HDC_FONT(regular));
+    if(bold && italic)native_runtime_strcpy((unsigned)family,GUI_HDC_FONT(ibold));
+    else if(bold)native_runtime_strcpy((unsigned)family,GUI_HDC_FONT(bold));
+    else if(italic)native_runtime_strcpy((unsigned)family,GUI_HDC_FONT(italic));
+    native_gui_font_last_hdc_font=native_gui_CreateLogFont((const signed char*)GUI_HDC_FONT(rbf),family,charset,*(const signed char*)GUI_HDC_FONT(read),*(const signed char*)GUI_HDC_FONT(read),'n','c','n','n',size,0);
     native_gui_SelectFont(hdc,native_gui_font_last_hdc_font);return native_gui_font_last_hdc_font;
 }

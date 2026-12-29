@@ -6,7 +6,7 @@ from console_state import prepare as prepare_console,snapshot as console_snapsho
 
 HEAP=0x2720000;HEAP_SIZE=0x10000;INPUT=0x2708000;OUTPUT=0x2709000
 FONT_FUNCTIONS=('native_gui_font_Create','native_gui_CreateLogFontIndirect','native_gui_CreateLogFont','native_gui_DestroyLogFont','native_gui_SetHdcFont','native_gui_font_ISOMatches','native_gui_font_GBKMatches','native_gui_font_FindCharset','native_gui_font_RegisterSBC','native_gui_font_RegisterMBC','native_gui_font_MatchSBC','native_gui_font_MatchMBC','native_gui_font_Type','native_gui_font_NameType','native_gui_font_Family','native_gui_font_ParseStyle','native_gui_font_ParseNameStyle','native_gui_font_NameWidth','native_gui_font_NameHeight','native_gui_font_Charset','native_gui_font_CompatibleCharset','native_gui_font_InitRawFonts','native_gui_font_SetDefaultCharset','native_gui_font_Atoi','native_gui_font_Abs','native_gui_font_Strtol')
-DRAW_EXTRA_RAM_FIELDS=frozenset((0x23803b8,0x23803bc,0x23803c0,0x23803e8,0x23803ec,0x23803f0,0x2380418,0x238041c,0x2380420))
+DRAW_EXTRA_RAM_FIELDS=frozenset((0x23803b8,0x23803bc,0x23803c0,0x23803e4,0x23803e8,0x23803ec,0x23803f0,0x2380418,0x238041c,0x2380420))
 W32=lambda r,a:struct.unpack('<I',r.read(a,4))[0]
 
 def initialize(g,lookup,spec,*,fonts=True):
@@ -19,7 +19,7 @@ def initialize(g,lookup,spec,*,fonts=True):
     r.write(HEAP,b'\x6a'*HEAP_SIZE);r.write(INPUT,bytes(0x2000));r.write(0x22930a0,bytes(76))
     r.write(0x2319a00,bytes(0xd00));r.write(0x2319df8,W(INPUT+0x1000));r.write(0x2319e00,b'\0\0')
     for sem in (0x2319ed0,0x2319ef4):r.write(sem,W(sem,sem)+b'\x01\x01\0\0')
-    r.write(int(spec['bindings']['native_fs_initialized'],16),W(0));r.write(0x2268278,W(0))
+    r.write((int(spec['fixed_RAM_objects']['native_boot_ram_storage']['address'],16)+16 if 'native_boot_ram_storage'in spec.get('fixed_RAM_objects',{})else int(spec['bindings']['native_fs_initialized'],16)),W(0));r.write(0x2268278,W(0))
     value,_=g.run(lookup['native_heap_init'],[HEAP+0x100,HEAP+HEAP_SIZE-0x100]);assert value==0
     text_setup(g,lookup,spec,text=b'ASCII \xd6\xd0\xce\xc4\0')
     if fonts:
@@ -33,7 +33,7 @@ def snapshot(g,lookup,spec):
     for row in spec['ROM_font_operation_slots']+spec['ROM_font_lifecycle_slots']:
         at=int(row['initialized_RAM_address'],16);assert W32(r,at)==lookup[row['provider']]
         # Preserve the frozen107 raw schema: the previous22 fields used zero;
-        # these exact9 newly selected callback fields formerly held factory
+        # these ten additional callback fields formerly held factory
         # addresses. Verify each actual target above, then canonicalize only
         # its proven pointer identity to that original address.
         canonical=int(row['original_target'],16)if at in DRAW_EXTRA_RAM_FIELDS else 0

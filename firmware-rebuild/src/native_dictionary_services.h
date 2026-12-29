@@ -14,6 +14,4 @@ int native_dictionary_ReleaseBuffers(void);
 void native_dictionary_ReleaseView(void);
 void native_dictionary_Cleanup(int);
 int native_dictionary_SearchInitialize(void);
-/* Still unrecovered ordinary provider, independently recorded as a boundary. */
-int dictionary_backend_OpenExternalSource(const char *,unsigned char);
 #endif

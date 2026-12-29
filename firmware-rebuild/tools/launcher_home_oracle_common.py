@@ -15,6 +15,32 @@ ROS_COMPARED=0x2319e00
 def boundary_address(lookup,index,name):
     """One exact known boundary; prefer the actual named ABI endpoint."""
     native=int(SPEC['imports'][name],16)
+    if name=='native_launcher_backend_load_program':
+        endpoint='native_launcher_compat_load_program' if index else 'native_launcher_run_file'
+        if lookup[0].get('native_launcher_run_file')!=native or endpoint not in lookup[index] or name in lookup[index]:
+            raise ValueError('missing launcher call adapter')
+        return lookup[index][endpoint]
+    direct={'native_launcher_backend_access_mask':'native_launcher_RefreshBuiltinAccess',
+            'native_launcher_backend_download_enabled':'native_resource_HasPermission',
+            'native_launcher_backend_device_mode':'native_resource_SetStandbyEnabled',
+            'native_gui_backend_DrawBitmap':'native_gui_PutImageArea',
+            'native_launcher_backend_MessageBox':'native_gui_MessageBox',
+            'native_launcher_backend_input_reset':'native_gui_InitIme',
+            'native_launcher_backend_attach_window':'native_launcher_ReloadFontAndPen',
+            'native_launcher_backend_boot_warning':'native_boot_GetWarningFlag'}
+    if name in direct:
+        provider=direct[name]
+        if lookup[0].get(provider)!=native or provider not in lookup[index] or name in lookup[index]:
+            raise ValueError('missing or stale direct launcher provider: '+name)
+        return lookup[index][provider]
+    from basic_renderer_components import BASIC_DRAWING, basic_drawing_address
+    if name in BASIC_DRAWING:
+        provider,factory=BASIC_DRAWING[name]
+        if native!=factory:raise ValueError('incorrect launcher drawing address')
+        if provider in lookup[index] or name in lookup[index]:
+            if provider in lookup[0] and provider not in lookup[index]:
+                raise ValueError('missing launcher drawing provider')
+            return basic_drawing_address(lookup[index],index,name)
     factory=[key for key,at in lookup[0].items()if at==native]
     if any(key not in lookup[index]for key in factory):
         raise ValueError('actual guest lacks a recovered boundary provider: '+name)

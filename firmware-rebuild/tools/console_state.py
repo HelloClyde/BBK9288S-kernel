@@ -18,7 +18,11 @@ def assert_font_log(remote):
 def require_console(spec,lookup,module):
     names=('native_runtime_printf','native_runtime_fprintf','native_format_core','native_format_emit_packet')
     functions={f['name']:f for f in spec['functions']}
-    if spec['bindings'].get('native_gui_font_backend_printf')!='native_runtime_printf'or'native_gui_font_backend_printf'in spec['imports']:raise ValueError('font console must bind the actual C printf')
+    alias='native_gui_font_backend_printf'
+    if alias in spec['imports'] or alias in spec['bindings'] or alias in lookup:
+        raise ValueError('unexpected console alias')
+    if 'native_runtime_printf' not in functions or 'native_runtime_printf' in spec['imports']:
+        raise ValueError('the C printf definition is required')
     for name in names:
         expected=int(module['symbols'][name]if module else functions[name]['start'],16)
         if lookup.get(name)!=expected:raise ValueError('actual console provider namespace differs: '+name)

@@ -1,0 +1,148 @@
+{
+  "version": "v0.3.0-recovery.1",
+  "batch": 126,
+  "profile_sha256": "d42643b326561b6476aed941bf44610356cb24ba3145109ea335ae49ebef062d",
+  "layouts": {
+    "system-linked": {
+      "reference_sha256": "91e01baaa90ad84cc9336b91a9800becfc177771bed07d2d2b86027e87eef5ff",
+      "reduced_sha256": "f31c1a983e69df836bbc50f010dafa229fe25832a8c069104e2dadd2b76158ec",
+      "reference_size": 4163700,
+      "reduced_size": 4163700,
+      "portable_budget": {
+        "code_base": "0x2396000",
+        "image_bytes": 4163636,
+        "heap_base": "0x2400000",
+        "heap_end": "0x2700000",
+        "image_to_heap_gap": 30668,
+        "ram_objects": 508,
+        "named_ram_bytes": 623423,
+        "initialized_named_bytes": 69091,
+        "other_named_bytes": 554332,
+        "initial_sp": {
+          "audio": "0x2286280",
+          "gui": "0x2280280",
+          "idle": "0x2283280",
+          "usb": "0x2292280"
+        },
+        "initial_frame_bytes": 80,
+        "payload_bytes": {
+          "executable_sections": 531840,
+          "external": 3186,
+          "read_only": 1807988,
+          "startup_template": 88440,
+          "support_constants": 1616
+        },
+        "whole_system_stack_bound_proven": false,
+        "overlay_lifetimes_proven": false
+      }
+    },
+    "system-moved": {
+      "reference_sha256": "5a57c21c3f2c385858e9a5e9d0b4885d90a687903f2cb09150f9b9a868d598ac",
+      "reduced_sha256": "36f7a983e86389dadd4f8dc92253205eebbc79431e312dd7473456742bafd0b2",
+      "reference_size": 4167796,
+      "reduced_size": 4167796,
+      "portable_budget": {
+        "code_base": "0x2397000",
+        "image_bytes": 4167732,
+        "heap_base": "0x2400000",
+        "heap_end": "0x2700000",
+        "image_to_heap_gap": 26572,
+        "ram_objects": 508,
+        "named_ram_bytes": 623423,
+        "initialized_named_bytes": 69091,
+        "other_named_bytes": 554332,
+        "initial_sp": {
+          "audio": "0x2286280",
+          "gui": "0x2280280",
+          "idle": "0x2283280",
+          "usb": "0x2292280"
+        },
+        "initial_frame_bytes": 80,
+        "payload_bytes": {
+          "executable_sections": 531968,
+          "external": 3186,
+          "read_only": 1807988,
+          "startup_template": 88440,
+          "support_constants": 1616
+        },
+        "whole_system_stack_bound_proven": false,
+        "overlay_lifetimes_proven": false
+      }
+    }
+  },
+  "build_checks": [
+    "fresh-opcodes",
+    "subsystems",
+    "main",
+    "typed",
+    "own-stack",
+    "metadata",
+    "ROS-audit",
+    "Open-contracts",
+    "Count-contracts",
+    "Audio-SDK",
+    "moved"
+  ],
+  "frozen_build_products": 1442,
+  "source_files_under_firmware_rebuild": 1892,
+  "firmware_rebuild_sha256": "a58f50fc08b1b584f7e8c04610af6fb2d1380d97f465d0325778c9066968c7b9",
+  "known_entries": {
+    "known": 2624,
+    "ordinary": 2480,
+    "with_c_body": 125,
+    "cpu_only": 17,
+    "external": 2,
+    "with_c": 2605
+  },
+  "portable_C_units": 608,
+  "external_code_bytes": 3186,
+  "whole_system_C_complete": false,
+  "hardware_verified": false,
+  "physical_V600_verified": false,
+  "scoped_suites": {
+    "gui": "PASS_SCOPED_GUI_TASK_PREFIX_AND_COMPONENTS",
+    "power": "PASS_SCOPED_HELPERS_REAL_C33_RAM_ONLY",
+    "audio": "PASS_AUDIO35_SCOPED_THREE_WHOLE_IMAGES",
+    "mid": "PASS_MID7_DETECT_SCOPED_THREE_WHOLE_IMAGES",
+    "queries": "PASS_SCOPED_GUI_QUERIES_REAL_C33_RAM_ONLY",
+    "placement": "PASS_REUSED_TEXT_AND_RELOCATED_CLOCK_REAL_C33_RAM_ONLY"
+  },
+  "handwritten_instruction_bytes": 1672,
+  "matched_emulator_sessions": {
+    "candidate_images": 4,
+    "reference_images": 1,
+    "candidate_dialogs": 8,
+    "candidate_ial_calls": 56,
+    "candidate_hook_calls": 16,
+    "candidate_indirect_calls": 72,
+    "prior_dialogs_including_reference": 10,
+    "prior_calls_including_reference": 90,
+    "new_boots": 0
+  },
+  "wake": {
+    "qemu_sha256": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+    "first_pass": 4,
+    "first_attempts": 5,
+    "initial_exception": "full-system-linked stream state (-1, 1) before playback",
+    "separate_repeat": "passed on first retry with unchanged checks",
+    "root_cause_known": false,
+    "real_second_stage_executed": false,
+    "reset_replay_independent": true
+  },
+  "screenshot": {
+    "file": "docs/desktop-recovery.png",
+    "size": [
+      160,
+      240
+    ],
+    "sha256": "934e5989241e28afa65812524adb25f1765c8143dc16476af898737755adb6a7",
+    "qemu_sha256": "03007744b2d43ed32a2f92bff7137cc48ccfe0b6b0465f6103fc9c63b406c684",
+    "layout": "system-linked",
+    "blank_volatile_storage": true
+  },
+  "firmware_rebuild_manifest_method": "SHA256 over sorted repository-relative path, space, lowercase SHA256, LF per file. Only tracked files under firmware-rebuild/.",
+  "validation_only_changes": [
+    "tools/typed_course_apps.py",
+    "tools/build_system_c.py"
+  ]
+}

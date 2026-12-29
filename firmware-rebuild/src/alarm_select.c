@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 - alarm selection over the real file/RTC. */
+#include "native_retained_ram.h"
 #include "alarm_service_abi.h"
 static void disable_selected(void){AL_CURRENT.attr&=(unsigned char)~1u;}
 AL_FN(native_alarm_GetNewestAlarmInfo)
@@ -37,14 +38,14 @@ int native_alarm_GetNewestAlarmInfo(void)
     for(unsigned i=0;i<8;++i){
         if((choices[i].attr&1u) && native_alarm_TimeAfter(&choices[i],&now)){
             if(!have || native_alarm_TimeAfter(&AL_CURRENT,&choices[i])){
-                native_runtime_memcpy(0x3fc0u,AL_ADDR(&choices[i]),8);have=1;selected=(int)i;
+                native_runtime_memcpy(BBK_RETAINED_ADDR(alarm.time),AL_ADDR(&choices[i]),8);have=1;selected=(int)i;
             }
         }
     }
     if(selected==-1){
         for(unsigned i=0;i<8;++i)if(choices[i].attr&1u){
             if(!have || native_alarm_TimeAfter(&AL_CURRENT,&choices[i])){
-                native_runtime_memcpy(0x3fc0u,AL_ADDR(&choices[i]),8);have=1;selected=(int)i;
+                native_runtime_memcpy(BBK_RETAINED_ADDR(alarm.time),AL_ADDR(&choices[i]),8);have=1;selected=(int)i;
             }
         }
     }

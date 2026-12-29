@@ -90,3 +90,7 @@ int native_gui_gif_LZWByte(const u8 **cursor,int initialize,int initial_size)
         if((u32)G.stack_pointer>(u32)G.stack)return pop();
     }
 }
+
+__attribute__((used,aligned(4),section(".bss.native_gui_gif_fresh")))
+__typeof__(native_gui_gif_fresh) native_gui_gif_fresh;
+_Static_assert(sizeof(native_gui_gif_fresh)==4,"native_gui_gif_fresh RAM extent");

@@ -14,7 +14,7 @@ def exercise(guests,lookup,out):
   font_records=[]
   for i,g in enumerate(adapters):
    initialize(g,lookup[i],spec)
-   base=struct.unpack('<I',g.remote.read(int(spec['bindings']['native_gui_font_dev_records'],16),4))[0]
+   base=struct.unpack('<I',g.remote.read(int(spec['fixed_RAM_objects']['native_gui_font_dev_records']['address'],16),4))[0]
    assert base and len(g.remote.read(base,15*108))==15*108;font_records.append(base)
    if i:
     for name in FAMILY_FUNCTIONS:assert g.remote.command(f'Z0,{lookup[0][name]:x},2')=='OK'
@@ -23,7 +23,7 @@ def exercise(guests,lookup,out):
     for name in FAMILY_FUNCTIONS:
      results=[]
      for i,g in enumerate(adapters):
-      r=g.remote;r.write(int(spec['bindings']['native_gui_font_default_sbc'],16),struct.pack('<I',font_records[i]+108*index))
+      r=g.remote;r.write(int(spec['fixed_RAM_objects']['native_gui_font_system_logfont']['address'],16)+64,struct.pack('<I',font_records[i]+108*index))
       before=r.read(HEAP,HEAP_SIZE)+r.read(0x22930a0,76)+r.read(0x2268278,4)
       value,events=g.run(lookup[i][name],[]);assert not events
       assert before==r.read(HEAP,HEAP_SIZE)+r.read(0x22930a0,76)+r.read(0x2268278,4),'metrics changed font/heap/errno'

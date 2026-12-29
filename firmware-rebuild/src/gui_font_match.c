@@ -8,7 +8,7 @@ static TextDevFont *match_font(TextLogFont *font,int mbc)
     TextCharsetOps *requested=native_gui_font_FindCharset((const unsigned char*)font->charset);
     if(mbc && requested->bytes_maxlen_char<=1)return 0; /* Original early-return allocation remains owned. */
     signed char charset[16],family[16],candidate_charset[16];
-    if(!mbc && requested->bytes_maxlen_char>1)native_gui_font_Charset(native_gui_font_default_sbc->name,charset);
+    if(!mbc && requested->bytes_maxlen_char>1)native_gui_font_Charset(native_gui_font_system_logfont.sbc_devfont->name,charset);
     else native_runtime_strcpy((unsigned)charset,(unsigned)font->charset);
     TextDevFont *head=mbc?native_gui_font_mbc_head:native_gui_font_sbc_head;
     unsigned index=0;

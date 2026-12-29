@@ -1,4 +1,5 @@
 /* Exact native single-pixel color semantics, including palette quantization. */
+#include "native_gui_rom_views.h"
 #include "pixel_color.h"
 FN(native_gui_gal_GetFgColor)
 int native_gui_gal_GetFgColor(volatile GC *gc,volatile u32 *out){*out=gc->foreground;return 0;}
@@ -13,9 +14,9 @@ int native_gui_gal_UnmapPixel(volatile GC *gc,u32 pixel,volatile u8 *rgb)
     switch(gc->bpp){
     case 1:{u8 color=pixel?255:0;rgb[0]=color;rgb[1]=color;rgb[2]=color;break;}
     case 2:case 4:
-        rgb[0]=*(const volatile u8*)((u32)native_gui_color_palette+pixel*3u);
-        rgb[1]=*(const volatile u8*)((u32)native_gui_color_palette+pixel*3u+1);
-        rgb[2]=*(const volatile u8*)((u32)native_gui_color_palette+pixel*3u+2);break;
+        rgb[0]=*(const volatile u8*)((u32)GUI_SYSTEM_RGB+pixel*3u);
+        rgb[1]=*(const volatile u8*)((u32)GUI_SYSTEM_RGB+pixel*3u+1);
+        rgb[2]=*(const volatile u8*)((u32)GUI_SYSTEM_RGB+pixel*3u+2);break;
     case 8:rgb[0]=pixel&224u;rgb[1]=(pixel&28u)<<3;rgb[2]=pixel<<6;break;
     case 15:rgb[0]=(pixel>>7)&248u;rgb[1]=(pixel>>2)&248u;rgb[2]=pixel<<3;break;
     case 16:rgb[0]=(pixel>>8)&248u;rgb[1]=(pixel>>3)&252u;rgb[2]=pixel<<3;break;

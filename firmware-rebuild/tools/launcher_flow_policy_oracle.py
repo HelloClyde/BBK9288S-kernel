@@ -1,6 +1,19 @@
 from launcher_flow_oracle_common import *
 
+from basic_renderer_components import BASIC_DRAWING, basic_drawing_address
 def address(lookup,index,name):
+ direct={'native_launcher_backend_device_mode':('native_resource_SetStandbyEnabled',0x200507c),
+         'native_gui_backend_DrawBitmap':('native_gui_PutImageArea',0x2022c3c),
+         'native_launcher_backend_MessageBox':('native_gui_MessageBox',0x202a60a)}
+ if name in direct:
+  provider,original=direct[name]
+  if lookup[0].get(provider)!=original or provider not in lookup[index] or name in lookup[index]:
+   raise ValueError('missing or stale launcher dependency: '+name)
+  return lookup[index][provider]
+ if name in BASIC_DRAWING:
+  provider,factory=BASIC_DRAWING[name]
+  if provider in lookup[index]or name in lookup[index]:
+   return basic_drawing_address(lookup[index],index,name)
  if name in lookup[index]:return lookup[index][name]
  if name in SPEC.get('imports',{}):return int(SPEC['imports'][name],16)
  target=SPEC.get('bindings',{}).get(name)
@@ -28,14 +41,14 @@ def exercise(gs,lookup,out):
     'native_gui_DestroyMainWindow':('destroy',1,1),'native_gui_PostQuitMessage':('quit',1,0),'native_gui_ThrowAwayMessages':('throw',1,0),
     'native_gui_MainWindowCleanup':('cleanup',1,0),'native_gui_desk_FirstVisible':('first',0,WIN+0x20),'native_gui_SetActiveWindow':('active',1,0),
     'native_gui_GetActiveWindow':('getactive',0,WIN+0x40),'native_gui_ShowWindow':('show',2,1),'native_gui_IsWindowVisible':('visible',1,1),
-    'launcher_flow_backend_unregister_hook':('unregister_hook',1,0),'native_gui_desk_IsTimerInstalled':('timer_installed',2,0),'native_gui_SetTimer':('set_timer',3,0),'native_gui_KillTimer':('kill_timer',2,0),
-    'launcher_flow_backend_ime_open':('ime_open',1,0),'launcher_flow_backend_ime_close':('ime_close',0,0),'launcher_flow_backend_usb_poll':('usb_poll',0,0),'launcher_flow_backend_connection_action':('connection_MMIO_action',0,0),
-    'native_launcher_backend_attach_window':('attach',1,0),'native_ros_sus_tsk':('suspend_task',1,0),
+    'native_gui_messagebox_UnregisterHook':('unregister_hook',1,0),'native_gui_desk_IsTimerInstalled':('timer_installed',2,0),'native_gui_SetTimer':('set_timer',3,0),'native_gui_KillTimer':('kill_timer',2,0),
+    'native_gui_OpenImeWindow':('ime_open',1,0),'native_gui_messagebox_CloseIME':('ime_close',0,0),'native_resource_ResetAutoPowerCountdown':('usb_poll',0,0),'native_gui_connection_MaskTouchTransition':('connection_MMIO_action',0,0),
+    'native_launcher_ReloadFontAndPen':('attach',1,0),'native_ros_sus_tsk':('suspend_task',1,0),
     'native_gui_backend_DrawBitmap':('bitmap',6,0),'native_gui_backend_BasicPutSubImage':('subimage',8,0),'native_gui_backend_BasicTextOutLen':('text',5,0),
     'native_settings_GetLanguage':('language',0,3),'native_settings_SetLanguage':('set_language',2,1),'native_launcher_select_category':('category',3,0)}
    real_connection='native_gui_connection_MaskTouchTransition'in lookup[i]
    for n,(kind,arity,reply)in proto.items():
-    if n=='launcher_flow_backend_connection_action'and real_connection:continue
+    if n=='native_gui_connection_MaskTouchTransition'and real_connection:continue
     handlers[address(lookup,i,n)]=ret(kind,arity,reply)
    def screen(r,v):
     x,y=struct.unpack('<i',r.read(v[7],4))[0],struct.unpack('<i',r.read(v[8],4))[0]

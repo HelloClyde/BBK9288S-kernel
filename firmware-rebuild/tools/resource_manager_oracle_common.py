@@ -23,7 +23,7 @@ class ResourceGuest:
         from format_provider_scope import actual_format_contract,remove_old_format_fixture
         self.formatter_contract=actual_format_contract(lookup,index);self.formatter_entries=[]
         if remove_old_format_fixture(self.handlers,self.formatter_contract):
-            assert lookup['resource_backend_format']==self.formatter_contract['primary']
+            assert lookup['native_runtime_sprintf']==self.formatter_contract['primary']
             self.observers[self.formatter_contract['primary']]=self.observe_real_formatter
         assert not set(self.handlers)&set(lookup.values()),'interface fixture would replace a recovered C provider'
     def observe_real_formatter(self,r,v):

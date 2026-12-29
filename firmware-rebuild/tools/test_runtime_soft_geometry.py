@@ -135,7 +135,7 @@ def exercise(guests,lookup,out):
     assert len(guests)==len(lookup)==3
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     look=[dict(m)for m in lookup]
-    for m in look:m.setdefault('native_gui_backend_GetMetric',0x202fdec)
+    for m in look:m.setdefault('native_gui_messagebox_GetMainWinMetrics',0x202fdec)
     adapters=[]
     try:
         for i,g in enumerate(guests):adapters.append(GeometryTraceAdapter(g,look[i],look[0],i))

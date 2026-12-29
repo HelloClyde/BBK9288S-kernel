@@ -1,5 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0
  * FileDialog main procedure, ordered message/selection state and painting. */
+#include "native_gui_message_calls.h"
+#include "native_gui_window_calls.h"
+#include "native_file_panel_rom.h"
+#include "native_file_windows.h"
+#include "file_dialog_state.h"
 #include "file_dialog_abi.h"
 #include "native_runtime.h"
 #include "native_gui_dialog.h"
@@ -10,21 +15,16 @@
 #define FN(n) __attribute__((section(".c_" #n)))
 #define WORD(a) (*(volatile unsigned*)(a))
 #define BYTE(a) (*(volatile unsigned char*)(a))
-#define INFO ((FileDialogInfo*)0x22f8048u)
-#define LIST WORD(0x22f7630u)
-#define EDIT WORD(0x22f7634u)
-#define DIRECTORY_EDIT WORD(0x22f7638u)
+#define INFO ((FileDialogInfo*)FD_ADDRESS(Info.sdk))
+#define LIST FD_RAM.Controls.list
+#define EDIT FD_RAM.Controls.edit
+#define DIRECTORY_EDIT FD_RAM.Controls.directory_edit
 extern volatile struct native_gui_device_context *native_gui_BeginPaint(unsigned);
 extern void native_gui_EndPaint(unsigned,volatile struct native_gui_device_context*);
-extern unsigned native_gui_GetDlgItem(unsigned,unsigned);
-extern unsigned native_gui_SetFocus(unsigned);
-extern unsigned native_runtime_memset(unsigned,unsigned,unsigned);
-extern int filedialog_backend_SendDlgItemMessage(int,int,int,unsigned,unsigned);
-extern void filedialog_backend_Help(int,unsigned char*);
+#include "native_runtime_bytes.h"
+#include "native_gui_caret_dialog.h"
+#include "native_gui_help.h"
 #include "native_gui_image_area.h"
-static inline void filedialog_backend_PutImageArea(int a0,int a1,int a2,int a3,int a4,unsigned char* a5)
-{native_gui_PutImageArea((int)a0,(int)a1,(int)a2,(int)a3,(int)a4,(unsigned char*)a5);}
-extern void filedialog_backend_PutSubImageArea(int,int,int,int,int,unsigned char*,int,int);
 
 static int in_rectangle(unsigned rectangle,int x,int y,unsigned right_inclusive)
 {
@@ -40,20 +40,20 @@ static void part(unsigned dc,unsigned rectangle,unsigned image,unsigned width_ad
     unsigned width=right-left+width_add;
     unsigned bottom=WORD(rectangle+12u),top=WORD(rectangle+4u);
     unsigned height=bottom-top+height_add;
-    filedialog_backend_PutSubImageArea((int)dc,(int)left,(int)top,(int)width,(int)height,
+    native_gui_PutSubImageArea((int)dc,(int)left,(int)top,(int)width,(int)height,
                                      (unsigned char*)image,source_x,source_y);
 }
 static void paint(unsigned window)
 {
     volatile struct native_gui_device_context *dc=native_gui_BeginPaint(window);
-    filedialog_backend_PutImageArea((int)(unsigned)dc,0,0,160,200,(unsigned char*)0x2209c64u);
-    if(WORD(0x22f804cu)){
-        if(WORD(0x22f8050u)&2u){
-            if(WORD(0x22f80e4u))part((unsigned)dc,0x220fd68u,0x220e19cu,1,1,0,0);
-        }else filedialog_backend_PutImageArea((int)(unsigned)dc,(int)WORD(0x220fd58u),
-                    (int)WORD(0x220fd5cu),0,0,(unsigned char*)0x220e46cu);
-    }else filedialog_backend_PutImageArea((int)(unsigned)dc,(int)WORD(0x220fd98u),
-                    (int)WORD(0x220fd9cu),0,0,(unsigned char*)0x220ea0cu);
+    native_gui_PutImageArea((int)(unsigned)dc,0,0,160,200,(unsigned char*)BBK_FD_IMAGE(background));
+    if(FD_RAM.Info.words.open){
+        if(FD_RAM.Info.words.flags&2u){
+            if(FD_RAM.MultiSelect)part((unsigned)dc,BBK_FD_BOUNDS(BBK_FD_TOGGLE),BBK_FD_IMAGE(multi_pressed),1,1,0,0);
+        }else native_gui_PutImageArea((int)(unsigned)dc,(int)WORD(BBK_FD_BOUNDS(BBK_FD_MULTI_BAR)),
+                    (int)WORD(BBK_FD_ROM(action_bounds[BBK_FD_MULTI_BAR][1])),0,0,(unsigned char*)BBK_FD_IMAGE(open));
+    }else native_gui_PutImageArea((int)(unsigned)dc,(int)WORD(BBK_FD_BOUNDS(BBK_FD_BAR)),
+                    (int)WORD(BBK_FD_ROM(action_bounds[BBK_FD_BAR][1])),0,0,(unsigned char*)BBK_FD_IMAGE(save));
     native_gui_EndPaint(window,dc);
     native_gui_UpdateWindow(DIRECTORY_EDIT,1);
     native_gui_UpdateWindow(EDIT,1);
@@ -63,29 +63,29 @@ static void hover(unsigned window)
 {
     volatile struct native_gui_device_context *dc=native_gui_BeginPaint(window);
     native_gui_SetInstantPaint(1);
-    int x=(int)WORD(0x22f7a48u),y=(int)WORD(0x22f7a4cu);
-    if(in_rectangle(0x238ef98u,x,y,1))part((unsigned)dc,0x238ef98u,0x220ddfcu,0,0,0,0);
+    int x=(int)FD_RAM.Action.x,y=(int)FD_RAM.Action.y;
+    if(in_rectangle(FD_WINDOW_ADDR(upper),x,y,1))part((unsigned)dc,FD_WINDOW_ADDR(upper),BBK_FD_IMAGE(upper),0,0,0,0);
     else {
         unsigned chosen=0,image=0;int source_x=0;
-        if(WORD(0x22f804cu)==1u && (WORD(0x22f8050u)&2u)){
-            if(in_rectangle(0x220fd78u,x,y,1)){chosen=0x220fd78u;source_x=(int)(WORD(chosen)-WORD(0x220fd58u));}
-            else if(in_rectangle(0x220fd68u,x,y,0))chosen=0x220fd68u;
-            else if(in_rectangle(0x220fd88u,x,y,0)){chosen=0x220fd88u;source_x=(int)(WORD(chosen)-WORD(0x220fd58u));}
-            if(chosen)image=0x220deccu;
+        if(FD_RAM.Info.words.open==1u && (FD_RAM.Info.words.flags&2u)){
+            if(in_rectangle(BBK_FD_BOUNDS(BBK_FD_MULTI_OK),x,y,1)){chosen=BBK_FD_BOUNDS(BBK_FD_MULTI_OK);source_x=(int)(WORD(chosen)-WORD(BBK_FD_BOUNDS(BBK_FD_MULTI_BAR)));}
+            else if(in_rectangle(BBK_FD_BOUNDS(BBK_FD_TOGGLE),x,y,0))chosen=BBK_FD_BOUNDS(BBK_FD_TOGGLE);
+            else if(in_rectangle(BBK_FD_BOUNDS(BBK_FD_MULTI_CANCEL),x,y,0)){chosen=BBK_FD_BOUNDS(BBK_FD_MULTI_CANCEL);source_x=(int)(WORD(chosen)-WORD(BBK_FD_BOUNDS(BBK_FD_MULTI_BAR)));}
+            if(chosen)image=BBK_FD_IMAGE(multi);
         }
-        if(!chosen && WORD(0x22f804cu)==1u && !(WORD(0x22f8050u)&2u)){
-            if(in_rectangle(0x220fda8u,x,y,1))chosen=0x220fda8u;
-            else if(in_rectangle(0x220fdb8u,x,y,1))chosen=0x220fdb8u;
-            if(chosen){image=0x220e46cu;source_x=(int)(WORD(chosen)-WORD(0x220fd98u));}
+        if(!chosen && FD_RAM.Info.words.open==1u && !(FD_RAM.Info.words.flags&2u)){
+            if(in_rectangle(BBK_FD_BOUNDS(BBK_FD_OK),x,y,1))chosen=BBK_FD_BOUNDS(BBK_FD_OK);
+            else if(in_rectangle(BBK_FD_BOUNDS(BBK_FD_CANCEL),x,y,1))chosen=BBK_FD_BOUNDS(BBK_FD_CANCEL);
+            if(chosen){image=BBK_FD_IMAGE(open);source_x=(int)(WORD(chosen)-WORD(BBK_FD_BOUNDS(BBK_FD_BAR)));}
         }
-        if(!chosen && !WORD(0x22f804cu)){
-            if(in_rectangle(0x220fda8u,x,y,1))chosen=0x220fda8u;
-            else if(in_rectangle(0x220fdb8u,x,y,1))chosen=0x220fdb8u;
-            if(chosen){image=0x220ea0cu;source_x=(int)(WORD(chosen)-WORD(0x220fd98u));}
+        if(!chosen && !FD_RAM.Info.words.open){
+            if(in_rectangle(BBK_FD_BOUNDS(BBK_FD_OK),x,y,1))chosen=BBK_FD_BOUNDS(BBK_FD_OK);
+            else if(in_rectangle(BBK_FD_BOUNDS(BBK_FD_CANCEL),x,y,1))chosen=BBK_FD_BOUNDS(BBK_FD_CANCEL);
+            if(chosen){image=BBK_FD_IMAGE(save);source_x=(int)(WORD(chosen)-WORD(BBK_FD_BOUNDS(BBK_FD_BAR)));}
         }
         if(chosen)part((unsigned)dc,chosen,image,1,1,source_x,0);
     }
-    WORD(0x22f7a4cu)=0;WORD(0x22f7a48u)=0;
+    FD_RAM.Action.y=0;FD_RAM.Action.x=0;
     native_gui_SetInstantPaint(0);native_gui_EndPaint(window,dc);
 }
 static void send_completion(unsigned window,int result,unsigned post)
@@ -100,42 +100,42 @@ static void send_completion(unsigned window,int result,unsigned post)
 }
 static int initialize(unsigned window,unsigned parameter)
 {
-    BYTE(0x22f7a52u)=1;BYTE(0x22f7a51u)=0;BYTE(0x22f80fcu)=0;BYTE(0x22f7a50u)=0;
-    WORD(0x22f7a40u)=~0u;WORD(0x22f7a44u)=~0u;BYTE(0x22f7a3cu)=0;
-    WORD(0x22f8504u)=1;WORD(0x238eedcu)=1;WORD(0x238eee0u)=1;
-    WORD(0x22f80f0u)=0;WORD(0x22f80f4u)=0;WORD(0x22f8070u)=0;
-    WORD(0x22f80e4u)=0;WORD(0x22f80e8u)=0;BYTE(0x238f0d9u)=0;
-    WORD(0x22f8078u)=0;WORD(0x22f807cu)=0;WORD(0x238eee4u)=0;
-    WORD(0x22f80f8u)=0;WORD(0x22f8500u)=0;BYTE(0x22f8100u)=0;
-    native_runtime_memset(0x22f8080u,0,100);
-    WORD(0x22f7a4cu)=0;WORD(0x22f7a48u)=0;
+    FD_RAM.AllowNotification=1;FD_RAM.ReturnDown=0;FD_RAM.AwaitSecondClick=0;FD_RAM.PointerDown=0;
+    FD_RAM.Action.selected=~0u;FD_RAM.Action.previous=~0u;FD_RAM.ResetAfterBuffer=0;
+    FD_RAM.ListEnabled=1;FD_WINDOWS.path_kind=1;FD_WINDOWS.parent_enabled=1;
+    FD_RAM.DirectoryBytes=0;FD_RAM.ResetAfterBytes=0;FD_RAM.Paths.working=0;
+    FD_RAM.MultiSelect=0;FD_RAM.ResetAfterMode=0;FD_WINDOWS.reload_pending=0;
+    FD_RAM.Counts.directories=0;FD_RAM.Counts.files=0;FD_WINDOWS.filter_match=0;
+    FD_RAM.SelectedFiles=0;FD_RAM.FolderSuffix=0;BYTE(FD_ADDRESS(LastDirectory))=0;
+    native_runtime_memset(((unsigned)&native_filedlg_FilterOffsets),0,sizeof(native_filedlg_FilterOffsets));
+    FD_RAM.Action.y=0;FD_RAM.Action.x=0;
     LIST=native_gui_GetDlgItem(window,0x67);if(!LIST)native_gui_EndDialog(window,2);
     DIRECTORY_EDIT=native_gui_GetDlgItem(window,0x64);if(!DIRECTORY_EDIT)native_gui_EndDialog(window,2);
     EDIT=native_gui_GetDlgItem(window,0x65);if(!EDIT)native_gui_EndDialog(window,2);
-    WORD(0x22f8068u)=parameter;
+    FD_RAM.Request=parameter;
     volatile FileDialogInfo *source=(volatile FileDialogInfo*)parameter;
-    if(!source->defualtDir)WORD(0x22f80ecu)=0;
+    if(!source->defualtDir)FD_RAM.Directory=0;
     else {
         if(native_fs_access(source->defualtDir,0)==-1)
-            ((volatile FileDialogInfo*)WORD(0x22f8068u))->defualtDir=(char*)0x220fdecu;
-        unsigned path=(unsigned)((volatile FileDialogInfo*)WORD(0x22f8068u))->defualtDir;
-        unsigned bytes=WORD(0x22f80f0u)+1u+native_runtime_strlen(path);
-        WORD(0x22f80f0u)=bytes;
-        WORD(0x22f80ecu)=native_runtime_malloc(bytes);
-        if(!WORD(0x22f80ecu)){native_gui_SendMessage(window,0x66,(unsigned)-2,0);return 0;}
-        native_runtime_strcpy(WORD(0x22f80ecu),(unsigned)((volatile FileDialogInfo*)WORD(0x22f8068u))->defualtDir);
+            ((volatile FileDialogInfo*)FD_RAM.Request)->defualtDir=(char*)BBK_FD_ROM(root);
+        unsigned path=(unsigned)((volatile FileDialogInfo*)FD_RAM.Request)->defualtDir;
+        unsigned bytes=FD_RAM.DirectoryBytes+1u+native_runtime_strlen(path);
+        FD_RAM.DirectoryBytes=bytes;
+        FD_RAM.Directory=native_runtime_malloc(bytes);
+        if(!FD_RAM.Directory){native_gui_SendMessage(window,0x66,(unsigned)-2,0);return 0;}
+        native_runtime_strcpy(FD_RAM.Directory,(unsigned)((volatile FileDialogInfo*)FD_RAM.Request)->defualtDir);
     }
-    source=(volatile FileDialogInfo*)WORD(0x22f8068u);
-    BYTE(0x22f8054u)=source->attrib;WORD(0x22f804cu)=source->bOpenFileDlg;
-    WORD(0x22f8050u)=(unsigned)source->dwFlags;WORD(0x22f8060u)=(unsigned)source->ext;
-    WORD(0x22f8064u)=(unsigned)source->fileName;WORD(0x22f8048u)=(unsigned)source->num;
-    WORD(0x22f805cu)=(unsigned)source->filter;WORD(0x22f8058u)=WORD(0x22f80ecu);
-    unsigned bytes=native_runtime_strlen(WORD(0x22f8058u));
-    BYTE(WORD(0x22f8058u)+bytes-1u)=0;
-    bytes=native_runtime_strlen(WORD(0x22f8058u));BYTE(WORD(0x22f8058u)+bytes)=92;
-    int result=(int)native_filedlg_ClassifyPath(WORD(0x22f8058u));WORD(0x238eedcu)=(unsigned)result;
+    source=(volatile FileDialogInfo*)FD_RAM.Request;
+    FD_RAM.Info.words.attrib=source->attrib;FD_RAM.Info.words.open=source->bOpenFileDlg;
+    FD_RAM.Info.words.flags=(unsigned)source->dwFlags;FD_RAM.Info.words.extension=(unsigned)source->ext;
+    FD_RAM.Info.words.name=(unsigned)source->fileName;FD_RAM.Info.words.limit=(unsigned)source->num;
+    FD_RAM.Info.words.filter=(unsigned)source->filter;FD_RAM.Info.words.directory=FD_RAM.Directory;
+    unsigned bytes=native_runtime_strlen(FD_RAM.Info.words.directory);
+    BYTE(FD_RAM.Info.words.directory+bytes-1u)=0;
+    bytes=native_runtime_strlen(FD_RAM.Info.words.directory);BYTE(FD_RAM.Info.words.directory+bytes)=92;
+    int result=(int)native_filedlg_ClassifyPath(FD_RAM.Info.words.directory);FD_WINDOWS.path_kind=(unsigned)result;
     if(result==-2)native_gui_SendMessage(window,0x66,2,(unsigned)result);
-    native_filedlg_PrepareFilter(WORD(0x22f805cu));
+    native_filedlg_PrepareFilter(FD_RAM.Info.words.filter);
     result=native_filedlg_ScanDirectory(window,INFO,0);
     if(result==-2)native_gui_SendMessage(window,0x66,2,(unsigned)result);
     native_gui_SetFocus(LIST);return 1;
@@ -158,53 +158,53 @@ static void selected_names(unsigned window)
 }
 static void command(unsigned window,unsigned wp)
 {
-    if(BYTE(0x22f7a51u)==1)return;
+    if(FD_RAM.ReturnDown==1)return;
     unsigned id=(unsigned short)wp,notification=wp>>16;
     if(id==0x65u && notification==1u){
-        native_runtime_memset(0x22f763cu,0,1024);
-        filedialog_backend_SendDlgItemMessage((int)window,(int)id,0x133,3000,0x22f763cu);
-        if(*(volatile signed char*)0x22f763cu==34)return;
-        if(native_filedlg_RunNameDialog(window,0x22f763cu,WORD(0x22f805cu))==1){
-            native_gui_SendMessage(EDIT,0x134,0,0x22f763cu);
+        native_runtime_memset(FD_ADDRESS(EditBuffer),0,sizeof(FD_RAM.EditBuffer));
+        native_gui_SendDlgItemMessage((int)window,(int)id,0x133,3000,FD_ADDRESS(EditBuffer));
+        if(*(volatile signed char*)FD_ADDRESS(EditBuffer)==34)return;
+        if(native_filedlg_RunNameDialog(window,FD_ADDRESS(EditBuffer),FD_RAM.Info.words.filter)==1){
+            native_gui_SendMessage(EDIT,0x134,0,FD_ADDRESS(EditBuffer));
             native_gui_SendMessage(EDIT,0xf0da,0,0);
         }
         native_gui_SetFocus(LIST);return;
     }
     if(id!=0x67u)return;
     if(notification==1u){
-        if(!BYTE(0x22f7a52u)){BYTE(0x22f7a52u)=1;return;}
-        if(WORD(0x22f8504u)==1u){
-            unsigned item=(unsigned)native_gui_SendMessage(LIST,0xf188,0,0);WORD(0x22f7a40u)=item;
-            if(item!=WORD(0x22f7a44u)){BYTE(0x22f80fcu)=0;WORD(0x22f7a44u)=item;}
+        if(!FD_RAM.AllowNotification){FD_RAM.AllowNotification=1;return;}
+        if(FD_RAM.ListEnabled==1u){
+            unsigned item=(unsigned)native_gui_SendMessage(LIST,0xf188,0,0);FD_RAM.Action.selected=item;
+            if(item!=FD_RAM.Action.previous){FD_RAM.AwaitSecondClick=0;FD_RAM.Action.previous=item;}
         }
-        if(BYTE(0x238f0d9u)==1){
+        if(FD_WINDOWS.reload_pending==1){
             if((int)(unsigned)native_gui_SendMessage(LIST,0xf190,0,0)>1 && !reload(window))return;
-            BYTE(0x238f0d9u)=0;
+            FD_WINDOWS.reload_pending=0;
         }
         selected_names(window);return;
     }
     if(notification!=7u)return;
     unsigned count=(unsigned)native_gui_SendMessage(LIST,0xf190,0,0);
-    if(BYTE(0x238f0d9u)==1 && (int)count>1 && !reload(window))return;
-    if(WORD(0x22f8504u)==1u){
-        if(!BYTE(0x22f80fcu)){
-            BYTE(0x22f80fcu)=1;
+    if(FD_WINDOWS.reload_pending==1 && (int)count>1 && !reload(window))return;
+    if(FD_RAM.ListEnabled==1u){
+        if(!FD_RAM.AwaitSecondClick){
+            FD_RAM.AwaitSecondClick=1;
             unsigned item=(unsigned)native_gui_SendMessage(LIST,0xf188,0,0);
-            WORD(0x22f7a44u)=item;WORD(0x22f7a40u)=item;
-        }else if(BYTE(0x22f80fcu)==1){
-            unsigned item=(unsigned)native_gui_SendMessage(LIST,0xf188,0,0);WORD(0x22f7a40u)=item;
-            if(item!=~0u && item==WORD(0x22f7a44u)){
+            FD_RAM.Action.previous=item;FD_RAM.Action.selected=item;
+        }else if(FD_RAM.AwaitSecondClick==1){
+            unsigned item=(unsigned)native_gui_SendMessage(LIST,0xf188,0,0);FD_RAM.Action.selected=item;
+            if(item!=~0u && item==FD_RAM.Action.previous){
                 send_completion(window,native_filedlg_CommitSelection(window,INFO),1);
-                BYTE(0x22f7a52u)=0;BYTE(0x22f80fcu)=0;
-                WORD(0x22f7a44u)=~0u;WORD(0x22f7a40u)=~0u;
+                FD_RAM.AllowNotification=0;FD_RAM.AwaitSecondClick=0;
+                FD_RAM.Action.previous=~0u;FD_RAM.Action.selected=~0u;
                 return;
             }
         }
     }
-    if(!WORD(0x22f8504u) || WORD(0x22f7a44u)==~0u || WORD(0x22f7a40u)==~0u){
-        BYTE(0x22f80fcu)=0;WORD(0x22f7a44u)=~0u;WORD(0x22f7a40u)=~0u;
-    }else if(WORD(0x22f7a40u)!=WORD(0x22f7a44u))WORD(0x22f7a44u)=WORD(0x22f7a40u);
-    BYTE(0x238f0d9u)=0;selected_names(window);
+    if(!FD_RAM.ListEnabled || FD_RAM.Action.previous==~0u || FD_RAM.Action.selected==~0u){
+        FD_RAM.AwaitSecondClick=0;FD_RAM.Action.previous=~0u;FD_RAM.Action.selected=~0u;
+    }else if(FD_RAM.Action.selected!=FD_RAM.Action.previous)FD_RAM.Action.previous=FD_RAM.Action.selected;
+    FD_WINDOWS.reload_pending=0;selected_names(window);
 }
 
 FN(native_filedlg_MainProc)
@@ -217,44 +217,121 @@ int native_filedlg_MainProc(int sdk_window,int sdk_message,unsigned wp,unsigned 
     case 0xb1:paint(window);break;
     case 0x50:if(!wp)hover(window);break;
     case 1: {
-        WORD(0x22f7a48u)=(unsigned short)lp;WORD(0x22f7a4cu)=lp>>16;BYTE(0x22f7a50u)=1;
+        FD_RAM.Action.x=(unsigned short)lp;FD_RAM.Action.y=lp>>16;FD_RAM.PointerDown=1;
         int result=native_filedlg_HandlePointer(window,message,wp,lp);
         if(result==-2 || result==-4)send_completion(window,result,1);
         break;
     }
     case 2:
-        if(BYTE(0x22f7a50u)){
-            BYTE(0x22f7a50u)=0;send_completion(window,native_filedlg_HandlePointer(window,message,wp,lp),1);
+        if(FD_RAM.PointerDown){
+            FD_RAM.PointerDown=0;send_completion(window,native_filedlg_HandlePointer(window,message,wp,lp),1);
         }
         break;
     case 0x120:command(window,wp);break;
     case 0x829:
-        if(WORD(0x22f8050u)&2u)native_gui_IncludeWindowStyle(LIST,8);
-        WORD(0x22f8504u)=0;break;
+        if(FD_RAM.Info.words.flags&2u)native_gui_IncludeWindowStyle(LIST,8);
+        FD_RAM.ListEnabled=0;break;
     case 0x82a:
-        if(WORD(0x22f8050u)&2u)native_gui_ExcludeWindowStyle(LIST,8);
-        BYTE(0x238f0d9u)=1;WORD(0x22f8504u)=1;break;
+        if(FD_RAM.Info.words.flags&2u)native_gui_ExcludeWindowStyle(LIST,8);
+        FD_WINDOWS.reload_pending=1;FD_RAM.ListEnabled=1;break;
     case 0x10:
-        if(wp==28)BYTE(0x22f7a51u)=1;
+        if(wp==28)FD_RAM.ReturnDown=1;
         else if(wp==1)native_gui_SendMessage(window,0x66,2,0);
         break;
     case 0x12:
-        if(BYTE(0x22f7a51u)==1 && wp==28)send_completion(window,native_filedlg_CommitSelection(window,INFO),0);
-        BYTE(0x22f7a51u)=0;break;
+        if(FD_RAM.ReturnDown==1 && wp==28)send_completion(window,native_filedlg_CommitSelection(window,INFO),0);
+        FD_RAM.ReturnDown=0;break;
     case 0x7fd: {
         unsigned help;
-        if(WORD(0x22f804cu))help=(WORD(0x22f8050u)&2u)?0x220f0ecu:0x220f454u;
-        else help=0x220f6c0u;
-        filedialog_backend_Help((int)window,(unsigned char*)help);break;
+        if(FD_RAM.Info.words.open)help=(FD_RAM.Info.words.flags&2u)?BBK_FD_ROM(multi_open_help):BBK_FD_ROM(open_help);
+        else help=BBK_FD_ROM(save_help);
+        native_gui_Help((int)window,(unsigned char*)help);break;
     }
     case 0x66:
-        if(WORD(0x22f80ecu)){native_runtime_free(WORD(0x22f80ecu));WORD(0x22f80ecu)=0;}
+        if(FD_RAM.Directory){native_runtime_free(FD_RAM.Directory);FD_RAM.Directory=0;}
         if(!wp)wp=2;
         if(wp==2){
-            native_gui_FDlg_MemFree((FileDialogPath*)WORD(0x22f8070u));
-            WORD(0x22f8070u)=0;WORD(0x22f8074u)=0;
-        }else{WORD(0x22f8074u)=WORD(0x22f8070u);WORD(0x22f8070u)=0;}
+            native_gui_FDlg_MemFree((FileDialogPath*)FD_RAM.Paths.working);
+            FD_RAM.Paths.working=0;FD_RAM.Paths.head=0;
+        }else{FD_RAM.Paths.head=FD_RAM.Paths.working;FD_RAM.Paths.working=0;}
         native_gui_EndDialog(window,wp);return 0;
     }
     return (unsigned)native_gui_DefaultDialogProc(window,message,wp,lp);
 }
+
+/* Per-object NOLOAD storage. No implicit reset or clearing. */
+__attribute__((used,aligned(4),section(".bss.native_filedlg_Controls")))
+__typeof__(native_filedlg_Controls) native_filedlg_Controls;
+_Static_assert(sizeof(native_filedlg_Controls)==12,"native_filedlg_Controls extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_EditBuffer")))
+__typeof__(native_filedlg_EditBuffer) native_filedlg_EditBuffer;
+_Static_assert(sizeof(native_filedlg_EditBuffer)==1024,"native_filedlg_EditBuffer extent");
+__attribute__((used,aligned(1),section(".bss.native_filedlg_ResetAfterBuffer")))
+__typeof__(native_filedlg_ResetAfterBuffer) native_filedlg_ResetAfterBuffer;
+_Static_assert(sizeof(native_filedlg_ResetAfterBuffer)==1,"native_filedlg_ResetAfterBuffer extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_Action")))
+__typeof__(native_filedlg_Action) native_filedlg_Action;
+_Static_assert(sizeof(native_filedlg_Action)==16,"native_filedlg_Action extent");
+__attribute__((used,aligned(1),section(".bss.native_filedlg_PointerDown")))
+__typeof__(native_filedlg_PointerDown) native_filedlg_PointerDown;
+_Static_assert(sizeof(native_filedlg_PointerDown)==1,"native_filedlg_PointerDown extent");
+__attribute__((used,aligned(1),section(".bss.native_filedlg_ReturnDown")))
+__typeof__(native_filedlg_ReturnDown) native_filedlg_ReturnDown;
+_Static_assert(sizeof(native_filedlg_ReturnDown)==1,"native_filedlg_ReturnDown extent");
+__attribute__((used,aligned(1),section(".bss.native_filedlg_AllowNotification")))
+__typeof__(native_filedlg_AllowNotification) native_filedlg_AllowNotification;
+_Static_assert(sizeof(native_filedlg_AllowNotification)==1,"native_filedlg_AllowNotification extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_NameDialog")))
+__typeof__(native_filedlg_NameDialog) native_filedlg_NameDialog;
+_Static_assert(sizeof(native_filedlg_NameDialog)==20,"native_filedlg_NameDialog extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_Extensions")))
+__typeof__(native_filedlg_Extensions) native_filedlg_Extensions;
+_Static_assert(sizeof(native_filedlg_Extensions)==400,"native_filedlg_Extensions extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_OriginalName")))
+__typeof__(native_filedlg_OriginalName) native_filedlg_OriginalName;
+_Static_assert(sizeof(native_filedlg_OriginalName)==1024,"native_filedlg_OriginalName extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_Info")))
+__typeof__(native_filedlg_Info) native_filedlg_Info;
+_Static_assert(sizeof(native_filedlg_Info)==32,"native_filedlg_Info extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_Request")))
+__typeof__(native_filedlg_Request) native_filedlg_Request;
+_Static_assert(sizeof(native_filedlg_Request)==4,"native_filedlg_Request extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_Paths")))
+__typeof__(native_filedlg_Paths) native_filedlg_Paths;
+_Static_assert(sizeof(native_filedlg_Paths)==12,"native_filedlg_Paths extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_Counts")))
+__typeof__(native_filedlg_Counts) native_filedlg_Counts;
+_Static_assert(sizeof(native_filedlg_Counts)==8,"native_filedlg_Counts extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_FilterOffsets")))
+__typeof__(native_filedlg_FilterOffsets) native_filedlg_FilterOffsets;
+_Static_assert(sizeof(native_filedlg_FilterOffsets)==100,"native_filedlg_FilterOffsets extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_MultiSelect")))
+__typeof__(native_filedlg_MultiSelect) native_filedlg_MultiSelect;
+_Static_assert(sizeof(native_filedlg_MultiSelect)==4,"native_filedlg_MultiSelect extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_ResetAfterMode")))
+__typeof__(native_filedlg_ResetAfterMode) native_filedlg_ResetAfterMode;
+_Static_assert(sizeof(native_filedlg_ResetAfterMode)==4,"native_filedlg_ResetAfterMode extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_Directory")))
+__typeof__(native_filedlg_Directory) native_filedlg_Directory;
+_Static_assert(sizeof(native_filedlg_Directory)==4,"native_filedlg_Directory extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_DirectoryBytes")))
+__typeof__(native_filedlg_DirectoryBytes) native_filedlg_DirectoryBytes;
+_Static_assert(sizeof(native_filedlg_DirectoryBytes)==4,"native_filedlg_DirectoryBytes extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_ResetAfterBytes")))
+__typeof__(native_filedlg_ResetAfterBytes) native_filedlg_ResetAfterBytes;
+_Static_assert(sizeof(native_filedlg_ResetAfterBytes)==4,"native_filedlg_ResetAfterBytes extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_SelectedFiles")))
+__typeof__(native_filedlg_SelectedFiles) native_filedlg_SelectedFiles;
+_Static_assert(sizeof(native_filedlg_SelectedFiles)==4,"native_filedlg_SelectedFiles extent");
+__attribute__((used,aligned(1),section(".bss.native_filedlg_AwaitSecondClick")))
+__typeof__(native_filedlg_AwaitSecondClick) native_filedlg_AwaitSecondClick;
+_Static_assert(sizeof(native_filedlg_AwaitSecondClick)==1,"native_filedlg_AwaitSecondClick extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_LastDirectory")))
+__typeof__(native_filedlg_LastDirectory) native_filedlg_LastDirectory;
+_Static_assert(sizeof(native_filedlg_LastDirectory)==1024,"native_filedlg_LastDirectory extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_FolderSuffix")))
+__typeof__(native_filedlg_FolderSuffix) native_filedlg_FolderSuffix;
+_Static_assert(sizeof(native_filedlg_FolderSuffix)==4,"native_filedlg_FolderSuffix extent");
+__attribute__((used,aligned(4),section(".bss.native_filedlg_ListEnabled")))
+__typeof__(native_filedlg_ListEnabled) native_filedlg_ListEnabled;
+_Static_assert(sizeof(native_filedlg_ListEnabled)==4,"native_filedlg_ListEnabled extent");

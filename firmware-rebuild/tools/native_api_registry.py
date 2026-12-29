@@ -4,9 +4,11 @@ The registry's erased function-pointer storage type is NEVER a call contract.
 Unrecovered native assembly entries remain explicitly reported boundaries.
 """
 from pathlib import Path
+import multiprocessing, sys
+from itertools import repeat
 import argparse,collections,concurrent.futures,copy,hashlib,json,re,subprocess
 from link_c_module import ROOT,config
-from c_type_introspection import parse_one
+from c_type_introspection import parse_one,parse_fresh
 from native_variadic_abi import validate_native_variadic_declarations
 from typed_api_adapters import ordinary_C_support,selected_API_adapters
 from typed_C_support import validate_ordinary_C_support_C_types
@@ -19,8 +21,15 @@ def collect(profile,source_root,out):
     if len({p.stem for p in paths})!=len(paths):raise ValueError('C source basenames collide in compiler object/AST cache')
     source_before={str(p):sha(p)for p in paths}
     headers_before={p.name:sha(p)for p in source_root.glob('*.h')}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4)as pool:
-        rows=list(pool.map(lambda path:parse_one(path,cache,False),paths))
+    # Clang is followed by a large Python AST walk. Use processes for the
+    # whole profile. Keep stdin, debuggers and small library calls usable.
+    entry=getattr(sys.modules.get('__main__'),'__file__',None)
+    spawn=(len(paths)>=60 and entry and Path(entry).is_file() and
+           Path(entry).name in ('build_system_c.py','direct_c_link.py','native_api_registry.py') and
+           not multiprocessing.current_process().daemon)
+    executor=concurrent.futures.ProcessPoolExecutor if spawn else concurrent.futures.ThreadPoolExecutor
+    with executor(max_workers=4)as pool:
+        rows=list(pool.map(parse_fresh,paths,repeat(cache)))
     definitions={};all_declarations=collections.defaultdict(list);records={}
     for row in rows:
         for decl in row['declarations']:

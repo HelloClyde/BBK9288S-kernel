@@ -2,6 +2,9 @@
  * Private model input is not included in this source. This recovery preserves
  * factory validation and field writes; malformed bounds remain unsupported
  * and are reviewed statically, never executed as native failure experiments. */
+#include "native_pen_capture_ram.h"
+#include "native_ime_state_ram.h"
+#include "native_ime_resources.h"
 #include "native_pen_model.h"
 #include "native_gui_ime.h"
 #include "native_subsystems.h"
@@ -91,25 +94,25 @@ int native_pen_SetModelQuality(short value,native_pen_context *context)
 FN(native_pen_LoadFile)
 int native_pen_LoadFile(const char *filename)
 {
-    if(PW(0x2305f70u))return -1;
+    if(PW(PEN_STATE_ADDR(loaded)))return -1;
     struct u_FAT_FILE *file=native_fs_fopen(filename,(const char*)0x222fa78u);
     if(!file)return -1;
     native_fs_fseek(file,0,2);unsigned length=(unsigned)native_fs_ftell(file);
     if(!length){native_fs_fclose(file);return -1;}
-    unsigned memory=native_runtime_malloc(length);PW(0x23067c4u)=memory;
+    unsigned memory=native_runtime_malloc(length);PW(PEN_STATE_ADDR(model_data))=memory;
     if(!memory){native_fs_fclose(file);return -1;}
     native_fs_fseek(file,0,0);
     if(native_fs_fread((void*)memory,1,length,file)!=length){
-        native_runtime_free(memory);PW(0x23067c4u)=0;native_fs_fclose(file);return -1;
+        native_runtime_free(memory);PW(PEN_STATE_ADDR(model_data))=0;native_fs_fclose(file);return -1;
     }
     native_fs_fclose(file);
-    native_pen_context *context=(native_pen_context*)0x2305fc4u;
-    short result=(short)native_pen_ParseModel(context,2048,(const unsigned char*)PW(0x23067c4u));
+    native_pen_context *context=(native_pen_context*)PEN_STATE_ADDR(context);
+    short result=(short)native_pen_ParseModel(context,sizeof(*context),(const unsigned char*)PW(PEN_STATE_ADDR(model_data)));
     if(!result){
-        native_pen_ContextSetWord1648((unsigned)(int)(short)PW(0x2305fc0u),context);
-        native_pen_SetModelQuality(result,context);PW(0x2305f70u)=1;return result;
+        native_pen_ContextSetWord1648((unsigned)(int)(short)PW(PEN_STATE_ADDR(recognition_mask)),context);
+        native_pen_SetModelQuality(result,context);PW(PEN_STATE_ADDR(loaded))=1;return result;
     }
-    native_runtime_free(PW(0x23067c4u));PW(0x23067c4u)=0;return -1;
+    native_runtime_free(PW(PEN_STATE_ADDR(model_data)));PW(PEN_STATE_ADDR(model_data))=0;return -1;
 }
 
 FN(native_pen_ReleaseContext)
@@ -121,20 +124,20 @@ int native_pen_ReleaseContext(native_pen_context *context)
 FN(native_pen_UnloadFile)
 void native_pen_UnloadFile(void)
 {
-    if(!PW(0x2305f70u))return;
-    native_pen_ReleaseContext((native_pen_context*)0x2305fc4u);
-    if(PW(0x23067c4u))native_runtime_free(PW(0x23067c4u));
-    PW(0x23067c4u)=0;PW(0x2305f70u)=0;
+    if(!PW(PEN_STATE_ADDR(loaded)))return;
+    native_pen_ReleaseContext((native_pen_context*)PEN_STATE_ADDR(context));
+    if(PW(PEN_STATE_ADDR(model_data)))native_runtime_free(PW(PEN_STATE_ADDR(model_data)));
+    PW(PEN_STATE_ADDR(model_data))=0;PW(PEN_STATE_ADDR(loaded))=0;
 }
 FN(native_pen_SetWord5fc0)
 void native_pen_SetWord5fc0(int value)
 {
-    PW(0x2305fc0u)=(unsigned)value;
-    if(PW(0x2305f70u))native_pen_ContextSetWord1648((unsigned)(int)(short)value,(void*)0x2305fc4u);
+    PW(PEN_STATE_ADDR(recognition_mask))=(unsigned)value;
+    if(PW(PEN_STATE_ADDR(loaded)))native_pen_ContextSetWord1648((unsigned)(int)(short)value,(void*)PEN_STATE_ADDR(context));
 }
 FN(native_gui_ime_LoadDefaultPen)
 int native_gui_ime_LoadDefaultPen(void)
 {
-    int result=native_pen_LoadFile((const char*)0x21cd704u);
-    PW(0x2380730u)=(unsigned)result;return result;
+    int result=native_pen_LoadFile((const char*)IME_KEY(pen_path));
+    PW(IME_BOOT_ADDR(pen_status))=(unsigned)result;return result;
 }

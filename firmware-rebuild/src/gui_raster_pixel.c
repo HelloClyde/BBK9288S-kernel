@@ -1,4 +1,5 @@
 /* Packed 2-bit MSB-first pixels and their complete GAL point/clip service. */
+#include "native_clock_display.h"
 #include "raster_pixel.h"
 static inline int add32(int a,int b){return (int)((u32)a+(u32)b);}
 static inline int sub32(int a,int b){return (int)((u32)a-(u32)b);}
@@ -21,12 +22,12 @@ void native_gui_packed2_read_pixel(volatile u8 *pixels,int x,int y,volatile u8 *
 
 /* Keep the native signed remainder and mask-ROM read even for a raw negative
  * x. Normal GAL callers reject out-of-range coordinates before reaching here.
- * The mask symbol is a byte-addressable ROM view, not a four-element C array.
+ * Keep the physical mask byte address even when the slot exceeds three.
  */
 static inline void put_packed(volatile u8 *address,u32 slot,u32 color)
 {
     u32 value=*address;
-    value&=native_gui_fb_pixel_masks[slot];
+    value&=bbk_packed_pixel_mask(slot);
     *address=(u8)(value|(color<<((slot*2u)&31u)));
 }
 static inline u32 pixel_slot(int x)

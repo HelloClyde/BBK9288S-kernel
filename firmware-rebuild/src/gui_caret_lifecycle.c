@@ -1,18 +1,20 @@
 /* SPDX-License-Identifier: Apache-2.0 - original allocation and desktop ownership. */
+#include "native_desktop_caret.h"
+#include "native_window_fields.h"
 #include "native_gui_caret.h"
 #include "native_runtime.h"
 #include "native_recovered_calls.h"
 #include "dc_abi.h"
 #define CARET_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 static volatile NativeCaret *caret(int window)
-{return *(NativeCaret *volatile*)((unsigned)window+104);}
+{return *(NativeCaret *volatile*)(GUI_WINDOW_ADDR(window,auxiliary.caret));}
 static void set_caret(int window,unsigned value)
-{*(volatile unsigned*)((unsigned)window+104)=value;}
+{*(volatile unsigned*)(GUI_WINDOW_ADDR(window,auxiliary.caret))=value;}
 CARET_FN(native_gui_CreateCaret)
 unsigned native_gui_CreateCaret(int window,T_GUI_Bitmap *bitmap,int width,int height)
 {
     if(!caret(window)){
-        unsigned allocation=native_runtime_malloc(56);
+        unsigned allocation=native_runtime_malloc(sizeof(NativeCaret));
         set_caret(window,allocation);
         if(!allocation)return 0;
         caret(window)->bitmap=bitmap;
@@ -34,9 +36,9 @@ unsigned native_gui_CreateCaret(int window,T_GUI_Bitmap *bitmap,int width,int he
         }
         current=caret(window);current->y=0;current->x=0;
         caret(window)->visible=0;caret(window)->drawn=0;
-        caret(window)->owner=window;caret(window)->blink_interval=200;
+        caret(window)->owner=window;caret(window)->blink_interval=DESK_CARET_DEFAULT_INTERVAL;
     }
-    native_gui_SendMessage(0,254,(unsigned)window,0);
+    native_gui_SendMessage(0,DESK_CARET_CREATE,(unsigned)window,0);
     return 1;
 }
 CARET_FN(native_gui_DestroyCaret)
@@ -46,20 +48,20 @@ unsigned native_gui_DestroyCaret(int window)
     native_runtime_free((unsigned)caret(window)->saved_pixels);
     native_runtime_free((unsigned)caret(window)->inverted_pixels);
     native_runtime_free((unsigned)caret(window));
-    native_gui_SendMessage(0,255,(unsigned)window,0);
+    native_gui_SendMessage(0,DESK_CARET_DESTROY,(unsigned)window,0);
     return 1;
 }
 CARET_FN(native_gui_ActiveCaret)
 unsigned native_gui_ActiveCaret(int window)
 {
     if(!caret(window))return 0;
-    native_gui_SendMessage(0,254,(unsigned)window,0);return 1;
+    native_gui_SendMessage(0,DESK_CARET_CREATE,(unsigned)window,0);return 1;
 }
 CARET_FN(native_gui_SetCaretBlinkTime)
 unsigned native_gui_SetCaretBlinkTime(int window,unsigned interval)
 {
     if(!caret(window))return 0;
-    if(interval<=39)interval=40;
+    if(interval<DESK_CARET_MIN_INTERVAL)interval=DESK_CARET_MIN_INTERVAL;
     caret(window)->blink_interval=interval;
-    native_gui_SendMessage(0,254,(unsigned)window,0);return 1;
+    native_gui_SendMessage(0,DESK_CARET_CREATE,(unsigned)window,0);return 1;
 }

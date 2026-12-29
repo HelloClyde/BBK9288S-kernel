@@ -1,10 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+#include "native_time_city_rom.h"
+#include "native_resource_window_rom.h"
 #include "time_settings_abi.h"
 TS_FN(native_time_BuildWindow)
 void native_time_BuildWindow(volatile native_gui_main_create *c,native_proc4 proc,unsigned caption,unsigned icon,unsigned data)
 {
-    c->style=0x28000000;c->exstyle=0;c->caption=caption;c->menu=0;c->icon=icon;c->callback=proc;
-    c->left=0;c->top=0;c->right=159;c->bottom=219;
+    c->style=BBK_WS_CAPTION|BBK_WS_VISIBLE;c->exstyle=0;c->caption=caption;c->menu=0;c->icon=icon;c->callback=proc;
+    c->left=0;c->top=0;c->right=TS_WINDOW_WIDTH-1;c->bottom=TS_WINDOW_HEIGHT-1;
     c->background=native_gui_GetSysPixelIndex(15);c->additional_data=data;c->host=0;
 }
 TS_FN(native_time_FormatWindowProc)
@@ -13,19 +15,21 @@ int native_time_FormatWindowProc(int sdk_window,int sdk_message,unsigned wparam,
     unsigned window=(unsigned)sdk_window; unsigned message=(unsigned)sdk_message;
 
     unsigned low=wparam&65535u,notify=wparam>>16;
-    if(message==96){
-        TS_LIST=native_gui_CreateWindowEx(0x2230f5c,0,0x08188001,0,10005,0,0,160,200,window,0);
-        for(unsigned i=0;i<=20;++i)native_gui_SendMessage(TS_LIST,0xf180,0,0x222fa7c+i*36u);
-        native_gui_SendMessage(TS_LIST,0xf19e,TS_FORMAT&63u,0);
-        native_gui_SetFocus(TS_LIST);
-    }else if((message==16 && low==1) || (message==288 && low==10005 && notify==7)){
-        native_gui_SendMessage(window,102,0,0);
-    }else if(message==2045){
-        time_backend_Help((int)window,(unsigned char*)0x222ffa4);
-    }else if(message==102){
-        unsigned selection=(unsigned)native_gui_SendMessage(TS_LIST,0xf19f,0,0);
-        TS_FORMAT=(unsigned char)((TS_FORMAT&192u)+selection);
-        native_gui_DestroyControl(TS_LIST);native_gui_DestroyMainWindow(window);native_gui_PostQuitMessage(window);
+    if(message==BBK_MSG_CREATE){
+        TS_RAM.FormatList=native_gui_CreateWindowEx(BBK_TIME_AND_HELP(listbox),0,
+            BBK_WS_VISIBLE | BBK_WS_THINFRAME | BBK_WS_VSCROLL |
+            BBK_STY_LB_MANUALPAINT | BBK_STY_LB_NOTIFY,0,TS_ID_CITIES,0,0,TS_WINDOW_WIDTH,TS_WINDOW_HEIGHT-TS_TITLE_HEIGHT,window,0);
+        for(unsigned i=0;i<BBK_CITY_COUNT;++i)native_gui_SendMessage(TS_RAM.FormatList,BBK_MSG_LB_ADDSTRING,0,BBK_CITY_FIELD(i,name));
+        native_gui_SendMessage(TS_RAM.FormatList,BBK_MSG_LB_SETCARETINDEX,TS_FORMAT & TS_CITY_MASK,0);
+        native_gui_SetFocus(TS_RAM.FormatList);
+    }else if((message==BBK_MSG_KEYDOWN && low==BBK_SCANCODE_ESCAPE) || (message==BBK_MSG_COMMAND && low==TS_ID_CITIES && notify==BBK_SIG_LB_CLICKED)){
+        native_gui_SendMessage(window,BBK_MSG_CLOSE,0,0);
+    }else if(message==BBK_MSG_HELP){
+        native_gui_Help((int)window,(unsigned char*)BBK_EVENT_TEXT(city_help));
+    }else if(message==BBK_MSG_CLOSE){
+        unsigned selection=(unsigned)native_gui_SendMessage(TS_RAM.FormatList,BBK_MSG_LB_GETCARETINDEX,0,0);
+        TS_FORMAT=(unsigned char)((TS_FORMAT & TS_KEEP_FLAGS)+selection);
+        native_gui_DestroyControl(TS_RAM.FormatList);native_gui_DestroyMainWindow(window);native_gui_PostQuitMessage(window);
         return 0;
     }
     return (unsigned)native_gui_DefaultMainWinProc(window,message,wparam,lparam);
@@ -33,32 +37,32 @@ int native_time_FormatWindowProc(int sdk_window,int sdk_message,unsigned wparam,
 TS_FN(native_time_RunFormatPicker)
 int native_time_RunFormatPicker(void)
 {
-    unsigned old=TS_FORMAT&63u;TS.key_hover=255;
+    unsigned old=TS_FORMAT & TS_CITY_MASK;TS_RAM.Edit.key_hover=TS_NO_TARGET;
     native_gui_main_create create;native_message msg;
-    native_time_BuildWindow(&create,native_time_FormatWindowProc,0x2230fa0,0,0);
+    native_time_BuildWindow(&create,native_time_FormatWindowProc,BBK_TIME_AND_HELP(title),0,0);
     unsigned window=native_gui_CreateMainWindow(&create);
     if(window==~0u)return -1;
     native_launcher_visibility(1,0);native_gui_SetActiveWindow(window);
     while(native_gui_GetMessage(&msg,window)){native_gui_TranslateMessage(&msg);native_gui_DispatchMessage(&msg);}
     native_gui_MainWindowCleanup(window);
-    int before=*(const volatile int*)(0x222fa9cu+old*36u);
-    int after=*(const volatile int*)(0x222fa9cu+(TS_FORMAT&63u)*36u);
-    int ok=native_time_AdjustTimezone(before,after,TS_FORMAT>>7,&TS.ampm,&TS.year,&TS.month,&TS.day,&TS.hour,&TS.minute);
+    int before=*(const volatile int*)(BBK_CITY_FIELD(old,offset_minutes));
+    int after=*(const volatile int*)(BBK_CITY_FIELD(TS_FORMAT & TS_CITY_MASK,offset_minutes));
+    int ok=native_time_AdjustTimezone(before,after,TS_FORMAT >> TS_24H_SHIFT,&TS_RAM.Edit.ampm,&TS_RAM.Edit.year,&TS_RAM.Edit.month,&TS_RAM.Edit.day,&TS_RAM.Edit.hour,&TS_RAM.Edit.minute);
     return !(short)ok;
 }
 static void paint_window(unsigned window)
 {
     volatile DC *paint=native_gui_BeginPaint(window);unsigned dc=TS_ADDR(paint);
-    native_time_PaintTimeFields(dc,10,12,22);
-    TS_TEXT(dc,10,58,0x2230f64);
-    native_time_PaintChoices(dc,10,78,4,3,TS_FORMAT>>7,(const char*)0x2230f6c,(const char*)0x2230f70);
-    TS_TEXT(dc,10,120,0x2230f74);
-    native_time_PaintChoices(dc,10,140,4,3,(TS_FORMAT>>6)&1,(const char*)0x2230f80,(const char*)0x2230f8c);
-    if(!(TS_FORMAT>>7)){
+    native_time_PaintTimeFields(dc,TS_LABEL_X,TS_FIELDS_Y,TS_ROW_STEP);
+    TS_TEXT(dc,10,58,BBK_TIME_AND_HELP(hours));
+    native_time_PaintChoices(dc,10,78,4,3,TS_FORMAT >> TS_24H_SHIFT,(const char*)BBK_TIME_AND_HELP(time24),(const char*)BBK_TIME_AND_HELP(time12));
+    TS_TEXT(dc,10,120,BBK_TIME_AND_HELP(city));
+    native_time_PaintChoices(dc,10,140,4,3,(TS_FORMAT >> TS_LOCAL_SHIFT)&1,(const char*)BBK_TIME_AND_HELP(local_city),(const char*)BBK_TIME_AND_HELP(world_city));
+    if(!(TS_FORMAT >> TS_24H_SHIFT)){
         native_gui_SetBrushColor(dc,native_gui_GetSysPixelIndex(1));
-        time_backend_FillBox((int)dc,TS.ampm==1?60:84,98,16,16);
+        native_gui_FillBox((int)dc,TS_RAM.Edit.ampm==1?TS_AM_X:TS_PM_X,TS_AMPM_Y,TS_FIELD_WIDTH,TS_FIELD_HEIGHT);
         native_gui_SetBrushColor(dc,native_gui_GetSysPixelIndex(15));
-        native_time_DrawTextCells(dc,(const signed char*)0x2230f98,60,98);
+        native_time_DrawTextCells(dc,(const signed char*)BBK_TIME_AND_HELP(am_pm),TS_AM_X,TS_AMPM_Y);
     }
     native_time_PaintKeypad(window,dc);native_gui_EndPaint(window,paint);
 }
@@ -68,29 +72,29 @@ int native_time_WindowProc(int sdk_window,int sdk_message,unsigned wparam,unsign
     unsigned window=(unsigned)sdk_window; unsigned message=(unsigned)sdk_message;
 
     int x=(int)(lparam&65535u),y=(int)(lparam>>16);
-    if(message==48)native_gui_InvalidateRect(window,0,1);
-    else if(message==177)paint_window(window);
-    else if(message==1){
+    if(message==BBK_MSG_SETFOCUS)native_gui_InvalidateRect(window,0,1);
+    else if(message==BBK_MSG_PAINT)paint_window(window);
+    else if(message==BBK_MSG_LBUTTONDOWN){
         time_settings_paint_state before;native_time_SavePaintState(&before);
-        if(!TS.keypad && (short)native_time_HitTimeFields(x,y,50,12,22))TS.keypad=1;
-        native_time_SelectFieldAt(50,12,x,y,22);
-        if(!(short)native_time_HitChoice(x,y) && TS.keypad){
+        if(!TS_RAM.Edit.keypad && (short)native_time_HitTimeFields(x,y,TS_FIELDS_X,TS_FIELDS_Y,TS_ROW_STEP))TS_RAM.Edit.keypad=1;
+        native_time_SelectFieldAt(TS_FIELDS_X,TS_FIELDS_Y,x,y,TS_ROW_STEP);
+        if(!(short)native_time_HitChoice(x,y) && TS_RAM.Edit.keypad){
             unsigned char code;unsigned key=native_time_HitDigitKey(x,y,&code);
-            TS.key_hover=(unsigned char)key;TS.key_pressed=(unsigned char)key;
+            TS_RAM.Edit.key_hover=(unsigned char)key;TS_RAM.Edit.key_pressed=(unsigned char)key;
         }
-        if(!(TS_FORMAT>>7))native_time_SelectAmPmAt(window,x,y);
+        if(!(TS_FORMAT >> TS_24H_SHIFT))native_time_SelectAmPmAt(window,x,y);
         native_time_InvalidateChanges(window,&before);
-    }else if(message==4){
-        if(TS.key_pressed<=15)native_time_MoveDigitHover(window,x,y);
-    }else if(message==2){
+    }else if(message==BBK_MSG_MOUSEMOVE){
+        if(TS_RAM.Edit.key_pressed<=TS_KEYPAD_LAST)native_time_MoveDigitHover(window,x,y);
+    }else if(message==BBK_MSG_LBUTTONUP){
         time_settings_paint_state before;native_time_SavePaintState(&before);
         native_time_ReleaseChoice(window,x,y);native_time_ReleaseDigitKey(window,x,y);
         native_time_InvalidateChanges(window,&before);
-    }else if(message==16){
+    }else if(message==BBK_MSG_KEYDOWN){
         time_settings_paint_state before;native_time_SavePaintState(&before);
         native_time_ProcessKey(window,wparam&65535u);native_time_InvalidateChanges(window,&before);
-    }else if(message==2045)time_backend_Help((int)window,(unsigned char*)0x222fd70);
-    else if(message==102){
+    }else if(message==BBK_MSG_HELP)native_gui_Help((int)window,(unsigned char*)BBK_EVENT_TEXT(settings_help));
+    else if(message==BBK_MSG_CLOSE){
         if(!(wparam&65535u) && !native_time_ConfirmClose(window))return 0;
         native_launcher_visibility(1,0);native_gui_SetActiveWindow(window);
         native_gui_DestroyMainWindow(window);native_gui_PostQuitMessage(window);

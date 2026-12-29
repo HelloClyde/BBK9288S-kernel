@@ -6,7 +6,7 @@ typedef unsigned char u8;
 #include "native_gui_rectangles.h"
 typedef native_gui_rectangle Rect;
 typedef struct ClipNode { Rect rect;struct ClipNode *next; } ClipNode;
-typedef struct native_gui_block_heap { unsigned unit_size;int count,cursor;u32 arena; } BlockHeap;
+#include "native_gui_heap_storage.h"
 typedef struct native_gui_clip_region { Rect bound;ClipNode *head,*tail;BlockHeap *heap; } ClipRgn;
 _Static_assert(sizeof(Rect)==16 && sizeof(ClipNode)==20 && sizeof(ClipRgn)==28,"region ABI");
 _Static_assert(sizeof(BlockHeap)==16 && sizeof(void*)==4,"C33 word/pointer ABI");

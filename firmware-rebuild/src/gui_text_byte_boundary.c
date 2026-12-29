@@ -3,7 +3,7 @@
  * The real SDK _IsHalfHz slot0x6B0 points here; the exact signed offset and
  * mutable byte-pointer contract were verified, not inferred from its name. */
 #include "native_gui_text_byte_boundary.h"
-unsigned native_runtime_strlen(unsigned);
+#include "native_runtime_bytes.h"
 #undef FN
 #define FN(n) __attribute__((used,noinline,section(".c_" #n)))
 FN(native_gui_text_ByteBoundary)

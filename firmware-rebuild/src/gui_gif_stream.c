@@ -32,3 +32,7 @@ int native_gui_gif_ReadExtension(const u8 **cursor,int label,NativeGifState *sta
     while(native_gui_gif_ReadBlock(cursor,buffer)!=0){}
     return 0;
 }
+
+__attribute__((used,aligned(4),section(".bss.native_gui_gif_zero_block")))
+__typeof__(native_gui_gif_zero_block) native_gui_gif_zero_block;
+_Static_assert(sizeof(native_gui_gif_zero_block)==4,"native_gui_gif_zero_block RAM extent");

@@ -1,10 +1,12 @@
 /* GC construction, owned memory and framebuffer initialization. */
+#include "native_gui_rom_views.h"
+#include "native_lcd_pixels.h"
 #include "gui_gc_lifecycle.h"
 FN(native_gui_fb2_InitializeBuffers)
 u32 native_gui_fb2_InitializeBuffers(void)
 {
- native_gui_fb_shadow_pixels=(void*)0x3c0000u;
- native_gui_fb_front_pixels=(void*)0x3c2580u;
+ native_gui_fb_shadow_pixels=(void*)BBK_LCD_PORTRAIT;
+ native_gui_fb_front_pixels=(void*)BBK_LCD_LANDSCAPE;
  return (u32)native_gui_fb_front_pixels;
 }
 FN(native_gui_fb2_Open)
@@ -35,14 +37,21 @@ SDKGC *native_gui_gc_Open(SDKGC *handle)
  driver=native_gui_fb2_driver_pointer;
  gc->set_palette=driver->set_palette;gc->get_palette=driver->get_palette;
  /* The native producer copies the contiguous physical methods28..84 to GC108..164. */
- gc->write_pixel=(PixelWrite)driver->methods[0];gc->read_pixel=(PixelRead)driver->methods[1];
- gc->opaque116=driver->methods[2];
- gc->put_hline=(__typeof__(gc->put_hline))driver->methods[3];gc->get_hline=(__typeof__(gc->get_hline))driver->methods[4];
- gc->opaque128=driver->methods[5];gc->put_vline=(__typeof__(gc->put_vline))driver->methods[6];gc->get_vline=(__typeof__(gc->get_vline))driver->methods[7];
- gc->blit=(__typeof__(gc->blit))driver->methods[8];gc->put_box=(__typeof__(gc->put_box))driver->methods[9];
- gc->get_box=(__typeof__(gc->get_box))driver->methods[10];gc->put_box_mask=(__typeof__(gc->put_box_mask))driver->methods[11];
- gc->copy_box=(__typeof__(gc->copy_box))driver->methods[12];
- gc->opaque160=driver->methods[13];gc->put_image_area=(__typeof__(gc->put_image_area))driver->methods[14];
+ gc->write_pixel=driver->write_pixel;
+ gc->read_pixel=driver->read_pixel;
+ gc->draw_hline=driver->draw_hline;
+ gc->put_hline=driver->put_hline;
+ gc->get_hline=driver->get_hline;
+ gc->draw_vline=driver->draw_vline;
+ gc->put_vline=driver->put_vline;
+ gc->get_vline=driver->get_vline;
+ gc->blit=driver->blit;
+ gc->put_box=driver->put_box;
+ gc->get_box=driver->get_box;
+ gc->put_box_mask=driver->put_box_mask;
+ gc->copy_box=driver->copy_box;
+ gc->map_color=driver->map_color;
+ gc->put_image_area=driver->put_image_area;
  return (SDKGC*)gc;
 }
 FN(native_gui_gc_Close)
@@ -106,7 +115,7 @@ void native_gui_gal_FreeGC(SDKGC *handle)
 FN(native_gui_gal_InitOutput)
 int native_gui_gal_InitOutput(void)
 {
- native_gui_gal_output=&native_gui_output_template;
+ native_gui_gal_output=&native_gui_output_template.base;
  native_gui_physical_gc=(volatile GC*)native_gui_physical_gc_template.open((SDKGC*)&native_gui_physical_gc_template);
  if(!native_gui_physical_gc)return 0;
  volatile GALPrefix *gal=native_gui_gal_output;volatile GC *gc=native_gui_physical_gc;
@@ -114,8 +123,35 @@ int native_gui_gal_InitOutput(void)
  /* Native signed divide-by-eight rounding after the first +7. */
  int bytes=(int)((unsigned)gc->bpp+7u);if(bytes<0)bytes=(int)((unsigned)bytes+7u);
  gal->bytes=bytes>>3;gal->bits=gc->bpp;gal->width=gc->width;gal->height=gc->height;gal->colors=gc->colors;gal->grayscale=0;
- for(unsigned n=0;n<17;++n)native_gui_system_pixels[n]=native_gui_gal_MapColor((volatile GC*)native_gui_gal_output->physical,native_gui_color_palette+3*n);
+ for(unsigned n=0;n<17;++n)native_gui_system_pixels[n]=native_gui_gal_MapColor((volatile GC*)native_gui_gal_output->physical,GUI_SYSTEM_RGB+3*n);
  native_gui_gal_SetColorfulPalette((SDKGC*)native_gui_gal_output->physical);
  gc=native_gui_physical_gc;native_gui_gal_SetClipping((volatile GC*)native_gui_gal_output->physical,0,0,gc->width-1,gc->height-1);
  return 1;
 }
+
+/* Existing GUI initialization owns all writes, including cold startup. */
+__attribute__((used,aligned(4),section(".bss.native_gui_physical_gc")))
+__typeof__(native_gui_physical_gc) native_gui_physical_gc;
+_Static_assert(sizeof(native_gui_physical_gc)==4,"native_gui_physical_gc RAM extent");
+
+/* Pointer cells only. InitializeBuffers selects the physical LCD banks. */
+__attribute__((used,aligned(4),section(".bss.native_gui_fb_front_pixels")))
+__typeof__(native_gui_fb_front_pixels) native_gui_fb_front_pixels;
+_Static_assert(sizeof(native_gui_fb_front_pixels)==4,"native_gui_fb_front_pixels RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_fb_shadow_pixels")))
+__typeof__(native_gui_fb_shadow_pixels) native_gui_fb_shadow_pixels;
+_Static_assert(sizeof(native_gui_fb_shadow_pixels)==4,"native_gui_fb_shadow_pixels RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_fb2_driver_pointer")))
+__typeof__(native_gui_fb2_driver_pointer) native_gui_fb2_driver_pointer;
+_Static_assert(sizeof(native_gui_fb2_driver_pointer)==4,"native_gui_fb2_driver_pointer RAM extent");
+
+/* Addresses and sizes match the ROM startup records. Do not zero or clone them. */
+__attribute__((used,aligned(4),section(".bss.native_gui_fb2_driver")))
+__typeof__(native_gui_fb2_driver) native_gui_fb2_driver;
+_Static_assert(sizeof(native_gui_fb2_driver)==88,"native_gui_fb2_driver RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_output_template")))
+__typeof__(native_gui_output_template) native_gui_output_template;
+_Static_assert(sizeof(native_gui_output_template)==220,"native_gui_output_template RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_gui_physical_gc_template")))
+__typeof__(native_gui_physical_gc_template) native_gui_physical_gc_template;
+_Static_assert(sizeof(native_gui_physical_gc_template)==168,"native_gui_physical_gc_template RAM extent");

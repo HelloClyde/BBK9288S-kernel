@@ -2,14 +2,7 @@
 #include "native_gui_bitmap_expand.h"
 #include "dc_abi.h"
 #include "native_runtime.h"
-typedef struct {
-    u32 physical;int bytes,bits,width,height,colors;u32 grayscale;
-    int (*bytes_fn)(volatile struct raster_gc*);
-    u32 unused32[15];
-    u32 (*map_color)(volatile struct raster_gc*,const volatile u8*);
-} BitmapCompileOutput;
-_Static_assert(offsetof(BitmapCompileOutput,map_color)==92,"actual bitmap palette mapping slot");
-static inline volatile BitmapCompileOutput *output(void){return (volatile BitmapCompileOutput*)native_gui_gal_output;}
+static inline volatile GALPrefix *output(void){return native_gui_gal_output;}
 static inline volatile struct raster_gc *context(int hdc)
 {return (volatile struct raster_gc*)screen_if_zero((volatile DC*)(u32)hdc)->gc;}
 static inline u32 map(int hdc,const T_GUI_Rgb *rgb)

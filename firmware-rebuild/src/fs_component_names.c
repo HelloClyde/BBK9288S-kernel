@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 - original DOS component policies. */
-#include "fs_first_abi.h"
+#include "native_fs_stream_flags.h"
 FT_FN(native_fs_parse_drive)
 unsigned native_fs_parse_drive(ft_u32 path,short *drive)
 {
@@ -83,6 +83,6 @@ unsigned native_fs_split_short_name(ft_u32 text,ft_u32 base,ft_u32 extension)
 FT_FN(native_fs_find_free_file_slot)
 int native_fs_find_free_file_slot(void)
 {
-    for(unsigned i=0;i<100;++i)if(!native_fs_file_table[i])return i;
+    for(unsigned i=0;i<FS_OPEN_SLOTS;++i)if(!native_fs_file_table[i])return i;
     return -1;
 }

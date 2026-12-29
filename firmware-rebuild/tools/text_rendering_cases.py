@@ -10,7 +10,7 @@ def setup(g,lookup,spec,text=b'AbC 9288S\0',rectangles=((0,0,160,240),),shadow=0
     r.write(FRONT,pattern);r.write(SHADOW,pattern)
     r.write(0x2268098,W(FRONT,SHADOW));r.write(0x22932ec,W(shadow));r.write(0x22925bc,W(GAL));r.write(0x23806d4,W(160,240))
     r.write(0x22680a0,b'\x5a'*156);r.write(0x2380488,W(0))
-    palette=int(spec['bindings']['native_gui_system_pixels'],16);colors=[i%4 for i in range(17)];colors[1]=3;colors[15]=0;colors[16]=3;r.write(palette,W(*colors))
+    palette=int(spec['fixed_RAM_objects']['native_gui_system_pixels']['address'],16);colors=[i%4 for i in range(17)];colors[1]=3;colors[15]=0;colors[16]=3;r.write(palette,W(*colors))
     gc=bytearray(168)
     for off,val in enumerate((160,240,160,240,1,2,40,PIXELS,fg,bg,1,0,0,160,240,4,0,FRONT)):U32(gc,off*4,val)
     U32(gc,108,lookup['native_gui_fb2_DrawPixel']);U32(gc,112,lookup['native_gui_fb2_ReadPixel']);r.write(GC,gc)

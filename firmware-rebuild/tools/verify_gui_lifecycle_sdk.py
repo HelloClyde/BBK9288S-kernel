@@ -5,6 +5,9 @@ F=Path(__file__).resolve().parents[1];sys.path.insert(0,str(F.parent/'firmware-r
 S=Path(os.environ['BBK9288S_SDK_INCLUDE']);O=F/'build/gui-lifecycle-SDK';O.mkdir(parents=True,exist_ok=True)
 prefix='''#define DL_DOWN
 #define GUI_TEXT_USE_SDK_FONT_TYPES
+#ifndef GUI_TOOLBAR_USE_SDK_EXTENT
+#define GUI_TOOLBAR_USE_SDK_EXTENT 1
+#endif
 #define GUI_TEXT_USE_SDK_DRAW_TYPES
 #define GUI_GC_USE_SDK_COLOR_TYPES
 #define GUI_LIFECYCLE_USE_SDK_IAL_TYPES

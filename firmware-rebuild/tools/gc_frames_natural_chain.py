@@ -16,7 +16,7 @@ def run(guests,lookup,out):
   try:
    frames=frame_contracts([SimpleNamespace(remote=g.remote,process=g.process,fillbox_inputs={'profile':guests[i].font_lifecycle_inputs['profile'],'module':guests[i].font_lifecycle_inputs['module']})for i,g in enumerate(owners)],lookup)
    for i,g in enumerate(owners):
-    F.initialize(g,lookup[i],spec,fonts=True) # actual31 font fields, heap, unmounted FS fopen, printf and packet log
+    F.initialize(g,lookup[i],spec,fonts=True) # actual32 font fields, heap, unmounted FS fopen, printf and packet log
     for row in catalog()['slots']:
      if row['kind']!='GAL_GC_framebuffer_initialization':continue
      at=int(row['initialized_RAM_address'],0);expected=lookup[i][row['provider']]

@@ -3,7 +3,7 @@
 #define EDIT_INPUT_H
 #include "edit_private.h"
 static void ce_caret_redraw(unsigned window)
-{combo_edit_backend_HideCaret((int)window);ce_invalidate(window);}
+{native_gui_HideCaret((int)window);ce_invalidate(window);}
 static void ce_backspace(unsigned window,unsigned style,volatile ce_control *control)
 {
     volatile ce_edit_state *state=control->state;
@@ -20,7 +20,7 @@ static void ce_backspace(unsigned window,unsigned style,volatile ce_control *con
         x=state->left_margin;
     }else x=ce_add(ce_mul(native_gui_edit_font_width((unsigned)control),state->caret_in_view),state->left_margin);
     Rect rectangle={x,state->top_margin,ce_sub(control->client_right,control->client_left),ce_sub(control->client_bottom,control->client_top)};
-    combo_edit_backend_HideCaret((int)window);native_gui_InvalidateRect(window,&rectangle,1);
+    native_gui_HideCaret((int)window);native_gui_InvalidateRect(window,&rectangle,1);
     ce_notify(window,control,0x300);
 }
 static void ce_key(unsigned window,unsigned key,unsigned style,volatile ce_control *control)
@@ -55,7 +55,7 @@ static void ce_key(unsigned window,unsigned key,unsigned style,volatile ce_contr
         }else if(state->caret_in_view<0){state->horizontal_start=0;state->caret_in_view=0;}
         if(redraw)ce_caret_redraw(window);
         else if(!(style&0x800u)){
-            combo_edit_backend_SetInstantPaint(1);ce_position_caret(window,control,state);combo_edit_backend_SetInstantPaint(0);
+            native_gui_SetInstantPaint(1);ce_position_caret(window,control,state);native_gui_SetInstantPaint(0);
         }
         return;
     }
@@ -73,7 +73,7 @@ static void ce_key(unsigned window,unsigned key,unsigned style,volatile ce_contr
             state->horizontal_start=ce_add(state->horizontal_start,scroll);
             state->caret_in_view=ce_sub(state->caret,state->horizontal_start);ce_caret_redraw(window);
         }else if(!(style&0x800u)){
-            combo_edit_backend_SetInstantPaint(1);ce_position_caret(window,control,state);combo_edit_backend_SetInstantPaint(0);
+            native_gui_SetInstantPaint(1);ce_position_caret(window,control,state);native_gui_SetInstantPaint(0);
         }
         return;
     }
@@ -126,7 +126,7 @@ static void ce_character(unsigned window,unsigned word,unsigned style,volatile c
         state->caret_in_view=ce_sub(state->caret,state->horizontal_start);
     }
     Rect rectangle={state->left_margin,state->top_margin,ce_sub(control->client_right,control->client_left),ce_sub(control->client_bottom,control->client_top)};
-    combo_edit_backend_HideCaret((int)window);native_gui_InvalidateRect(window,&rectangle,1);
+    native_gui_HideCaret((int)window);native_gui_InvalidateRect(window,&rectangle,1);
     ce_notify(window,control,0x300);
 }
 #endif

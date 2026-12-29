@@ -5,6 +5,7 @@
  */
 #ifndef SOFT_PRIVATE_ABI_H
 #define SOFT_PRIVATE_ABI_H
+#include "native_runtime_register_frame.h"
 typedef unsigned sf_u32;
 typedef unsigned long long sf_u64;
 typedef int sf_i32;
@@ -62,20 +63,54 @@ _Static_assert(sizeof(sf_u32)==4 && sizeof(sf_u64)==8 && sizeof(sf_cpu_frame)==7
 _Static_assert(__builtin_offsetof(sf_cpu_frame,r4)==28 && __builtin_offsetof(sf_cpu_frame,r6)==36 &&
                __builtin_offsetof(sf_cpu_frame,r12)==60,"C33 soft register offsets");
 
+#define SF_SPECIAL_WORDS 3
+C33_ARITH_LAYOUT(sf_cpu_frame,SF_SPECIAL_WORDS);
+_Static_assert(__builtin_offsetof(sf_cpu_frame,psr)==0 &&
+               __builtin_offsetof(sf_cpu_frame,alr)==4 &&
+               __builtin_offsetof(sf_cpu_frame,ahr)==8, "C33 saved arithmetic state");
+
 #define SF_BODY(name) __attribute__((used,noinline,section(".c_body_" #name))) \
     void name##_body(volatile sf_cpu_frame *f)
+/* C33 register bridge, built and checked as one indivisible section.
+ * Its four-byte naked entry saves R0..R14 and reserves PSR/ALR/AHR.
+ * Execution continues at the adjacent local symbol, without a second CALL.
+ * That continuation never receives an ordinary ABI call or returns to the
+ * entry. It may not allocate stack space, take arguments, or be reordered.
+ * Its incoming SP is the address of the register image described above.
+ * The private C frame is accessed through volatile fields. The special
+ * register transfers, stack release and POPN remain explicit. The compiler
+ * passes the saved frame in R6 and returns to the original caller. The
+ * empty memory barrier after all three stores keeps this argument setup
+ * after the last use of R6 for the accumulator. It emits no instructions.
+ * Only name##_body is callable through the ordinary C register ABI.
+ * tools/soft_entry_audit.py verifies both symbols, compiler output and
+ * relocations. tools/audit_c_stack.py checks the full machine template.
+ */
 #define SF_CPU_ENTRY(name,result_type,parameters) \
  __attribute__((used,naked,section(".c_" #name))) \
  result_type name parameters { \
- __asm__ volatile("pushn %r14\nsub %sp, 3\n" \
- "ld.w %r6, %psr\nld.w [%sp+0], %r6\n" \
- "ld.w %r6, %alr\nld.w [%sp+1], %r6\n" \
- "ld.w %r6, %ahr\nld.w [%sp+2], %r6\n" \
- "ld.w %r6, %sp\ncall " #name "_body\n" \
- "ld.w %r4, [%sp+0]\nld.w %psr, %r4\n" \
- "ld.w %r4, [%sp+1]\nld.w %alr, %r4\n" \
- "ld.w %r4, [%sp+2]\nld.w %ahr, %r4\n" \
- "add %sp, 3\npopn %r14\nret\n"); }
+    C33_ARITH_SAVE(SF_SPECIAL_WORDS); \
+ } \
+ __attribute__((used,noinline,section(".c_" #name))) \
+ static void sf_transfer_##name(void) { \
+    volatile sf_cpu_frame *frame=__builtin_stack_address(); \
+    register sf_u32 captured __asm__("r6"); \
+    __asm__ volatile("ld.w %0, %%psr" : "=r"(captured) :: "memory"); \
+    frame->psr=captured; \
+    __asm__ volatile("ld.w %0, %%alr" : "=r"(captured) :: "memory"); \
+    frame->alr=captured; \
+    __asm__ volatile("ld.w %0, %%ahr" : "=r"(captured) :: "memory"); \
+    frame->ahr=captured; \
+    __asm__ volatile("" ::: "memory"); \
+    name##_body(frame); \
+    register sf_u32 restored __asm__("r4")=frame->psr; \
+    __asm__ volatile("ld.w %%psr, %0" :: "r"(restored): "memory","cc"); \
+    restored=frame->alr; \
+    __asm__ volatile("ld.w %%alr, %0" :: "r"(restored): "memory"); \
+    restored=frame->ahr; \
+    __asm__ volatile("ld.w %%ahr, %0\nadd %%sp, %1\npopn %%r14" \
+        :: "r"(restored),"i"(C33_ARITH_WORDS(sf_cpu_frame)) : "memory"); \
+ }
 
 static __attribute__((always_inline)) inline sf_u32 sf_rotl32(sf_u32 x,unsigned n)
 {
@@ -96,33 +131,12 @@ static __attribute__((always_inline)) inline sf_u32 sf_rotr32(sf_u32 x,unsigned 
 static __attribute__((always_inline)) inline sf_u64 sf_join64(sf_u32 low,sf_u32 high)
 { return ((sf_u64)high<<32)|low; }
 
-/* Fixed CPU instruction probes establish N=bit0, Z=bit1, V=bit2, C=bit3.
- * Logic/shifts/rotates replace NZ only. ADD/SUB/CMP replace all four flags.
- * C for subtraction is unsigned borrow. These helpers describe flag policy,
- * not an opcode interpreter. Inputs/results remain semantic C values.
- */
-static __attribute__((always_inline)) inline sf_u32 sf_nz_flags(sf_u32 psr,sf_u32 value)
-{ return (psr&~3u)|(value>>31)|(value?0u:2u); }
-static __attribute__((always_inline)) inline sf_u32 sf_add_flags(sf_u32 psr,sf_u32 a,sf_u32 b)
-{
-    sf_u32 result=a+b;
-    return (psr&~15u)|(result>>31)|(result?0u:2u)|
-        (((~(a^b)&(a^result))>>31)<<2)|((result<a)?8u:0u);
-}
-static __attribute__((always_inline)) inline sf_u32 sf_sub_flags(sf_u32 psr,sf_u32 a,sf_u32 b)
-{
-    sf_u32 result=a-b;
-    return (psr&~15u)|(result>>31)|(result?0u:2u)|
-        ((((a^b)&(a^result))>>31)<<2)|((a<b)?8u:0u);
-}
 static __attribute__((always_inline)) inline sf_u32 sf_scan8(sf_u32 value)
 {
     sf_u32 count=0;
     while(count<8 && !(value&0x80000000u)){value<<=1;++count;}
     return count;
 }
-static __attribute__((always_inline)) inline sf_u32 sf_scan8_flags(sf_u32 psr,sf_u32 count)
-{ return (psr&~15u)|(count?0u:2u)|(count==8?8u:0u); }
 
 /* Existing original register-shift probes: only low four count bits are
  * considered, and counts 9..15 clamp to eight. Large logical shifts in the

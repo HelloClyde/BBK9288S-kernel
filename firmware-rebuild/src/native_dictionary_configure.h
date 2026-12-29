@@ -1,12 +1,13 @@
 /* Private Configure table2206688 and its complete shared supplier contracts. */
 #ifndef NATIVE_DICTIONARY_CONFIGURE_H
 #define NATIVE_DICTIONARY_CONFIGURE_H
+#include "native_sprintf.h"
 #include "native_runtime.h"
 #include "native_runtime_integer.h"
 #include "fs_read_queries_abi.h"
 #include "fs_attributes_abi.h"
 #include "native_gui_messagebox_api.h"
-typedef struct {
+typedef struct native_dictionary_source_record {
     unsigned word0,word4,table_a;
     unsigned short count_a_raw,opaque14;
     unsigned table_b;
@@ -39,5 +40,4 @@ int native_dictionary_ActivateSource(const native_dictionary_source_record *);
 int native_dictionary_ActivateBufferedSource(const native_dictionary_source_record *,unsigned raw_capacity);
 /* Existing providers, not redefined. */
 int native_dictionary_ErrorMessage(const char *);
-int native_runtime_sprintf(char *,const char *,...);
 #endif

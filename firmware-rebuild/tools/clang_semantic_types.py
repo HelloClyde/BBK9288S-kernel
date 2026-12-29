@@ -73,7 +73,7 @@ def render(value,declarator='',parameter=False):
     return ' '.join(re.findall(r'\.\.\.|[A-Za-z_]\w*|\d+|\S',text))
 
 
-def resolve(source,cache,texts,compiler,include_dirs,base_ast):
+def resolve(source,cache,texts,compiler,include_dirs,base_ast,*,cache_ast=True):
     """Return raw spelling -> semantic tree using a separate unevaluated TU."""
     if not texts:return {}
     texts=sorted(set(texts));prefix='__bbk_semantic_type_'
@@ -81,10 +81,12 @@ def resolve(source,cache,texts,compiler,include_dirs,base_ast):
     content+=''.join('typedef __typeof__('+text+') '+prefix+str(i)+';\n'for i,text in enumerate(texts))
     path=cache/(source.stem+'.semantic-types.c');ast_path=cache/(source.stem+'.semantic-types.AST.json.gz')
     receipt=cache/(source.stem+'.semantic-types.cache.json');diagnostics=cache/(source.stem+'.semantic-types.diagnostics.txt')
-    digest=lambda value:hashlib.sha256(value).hexdigest()
-    key={'probe_sha256':digest(content.encode()),'source_sha256':digest(source.read_bytes()),'base_AST_sha256':digest(base_ast.encode()),
-         'compiler':str(compiler),'include_dirs':list(map(str,include_dirs))}
-    reuse=receipt.exists()and ast_path.exists()and json.loads(receipt.read_text())==key
+    reuse=False
+    if cache_ast:
+        digest=lambda value:hashlib.sha256(value).hexdigest()
+        key={'probe_sha256':digest(content.encode()),'source_sha256':digest(source.read_bytes()),'base_AST_sha256':digest(base_ast.encode()),
+             'compiler':str(compiler),'include_dirs':list(map(str,include_dirs))}
+        reuse=receipt.exists()and ast_path.exists()and json.loads(receipt.read_text())==key
     path.write_bytes(content.encode())
     if reuse:
         with gzip.open(ast_path,'rt')as stream:raw=stream.read()
@@ -94,8 +96,9 @@ def resolve(source,cache,texts,compiler,include_dirs,base_ast):
         diagnostics.write_text(run.stderr)
         if run.returncode:raise ValueError('semantic typedef probe failed: '+source.name+'\n'+run.stderr)
         raw=run.stdout
-        with gzip.open(ast_path,'wt')as stream:stream.write(raw)
-        receipt.write_text(json.dumps(key,indent=2)+'\n')
+        if cache_ast:
+            with gzip.open(ast_path,'wt',compresslevel=1)as stream:stream.write(raw)
+            receipt.write_text(json.dumps(key,indent=2)+'\n')
     root=json.loads(raw);found={}
     for node in root.get('inner',[]):
         if node.get('kind')=='TypedefDecl'and node.get('name','').startswith(prefix):

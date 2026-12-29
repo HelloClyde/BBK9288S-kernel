@@ -3,13 +3,12 @@
 #include "native_gui_rectangles.h"
 #include "native_recovered_calls.h"
 #define FN(n) __attribute__((used,noinline,section(".c_" #n)))
-unsigned native_gui_GetCapture(void);
-_Static_assert(sizeof(native_proc4)==4,"native hook payload is one address word");
+#include "native_gui_hook_calls.h"
 
 FN(native_gui_messagebox_RegisterMouseHook)
 int native_gui_messagebox_RegisterMouseHook(int window,native_proc4 hook)
 {
-    return native_gui_SendMessage(0,0x16e,(unsigned)window,(unsigned)hook);
+    return native_gui_SendMessage(0,DESK_MSG_REGISTERMOUSEHOOK,(unsigned)window,(unsigned)hook);
 }
 
 FN(native_gui_messagebox_MouseHook)

@@ -3,8 +3,8 @@
 TS_FN(native_time_ResetInputState)
 void native_time_ResetInputState(void)
 {
-    TS.field=0;TS.editing=0;TS.digits=0;TS.keypad=0;
-    TS.key_pressed=255;TS.key_hover=255;TS.commit=0;
+    TS_RAM.Edit.field = TS_YEAR;TS_RAM.Edit.editing=0;TS_RAM.Edit.digits=0;TS_RAM.Edit.keypad=0;
+    TS_RAM.Edit.key_pressed=TS_NO_TARGET;TS_RAM.Edit.key_hover=TS_NO_TARGET;TS_RAM.Edit.commit=0;
 }
 TS_FN(native_time_InvalidateBox)
 int native_time_InvalidateBox(unsigned window,int x,int y,int width,int height)
@@ -16,7 +16,7 @@ TS_FN(native_time_ReadClock)
 void native_time_ReadClock(volatile int *second,volatile int *minute,volatile int *hour,volatile int *day,volatile int *month,volatile int *year)
 {
     time_settings_rtc_time t;time_settings_rtc_date d;
-    time_backend_GetCurrDateTime(&t,&d);
+    native_rtc_GetCurrDateTime(&t,&d);
     *second=t.second;*minute=t.minute;*hour=t.hour;
     *day=d.day;*month=d.month;*year=d.year;
 }
@@ -28,26 +28,26 @@ void native_time_WriteClock(unsigned second,unsigned minute,unsigned hour,unsign
      * preserves the SDK two-aggregate contract and the exact native 14 bytes. */
     _Alignas(4) time_settings_rtc_date d={(unsigned short)year,(unsigned char)month,(unsigned char)day,0,0};
     _Alignas(4) time_settings_rtc_time t={(unsigned char)hour,(unsigned char)minute,(unsigned char)second,0,0,0};
-    time_backend_SetCurrDateTime(t,d);
+    native_rtc_SetCurrDateTime(t,d);
 }
 TS_FN(native_time_SaveInitial)
 void native_time_SaveInitial(volatile time_settings_initial *s)
 {
-    s->year=TS.year;s->month=TS.month;s->day=TS.day;s->hour=TS.hour;s->minute=TS.minute;
-    s->flag6=(TS_FORMAT>>6)&1;s->format=TS_FORMAT&63;
-    s->flag7=TS_FORMAT>>7;s->ampm=(unsigned short)TS.ampm;
+    s->year=native_time_Edit.year;s->month=native_time_Edit.month;s->day=native_time_Edit.day;s->hour=native_time_Edit.hour;s->minute=native_time_Edit.minute;
+    s->local=(TS_FORMAT >> TS_LOCAL_SHIFT)&1;s->city=TS_FORMAT & TS_CITY_MASK;
+    s->use24=TS_FORMAT >> TS_24H_SHIFT;s->ampm=(unsigned short)native_time_Edit.ampm;
 }
 TS_FN(native_time_RestoreFormat)
 void native_time_RestoreFormat(const volatile time_settings_initial *s)
 {
     /* Native uses addition, with an intervening byte store at each step. */
-    unsigned value=(TS_FORMAT&127u)+((unsigned)(int)s->flag7<<7);
+    unsigned value=(TS_FORMAT & TS_CLEAR_24H)+((unsigned)(int)s->use24 << TS_24H_SHIFT);
     TS_FORMAT=(unsigned char)value;
-    value=(value&191u)+((unsigned)(int)s->flag6<<6);
+    value=(value & TS_CLEAR_LOCAL)+((unsigned)(int)s->local << TS_LOCAL_SHIFT);
     TS_FORMAT=(unsigned char)value;
-    value=(value&192u)+((unsigned char)s->format);
+    value=(value & TS_KEEP_FLAGS)+((unsigned char)s->city);
     TS_FORMAT=(unsigned char)value;
-    TS.ampm=(short)s->ampm;
+    native_time_Edit.ampm=(short)s->ampm;
 }
 TS_FN(native_time_To24Hour)
 void native_time_To24Hour(volatile int *hour,short ampm)
@@ -88,57 +88,62 @@ int native_time_AdjustTimezone(int old_minutes,int new_minutes,short use24,volat
     }
     *hour=ts_div(total,60);*minute=ts_rem(total,60);
     if(!use24)native_time_To12Hour(hour,ampm);
-    if((unsigned)*year-1901u<=148u)return 1;
+    if((unsigned)*year - TS_FIRST_YEAR <= TS_LAST_YEAR - TS_FIRST_YEAR)return 1;
     *year=y;*month=m;*day=d;*hour=h;*minute=n;
     return 0;
 }
 TS_FN(native_time_InputInvalid)
 int native_time_InputInvalid(void)
 {
-    int year=TS.year;
-    if((unsigned)year-1000u<=900u || year>2049 || TS.month>12 ||
-        TS.day>native_time_DaysInMonth(year,TS.month) ||
-        TS.hour>((TS_FORMAT>>7)?23:12) || TS.minute>59 || TS.second>59)return 1;
-    unsigned digits=TS.digits;
-    return TS.field==0?digits==4:digits==2;
+    int year=TS_RAM.Edit.year;
+    /* Years with fewer than four digits are still being entered. */
+    if((unsigned)year - 1000u <= (TS_FIRST_YEAR - 1) - 1000u || year > TS_LAST_YEAR || TS_RAM.Edit.month>12 ||
+        TS_RAM.Edit.day>native_time_DaysInMonth(year,TS_RAM.Edit.month) ||
+        TS_RAM.Edit.hour>((TS_FORMAT >> TS_24H_SHIFT)?23:12) || TS_RAM.Edit.minute>59 || TS_RAM.Edit.second>59)return 1;
+    unsigned digits=TS_RAM.Edit.digits;
+    return TS_RAM.Edit.field == TS_YEAR ? digits == TS_YEAR_DIGITS : digits == TS_PAIR_DIGITS;
 }
 TS_FN(native_time_ClampInput)
 int native_time_ClampInput(void)
 {
-    int editing=TS.editing;
-    if(TS.year>2049){TS.year=editing?2049:1901;return 1;}
-    if(TS.year<=1900){TS.year=editing?1901:2049;return 1;}
-    if(TS.month<=0){TS.month=editing?1:12;return 1;}
-    if(TS.month>12){TS.month=editing?12:1;return 1;}
-    if(TS.day>native_time_DaysInMonth(TS.year,TS.month)){
-        TS.day=editing?native_time_DaysInMonth(TS.year,TS.month):1;return 1;
+    int editing=TS_RAM.Edit.editing;
+    if(TS_RAM.Edit.year > TS_LAST_YEAR){TS_RAM.Edit.year=editing ? TS_LAST_YEAR : TS_FIRST_YEAR;return 1;}
+    if(TS_RAM.Edit.year < TS_FIRST_YEAR){TS_RAM.Edit.year=editing ? TS_FIRST_YEAR : TS_LAST_YEAR;return 1;}
+    if(TS_RAM.Edit.month<=0){TS_RAM.Edit.month=editing?1:12;return 1;}
+    if(TS_RAM.Edit.month>12){TS_RAM.Edit.month=editing?12:1;return 1;}
+    if(TS_RAM.Edit.day>native_time_DaysInMonth(TS_RAM.Edit.year,TS_RAM.Edit.month)){
+        TS_RAM.Edit.day=editing?native_time_DaysInMonth(TS_RAM.Edit.year,TS_RAM.Edit.month):1;return 1;
     }
-    if(TS.day<=0){TS.day=editing?1:native_time_DaysInMonth(TS.year,TS.month);return 1;}
-    int limit=(TS_FORMAT>>7)?23:12;
-    if(TS.hour>limit){TS.hour=editing?limit:((TS_FORMAT>>7)?0:1);return 1;}
-    int minimum=(TS_FORMAT>>7)?0:1;
-    if(TS.hour<minimum){TS.hour=editing?minimum:((TS_FORMAT>>7)?23:12);return 1;}
-    if(TS.minute>59){TS.minute=editing?59:0;return 1;}
-    if(TS.minute<0){TS.minute=editing?0:59;return 1;}
-    if(TS.second>59){TS.second=editing?59:0;return 1;}
-    if(TS.second<0){TS.second=editing?0:59;return 1;}
+    if(TS_RAM.Edit.day<=0){TS_RAM.Edit.day=editing?1:native_time_DaysInMonth(TS_RAM.Edit.year,TS_RAM.Edit.month);return 1;}
+    int limit=(TS_FORMAT >> TS_24H_SHIFT)?23:12;
+    if(TS_RAM.Edit.hour>limit){TS_RAM.Edit.hour=editing?limit:((TS_FORMAT >> TS_24H_SHIFT)?0:1);return 1;}
+    int minimum=(TS_FORMAT >> TS_24H_SHIFT)?0:1;
+    if(TS_RAM.Edit.hour<minimum){TS_RAM.Edit.hour=editing?minimum:((TS_FORMAT >> TS_24H_SHIFT)?23:12);return 1;}
+    if(TS_RAM.Edit.minute>59){TS_RAM.Edit.minute=editing?59:0;return 1;}
+    if(TS_RAM.Edit.minute<0){TS_RAM.Edit.minute=editing?0:59;return 1;}
+    if(TS_RAM.Edit.second>59){TS_RAM.Edit.second=editing?59:0;return 1;}
+    if(TS_RAM.Edit.second<0){TS_RAM.Edit.second=editing?0:59;return 1;}
     return 0;
 }
 TS_FN(native_time_SelectedField)
 volatile int *native_time_SelectedField(void)
 {
-    unsigned field=TS.field;
-    if(field==0)return &TS.year;if(field==1)return &TS.month;if(field==2)return &TS.day;
-    if(field==3)return &TS.hour;if(field==4)return &TS.minute;return &TS.second;
+    unsigned field=TS_RAM.Edit.field;
+    if (field == TS_YEAR) return &TS_RAM.Edit.year;
+    if (field == TS_MONTH) return &TS_RAM.Edit.month;
+    if (field == TS_DAY) return &TS_RAM.Edit.day;
+    if (field == TS_HOUR) return &TS_RAM.Edit.hour;
+    if (field == TS_MINUTE) return &TS_RAM.Edit.minute;
+    return &TS_RAM.Edit.second;
 }
 TS_FN(native_time_FinishField)
-void native_time_FinishField(void){native_time_ClampInput();TS.digits=0;TS.editing=0;}
+void native_time_FinishField(void){native_time_ClampInput();TS_RAM.Edit.digits=0;TS_RAM.Edit.editing=0;}
 TS_FN(native_time_SavePaintState)
 void native_time_SavePaintState(volatile time_settings_paint_state *s)
 {
-    s->year=TS.year;s->month=TS.month;s->day=TS.day;s->hour=TS.hour;s->minute=TS.minute;
-    s->flag7=TS_FORMAT>>7;s->ampm=TS.ampm;s->field=TS.field;s->editing=TS.editing;
-    s->digits=TS.digits;s->key_hover=TS.key_hover;s->keypad=TS.keypad;s->flag6=(TS_FORMAT>>6)&1;
+    s->year=native_time_Edit.year;s->month=native_time_Edit.month;s->day=native_time_Edit.day;s->hour=native_time_Edit.hour;s->minute=native_time_Edit.minute;
+    s->use24=TS_FORMAT >> TS_24H_SHIFT;s->ampm=native_time_Edit.ampm;s->field=native_time_Edit.field;s->editing=native_time_Edit.editing;
+    s->digits=native_time_Edit.digits;s->key_hover=native_time_Edit.key_hover;s->keypad=native_time_Edit.keypad;s->local=(TS_FORMAT >> TS_LOCAL_SHIFT)&1;
 }
 TS_FN(native_time_AsciiParity)
 unsigned native_time_AsciiParity(unsigned text)
@@ -147,3 +152,11 @@ unsigned native_time_AsciiParity(unsigned text)
     while(*p){if(*p<0){if(!p[1]){trailing=1;break;}++pairs;p+=2;}else ++p;}
     return (native_runtime_strlen(text)-(pairs*2u+trailing))&1u;
 }
+
+/* Original NOLOAD state. Keep the explicit initialization order. */
+__attribute__((used,aligned(4),section(".bss.native_time_FormatList")))
+__typeof__(native_time_FormatList) native_time_FormatList;
+_Static_assert(sizeof(native_time_FormatList)==4,"time_FormatList extent");
+__attribute__((used,aligned(4),section(".bss.native_time_Edit")))
+__typeof__(native_time_Edit) native_time_Edit;
+_Static_assert(sizeof(native_time_Edit)==36,"time_Edit extent");

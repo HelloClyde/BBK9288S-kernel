@@ -8,10 +8,10 @@
 static int bitmap_map(volatile DC *dc,int n,unsigned axis)
 {
     if(dc==&native_gui_screen_dc)return n;
-    if(!I32(dc,112))return add32(n,I32(dc,64+axis));
-    u32 product=(u32)sub32(n,I32(dc,132+axis))*(u32)I32(dc,124+axis);
-    int q=(int)native_runtime_map_divide(product,(u32)I32(dc,140+axis));
-    return add32(add32(q,I32(dc,64+axis)),I32(dc,116+axis));
+    if(!I32(dc,BBK_DC_AT(map_mode)))return add32(n,I32(dc,BBK_DC_AT(bounds.left)+axis));
+    u32 product=(u32)sub32(n,I32(dc,BBK_DC_AT(logical_x)+axis))*(u32)I32(dc,BBK_DC_AT(viewport_width)+axis);
+    int q=(int)native_runtime_map_divide(product,(u32)I32(dc,BBK_DC_AT(logical_width)+axis));
+    return add32(add32(q,I32(dc,BBK_DC_AT(bounds.left)+axis)),I32(dc,BBK_DC_AT(viewport_x)+axis));
 }
 FN(native_gui_FillBoxWithBitmap)
 void native_gui_FillBoxWithBitmap(int handle,int x,int y,int width,int height,T_GUI_Bitmap *bitmap)
@@ -19,7 +19,7 @@ void native_gui_FillBoxWithBitmap(int handle,int x,int y,int width,int height,T_
     volatile T_GUI_Bitmap *bm=bitmap;int sw=bm->wWidth,sh=bm->wHeight;
     if(width<=0||height<=0){width=sw;height=sh;}
     volatile DC *dc=handle?(volatile DC*)(u32)handle:&native_gui_screen_dc;
-    if(handle&&D32(dc,4)==0x82u&&!native_gui_internal_RefreshDCClip(dc,0))return;
+    if(handle&&D32(dc,BBK_DC_PREFIX(flags))==0x82u&&!native_gui_internal_RefreshDCClip(dc,0))return;
     int ex=add32(x,width),ey=add32(y,height);
     x=bitmap_map(dc,x,0);y=bitmap_map(dc,y,4);ex=bitmap_map(dc,ex,0);ey=bitmap_map(dc,ey,4);
     Rect area={x,y,sub32(ex,1),sub32(ey,1)};native_gui_NormalizeRect(&area);

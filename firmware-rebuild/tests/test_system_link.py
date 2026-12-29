@@ -158,7 +158,22 @@ class SystemCLinkTests(unittest.TestCase):
         matches={int(p['address'],16)for p in unclassified}
         self.assertTrue(set(literals)<=matches)
         self.assertTrue(all(p['action']=='left_unchanged'for p in unclassified))
-        self.assertIn('0x217c90c',{p['address']for p in self.report['unclassified_ROM_value_matches_unchanged']})
+        raw=self.report['ROM_raw_non_slot_matches']
+        self.assertEqual({int(x['address'],16):int(x['original_word'],16) for x in raw},literals)
+        pixels=self.report['ROM_GBK16_pixel_matches']
+        self.assertEqual(len(pixels),4)
+        self.assertEqual({int(x['address'],16) for x in pixels},set(literals))
+        self.assertFalse(self.report['unclassified_ROM_value_matches_unchanged'])
+        self.assertFalse(self.report['unclassified_ROM_matches_require_semantic_audit_before_completion'])
+        from typed_dictionary_api import partition_font_matches
+        report=self.report['dictionary_API_link_and_GBK_resource_proof']
+        candidate=dict(raw[0],address='0x20dc664')
+        resolved,left=partition_font_matches([candidate],report,self.binary[64:],0x2000000,slots)
+        self.assertEqual((resolved,left),([],[candidate]))
+        with self.assertRaises(ValueError):
+            partition_font_matches(raw,report,self.binary[64:],0x2000000,set(slots)|{0x217c90c})
+        with self.assertRaises(ValueError):
+            partition_font_matches(raw+[raw[0]],report,self.binary[64:],0x2000000,slots)
 
     def test_CPU_boundaries_are_minimal_and_call_real_C_bodies(self):
         with gzip.open(self.out/'native/opcode-map.json.gz','rt')as stream:op=json.load(stream)['entries']

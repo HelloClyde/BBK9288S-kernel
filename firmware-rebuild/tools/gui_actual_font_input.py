@@ -17,7 +17,7 @@ RANGES=((ARENA,ARENA_SIZE),(FRONT,PIXEL_SIZE),(SHADOW,PIXEL_SIZE),
 # fopen's real unmounted error16 is observable inside each fixture generation.
 # Return the caller's prior FS error on family exit, alongside the new font RAM.
 OWNED_RANGES=RANGES+((0x2308aa0,4),)
-REQUIRED=FONT_FUNCTIONS+('native_gui_TextOutLen','native_gui_FillBox','native_gui_MoveWindow',
+REQUIRED=FONT_FUNCTIONS+('native_gui_font_GB2312Matches','native_gui_TextOutLen','native_gui_FillBox','native_gui_MoveWindow',
  'native_gui_DrawTextEx','native_gui_FillBoxWithBitmap','native_gui_gal_BytesPerPixel',
  'native_gui_gal_PutBox','native_gui_gal_PutBoxMask','native_gui_gal_ScaleBox',
  'native_gui_fb2_PutBox','native_gui_fb2_PutBoxMask',
@@ -42,7 +42,7 @@ def contract(g,lookup):
     from typed_font_lifecycle_callbacks import catalog as lifecycle_catalog
     expected={row['address']:row for row in font_catalog()['slots']+lifecycle_catalog()['slots']}
     rows=spec.get('ROM_font_operation_slots',[])+spec.get('ROM_font_lifecycle_slots',[])
-    if len(rows)!=31 or len(expected)!=31 or {r['address']for r in rows}!=set(expected):raise ValueError('exact Font29+matcher2 typed callback fields required')
+    if len(rows)!=32 or len(expected)!=32 or {r['address']for r in rows}!=set(expected):raise ValueError('exact Font29+matcher3 typed callback fields required')
     for row in rows:
         proven=expected[row['address']]
         if any(row.get(k)!=proven[k]for k in ('original_target','provider','kind','initialized_RAM_address')):raise ValueError('font typed selector differs from proven catalog')
@@ -80,7 +80,7 @@ def initialize(g,lookup,F,run):
     # Registry startup has an explicitly unmounted optional external-font
     # input. Restore READY/runtime errno; subsequent modal FS uses its genuine
     # input. The actual FS errno16 is retained until family-scope restoration.
-    ready=int(spec['bindings']['native_fs_initialized'],16)
+    ready=(int(spec['fixed_RAM_objects']['native_boot_ram_storage']['address'],16)+16 if 'native_boot_ram_storage'in spec.get('fixed_RAM_objects',{})else int(spec['bindings']['native_fs_initialized'],16))
     saved=[(ready,r.read(ready,4)),(0x2268278,r.read(0x2268278,4))]
     r.write(ARENA,b'\x6a'*ARENA_SIZE)
     try:
@@ -104,7 +104,7 @@ def initialize(g,lookup,F,run):
     for dc in (F.SCREEN,*[F.CACHE+212*j for j in range(5)],F.DC):
         for off,value in ((20,0),(24,1),(32,3),(48,3),(80,3),(84,F.FONT)):r.write(dc+off,W(value))
     for window in (F.WIN,F.CHILD,F.SIB,F.GRAND,F.PARENT):r.write(window+44,W(0))
-    colors=int(spec['bindings']['native_gui_element_colors'],16)
+    colors=int(spec['fixed_RAM_objects']['native_gui_element_colors']['address'],16)
     r.write(colors,W(*(j&3 for j in range(37))))
     gc=bytearray(168);struct.pack_into('<18I',gc,0,160,240,160,240,1,2,40,PIXEL_SIZE,1,3,0,0,0,159,239,4,0,FRONT)
     r.write(F.GC,gc)

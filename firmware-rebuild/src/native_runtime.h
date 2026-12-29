@@ -15,16 +15,5 @@ void native_heap_release(native_addr32);
 unsigned native_heap_block_size(native_addr32);
 unsigned native_heap_shift_lower(native_addr32,unsigned);
 unsigned native_heap_shift_higher(native_addr32,unsigned);
-unsigned native_runtime_zero_bytes(native_addr32,unsigned);
-unsigned native_runtime_strlen(native_addr32);
-native_addr32 native_runtime_strcpy(native_addr32,native_addr32);
-native_addr32 native_runtime_memcpy(native_addr32,native_addr32,unsigned);
-native_addr32 native_runtime_strcat(native_addr32,native_addr32);
-native_addr32 native_runtime_strchr(native_addr32,unsigned);
-native_addr32 native_runtime_strrchr(native_addr32,unsigned);
-int native_runtime_strcmp(native_addr32,native_addr32);
-int native_runtime_strncmp(native_addr32,native_addr32,unsigned);
-native_addr32 native_runtime_strncpy(native_addr32,native_addr32,unsigned);
-native_addr32 native_runtime_strstr(native_addr32,native_addr32);
-native_addr32 native_runtime_memmove(native_addr32,native_addr32,unsigned);
+#include "native_runtime_bytes.h"
 #endif

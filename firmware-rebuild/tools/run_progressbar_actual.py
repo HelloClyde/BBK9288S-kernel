@@ -23,8 +23,9 @@ def progress_contract(spec):
  for name,start,end,source,result in expected:
   f=table.get(name)
   if f is None or (f['start'],f['end'],f['source'],f['return'])!=(start,end,source,result):raise ValueError('complete exact progress closure/ABI required: '+name)
- if spec['bindings'].get('native_gui_lifecycle_ProgressBarProc')!='native_gui_progressbar_proc':raise ValueError('class producer must select the actual C WindowProc')
+ if 'native_gui_lifecycle_ProgressBarProc' in spec['bindings'] or NEW[0] in spec['bindings']:raise ValueError('class producer must select the actual C WindowProc')
  validate_provider_imports(spec)
+ if "native_gui_lifecycle_ProgressBarProc" in spec["imports"]:raise ValueError("numeric import bypasses recovered control")
  return expected
 
 def stop_observer(a):

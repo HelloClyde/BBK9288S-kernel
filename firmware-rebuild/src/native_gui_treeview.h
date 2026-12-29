@@ -2,22 +2,20 @@
 #ifndef NATIVE_GUI_TREEVIEW_H
 #define NATIVE_GUI_TREEVIEW_H
 #include "basic_controls_abi.h"
+#include "native_builtin_control_classes.h"
 #include "native_gui_frames.h"
 #include "native_scroll_services.h"
-typedef struct native_tree_item TreeItem;
-struct native_tree_item {signed char *text;unsigned id,flags,icon_fold,icon_unfold;TreeItem *next,*child;};
+#include "native_gui_treeview_api.h"
 typedef struct native_tree_state {
     unsigned style,rows,row_height,item_count,visible_count,top_row,x_offset,max_width,view_width;
     TreeItem *selected,*root;
 } TreeState;
-typedef struct native_tree_item_input {signed char *text;unsigned id,flags,icon_fold,icon_unfold;} TreeItemInput;
-_Static_assert(sizeof(TreeItem)==28&&offsetof(TreeItem,next)==20&&offsetof(TreeItem,child)==24,"SDK Tree item28");
-_Static_assert(sizeof(TreeItemInput)==20&&sizeof(TreeState)==44,"Tree input20/state44");
+_Static_assert(sizeof(TreeState)==44 && offsetof(TreeState,selected)==36 &&
+               offsetof(TreeState,root)==40,"Tree selection and root");
 extern volatile unsigned native_gui_tree_count_work,native_gui_tree_depth_work,native_gui_tree_max_width_work;
 extern volatile unsigned native_gui_tree_ordinal_work,native_gui_tree_paint_depth_work,native_gui_tree_paint_ordinal_work;
 extern volatile unsigned native_gui_tree_find_ordinal_work,native_gui_tree_item_ordinal_work;
-int native_gui_GetSysCharWidth(void);
-int native_gui_GetSysCharHeight(void);
+#include "native_gui_system_font_metrics.h"
 unsigned native_gui_tree_Init(unsigned,unsigned,unsigned);
 unsigned native_gui_tree_FindParentNode(unsigned,unsigned);
 unsigned native_gui_tree_FindParent(unsigned,unsigned);
@@ -47,13 +45,11 @@ void native_gui_tree_PaintWalk(unsigned,unsigned,unsigned,int,int,unsigned,unsig
 unsigned native_gui_tree_UpdateVScroll(unsigned,unsigned,unsigned);
 unsigned native_gui_tree_UpdateHScroll(unsigned,unsigned,unsigned);
 void native_gui_tree_Paint(unsigned,unsigned,unsigned,unsigned);
-void native_gui_FocusRect(int,int,int,int,int);
+#include "native_gui_focus_rect_api.h"
 void native_gui_DrawIcon(int,int,int,int,int,int);
-int native_gui_TextOutLen(int,int,int,const signed char*,int);
-void native_gui_FillBox(int,int,int,int,int);
-unsigned native_gui_GetWindowAdditionalData2(int);
-unsigned native_gui_SetWindowAdditionalData2(int,unsigned);
+#include "native_gui_text_calls.h"
+#include "native_gui_fillbox.h"
+#include "native_gui_window_calls.h"
 int native_gui_messagebox_GetSmallSystemIcon(int);
-unsigned native_runtime_signed_divide(unsigned,unsigned);
-int native_gui_treeview_proc(int,int,unsigned,unsigned);
+#include "native_runtime_integer.h"
 #endif

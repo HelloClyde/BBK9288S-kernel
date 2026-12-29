@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Native path-chain ownership and SDK accessors. */
+#include "native_file_windows.h"
+#include "file_dialog_state.h"
 #include "file_dialog_abi.h"
 #include "native_runtime.h"
 #define FN(n) __attribute__((section(".c_" #n)))
 #define WORD(a) (*(volatile unsigned*)(a))
 #define NODE(a) ((volatile FileDialogPath*)(a))
-#define CURSOR 0x22f806cu
-#define HEAD 0x22f8074u
 
 FN(native_filedlg_CreatePathNode)
 unsigned native_filedlg_CreatePathNode(unsigned path)
@@ -45,7 +45,7 @@ void native_gui_FDlg_MemFree(FileDialogPath *head)
         native_runtime_free((unsigned)NODE((unsigned)node)->FPath);
         native_runtime_free((unsigned)node);
     } while(head);
-    WORD(HEAD)=0;
+    FD_RAM.Paths.head=0;
 }
 
 FN(native_gui_FDlg_GetPathNameLen)
@@ -113,27 +113,27 @@ FN(native_gui_FDlg_GetStatPosition)
 int native_gui_FDlg_GetStatPosition(const FileDialogPath *head)
 {
     if(!head)return -1;
-    WORD(CURSOR)=(unsigned)head;
+    FD_RAM.Paths.cursor=(unsigned)head;
     return 0;
 }
 
 FN(native_gui_FDlg_GetNextPathName)
 int native_gui_FDlg_GetNextPathName(char *out)
 {
-    if(!out||!WORD(CURSOR))return -1;
-    native_runtime_strcpy((unsigned)out,(unsigned)NODE(WORD(CURSOR))->FPath);
-    unsigned next=(unsigned)NODE(WORD(CURSOR))->next;
-    WORD(CURSOR)=next;
+    if(!out||!FD_RAM.Paths.cursor)return -1;
+    native_runtime_strcpy((unsigned)out,(unsigned)NODE(FD_RAM.Paths.cursor)->FPath);
+    unsigned next=(unsigned)NODE(FD_RAM.Paths.cursor)->next;
+    FD_RAM.Paths.cursor=next;
     return next?0:-1;
 }
 
 FN(native_gui_FDlg_GetNextPathNameLen)
 int native_gui_FDlg_GetNextPathNameLen(void)
-{unsigned at=WORD(CURSOR);return at?NODE(at)->len:-1;}
+{unsigned at=FD_RAM.Paths.cursor;return at?NODE(at)->len:-1;}
 
 FN(native_gui_FDlg_GetFPathHead)
 const FileDialogPath *native_gui_FDlg_GetFPathHead(void)
-{return (const FileDialogPath*)WORD(HEAD);}
+{return (const FileDialogPath*)FD_RAM.Paths.head;}
 
 FN(native_gui_FileDlgInit)
 void native_gui_FileDlgInit(void){}
@@ -159,14 +159,14 @@ unsigned native_filedlg_ClassifyPath(unsigned path)
     if(!path && !length)return (unsigned)-5;
     unsigned copy=native_runtime_malloc(length+1u);
     if(!copy)return (unsigned)-2;
-    WORD(0x238eee0u)=1;
+    FD_WINDOWS.parent_enabled=1;
     native_runtime_strcpy(copy,path);
     unsigned slash=native_runtime_strrchr(copy,92);
     if(slash){
         *(volatile unsigned char*)slash=0;
         if(!native_runtime_strrchr(copy,92)){
             native_runtime_free(copy);
-            WORD(0x238eee0u)=0;
+            FD_WINDOWS.parent_enabled=0;
             return 1;
         }
     }

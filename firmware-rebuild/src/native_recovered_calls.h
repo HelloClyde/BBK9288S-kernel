@@ -9,24 +9,20 @@ struct native_gui_class_info;
 struct native_gui_clip_region;
 struct native_gui_device_context;
 struct native_gui_rectangle;
-int native_gui_SendMessage(int,int,unsigned,unsigned);
-int native_gui_PostMessage(int,int,unsigned,unsigned);
-int native_gui_PostQuitMessage(unsigned);
-int native_gui_SendNotifyMessage(int,int,unsigned,unsigned);
+#include "native_gui_message_calls.h"
 unsigned native_gui_PeekPostMessage(native_message*,unsigned,unsigned,unsigned,unsigned);
 unsigned native_runtime_isalpha(unsigned);
-unsigned native_gui_ShowWindow(unsigned,int);
-int native_runtime_strcmp(unsigned,unsigned);
+#include "native_runtime_bytes.h"
 int native_gui_class_info(unsigned,volatile struct native_gui_class_info*);
 int native_gui_class_register(volatile struct native_gui_class_info*);
 int native_gui_class_unregister(unsigned);
 void native_gui_EmptyClipRgn(volatile struct native_gui_clip_region*);
-unsigned native_gui_caption_alloc(int);
+#include "native_gui_window_calls.h"
 volatile struct native_gui_device_context *native_gui_GetClientDC(unsigned);
 volatile struct native_gui_device_context *native_gui_GetDC(unsigned);
 void native_gui_ReleaseDC(volatile struct native_gui_device_context*);
 int native_gui_InvalidateRect(unsigned,const volatile struct native_gui_rectangle*,unsigned);
 void native_gui_SetInstantPaint(unsigned);
-unsigned native_runtime_signed_remainder(unsigned,unsigned);
+#include "native_runtime_integer.h"
 void native_gui_MemToScreen(int,int,int,int);
 #endif

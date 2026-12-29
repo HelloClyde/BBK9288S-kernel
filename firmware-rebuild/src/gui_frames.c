@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 - native palette frame geometry. */
+#include "native_gui_text_calls.h"
 #include "paint_abi.h"
 #include "native_gui_frames.h"
 #include "native_gui_fillbox.h"
-unsigned native_gui_GetWindowElementColor(unsigned);
-unsigned native_gui_SetPenColor(unsigned,unsigned);
+#include "native_gui_window_drawing.h"
 unsigned native_gui_SetBrushColor(unsigned,unsigned);
 static void pen(int dc,unsigned element){native_gui_SetPenColor((unsigned)dc,native_gui_GetWindowElementColor(element));}
 static void fill(int dc,int color,int l,int t,int w,int h)

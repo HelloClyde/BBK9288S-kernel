@@ -3,30 +3,18 @@
  * and interrupt-side wrappers. Business algorithms are C; service entries
  * retain only the established PSR/RETI CPU calling convention.
  */
+#include "native_ros_registry.h"
 #include "native_ros_sync.h"
 #define FN(n) __attribute__((section(".c_" #n)))
+#include "native_ros_service.h"
 #define BODY(n) __attribute__((used,noinline,section(".c_body_" #n)))
-#define SERVICE(n,...) \
- __attribute__((section(".c_" #n),naked)) int n(__VA_ARGS__) { \
- __asm__ volatile("ld.w %r4, %psr\nsub %sp, 1\nld.w [%sp+0], %r4\n" \
- "ext 3\nand %r4, -1\next 28\nor %r4, 0\nld.w %psr, %r4\ncall " #n "_body\nreti\n"); }
-typedef struct {
-    native_ros_link wait;
-    native_addr32 start,end,frontier,table_low;
-    unsigned count,fixed_size;
-} ros_pool;
+#include "native_ros_task_number.h"
 typedef struct { native_addr32 data;unsigned size_flags; } pool_record;
 typedef struct { unsigned first_waiter,total_free,largest_free; } pool_query;
 _Static_assert(sizeof(ros_pool)==32,"pool stride");
 _Static_assert(offsetof(ros_pool,start)==8 && offsetof(ros_pool,count)==24,"pool fields");
 _Static_assert(sizeof(pool_record)==8,"pool descriptor stride");
 #define R(a) ((volatile pool_record*)(a))
-#define TASK_WORD(t,o) (*(volatile unsigned*)((native_u8*)(t)+(o)))
-extern volatile ros_pool *const native_ros_create_mpl_root,*const native_ros_create_mpf_root;
-extern volatile ros_pool *const native_ros_get_mpl_root,*const native_ros_release_mpl_root;
-extern volatile ros_pool *const native_ros_get_mpf_root,*const native_ros_release_mpf_root;
-extern volatile ros_pool *const native_ros_ref_mpl_root,*const native_ros_ref_mpf_root;
-extern volatile native_ros_sync_task native_ros_first_task;
 
 FN(native_ros_vcre_mpl)
 int native_ros_vcre_mpl(int id,unsigned start,unsigned end)
@@ -135,9 +123,9 @@ static void deadline(unsigned timeout)
 }
 static int wait_for_pool(volatile ros_pool *p,volatile unsigned *output,unsigned size,int timeout,unsigned flag)
 {
-    volatile native_ros_sync_task *t=native_ros_current_task;t->state|=4;
+    volatile native_ros_sync_task *t=native_ros_current_task;t->state|=ROS_TASK_WAITING;
     t=native_ros_current_task;t->wait_flags|=flag;
-    TASK_WORD(t,44)=(unsigned)output;TASK_WORD(t,48)=size;
+    t->pool_output=output;t->pool_size=size;
     native_ros_queue_move((native_ros_link*)p,(native_ros_link*)t);
     if(timeout!=-1) {
         deadline((unsigned)timeout);
@@ -148,7 +136,7 @@ static int wait_for_pool(volatile ros_pool *p,volatile unsigned *output,unsigned
 BODY(native_ros_tget_blk)
 int native_ros_tget_blk_body(volatile unsigned *output,int id,int size,int timeout)
 {
-    if((native_cpu_lock_depth || (native_ros_status&1)) && timeout)return -69;
+    if((native_cpu_lock_depth || (native_ros_status&ROS_DISPATCH_DISABLED)) && timeout)return -69;
     if(id<=0)return -35;
     if(id>8)return -52;
     if(size<=0 || timeout<=-2)return -33;
@@ -158,12 +146,12 @@ int native_ros_tget_blk_body(volatile unsigned *output,int id,int size,int timeo
     if((int)(aligned+8)>(int)(p->end-p->start))return -33;
     if(!native_ros_pool_allocate(p,output,aligned))return 0;
     if(!timeout)return -85;
-    return wait_for_pool(p,output,aligned,timeout,512);
+    return wait_for_pool(p,output,aligned,timeout,ROS_WAIT_VARIABLE_POOL);
 }
 BODY(native_ros_tget_blf)
 int native_ros_tget_blf_body(volatile unsigned *output,int id,int timeout)
 {
-    if((native_cpu_lock_depth || (native_ros_status&1)) && timeout)return -69;
+    if((native_cpu_lock_depth || (native_ros_status&ROS_DISPATCH_DISABLED)) && timeout)return -69;
     if(id<=0)return -35;
     if(id>8)return -52;
     if(timeout<=-2)return -33;
@@ -172,7 +160,7 @@ int native_ros_tget_blf_body(volatile unsigned *output,int id,int timeout)
     unsigned size=p->fixed_size;
     if(!native_ros_pool_allocate(p,output,size))return 0;
     if(!timeout)return -85;
-    return wait_for_pool(p,output,size,timeout,1024);
+    return wait_for_pool(p,output,size,timeout,ROS_WAIT_FIXED_POOL);
 }
 static int release_pool(volatile ros_pool *p,unsigned data,unsigned flag)
 {
@@ -181,9 +169,9 @@ static int release_pool(volatile ros_pool *p,unsigned data,unsigned flag)
     if(p->wait.next==(native_ros_link*)p)return 0;
     volatile native_ros_sync_task *t=(void*)p->wait.next;
     while((void*)t!=(void*)p) {
-        if(!native_ros_pool_allocate(p,(volatile unsigned*)TASK_WORD(t,44),TASK_WORD(t,48))) {
-            t->state&=~4u;t->wait_flags&=~flag;
-            *(volatile unsigned*)t->saved_sp=0;
+        if(!native_ros_pool_allocate(p,t->pool_output,t->pool_size)) {
+            t->state&=~ROS_TASK_WAITING;t->wait_flags&=~flag;
+            native_ros_write_wait_result(t,0);
             native_ros_sync_task *previous=(void*)t->ready_or_wait.previous;
             native_ros_queue_remove((native_ros_link*)&t->timer);
             native_ros_queue_move((native_ros_link*)&native_ros_ready_queues[t->priority],(native_ros_link*)t);
@@ -198,21 +186,20 @@ int native_ros_rel_blk_body(int id,unsigned data)
 {
     if(id<=0)return -35;
     if(id>8)return -52;
-    return release_pool(native_ros_release_mpl_root+id,data,512);
+    return release_pool(native_ros_release_mpl_root+id,data,ROS_WAIT_VARIABLE_POOL);
 }
 BODY(native_ros_rel_blf)
 int native_ros_rel_blf_body(int id,unsigned data)
 {
     if(id<=0)return -35;
     if(id>8)return -52;
-    return release_pool(native_ros_release_mpf_root+id,data,1024);
+    return release_pool(native_ros_release_mpf_root+id,data,ROS_WAIT_FIXED_POOL);
 }
 static unsigned first_waiter(volatile ros_pool *p)
 {
     native_ros_link *node=p->wait.next;
     if(node==(native_ros_link*)p)return 0;
-    unsigned delta=(unsigned)node-(unsigned)&native_ros_first_task;
-    return ((int)(delta*0x38e38e39u)>>3)+1;
+    return native_ros_task_number(node);
 }
 BODY(native_ros_ref_mpl)
 int native_ros_ref_mpl_body(volatile pool_query *output,int id)
@@ -260,12 +247,12 @@ int native_ros_ref_mpf_body(volatile pool_query *output,int id)
     }
     output->total_free=available;return 0;
 }
-SERVICE(native_ros_tget_blk,volatile unsigned *output,int id,int size,int timeout)
-SERVICE(native_ros_tget_blf,volatile unsigned *output,int id,int timeout)
-SERVICE(native_ros_rel_blk,int id,unsigned data)
-SERVICE(native_ros_rel_blf,int id,unsigned data)
-SERVICE(native_ros_ref_mpl,volatile pool_query *output,int id)
-SERVICE(native_ros_ref_mpf,volatile pool_query *output,int id)
+ROS_SERVICE(native_ros_tget_blk,(output,id,size,timeout),volatile unsigned *output,int id,int size,int timeout)
+ROS_SERVICE(native_ros_tget_blf,(output,id,timeout),volatile unsigned *output,int id,int timeout)
+ROS_SERVICE(native_ros_rel_blk,(id,data),int id,unsigned data)
+ROS_SERVICE(native_ros_rel_blf,(id,data),int id,unsigned data)
+ROS_SERVICE(native_ros_ref_mpl,(output,id),volatile pool_query *output,int id)
+ROS_SERVICE(native_ros_ref_mpf,(output,id),volatile pool_query *output,int id)
 FN(native_ros_ipget_blk)
 int native_ros_ipget_blk(volatile unsigned *output,int id,int size) {return native_ros_tget_blk(output,id,size,0);}
 FN(native_ros_ipget_blf)

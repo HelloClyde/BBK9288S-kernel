@@ -2,11 +2,10 @@
 #ifndef NATIVE_GUI_FOCUS_H
 #define NATIVE_GUI_FOCUS_H
 #include "native_gui_dialog.h"
-native_addr32 native_gui_SetFocus(native_addr32);
+#include "native_gui_message_calls.h"
 native_addr32 native_gui_GetFocus(void);
 native_addr32 native_gui_GetFocusChild(native_addr32);
 native_addr32 native_gui_SetActiveWindow(native_addr32);
-unsigned native_gui_ShowWindow(native_addr32,int);
 unsigned native_gui_ExcludeWindowStyle(native_addr32,unsigned);
 unsigned native_gui_IncludeWindowStyle(native_addr32,unsigned);
 native_addr32 native_gui_GetDlgDefPushButton(native_addr32);

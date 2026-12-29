@@ -174,7 +174,7 @@ def execute(args, SOURCE, spec):
             assert call('native_ros_unl_cpu') == 0
             assert call('native_heap_init', (HEAP, HEAP_END)) == 0
             baseline = r.read(36808592, 20)
-            sem_address = int(spec['bindings']['native_ros_semaphores'], 16)
+            sem_address = int(spec['fixed_RAM_objects']['native_ros_semaphores']['address'], 16)
             semaphores_before = r.read(sem_address, 8 * 12)
             RAM.save(out, 'allocator-baseline-' + str(i) + '.json', dict(heap20=baseline.hex(), semaphores=semaphores_before.hex(), semaphore_producer='actual native_ros_sys_ini, no host semaphore seed'))
             rows = []

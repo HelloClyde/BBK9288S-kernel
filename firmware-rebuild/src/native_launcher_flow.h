@@ -6,16 +6,7 @@
 unsigned native_settings_SetLanguage(unsigned char,unsigned);
 unsigned char native_settings_GetLanguage(void);
 unsigned native_backlight_set(unsigned);
-unsigned launcher_flow_backend_ime_open(int);
-void launcher_flow_backend_ime_close(void);
-void launcher_flow_backend_usb_poll(void);
-void launcher_flow_backend_connection_action(void);
-unsigned native_gui_SetTimer(unsigned,unsigned,unsigned);
-unsigned native_gui_KillTimer(unsigned,unsigned);
-int native_gui_backend_BasicTextOutLen(int,int,int,const signed char*,int);
-int launcher_flow_backend_unregister_hook(int);
-unsigned native_gui_IsWindowVisible(unsigned);
-unsigned native_gui_TranslateMessage(native_message*);
+#include "native_gui_message_calls.h"
 #define FLOW_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 typedef struct {
     unsigned char id[4];unsigned long size,file_size;unsigned char type[4];

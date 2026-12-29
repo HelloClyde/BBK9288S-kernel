@@ -10,6 +10,9 @@ class ProgressCatalog(unittest.TestCase):
  def test_old_numeric_class_import_rejected(self):
   self.spec['imports']['native_gui_lifecycle_ProgressBarProc']='0x2015e62'
   with self.assertRaisesRegex(ValueError,'bypasses recovered'):progress_contract(self.spec)
+ def test_retired_class_alias_rejected(self):
+  self.spec['bindings']['native_gui_lifecycle_ProgressBarProc']='native_gui_progressbar_proc'
+  with self.assertRaisesRegex(ValueError,'actual C WindowProc'):progress_contract(self.spec)
  def test_wrong_class_owner_rejected(self):
   self.spec['bindings']['native_gui_lifecycle_ProgressBarProc']='native_gui_button_proc'
   with self.assertRaisesRegex(ValueError,'actual C WindowProc'):progress_contract(self.spec)

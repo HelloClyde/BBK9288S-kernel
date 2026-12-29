@@ -3,15 +3,15 @@
 RTC_FN(native_rtc_SetAlarmTime)
 void native_rtc_SetAlarmTime(time_settings_rtc_time alarm)
 {
-    RTC_B(RTC_COUNTER_CONTROL)=0;
-    RTC_B(RTC_ITC_ENABLE)&=(unsigned char)~2u;
-    unsigned minute=RTC_B(RTC_MINUTE),hour=RTC_B(RTC_HOUR);
+    C33_RTC.counter_control=0;
+    C33_INTERRUPT.enable[7]&=(unsigned char)~2u;
+    unsigned minute=C33_RTC.minute,hour=C33_RTC.hour;
     if(minute==alarm.minute && hour==alarm.hour)RTC_B(RTC_MATCHED_ALARM_FLAG)=1;
-    RTC_B(RTC_ALARM_MINUTE)=alarm.minute;RTC_B(RTC_ALARM_HOUR)=alarm.hour;
-    RTC_B(RTC_ALARM_CONTROL)|=3;
-    RTC_B(RTC_ITC_PENDING)|=2;
-    if(!RTC_B(RTC_SUPPRESS_IRQ_FLAG))RTC_B(RTC_ITC_ENABLE)|=2;
-    RTC_B(RTC_COUNTER_CONTROL)|=1;
+    C33_RTC.alarm_minute=alarm.minute;C33_RTC.alarm_hour=alarm.hour;
+    C33_RTC.alarm_control|=3;
+    C33_INTERRUPT.flags[7]|=2;
+    if(!RTC_B(RTC_SUPPRESS_IRQ_FLAG))C33_INTERRUPT.enable[7]|=2;
+    C33_RTC.counter_control|=1;
 }
 RTC_FN(native_rtc_GetCurrDateTime)
 void native_rtc_GetCurrDateTime(time_settings_rtc_time *time_out,time_settings_rtc_date *date_out)

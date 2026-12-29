@@ -68,6 +68,38 @@ def validate_spec(image,profile,spec):
             if actual and names.get(entry['symbol'])!=actual:raise ValueError('native API has no matching named code root')
     return names
 
+def subsystem_layout(profile,spec,body,segments,c_spec=None,labels=None):
+    base=int(profile["base"],16);start=int(profile["candidate_instruction_start"],16)
+    layout=[f'ENTRY(native_reset)\nSECTIONS {{ . = {base:#x};',
+        ' .native_prefix : { *(.native_prefix) }']
+    for table in sorted(spec['api_tables'],key=lambda t:int(t['address'],16)):
+        layout += [f' ASSERT(. == {int(table["address"],16):#x}, "API start mismatch")',
+            f' .native_api_{table["id"]} : {{ *(.native_api_{table["id"]}) }}',
+            f' ASSERT(SIZEOF(.native_api_{table["id"]}) == {table["count"]*4}, "API size mismatch")']
+    layout += [' .native_prefix_tail : { *(.native_prefix_tail) }',f' ASSERT(. == {start:#x}, "native text start mismatch")']
+    for section in segments:
+        if section.get('kind')=='c':
+            layout += [f' ASSERT(. == {section["start"]:#x}, "C entry address mismatch")',
+                f' {section["section"]} : {{ *({section["section"]}) }}',
+                f' ASSERT(. <= {section["end"]:#x}, "C implementation exceeds native slot")',
+                f' .c_padding_{section["name"]} : {{ . += {section["end"]:#x} - .; }}']
+            for alias in labels[section['start']]:
+                if alias!=section['name']:layout.append(f' {alias} = {section["name"]};')
+            continue
+        layout += [f' ASSERT(. == {section["start"]:#x}, "module address mismatch")',
+            f' {section["section"]} : {{ *({section["section"]}) }}',
+            f' ASSERT(. == {section["end"]:#x}, "module size mismatch")']
+    table_address=int(profile['registry']['address'],16);n=len(profile['registry']['records'])
+    layout += [' .native_rodata_head : { *(.native_rodata_head) }',
+        f' ASSERT(. == {table_address:#x}, "app registry moved")',
+        ' .native_apps : { *(.native_apps) }',f' ASSERT(SIZEOF(.native_apps) == {n*344}, "app ABI changed")',
+        ' .native_rodata_tail : { *(.native_rodata_tail) }',f' ASSERT(. == {base+len(body):#x}, "native body size mismatch")',
+        ' /DISCARD/ : { *(.comment*) *(.note*) *(.llvm_addrsig) }','}']
+    for name,value in spec['globals'].items():layout.append(f'{name} = {value};')
+    if c_spec:
+        for name,value in c_spec['bindings'].items():layout.append(f'{name} = {value};')
+    return layout
+
 def build(out,c_profile=None):
     out=Path(out).resolve()
     if c_profile and out==ROOT/'firmware-rebuild/build/subsystems':
@@ -191,34 +223,7 @@ def build(out,c_profile=None):
     assert 4+508+12+160==0x2ac
     ros_end=int(spec['api_tables'][1]['address'],16)+spec['api_tables'][1]['count']*4
     write(out/'prefix_tail.s',f'.section .native_prefix_tail,"a",@progbits\n.incbin "original-body.bin", {ros_end-base}, {start-ros_end}\n')
-    layout=[f'ENTRY(native_reset)\nSECTIONS {{ . = {base:#x};',
-        ' .native_prefix : { *(.native_prefix) }']
-    for table in sorted(spec['api_tables'],key=lambda t:int(t['address'],16)):
-        layout += [f' ASSERT(. == {int(table["address"],16):#x}, "API start mismatch")',
-            f' .native_api_{table["id"]} : {{ *(.native_api_{table["id"]}) }}',
-            f' ASSERT(SIZEOF(.native_api_{table["id"]}) == {table["count"]*4}, "API size mismatch")']
-    layout += [' .native_prefix_tail : { *(.native_prefix_tail) }',f' ASSERT(. == {start:#x}, "native text start mismatch")']
-    for section in segments:
-        if section.get('kind')=='c':
-            layout += [f' ASSERT(. == {section["start"]:#x}, "C entry address mismatch")',
-                f' {section["section"]} : {{ *({section["section"]}) }}',
-                f' ASSERT(. <= {section["end"]:#x}, "C implementation exceeds native slot")',
-                f' .c_padding_{section["name"]} : {{ . += {section["end"]:#x} - .; }}']
-            for alias in labels[section['start']]:
-                if alias!=section['name']:layout.append(f' {alias} = {section["name"]};')
-            continue
-        layout += [f' ASSERT(. == {section["start"]:#x}, "module address mismatch")',
-            f' {section["section"]} : {{ *({section["section"]}) }}',
-            f' ASSERT(. == {section["end"]:#x}, "module size mismatch")']
-    table_address=int(profile['registry']['address'],16);n=len(profile['registry']['records'])
-    layout += [' .native_rodata_head : { *(.native_rodata_head) }',
-        f' ASSERT(. == {table_address:#x}, "app registry moved")',
-        ' .native_apps : { *(.native_apps) }',f' ASSERT(SIZEOF(.native_apps) == {n*344}, "app ABI changed")',
-        ' .native_rodata_tail : { *(.native_rodata_tail) }',f' ASSERT(. == {base+len(body):#x}, "native body size mismatch")',
-        ' /DISCARD/ : { *(.comment*) *(.note*) *(.llvm_addrsig) }','}']
-    for name,value in spec['globals'].items():layout.append(f'{name} = {value};')
-    if c_spec:
-        for name,value in c_spec['bindings'].items():layout.append(f'{name} = {value};')
+    layout=subsystem_layout(profile,spec,body,segments,c_spec,labels)
     write(out/'subsystems.ld','\n'.join(layout)+'\n')
     objects=[];tc=config.TOOLCHAIN
     for name in ['prefix','prefix_tail','data','native_registry','native_api_tables','abi_checks']+modules:

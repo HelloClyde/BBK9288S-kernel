@@ -1,6 +1,11 @@
 /* Complete Configure10 ordinary logic. Shared source is expanded by normal C
  * inlining into every provider, with each original's independently proved data
  * locations and the tenth provider's distinct reset timing retained. */
+#include "native_player_captions_rom.h"
+#include "native_dictionary_labels_rom.h"
+#include "native_dictionary_cache_ram.h"
+#include "native_dictionary_search_ram.h"
+#include "native_dictionary_view_ram.h"
 #include "native_dictionary_configure.h"
 #define DCMETHOD_FN(n) __attribute__((noinline,used,section(".c_" #n)))
 #define MW(a) (*(volatile unsigned *)(a))
@@ -30,12 +35,12 @@ static __attribute__((always_inline)) inline void configure_builtin(unsigned raw
     unsigned subsource=(unsigned char)raw_subsource;
     native_dictionary_source_record local; /* Original uncached40B is uninitialized. */
     unsigned result;
-    if(MB(0x23874a8u)){
+    if(MB(BBK_DICT_ROWS_ADDR(buffered))){
         if(!MB(p.init_flag)){
-            MW(p.record_a+36u)=0;
+            MW(BBK_DICT_SOURCE_WORD(p.record_a,word36))=0;
             MB(p.init_flag)=1;
         }
-        unsigned capacity=MW(p.record_a+36u);
+        unsigned capacity=MW(BBK_DICT_SOURCE_WORD(p.record_a,word36));
         if(capacity){
             result=(short)native_dictionary_ActivateBufferedSource((const native_dictionary_source_record *)p.record_a,capacity)!=0;
         }else{
@@ -43,17 +48,17 @@ static __attribute__((always_inline)) inline void configure_builtin(unsigned raw
                 *(volatile unsigned char *)status=0;return;
             }
             copy_record_tables(p.record_a,p.buffer_a0,p.buffer_a1);
-            capacity=MW(p.record_a+36u);
+            capacity=MW(BBK_DICT_SOURCE_WORD(p.record_a,word36));
             result=(short)native_dictionary_ActivateBufferedSource((const native_dictionary_source_record *)p.record_a,capacity)!=0;
         }
     }else{
         /* Provider9 does this before the subsource branch. Other9 do it only
          * for subsource0. This is an original difference, not a shared default. */
         if(p.reset_before_all_subsources||subsource==0){
-            if(MB(0x2386930u))MW(p.record_a+24u)=0;
+            if(MB(BBK_DICT_SEARCH_OPTIONS(searching)))MW(BBK_DICT_SOURCE_WORD(p.record_a,word24))=0;
         }
         if(subsource==0){
-            if(MW(p.record_a+24u)){
+            if(MW(BBK_DICT_SOURCE_WORD(p.record_a,word24))){
                 result=(short)native_dictionary_ActivateSource((const native_dictionary_source_record *)p.record_a)!=0;
             }else{
                 if(!(unsigned char)native_dictionary_LoadConfiguration((const char *)p.path,(native_dictionary_source_record *)p.record_a,subsource)){
@@ -63,8 +68,8 @@ static __attribute__((always_inline)) inline void configure_builtin(unsigned raw
                 result=(short)native_dictionary_ActivateSource((const native_dictionary_source_record *)p.record_a)!=0;
             }
         }else if(subsource==1){
-            unsigned record_b=p.record_a+40u;
-            if(MW(record_b+24u)){
+            unsigned record_b=p.record_a+sizeof(native_dictionary_source_record);
+            if(MW(BBK_DICT_SOURCE_WORD(record_b,word24))){
                 result=(short)native_dictionary_ActivateSource((const native_dictionary_source_record *)record_b)!=0;
             }else{
                 if(!(unsigned char)native_dictionary_LoadConfiguration((const char *)p.path,(native_dictionary_source_record *)record_b,subsource)){
@@ -83,19 +88,52 @@ static __attribute__((always_inline)) inline void configure_builtin(unsigned raw
     *(volatile unsigned char *)status=(unsigned char)result;
 }
 
-#define DEFINE_CONFIGURE(n,record,path,flag,a0,a1,b0,b1,reset) \
+#define DEFINE_CONFIGURE(n,path,reset) \
 DCMETHOD_FN(native_dictionary_ConfigureBuiltin##n) \
 void native_dictionary_ConfigureBuiltin##n(unsigned raw_subsource,unsigned char *status) \
-{configure_builtin(raw_subsource,status,(configure_locations){record,path,flag,a0,a1,b0,b1,reset});}
-DEFINE_CONFIGURE(0,0x2389ee4u,0x2206bd8u,0x238aed8u,0x2389f34u,0x238a31cu,0x238a704u,0x238aaecu,0)
-DEFINE_CONFIGURE(1,0x238f888u,0x22340a0u,0x239087cu,0x238f8d8u,0x238fcc0u,0x23900a8u,0x2390490u,0)
-DEFINE_CONFIGURE(2,0x238aee4u,0x2206c8cu,0x238bed8u,0x238af34u,0x238b31cu,0x238b704u,0x238baecu,0)
-DEFINE_CONFIGURE(3,0x238deccu,0x2206cecu,0x238eec0u,0x238df1cu,0x238e304u,0x238e6ecu,0x238ead4u,0)
-DEFINE_CONFIGURE(4,0x238ced4u,0x2206cccu,0x238dec8u,0x238cf24u,0x238d30cu,0x238d6f4u,0x238dadcu,0)
-DEFINE_CONFIGURE(5,0x23808fcu,0x21e8f68u,0x23818f0u,0x238094cu,0x2380d34u,0x238111cu,0x2381504u,0)
-DEFINE_CONFIGURE(6,0x2387ef4u,0x2206b98u,0x2388ee8u,0x2387f44u,0x238832cu,0x2388714u,0x2388afcu,0)
-DEFINE_CONFIGURE(7,0x238bedcu,0x2206cacu,0x238ced0u,0x238bf2cu,0x238c314u,0x238c6fcu,0x238cae4u,0)
-DEFINE_CONFIGURE(8,0x2388eecu,0x2206bb8u,0x2389ee0u,0x2388f3cu,0x2389324u,0x238970cu,0x2389af4u,0)
-DEFINE_CONFIGURE(9,0x2390880u,0x22340c0u,0x2391874u,0x23908d0u,0x2390cb8u,0x23910a0u,0x2391488u,1)
+{configure_builtin(raw_subsource,status,(configure_locations){ \
+    BBK_DICT_CACHE(n,pair[0]),path,BBK_DICT_CACHE(n,initialized), \
+    BBK_DICT_CACHE(n,table[0][0]),BBK_DICT_CACHE(n,table[0][1]), \
+    BBK_DICT_CACHE(n,table[1][0]),BBK_DICT_CACHE(n,table[1][1]),reset});}
+DEFINE_CONFIGURE(0,BBK_DICT_TEXT_ROM(contemporary_file),0)
+DEFINE_CONFIGURE(1,BBK_PLAYER_SHARED_TEXT(bilingual_file),0)
+DEFINE_CONFIGURE(2,BBK_DICT_TEXT_ROM(longman_file),0)
+DEFINE_CONFIGURE(3,BBK_DICT_TEXT_ROM(english_chinese_file),0)
+DEFINE_CONFIGURE(4,BBK_DICT_TEXT_ROM(modern_chinese_file),0)
+DEFINE_CONFIGURE(5,BBK_DICT_FILES_ROM(idiom_file),0)
+DEFINE_CONFIGURE(6,BBK_DICT_TEXT_ROM(phrase_file),0)
+DEFINE_CONFIGURE(7,BBK_DICT_TEXT_ROM(new_words_file),0)
+DEFINE_CONFIGURE(8,BBK_DICT_TEXT_ROM(chinese_english_file),0)
+DEFINE_CONFIGURE(9,BBK_PLAYER_SHARED_TEXT(classic_file),1)
 #undef DEFINE_CONFIGURE
 
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_0")))
+__typeof__(native_dictionary_cache_0) native_dictionary_cache_0;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_1")))
+__typeof__(native_dictionary_cache_1) native_dictionary_cache_1;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_2")))
+__typeof__(native_dictionary_cache_2) native_dictionary_cache_2;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_3")))
+__typeof__(native_dictionary_cache_3) native_dictionary_cache_3;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_4")))
+__typeof__(native_dictionary_cache_4) native_dictionary_cache_4;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_5")))
+__typeof__(native_dictionary_cache_5) native_dictionary_cache_5;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_6")))
+__typeof__(native_dictionary_cache_6) native_dictionary_cache_6;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_7")))
+__typeof__(native_dictionary_cache_7) native_dictionary_cache_7;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_8")))
+__typeof__(native_dictionary_cache_8) native_dictionary_cache_8;
+
+__attribute__((used,aligned(4),section(".bss.native_dictionary_cache_9")))
+__typeof__(native_dictionary_cache_9) native_dictionary_cache_9;

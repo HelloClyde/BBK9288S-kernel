@@ -64,6 +64,22 @@ def validated_vector_slots(body,base,spec,memory):
             'ordinary_CALL_ABI':False}
     return result
 
+def check_irq_call(tree,name,body):
+    providers={'native_usb_dma_irq':'native_usb_commit_write',
+               'native_usb_timer0_irq':'native_usb_tick_irq_body',
+               'native_usb_timer1_irq':'native_usb_tick_irq_body',
+               'native_usb_irq':'native_usb_collect_irq'}
+    if providers.get(name)!=body:fail('unknown provider for '+name)
+    rows=[d for d in tree['declarations'] if d['name']==name and d['definition']]
+    expected={'return':'void','parameters':[],'variadic':False,'unspecified_parameters':False}
+    if (len(rows)!=1 or rows[0]['attributes']!=['NoInlineAttr','SectionAttr']or
+        rows[0]['signature']!=expected or rows[0]['noreturn']or not rows[0]['contains_inline_assembly']):
+        fail('USB IRQ transfer ABI '+name)
+    chain=[(d['callee'],d['visible_type']) for d in tree['function_references'] if d['caller']==name]
+    if chain!=[(body,'void (void)'),('__builtin_unreachable','void (void) __attribute__((noreturn))')]:
+        fail('USB IRQ transfer must call only the declared body before RETI')
+    return chain
+
 def validate_vector_C_types(spec,slots,source_root,out):
     out=Path(out);out.mkdir(parents=True,exist_ok=True);functions={f['name']:f for f in spec['functions']};cache={};proof=[]
     expected={'return':'void','parameters':[],'variadic':False,'unspecified_parameters':False}
@@ -75,13 +91,15 @@ def validate_vector_C_types(spec,slots,source_root,out):
         found=[d for d in cache[path]['declarations']if d['definition']and d['name']==name]
         if len(found)!=1 or found[0]['signature']!=expected:fail('C interrupt entry declaration differs')
         ast=[n for n in cache[str(path)+'AST']['inner']if n.get('kind')=='FunctionDecl'and n.get('name')==name and any(c.get('kind')=='CompoundStmt'for c in n.get('inner',[]))]
-        if len(ast)!=1 or not any(c.get('kind')=='NakedAttr'for c in ast[0]['inner']):fail('C interrupt entry must be naked CPU-only ABI')
+        if len(ast)!=1 or sorted(c['kind']for c in ast[0]['inner']if c['kind'].endswith('Attr'))!=['NoInlineAttr','SectionAttr']:
+            fail('USB IRQ must use a compiler-generated non-inlined CALL')
+        check_irq_call(cache[path],name,row['body_provider'])
         body=row['body_provider'];body_path=(Path(source_root)/functions[body]['source']).resolve()
         if body_path not in cache:cache[body_path]=parse_one(body_path,out,False)
         actual_body=[d for d in cache[body_path]['declarations']if d['definition']and d['name']==body]
         if len(actual_body)!=1 or actual_body[0]['signature']!=expected or 'NakedAttr'in actual_body[0]['attributes']:
             fail('normal C body must have actual ordinary void(void) definition')
-        proof.append({'interrupt_provider':name,'actual_C_signature':expected,'naked_attribute':True,'source_sha256':cache[path]['source_sha256'],
+        proof.append({'interrupt_provider':name,'actual_C_signature':expected,'naked_attribute':False,'C_USB_IRQ_call':True,'source_sha256':cache[path]['source_sha256'],
             'body_provider':body,'actual_body_C_signature':actual_body[0]['signature'],'body_source_sha256':cache[body_path]['source_sha256'],
             'ordinary_CALL_ABI':False})
     return proof

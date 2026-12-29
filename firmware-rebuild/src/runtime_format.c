@@ -1,14 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+#include "native_boot_state.h"
 #include "runtime_format_abi.h"
+#include "native_format_tables.h"
 
 FORMAT_FN(native_format_emit_packet)
 int native_format_emit_packet(unsigned descriptor,const char *source,int count)
 {
-    volatile unsigned char *packet=(volatile unsigned char *)0x2292284u;
+    volatile unsigned char *packet=BOOT_OUTPUT.bytes;
     int original=count;
     (void)descriptor;
     while(count){
-        int chunk=count>64?64:count;
+        int chunk=count>BBK_CONSOLE_CHUNK?BBK_CONSOLE_CHUNK:count;
         count-=chunk;
         packet[0]=(unsigned char)chunk;
         for(int i=1;i<=chunk;++i)packet[i]=(unsigned char)*source++;
@@ -64,8 +66,11 @@ static int write_padding(struct format_output *output,int size,int zero)
 {
     /* These are the native 20-byte ROM padding spans, including their
      * original <=20 final emission (also when the final count is zero). */
-    const char *text=(const char *)(zero?0x22524b8u:0x22524a0u);
-    while(size>20){if(!write_span(output,text,20))return 0;size-=20;}
+    const char *text=zero?BBK_FORMAT_PAD(zero_fill):BBK_FORMAT_PAD(blank_fill);
+    while(size>BBK_FORMAT_PAD_RUN){
+        if(!write_span(output,text,BBK_FORMAT_PAD_RUN))return 0;
+        size-=BBK_FORMAT_PAD_RUN;
+    }
     return write_span(output,text,size);
 }
 

@@ -101,7 +101,7 @@ def exercise(guests,lookup,out):
     spec=contexts[0]['profile']
     if any(c['profile']is not spec for c in contexts):raise ValueError('GIF8 profile object identity differs')
     validate_live_module_pair(guests[1:],[c['module']for c in contexts[1:]],lookup[1:])
-    assert spec['bindings']['native_gui_gif_decoder']=='0x22938f8'
+    assert spec['fixed_RAM_objects']['native_gui_gif_decoder']['address']=='0x22938f8'
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     saved=[];records=[];counts=collections.Counter();traces=[];primary=None
     try:

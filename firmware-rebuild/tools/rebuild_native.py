@@ -59,6 +59,31 @@ def incbin(path,start,size):
     # Generated paths are relative to the build working directory, quoted.
     return [f'.incbin "{path}", {start}, {size}']
 
+def emit_app_registry(body,base,reg,out,*,icon_fields=None):
+    table=integer(reg["address"]);count=len(reg["records"])
+    c=['/* Factory AppEntry: PFUN int(int), filename[300], title[32], icon. */',
+       '#include "native_registry.h"']
+    if icon_fields:
+        c += ['#include "native_builtin_images.h"','#include "native_option_images.h"',
+              '#include "native_resource_window_rom.h"']
+    c += [f'extern int {r["symbol"]}(int);'for r in reg['records']]
+    c += ['__attribute__((section(".native_apps"),used,aligned(4)))',
+          f'const native_app_record native_builtin_apps[{count}]={{']
+    def values(raw):return ','.join(f'0x{n:02x}'for n in raw)
+    for record in reg['records']:
+        i=record['index'];raw=body[table-base+i*344:table-base+(i+1)*344]
+        icon=struct.unpack_from("<i",raw,340)[0]
+        if icon_fields and i in icon_fields:
+            expected,member=icon_fields[i]
+            if icon!=expected:raise ValueError('builtin icon does not match its original record')
+            icon=member
+        c += [f' /* {i}: {record["symbol"]} */',
+            '{'+f'.attr=(char)0x{raw[0]:02x},.reserved={{'+values(raw[1:4])+'},'+f'.entry={record["symbol"]},',
+            '.filename={'+values(raw[8:308])+'},',
+            '.title={'+values(raw[308:340])+'},'+f'.icon={icon}'+'},']
+    c+=['};']
+    (out/'native_registry.c').write_text('\n'.join(c)+'\n',encoding='ascii',newline='\n')
+
 def generate_sources(image,profile,opcode_map,out):
     names=validate_profile(image,profile);base=integer(profile['base']);body=image[64:]
     start,end=integer(profile['candidate_instruction_start']),integer(profile['candidate_instruction_end'])
@@ -97,20 +122,7 @@ def generate_sources(image,profile,opcode_map,out):
     tail_start=table-base+count*344
     data+=['.section .native_rodata_tail,"a",@progbits']+incbin('original-body.bin',tail_start,len(body)-tail_start)
     (out/'data.s').write_text('\n'.join(data)+'\n',encoding='ascii',newline='\n')
-    c=['/* Factory AppEntry: PFUN int(int), filename[300], title[32], icon. */',
-       '#include "native_registry.h"']
-    c += [f'extern int {r["symbol"]}(int);'for r in reg['records']]
-    c += ['__attribute__((section(".native_apps"),used,aligned(4)))',
-          f'const native_app_record native_builtin_apps[{count}]={{']
-    def values(raw):return ','.join(f'0x{n:02x}'for n in raw)
-    for record in reg['records']:
-        i=record['index'];raw=body[table-base+i*344:table-base+(i+1)*344]
-        c += [f' /* {i}: {record["symbol"]} */',
-            '{'+f'.attr=(char)0x{raw[0]:02x},.reserved={{'+values(raw[1:4])+'},'+f'.entry={record["symbol"]},',
-            '.filename={'+values(raw[8:308])+'},',
-            '.title={'+values(raw[308:340])+'},'+f'.icon={struct.unpack_from("<i",raw,340)[0]}'+'},']
-    c+=['};']
-    (out/'native_registry.c').write_text('\n'.join(c)+'\n',encoding='ascii',newline='\n')
+    emit_app_registry(body,base,reg,out)
     layout=[f'ENTRY(native_reset)\nSECTIONS {{\n . = {base:#x};',
         ' .native_prelude : { *(.native_prelude) }',
         f' ASSERT(. == {start:#x}, "prelude extent changed")',

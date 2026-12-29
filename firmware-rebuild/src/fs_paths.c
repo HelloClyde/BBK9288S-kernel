@@ -2,11 +2,12 @@
  * Complete 0207823E..0207899E path/current-directory service family.
  * Byte ordering, DBCS threshold and native path-error side effects are kept.
  */
+#include "native_fs_name_workspace.h"
 #include "fs_path_abi.h"
 static __attribute__((always_inline)) inline int separator(unsigned c)
 { return c=='\\'||c=='/'; }
 static __attribute__((always_inline)) inline fs_addr cwd(int drive)
-{ return native_fs_cwd_slots[(unsigned)drive]; }
+{ return native_boot_ram_storage.cwd_slots[(unsigned)drive]; }
 
 FN(native_fs_path_join)
 int native_fs_path_join(int drive,fs_addr input,fs_addr output)
@@ -15,15 +16,15 @@ int native_fs_path_join(int drive,fs_addr input,fs_addr output)
     if(separator(BYTE(input))){
         do{
             c=BYTE(input+used);BYTE(output+used)=c;++used;
-            if((int)used>519){BYTE(output)=0;native_fs_path_errno=52;return -1;}
+            if((int)used>FS_NAME_LAST_BYTE){BYTE(output)=0;native_fs_path_errno=FS_PATH_TOO_LONG;return -1;}
         }while(c);
         return 0;
     }
     if(BYTE(cwd(drive))){
         do{
             BYTE(output+used)=BYTE(cwd(drive)+used);++used;
-            if((int)used>519){
-                native_runtime_memset(cwd(drive),0,520);
+            if((int)used>FS_NAME_LAST_BYTE){
+                native_runtime_memset(cwd(drive),0,FS_NAME_DATA_BYTES);
                 BYTE(cwd(drive))='\\';BYTE(cwd(drive)+1)=0;
                 BYTE(output)=0;native_fs_path_errno=50;return -1;
             }
@@ -66,7 +67,7 @@ int native_fs_path_join(int drive,fs_addr input,fs_addr output)
             }else{
                 BYTE(output+used)=BYTE(input+source);++used;++source;
             }
-            if((int)used>519){BYTE(output)=0;native_fs_path_errno=52;return -1;}
+            if((int)used>FS_NAME_LAST_BYTE){BYTE(output)=0;native_fs_path_errno=FS_PATH_TOO_LONG;return -1;}
         }
         if(!BYTE(input+source)){BYTE(output+used)=0;return 0;}
         if(!separator(BYTE(input+source))){BYTE(output)=0;native_fs_path_errno=51;return -1;}
@@ -114,7 +115,7 @@ int native_fs_path_select_directory(int drive,fs_addr path)
 FN(native_fs_chdir_core)
 int native_fs_chdir_core(fs_addr input)
 {
-    fs_addr normalized=native_runtime_malloc(522);
+    fs_addr normalized=native_runtime_malloc(sizeof(NativeFatNameWorkspace));
     if(!normalized){native_fs_path_errno=1;return -1;}
     int drive=(short)native_fs_path_split_drive(input,normalized);
     if(drive!=-1){
@@ -153,7 +154,7 @@ fs_addr native_fs_getcwd_core(fs_addr buffer,int maximum)
     BYTE(buffer+count)=0;
     if(BYTE(cwd(native_fs_current_drive)+count)){
         if(allocated)native_runtime_free(buffer);
-        if((int)(count+1)>519)native_fs_path_errno=52;
+        if((int)(count+1)>FS_NAME_LAST_BYTE)native_fs_path_errno=FS_PATH_TOO_LONG;
         else if((int)(count+1)>=maximum)native_fs_path_errno=53;
         else return buffer;
         return 0;
@@ -180,7 +181,7 @@ fs_addr native_fs_getdcwd_core(int drive,fs_addr buffer,int maximum)
     BYTE(buffer+count)=0;
     if(BYTE(cwd(index)+count)){
         if(allocated)native_runtime_free(buffer);
-        if((int)(count+1)>519)native_fs_path_errno=52;
+        if((int)(count+1)>FS_NAME_LAST_BYTE)native_fs_path_errno=FS_PATH_TOO_LONG;
         else if((int)(count+1)>=maximum)native_fs_path_errno=53;
         else return buffer;
         return 0;
@@ -210,3 +211,12 @@ int native_fs_getcwd2_core(fs_addr buffer,int maximum)
 FN(native_fs_getcwd2)
 int native_fs_getcwd2(char *buffer,int maximum)
 { native_fs_path_errno=0;return native_fs_getcwd2_core((fs_addr)buffer,maximum); }
+
+/* No startup payload. The path, cache and mount routines initialize
+ * these same slots as in the original. Use the consumer ABI exactly. */
+__attribute__((used,aligned(4),section(".bss.native_fs_current_drive")))
+__typeof__(native_fs_current_drive) native_fs_current_drive;
+_Static_assert(sizeof(native_fs_current_drive)==4,"native_fs_current_drive RAM extent");
+__attribute__((used,aligned(4),section(".bss.native_fs_path_errno")))
+__typeof__(native_fs_path_errno) native_fs_path_errno;
+_Static_assert(sizeof(native_fs_path_errno)==4,"native_fs_path_errno RAM extent");

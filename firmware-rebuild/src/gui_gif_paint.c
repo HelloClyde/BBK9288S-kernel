@@ -3,17 +3,7 @@
 #undef FN
 #include "dc_abi.h"
 #include "native_runtime.h"
-typedef struct {
-    u32 physical;int bytes,bits,width,height,colors;u32 grayscale;
-    u32 unused28;
-    int (*bits_fn)(SDKGC*);
-    u32 unused36[2];
-    int (*colors_fn)(SDKGC*);
-    u32 unused48[15];
-    int (*get_palette)(SDKGC*,int,int,GCColor*);
-} GifOutput;
-_Static_assert(offsetof(GifOutput,bits_fn)==32 && offsetof(GifOutput,colors_fn)==44 && offsetof(GifOutput,get_palette)==108,"actual GIF GAL fields");
-static inline volatile GifOutput *output(void){return (volatile GifOutput*)native_gui_gal_output;}
+static inline volatile GALPrefix *output(void){return native_gui_gal_output;}
 static int word16(const u8 *p){return p[0]|((unsigned)p[1]<<8);}
 FN(native_gui_gif_PaintNextFrame)
 int native_gui_gif_PaintNextFrame(int hdc,int x,int y,int width,int height,NativeGifState *state)

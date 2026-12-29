@@ -51,9 +51,14 @@ def validate_input_vector_C_types(spec,slots,source_root,out):
         name,body=row['interrupt_provider'],row['body_provider'];path=(Path(source_root)/functions[name]['source']).resolve()
         if path not in cache:cache[path]=parse_one(path,out,False)
         declarations=cache[path]['declarations'];entry=[x for x in declarations if x['definition']and x['name']==name];ordinary=[x for x in declarations if x['definition']and x['name']==body]
-        if len(entry)!=1 or entry[0]['signature']!=expected or'NakedAttr'not in entry[0]['attributes']:fail('actual CPU entry type/naked differs')
+        if (len(entry)!=1 or entry[0]['signature']!=expected or entry[0]['noreturn']or
+                entry[0]['attributes']!=['NoInlineAttr','SectionAttr','UsedAttr']or
+                not entry[0]['contains_inline_assembly']):fail('pen IRQ entry ABI')
+        chain=[(x['callee'],x['visible_type']) for x in cache[path]['function_references'] if x['caller']==name]
+        if chain!=[(body,'void (void)'),('__builtin_unreachable','void (void) __attribute__((noreturn))')]:
+            fail('pen IRQ must call only the pen handler before RETI')
         if len(ordinary)!=1 or ordinary[0]['signature']!=expected or'NakedAttr'in ordinary[0]['attributes']:fail('actual ordinary C body type differs')
-        rows.append({'interrupt_provider':name,'actual_C_signature':entry[0]['signature'],'naked_attribute':True,'ordinary_body_helper':body,'actual_body_C_signature':ordinary[0]['signature'],'source_sha256':cache[path]['source_sha256'],'ordinary_CALL_ABI':False})
+        rows.append({'interrupt_provider':name,'actual_C_signature':entry[0]['signature'],'naked_attribute':False,'C_IRQ_call':True,'ordinary_body_helper':body,'actual_body_C_signature':ordinary[0]['signature'],'source_sha256':cache[path]['source_sha256'],'ordinary_CALL_ABI':False})
     return rows
 
 def validate_input_vector_module(spec,slots,directory,module,opcodes):

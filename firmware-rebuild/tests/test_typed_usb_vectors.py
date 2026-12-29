@@ -92,13 +92,34 @@ class TypedUSBVectorTests(unittest.TestCase):
             _raster_typed_field_proof(self.memory,data,row)
             wrong=copy.deepcopy(row);wrong['typed_field']['offset']+=4
             with self.assertRaises(ValueError):_raster_typed_field_proof(self.memory,data,wrong)
-    def test_actual_build_vector_words_and_assembler_symbols(self):
+    def assert_C_vector_owners(self,spec,vectors,assembled,reported,fixed,binary,module):
+        rows=[r for key,records in spec.items()if key.startswith('ROM_')and key.endswith('_vector_slots')
+              for r in records]
+        self.assertEqual(len(rows),98)
+        by_address={int(r['address'],16):r['provider']for r in rows}
+        self.assertEqual(len(by_address),98)
+        self.assertEqual(assembled,[])
+        self.assertEqual(reported,98)
+        self.assertEqual(len(vectors),98)
+        self.assertEqual({int(r['address'],16):r['provider']for r in vectors},by_address)
+        self.assertTrue(all(r['C_source']=='prefix_storage.c'and r['ordinary_CALL_ABI']is False for r in vectors))
+        self.assertEqual((fixed['live_objects'],fixed['live_bytes'],fixed['hardware_irqs']),(10,412,98))
+        self.assertEqual(fixed['assembly_payload_bytes'],0)
+        self.assertEqual(len(fixed['live_words']),103)
+        for r in rows:
+            at=int(r['address'],16)
+            self.assertEqual(struct.unpack_from('<I',self.body,at-self.base)[0],int(r['original_target'],16))
+            self.assertEqual(struct.unpack_from('<I',binary,64+at-self.base)[0],int(module['symbols'][r['provider']],16))
+
+    def test_actual_build_vector_words_and_C_symbols(self):
         out=ROOT/'firmware-rebuild/build/system-linked';spec=json.loads((ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json').read_text())
         report=json.loads((out/'system-C-build-validation.json').read_text());slots=self.slots(spec)
         binary=(out/'kernel-system-C.bin').read_bytes();module=json.loads((out/'C/C-probe.json').read_text())
-        emitted=report.get('typed_ROM_interrupt_vector_assembly_symbol_references',[])
-        self.assertEqual(len(emitted),len(slots));self.assertEqual({int(r['address'],16)for r in emitted},set(slots))
-        self.assertEqual(report.get('typed_ROM_interrupt_vector_slots',0),len(slots))
+        self.assertEqual(set(slots),{0x2000064,0x2000168})
+        self.assertEqual((out/'prefix.s').read_bytes(),b'')
+        self.assert_C_vector_owners(spec,report['typed_ROM_interrupt_vector_C_symbol_references'],
+            report['typed_ROM_interrupt_vector_assembly_symbol_references'],
+            report['typed_ROM_interrupt_vector_slots'],report['fixed_prefix_storage'],binary,module)
         for at,row in slots.items():
             self.assertEqual(struct.unpack_from('<I',binary,64+at-self.base)[0],int(module['symbols'][row['interrupt_provider']],16))
         self.assertEqual(len(validate_vector_module(spec,slots,out/'C',module,self.op)),len(slots))

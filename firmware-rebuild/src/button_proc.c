@@ -1,18 +1,36 @@
 /* Full native button window procedure. Geometry, state, messages and drawing
  * policy are C; only declared final primitives/font/resource backends remain. */
-#include "basic_controls_abi.h"
+#include "native_button_data.h"
+#include "native_button_progress_protocol.h"
+#include "native_control_notify.h"
 typedef struct {Rect bounds,content,mark;} ButtonRects;
-static u32 state(u32 c){return W32(W32(c,112),0);}
-static void status_or(u32 c,u32 bits){u32 p=W32(c,112);W32(p,0)=W32(p,0)|bits;}
-static void status_and(u32 c,u32 bits){u32 p=W32(c,112);W32(p,0)=W32(p,0)&bits;}
+static u32 state(u32 c){return BUTTON_DATA_WORD(GUI_WINDOW_WORD(c,control_state),status);}
+static void status_or(u32 c,u32 bits){u32 p=GUI_WINDOW_WORD(c,control_state);BUTTON_DATA_WORD(p,status)=BUTTON_DATA_WORD(p,status)|bits;}
+static void status_and(u32 c,u32 bits){u32 p=GUI_WINDOW_WORD(c,control_state);BUTTON_DATA_WORD(p,status)=BUTTON_DATA_WORD(p,status)&bits;}
 static void notify(u32 c,u32 window,unsigned code)
-{u32 parent=native_gui_GetParent(window);native_gui_SendNotifyMessage(parent,0x120,RAW16(c+124)|(code<<16),window);}
+{u32 parent=native_gui_GetParent(window);native_gui_SendNotifyMessage(parent,GUI_NOTIFY_COMMAND,gui_notify_parameter(c,code),window);}
 static void auto_check(u32 c,u32 window)
 {
-    unsigned type=W32(c,36)&15;
-    if(type==9){if(!(state(c)&1))native_gui_SendMessage(window,0xf0f1,1,0);}
-    else if(type==3)native_gui_SendMessage(window,0xf0f1,(state(c)&1)?0:1,0);
-    else if(type==6)native_gui_SendMessage(window,0xf0f1,2-(state(c)&3),0);
+    unsigned type=GUI_WINDOW_WORD(c,style)&BBK_STY_BTN_TYPEMASK;
+    if(type==BBK_STY_BTN_AUTORADIOBUTTON){
+        if(!(state(c)&BBK_STA_BTN_CHECKED))
+            native_gui_SendMessage(window,BBK_MSG_BTN_SETCHECK,BBK_STA_BTN_CHECKED,0);
+    }else if(type==BBK_STY_BTN_AUTOCHECKBOX){
+        unsigned next=(state(c)&BBK_STA_BTN_CHECKED)?BBK_STA_BTN_UNCHECKED:BBK_STA_BTN_CHECKED;
+        native_gui_SendMessage(window,BBK_MSG_BTN_SETCHECK,next,0);
+    }else if(type==BBK_STY_BTN_AUTO3STATE){
+        /* Firmware keeps 1 unchanged and exchanges 0 and 2. */
+        unsigned next=BBK_STA_BTN_INDETERMINATE-(state(c)&NATIVE_BTN_CHECK_MASK);
+        native_gui_SendMessage(window,BBK_MSG_BTN_SETCHECK,next,0);
+    }
+}
+/* GETIMAGE and SETIMAGE test overlapping style bits. CREATE instead
+ * compares the entire content field. A bitmap can match both queries. */
+static inline __attribute__((always_inline)) unsigned matches_image(unsigned style,unsigned selector)
+{
+    return (selector==BBK_MSG_BTN_IMAGE_BITMAP && (style&BBK_STY_BTN_BITMAP)) ||
+           (selector==BBK_MSG_BTN_IMAGE_ICON &&
+            ((style&BBK_STY_BTN_ICON) || (style&BBK_STY_BTN_ICONWITHSTRING)));
 }
 static void calc(u32 window,u32 style,ButtonRects *r)
 {native_gui_button_CalcRects(window,style,&r->bounds,&r->content,&r->mark);}
@@ -20,8 +38,8 @@ static void pressed(u32 c,u32 dc,u32 style,ButtonRects *r)
 {native_gui_button_DrawPressed(c,dc,style,&r->bounds,&r->content,&r->mark);}
 static void normal_frame(u32 c,u32 dc,u32 style,ButtonRects *r)
 {
-    if(state(c)&1)native_gui_button_DrawCheck(c,dc,style,&r->bounds,&r->content,&r->mark);
-    else if(state(c)&2)native_gui_button_DrawThreeState(c,dc,style,&r->bounds,&r->content,&r->mark);
+    if(state(c)&BBK_STA_BTN_CHECKED)native_gui_button_DrawCheck(c,dc,style,&r->bounds,&r->content,&r->mark);
+    else if(state(c)&BBK_STA_BTN_INDETERMINATE)native_gui_button_DrawThreeState(c,dc,style,&r->bounds,&r->content,&r->mark);
     else native_gui_button_DrawFrame(c,dc,style,&r->bounds,&r->content,&r->mark);
 }
 static void content(u32 c,u32 dc,u32 style,ButtonRects *r)
@@ -35,126 +53,162 @@ static void render_pressed(u32 c,u32 window,u32 style)
 }
 static unsigned release_paint(u32 c,u32 window,u32 style)
 {
-    if((style&15)==11){
-        if(!(state(c)&8))return 0;
-        status_and(c,~8u);u32 dc=(u32)native_gui_GetClientDC(window);ButtonRects r;calc(window,style,&r);
+    if((style&BBK_STY_BTN_TYPEMASK)==BBK_STY_BTN_OWNERDRAW){
+        if(!(state(c)&BBK_STA_BTN_FOCUS))return 0;
+        status_and(c,~(u32)BBK_STA_BTN_FOCUS);u32 dc=(u32)native_gui_GetClientDC(window);ButtonRects r;calc(window,style,&r);
         focus(c,dc,style,&r);native_gui_ReleaseDC((void*)dc);
-    }else{native_gui_InvalidateRect(window,0,0);native_gui_SendMessage(window,0xb1,0,0);}
-    notify(c,window,0);return 1;
+    }else{native_gui_InvalidateRect(window,0,0);native_gui_SendMessage(window,BBK_MSG_PAINT,0,0);}
+    notify(c,window,BBK_SIG_BTN_CLICKED);return 1;
 }
-static void parent_point(u32 window,u32 packed,volatile int *x,volatile int *y)
-{*x=(short)packed;*y=(int)packed>>16;native_gui_ScreenToClient(native_gui_GetParent(window),x,y);}
+static void parent_point(u32 window,u32 packed,int *x,int *y)
+{
+    *(volatile int*)x=(short)packed;
+    *(volatile int*)y=(int)packed>>16;
+    native_gui_ScreenToClient((int)native_gui_GetParent(window),x,y);
+}
 FN(native_gui_button_proc)
 int native_gui_button_proc(int sdk_window,int sdk_message,u32 wp,u32 lp){
     /* SDK signed arguments enter the original unsigned algorithm as raw bits. */
     u32 window=(u32)sdk_window; u32 message=(u32)sdk_message;
 
-    u32 c=native_gui_internal_ControlByKind(window),style=W32(c,36);unsigned type=style&15;
+    u32 c=native_gui_internal_ControlByKind(window),style=GUI_WINDOW_WORD(c,style);unsigned type=style&BBK_STY_BTN_TYPEMASK;
     switch(message){
-    case 0x60:{
-        u32 data=native_runtime_calloc(8,1);if(!data)return (u32)-2;
-        unsigned image=style&0xf0;u32 value=0;
-        if(image==0x80 || image==0x40 || image==0x90){if(!lp)return (u32)-1;value=lp;}
-        W32(data,4)=value;W32(c,112)=data;W32(data,0)=0;break;
-    }
-    case 0x64:native_runtime_free(W32(c,112));break;
-    case 0xb0:return 0;
-    case 0x21:return native_gui_PtInRect((void*)(c+20),(int)wp,(int)lp)?12:1;
-    case 0x122:
-        switch(type){case 0:case 11:return 0x200;case 1:return 0x100;case 2:case 3:return 0x2008;
-        case 4:case 9:return 0x2400;case 5:case 6:return 0x800;default:return 0;}
-    case 0xf0f0:
-        if(type==5 || type==6){if(state(c)&2)return 2;return state(c)&1;}
-        if(type==2 || type==3 || type==4 || type==9)return state(c)&1;
-        return 0;
-    case 0xf0f2:return state(c);
-    case 0xf0f1:{
-        u32 old=state(c);
-        if(type==2 || type==3){if(wp&1)status_or(c,1);else status_and(c,~1u);}
-        else if(type==4 || type==9){
-            if(!(state(c)&1)){
-                if(wp&1){status_or(c,1);native_gui_button_ClearRadioGroup(c);}
-                else if(state(c)&1)status_and(c,~1u);
-            }else if(!(wp&1))status_and(c,~1u);
-        }else if((type==5 || type==6)&&wp<=2){status_and(c,~3u);u32 data=W32(c,112);W32(data,0)=W32(data,0)+(wp&3);}
-        if(old!=state(c))native_gui_InvalidateRect(window,0,1);break;
-    }
-    case 0xf0f3:{
-        u32 data=W32(c,112),old=W32(data,0),bit=old&4;W32(data,0)=wp?old|4:old&~4u;
-        if(bit!=(state(c)&4))native_gui_InvalidateRect(window,0,1);break;
-    }
-    case 0xf0f4:
-        W32(c,36)=(W32(c,36)&0xffff0000u)|(wp&0xffffu);if((unsigned short)lp)native_gui_InvalidateRect(window,0,1);break;
-    case 0xf0f5:auto_check(c,window);native_gui_InvalidateRect(window,0,0);notify(c,window,0);break;
-    case 0xf0f6:
-        if((wp==1&&(style&0x80)) || (wp==2&&((style&0x40)||(style&0x90))))return W32(W32(c,112),4);
+    case BBK_MSG_CREATE:{
+        u32 data=native_runtime_calloc(sizeof(ButtonData),1);if(!data)return (u32)-2;
+        unsigned image=style&BBK_STY_BTN_CONTENTMASK;u32 value=0;
+        if(image==BBK_STY_BTN_BITMAP || image==BBK_STY_BTN_ICON || image==BBK_STY_BTN_ICONWITHSTRING){if(!lp)return (u32)-1;value=lp;}
+        BUTTON_DATA_WORD(data,image)=value;
+        GUI_WINDOW_WORD(c,control_state)=data;
+        BUTTON_DATA_WORD(data,status)=0;
         break;
-    case 0xf0f7:
-        if((wp==1&&(style&0x80)) || (wp==2&&((style&0x40)||(style&0x90)))){
-            u32 data=W32(c,112),old=W32(data,4);W32(data,4)=lp;native_gui_InvalidateRect(window,0,1);return old;
+    }
+    case BBK_MSG_DESTROY:native_runtime_free(GUI_WINDOW_WORD(c,control_state));break;
+    case BBK_MSG_ERASEBKGND:return 0;
+    case BBK_MSG_NCHITTEST:return native_gui_PtInRect((void*)GUI_WINDOW_ADDR(c,client),(int)wp,(int)lp)?12:1;
+    case BBK_MSG_GETDLGCODE:
+        switch(type){
+        case BBK_STY_BTN_PUSHBUTTON:
+        case BBK_STY_BTN_OWNERDRAW:return BBK_DLGCODE_PUSHBUTTON;
+        case BBK_STY_BTN_DEFPUSHBUTTON:return BBK_DLGCODE_DEFPUSHBUTTON;
+        case BBK_STY_BTN_CHECKBOX:
+        case BBK_STY_BTN_AUTOCHECKBOX:return BBK_DLGCODE_BUTTON | BBK_DLGCODE_WANTCHARS;
+        case BBK_STY_BTN_RADIOBUTTON:
+        case BBK_STY_BTN_AUTORADIOBUTTON:return BBK_DLGCODE_BUTTON | BBK_DLGCODE_RADIOBUTTON;
+        case BBK_STY_BTN_3STATE:
+        case BBK_STY_BTN_AUTO3STATE:return BBK_DLGCODE_3STATE;
+        default:return 0;
+        }
+    case BBK_MSG_BTN_GETCHECK:
+        if(type==BBK_STY_BTN_3STATE || type==BBK_STY_BTN_AUTO3STATE){
+            if(state(c)&BBK_STA_BTN_INDETERMINATE)return BBK_STA_BTN_INDETERMINATE;
+            return state(c)&BBK_STA_BTN_CHECKED;
+        }
+        if(type==BBK_STY_BTN_CHECKBOX || type==BBK_STY_BTN_AUTOCHECKBOX ||
+           type==BBK_STY_BTN_RADIOBUTTON || type==BBK_STY_BTN_AUTORADIOBUTTON)
+            return state(c)&BBK_STA_BTN_CHECKED;
+        return BBK_STA_BTN_UNCHECKED;
+    case BBK_MSG_BTN_GETSTATE:return state(c);
+    case BBK_MSG_BTN_SETCHECK:{
+        u32 old=state(c);
+        if(type==BBK_STY_BTN_CHECKBOX || type==BBK_STY_BTN_AUTOCHECKBOX){
+            if(wp&BBK_STA_BTN_CHECKED)status_or(c,BBK_STA_BTN_CHECKED);
+            else status_and(c,~(u32)BBK_STA_BTN_CHECKED);
+        }else if(type==BBK_STY_BTN_RADIOBUTTON || type==BBK_STY_BTN_AUTORADIOBUTTON){
+            /* Keep the original second volatile status read. */
+            if(!(state(c)&BBK_STA_BTN_CHECKED)){
+                if(wp&BBK_STA_BTN_CHECKED){
+                    status_or(c,BBK_STA_BTN_CHECKED);
+                    native_gui_button_ClearRadioGroup(c);
+                }else if(state(c)&BBK_STA_BTN_CHECKED)status_and(c,~(u32)BBK_STA_BTN_CHECKED);
+            }else if(!(wp&BBK_STA_BTN_CHECKED))status_and(c,~(u32)BBK_STA_BTN_CHECKED);
+        }else if((type==BBK_STY_BTN_3STATE || type==BBK_STY_BTN_AUTO3STATE) &&
+                 wp<=BBK_STA_BTN_INDETERMINATE){
+            status_and(c,~(u32)NATIVE_BTN_CHECK_MASK);
+            u32 data=GUI_WINDOW_WORD(c,control_state);
+            BUTTON_DATA_WORD(data,status)=BUTTON_DATA_WORD(data,status)+(wp&NATIVE_BTN_CHECK_MASK);
+        }
+        if(old!=state(c))native_gui_InvalidateRect(window,0,1);
+        break;
+    }
+    case BBK_MSG_BTN_SETSTATE:{
+        u32 data=GUI_WINDOW_WORD(c,control_state),old=BUTTON_DATA_WORD(data,status);
+        u32 bit=old&BBK_STA_BTN_PUSHED;
+        BUTTON_DATA_WORD(data,status)=wp?old|BBK_STA_BTN_PUSHED:old&~(u32)BBK_STA_BTN_PUSHED;
+        if(bit!=(state(c)&BBK_STA_BTN_PUSHED))native_gui_InvalidateRect(window,0,1);
+        break;
+    }
+    case BBK_MSG_BTN_SETSTYLE:
+        GUI_WINDOW_WORD(c,style)=(GUI_WINDOW_WORD(c,style)&0xffff0000u)|(wp&0xffffu);if((unsigned short)lp)native_gui_InvalidateRect(window,0,1);break;
+    case BBK_MSG_BTN_CLICK:auto_check(c,window);native_gui_InvalidateRect(window,0,0);notify(c,window,BBK_SIG_BTN_CLICKED);break;
+    case BBK_MSG_BTN_GETIMAGE:
+        if(matches_image(style,wp))return BUTTON_DATA_WORD(GUI_WINDOW_WORD(c,control_state),image);
+        break;
+    case BBK_MSG_BTN_SETIMAGE:
+        if(matches_image(style,wp)){
+            u32 data=GUI_WINDOW_WORD(c,control_state),old=BUTTON_DATA_WORD(data,image);BUTTON_DATA_WORD(data,image)=lp;native_gui_InvalidateRect(window,0,1);return old;
         }break;
-    case 0x134:{
-        unsigned length=native_runtime_strlen(lp);native_gui_caption_free(W32(c,120));u32 text=native_gui_caption_alloc((int)length);W32(c,120)=text;
+    case BBK_MSG_SETTEXT:{
+        unsigned length=native_runtime_strlen(lp);native_gui_caption_free(GUI_WINDOW_WORD(c,caption));u32 text=native_gui_caption_alloc((int)length);GUI_WINDOW_WORD(c,caption)=text;
         if((int)length>0)native_runtime_strcpy(text,lp);native_gui_InvalidateRect(window,0,1);break;
     }
-    case 0x135:
-        if(wp){if(!(style&0x04000000u))return 0;W32(c,36)=W32(c,36)&~0x04000000u;}
-        else{if(style&0x04000000u)return 0;W32(c,36)=W32(c,36)|0x04000000u;}
+    case BBK_MSG_ENABLE:
+        if(wp){if(!(style&BBK_WS_DISABLED))return 0;GUI_WINDOW_WORD(c,style)=GUI_WINDOW_WORD(c,style)&~BBK_WS_DISABLED;}
+        else{if(style&BBK_WS_DISABLED)return 0;GUI_WINDOW_WORD(c,style)=GUI_WINDOW_WORD(c,style)|BBK_WS_DISABLED;}
         native_gui_InvalidateRect(window,0,1);return 0;
-    case 0x11:
-        if(((wp>>8)&255)==0 && (type==2 || type==3)){
+    case BBK_MSG_CHAR:
+        if(((wp>>8)&255)==0 && (type==BBK_STY_BTN_CHECKBOX || type==BBK_STY_BTN_AUTOCHECKBOX)){
             u32 old=state(c);int key=(signed char)wp;
-            if(key==43 || key==61)status_or(c,1);else if(key==45)status_and(c,~1u);
+            if(key=='+' || key=='=')status_or(c,BBK_STA_BTN_CHECKED);else if(key=='-')status_and(c,~(u32)BBK_STA_BTN_CHECKED);
             if(old!=state(c))native_gui_InvalidateRect(window,0,1);
         }break;
-    case 0x30:{
-        if(type==11)break;if(lp)native_gui_SetInstantPaint(1);status_or(c,8);
+    case BBK_MSG_SETFOCUS:{
+        if(type==BBK_STY_BTN_OWNERDRAW)break;if(lp)native_gui_SetInstantPaint(1);status_or(c,BBK_STA_BTN_FOCUS);
         u32 dc=(u32)native_gui_GetClientDC(window);ButtonRects r;calc(window,style,&r);
-        if(state(c)&4){pressed(c,dc,style,&r);content(c,dc,style,&r);}focus(c,dc,style,&r);native_gui_ReleaseDC((void*)dc);
-        if(type==4 || type==9)notify(c,window,6);if(lp)native_gui_SetInstantPaint(0);break;
+        if(state(c)&BBK_STA_BTN_PUSHED){pressed(c,dc,style,&r);content(c,dc,style,&r);}focus(c,dc,style,&r);native_gui_ReleaseDC((void*)dc);
+        if(type==BBK_STY_BTN_RADIOBUTTON || type==BBK_STY_BTN_AUTORADIOBUTTON)notify(c,window,BBK_SIG_BTN_SETFOCUS);if(lp)native_gui_SetInstantPaint(0);break;
     }
-    case 0x31:{
-        native_gui_SetInstantPaint(1);status_and(c,~8u);
-        if(native_gui_GetCapture()==window){native_gui_ReleaseCapture();status_and(c,~4u);}
+    case BBK_MSG_KILLFOCUS:{
+        native_gui_SetInstantPaint(1);status_and(c,~(u32)BBK_STA_BTN_FOCUS);
+        if(native_gui_GetCapture()==window){native_gui_ReleaseCapture();status_and(c,~(u32)BBK_STA_BTN_PUSHED);}
         u32 dc=(u32)native_gui_GetClientDC(window);ButtonRects r;calc(window,style,&r);
-        if(state(c)&4){pressed(c,dc,style,&r);content(c,dc,style,&r);}if(type!=11)focus(c,dc,style,&r);native_gui_ReleaseDC((void*)dc);
-        if(style&0x4000)notify(c,window,7);native_gui_SetInstantPaint(0);break;
+        if(state(c)&BBK_STA_BTN_PUSHED){pressed(c,dc,style,&r);content(c,dc,style,&r);}if(type!=BBK_STY_BTN_OWNERDRAW)focus(c,dc,style,&r);native_gui_ReleaseDC((void*)dc);
+        if(style&BBK_STY_BTN_NOTIFY)notify(c,window,BBK_SIG_BTN_KILLFOCUS);native_gui_SetInstantPaint(0);break;
     }
-    case 0x10:
-        if(wp!=28)break;
-        native_gui_SetInstantPaint(1);status_or(c,4);status_or(c,8);render_pressed(c,window,style);notify(c,window,2);native_gui_SetInstantPaint(0);
-        native_gui_SetInstantPaint(1);status_and(c,~4u);auto_check(c,window);
-        if(!release_paint(c,window,style))return 0;notify(c,window,3);native_gui_SetInstantPaint(0);break;
-    case 1:
+    case BBK_MSG_KEYDOWN:
+        if(wp!=BBK_SCANCODE_ENTER)break;
+        native_gui_SetInstantPaint(1);status_or(c,BBK_STA_BTN_PUSHED);status_or(c,BBK_STA_BTN_FOCUS);render_pressed(c,window,style);notify(c,window,BBK_SIG_BTN_HILITE);native_gui_SetInstantPaint(0);
+        native_gui_SetInstantPaint(1);status_and(c,~(u32)BBK_STA_BTN_PUSHED);auto_check(c,window);
+        if(!release_paint(c,window,style))return 0;notify(c,window,BBK_SIG_BTN_UNHILITE);native_gui_SetInstantPaint(0);break;
+    case BBK_MSG_LBUTTONDOWN:
         native_gui_SetInstantPaint(1);if(native_gui_GetCapture()==window)break;
-        native_gui_SetCapture(window);status_or(c,4);status_or(c,8);render_pressed(c,window,style);native_gui_SetInstantPaint(0);break;
-    case 2:{
+        native_gui_SetCapture(window);status_or(c,BBK_STA_BTN_PUSHED);status_or(c,BBK_STA_BTN_FOCUS);render_pressed(c,window,style);native_gui_SetInstantPaint(0);break;
+    case BBK_MSG_LBUTTONUP:{
         if(native_gui_GetCapture()!=window)break;
         native_gui_SetInstantPaint(1);native_gui_ReleaseCapture();int x,y;parent_point(window,lp,&x,&y);
-        if(native_gui_PtInRect((void*)(c+20),x,y)){
-            auto_check(c,window);status_and(c,~4u);if(!release_paint(c,window,style))return 0;
+        if(native_gui_PtInRect((void*)GUI_WINDOW_ADDR(c,client),x,y)){
+            auto_check(c,window);status_and(c,~(u32)BBK_STA_BTN_PUSHED);if(!release_paint(c,window,style))return 0;
         }
         native_gui_SetInstantPaint(0);return 0;
     }
-    case 3:if(type==4 || type==11)notify(c,window,5);break;
-    case 4:{
+    case BBK_MSG_LBUTTONDBLCLK:if(type==BBK_STY_BTN_RADIOBUTTON || type==BBK_STY_BTN_OWNERDRAW)notify(c,window,BBK_SIG_BTN_DOUBLECLICKED);break;
+    case BBK_MSG_MOUSEMOVE:{
         if(native_gui_GetCapture()!=window)break;
         native_gui_SetInstantPaint(1);int x,y;parent_point(window,lp,&x,&y);
-        if(native_gui_PtInRect((void*)(c+20),x,y)){
-            if(type==11)break;
-            if(!(state(c)&4)){status_or(c,4);render_pressed(c,window,style);}
-        }else if(state(c)&4){
-            status_and(c,~4u);u32 dc=(u32)native_gui_GetClientDC(window);ButtonRects r;calc(window,style,&r);
-            if(type==11){focus(c,dc,style,&r);status_and(c,~8u);native_gui_ReleaseDC((void*)dc);break;}
+        if(native_gui_PtInRect((void*)GUI_WINDOW_ADDR(c,client),x,y)){
+            if(type==BBK_STY_BTN_OWNERDRAW)break;
+            if(!(state(c)&BBK_STA_BTN_PUSHED)){status_or(c,BBK_STA_BTN_PUSHED);render_pressed(c,window,style);}
+        }else if(state(c)&BBK_STA_BTN_PUSHED){
+            status_and(c,~(u32)BBK_STA_BTN_PUSHED);u32 dc=(u32)native_gui_GetClientDC(window);ButtonRects r;calc(window,style,&r);
+            if(type==BBK_STY_BTN_OWNERDRAW){focus(c,dc,style,&r);status_and(c,~(u32)BBK_STA_BTN_FOCUS);native_gui_ReleaseDC((void*)dc);break;}
             normal_frame(c,dc,style,&r);content(c,dc,style,&r);focus(c,dc,style,&r);native_gui_ReleaseDC((void*)dc);
         }
         native_gui_SetInstantPaint(0);break;
     }
-    case 0xb1:{
-        if((state(c)&8)&&type==11)break;
+    case BBK_MSG_PAINT:{
+        if((state(c)&BBK_STA_BTN_FOCUS)&&type==BBK_STY_BTN_OWNERDRAW)break;
         u32 dc=(u32)native_gui_BeginPaint(window);ButtonRects r;calc(window,style,&r);
-        if(state(c)&4)pressed(c,dc,style,&r);else normal_frame(c,dc,style,&r);
-        content(c,dc,style,&r);if(state(c)&8)focus(c,dc,style,&r);native_gui_EndPaint(window,(void*)dc);break;
+        if(state(c)&BBK_STA_BTN_PUSHED)pressed(c,dc,style,&r);else normal_frame(c,dc,style,&r);
+        content(c,dc,style,&r);if(state(c)&BBK_STA_BTN_FOCUS)focus(c,dc,style,&r);native_gui_EndPaint(window,(void*)dc);break;
     }
     }
     return (unsigned)native_gui_DefaultControlProc(window,message,wp,lp);

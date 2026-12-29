@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 - factory spaced cells and lamp notice. */
+#include "native_status_messages.h"
+#include "native_power_display_ram.h"
 #include "native_launcher_flow.h"
 FLOW_FN(native_launcher_spaced_grid_hit)
 int native_launcher_spaced_grid_hit(int x,int y,int left,int top,int right,int bottom,
@@ -26,7 +28,7 @@ launcher_point16 *native_launcher_cell_origin(launcher_point16 *out,unsigned ind
 FLOW_FN(native_launcher_backlight_notify)
 void native_launcher_backlight_notify(unsigned enabled)
 {
-    L_W(0x2380768)=enabled;
-    native_backlight_set(L_B(0x2380768));
-    native_gui_SendMessage(L_W(0x2380668),0x839,0,0);
+    PWR_LIGHT.backlight.word=enabled;
+    native_backlight_set(PWR_LIGHT.backlight.low);
+    native_gui_SendMessage(PWR_WINDOW,STATUS_REDRAW_BACKLIGHT,0,0);
 }

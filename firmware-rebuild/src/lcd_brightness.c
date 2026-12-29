@@ -5,6 +5,7 @@
  * Port 00300f42 and mask80 were observed before the first native IO access.
  * Timing in cycles and physical LCD electrical behavior remain unverified.
  */
+#include "native_board_registers.h"
 #include "native_lcd_brightness.h"
 #undef FN
 #define FN(n) __attribute__((used,noinline,section(".c_" #n)))
@@ -17,7 +18,7 @@ void native_lcd_BrightnessDelay(unsigned units)
 FN(native_lcd_WriteBrightnessByte)
 void native_lcd_WriteBrightnessByte(unsigned value)
 {
-    volatile unsigned char *port=(volatile unsigned char *)0x300f42u;
+    volatile unsigned char *port=&BBK_LCD_GATE.brightness;
     *port=(unsigned char)(*port&~4u);
     *port=(unsigned char)(*port&~2u);
     native_lcd_BrightnessDelay(50);

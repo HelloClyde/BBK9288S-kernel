@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 - exact resource permission/countdown policy. */
+#include "native_boot_io.h"
+#include "native_settings_record.h"
 #include "resource_manager_abi.h"
 RM_FN(native_user_CopyLoginInfo)
 void native_user_CopyLoginInfo(resource_login_info *destination)
@@ -12,10 +14,10 @@ unsigned char native_resource_HasPermission(void)
 }
 RM_FN(native_resource_ResetAutoPowerCountdown)
 void native_resource_ResetAutoPowerCountdown(void)
-{RM_B(0x2380003)=RM_B(0x22f8569);RM_B(0x2380004)=0;}
+{RM_B(BBK_IO_BOARD_INTERVAL2)=native_settings_Record.auto_power;RM_B(BBK_IO_BOARD_EVENT4)=0;}
 RM_FN(native_resource_ResetBacklightCountdown)
 void native_resource_ResetBacklightCountdown(void)
-{RM_B(0x2380007)=RM_B(0x22f8554);RM_B(0x2380008)=0;}
+{RM_B(BBK_IO_BOARD_INTERVAL6)=native_settings_Record.backlight;RM_B(BBK_IO_BOARD_EVENT8)=0;}
 RM_FN(native_resource_SetStandbyEnabled)
 void native_resource_SetStandbyEnabled(unsigned char mode)
-{RM_B(0x2380009)=mode;RM_B(0x2380006)=0;RM_B(0x2380005)=RM_B(0x22f856a);}
+{RM_B(BBK_IO_BOARD_ALLOW_POWER)=mode;RM_B(BBK_IO_BOARD_EVENT6)=0;RM_B(BBK_IO_BOARD_INTERVAL4)=native_settings_Record.auto_backlight;}

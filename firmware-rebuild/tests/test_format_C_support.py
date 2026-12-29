@@ -14,15 +14,17 @@ class FormatSupportTests(unittest.TestCase):
   rows=ordinary_C_support(self.spec);self.assertEqual(rows[FORMAT['name']],FORMAT)
   self.assertNotIn(FORMAT['name'],{f['name']for f in self.spec['functions']})
   self.assertEqual(self.spec['functions'],before,'support-role validation must not add or mutate original entries')
-  self.assertEqual(set(rows),{'native_time_settings_API','native_rtc_read_calendar_words','native_format_sprintf_words'})
+  self.assertEqual(set(rows),{'native_time_settings_API','native_rtc_read_calendar_words','native_format_sprintf_words','native_usb_BlockReadCAdapter','native_usb_BlockWriteCAdapter'})
  def test_only_named_variadic_role_can_target_shared_core(self):
   targets=ordinary_C_support_targets(self.spec)
   self.assertEqual(targets[FORMAT['name']],{FORMAT_CORE})
   self.assertEqual(targets['native_time_settings_API'],{'native_time_settings'})
   self.assertEqual(targets['native_rtc_read_calendar_words'],{'native_rtc_GetCurrDateTime'})
+  self.assertEqual(targets['native_usb_BlockReadCAdapter'],{'native_fs_block_read'})
+  self.assertEqual(targets['native_usb_BlockWriteCAdapter'],{'native_fs_block_write'})
  def test_wrong_role_schema_or_duplicate_is_rejected(self):
   for mutate in [lambda r:r.update(role='slot_specific_API_adapter'),lambda r:r.update(owner=FORMAT_CORE),lambda r:r.update(source='runtime_format_float.c'),lambda r:r.update(allow_any_target=True)]:
-   p=copy.deepcopy(self.spec);mutate(p['C_support'][-1])
+   p=copy.deepcopy(self.spec);mutate(next(r for r in p['C_support']if r['name']==FORMAT['name']))
    with self.assertRaises(ValueError):ordinary_C_support(p)
   p=copy.deepcopy(self.spec);p['C_support'].append(dict(FORMAT))
   with self.assertRaises(ValueError):ordinary_C_support(p)
@@ -41,14 +43,16 @@ class FormatSupportTests(unittest.TestCase):
   rows=original_provider_symbols(self.spec)
   self.assertEqual(rows[FORMAT['name']],0x20962b4);self.assertNotEqual(rows[FORMAT['name']],rows[FORMAT_CORE])
   aliases=expand_provider_aliases(self.spec,rows)
-  self.assertEqual(aliases['settings_backend_sprintf'],0x20962b4)
-  self.assertEqual(aliases['time_backend_format'],0x20962b4)
+  for name in ('settings_backend_sprintf','time_backend_format','resource_backend_format'):self.assertNotIn(name,aliases)
+  self.assertEqual(aliases[FORMAT['owner']],0x20962b4)
+  self.assertEqual(aliases[FORMAT['name']],0x20962b4)
  def test_actual_C_helpers_and_aliases_keep_distinct_addresses(self):
   rows=original_provider_symbols(self.spec);rows[FORMAT['name']]=0x23ee000;rows[FORMAT['owner']]=0x23bd000;rows[FORMAT_CORE]=0x23bd100
   result=expand_provider_aliases(self.spec,rows)
-  self.assertEqual(result['settings_backend_sprintf'],0x23ee000)
-  self.assertEqual(result['time_backend_format'],0x23bd000)
-  self.assertEqual(result['resource_backend_format'],0x23bd000)
+  for name in ('settings_backend_sprintf','time_backend_format','resource_backend_format'):self.assertNotIn(name,result)
+  self.assertEqual(result[FORMAT['name']],0x23ee000)
+  self.assertEqual(result[FORMAT['owner']],0x23bd000)
+  self.assertEqual(result[FORMAT_CORE],0x23bd100)
  def actual_types(self,helper='unsigned a,unsigned b,...',primary='char *a,const char *b,...',core='unsigned m,void *d,const char *f,const unsigned *p',body=None,attribute=''):
   source='int native_format_core('+core+'){return 0;}\n'
   source+='int native_runtime_sprintf('+primary+'){return native_format_core(0,0,0,0);}\n'
@@ -56,9 +60,14 @@ class FormatSupportTests(unittest.TestCase):
   with tempfile.TemporaryDirectory(prefix='C1035-actual-helper-types-')as folder:
    p=Path(folder);file=p/'runtime_format.c';file.write_text(source);cache=p/'ast';cache.mkdir()
    row=parse_one(file,cache,False);defs={d['name']:d for d in row['declarations']if d['definition']}
-   return validate_ordinary_C_support_C_types(self.spec,defs,[row])
+   usb=parse_one(ROOT/'firmware-rebuild/src/fs_block_dispatch.c',cache,False)
+   defs.update({d['name']:d for d in usb['declarations']if d['definition']})
+   return validate_ordinary_C_support_C_types(self.spec,defs,[row,usb])
  def test_actual_compiler_accepts_distinct_expected_types(self):
-  result=self.actual_types();self.assertEqual(len(result),3)
+  result=self.actual_types()
+  self.assertEqual(len(result),7)
+  self.assertEqual({r['name']for r in result},{FORMAT['name'],FORMAT['owner'],FORMAT_CORE,
+     'native_usb_BlockReadCAdapter','native_fs_block_read','native_usb_BlockWriteCAdapter','native_fs_block_write'})
  def test_actual_compiler_rejects_equal_width_wrong_types(self):
   for kw in [{'helper':'char *a,const char *b,...'},{'helper':'unsigned a,...'},{'primary':'unsigned a,unsigned b,...'},{'core':'unsigned m,unsigned d,const char *f,const unsigned *p'}]:
    with self.assertRaises(ValueError):self.actual_types(**kw)

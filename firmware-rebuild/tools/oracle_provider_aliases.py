@@ -17,6 +17,14 @@ def selected_C_provider_symbols(spec,mapping):
 def original_provider_symbols(spec):
     from typed_api_adapters import ordinary_C_support
     result={f['name']:int(f['start'],16)for f in spec['functions']}
+    import iram_idle as idle
+    if idle.active(spec):result[idle.NAME]=idle.VMA
+    import iram_speech as speech
+    if speech.active(spec):result.update({n:v[0]for n,v in speech.REGIONS.items()})
+    import iram_power as power
+    if power.active(spec):
+        result[power.NAME]=power.VMA
+        result.update({n:v[0]for n,v in power.wake.REGIONS.items()})
     for name,row in ordinary_C_support(spec).items():result[name]=result[row['owner']]
     return result
 
