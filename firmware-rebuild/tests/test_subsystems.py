@@ -3,6 +3,7 @@ from pathlib import Path
 import copy,gzip,json,re,struct,sys,unittest
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
+import source_tree
 from native_flow import Image,encoded_branch,displacement
 from rebuild_subsystems import validate_spec,build
 import config
@@ -99,9 +100,9 @@ class NativeSubsystemTests(unittest.TestCase):
         self.assertEqual(report['new_hooks'],0);self.assertEqual(report['new_extension_bytes'],0)
 
     def test_declared_ABI_functions_have_real_linked_bindings(self):
-        header=(ROOT/'firmware-rebuild/src/native_subsystems.h').read_text()
+        header=(source_tree.sources(ROOT/'firmware-rebuild/src').file('native_subsystems.h')).read_text()
         self.assertIn('#include "native_fs_format_contract.h"',header)
-        header+='\n'+(ROOT/'firmware-rebuild/src/native_fs_format_contract.h').read_text()
+        header+='\n'+(source_tree.sources(ROOT/'firmware-rebuild/src').file('native_fs_format_contract.h')).read_text()
         self.assertIn('int native_fs_format(',header)
         names=re.findall(r'\b(native_(?:gui|ros|fs)_\w+)\s*\(',header)
         linked=json.loads((self.out/'kernel-9288s-subsystems-rebuilt.json').read_text())['symbols']

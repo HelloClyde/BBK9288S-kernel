@@ -5,6 +5,7 @@ Synthetic window/DC objects; SendMessage is trapped only to compare wrapper
 arguments and controlled returns. Real message dispatch is tested separately
 on the full GUI. No NAND or physical device is opened by this tool.
 """
+import source_tree
 from pathlib import Path
 import argparse,collections,gzip,hashlib,importlib,json,random,struct,subprocess,sys
 from test_c_recovery import Guest,STACK,STOP,ROOT,config
@@ -282,9 +283,9 @@ def main():
     additional_GUI_batches(None,None,None,spec,only=set(a.only_function or[]),preflight_only=True)
     def inputs():
         return {'kernel':sha(a.kernel),'profile':sha(profile),
-            'sources':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({f['source']for f in spec['functions']})},
-            'headers':{p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').glob('*.h'))},
-            'data_sources':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in all_C_data_sources(spec)}}
+            'sources':{n:sha(source_tree.sources(ROOT/'firmware-rebuild/src').file(n))for n in sorted({f['source']for f in spec['functions']})},
+            'headers':{p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').rglob('*.h'))},
+            'data_sources':{n:sha(source_tree.sources(ROOT/'firmware-rebuild/src').file(n))for n in all_C_data_sources(spec)}}
     initial_inputs=inputs()
     new=validate_candidate(a.kernel,spec,initial_inputs)['symbols']
     # Re-run the established four-function suite against this exact image.

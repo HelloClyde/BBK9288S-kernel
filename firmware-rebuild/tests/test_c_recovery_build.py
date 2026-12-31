@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib,json,re,subprocess,sys,unittest
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
+import source_tree
 from rebuild_subsystems import build
 from link_c_module import build as link_probe
 import config
@@ -41,7 +42,7 @@ class DirectCRecoveryTests(unittest.TestCase):
 
     def test_sources_are_current_and_legacy_API_records_remain_identical(self):
         for name,expected in self.report['C_sources_sha256'].items():
-            self.assertEqual(hashlib.sha256((ROOT/'firmware-rebuild/src'/name).read_bytes()).hexdigest(),expected)
+            self.assertEqual(hashlib.sha256((source_tree.sources(ROOT/'firmware-rebuild/src').file(name)).read_bytes()).hexdigest(),expected)
         for address,size in [(0x20002ac,0xb60-0x2ac),(0x21e75e0,19*344)]:
             at=address-0x2000000+64;self.assertEqual(self.binary[at:at+size],self.source[at:at+size])
         self.assertFalse(self.report['byte_identical'])

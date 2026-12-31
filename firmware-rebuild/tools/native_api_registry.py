@@ -3,6 +3,7 @@
 The registry's erased function-pointer storage type is NEVER a call contract.
 Unrecovered native assembly entries remain explicitly reported boundaries.
 """
+from legacy_sources import flat_sources
 from pathlib import Path
 import multiprocessing, sys
 from itertools import repeat
@@ -134,7 +135,7 @@ def verify_native_declarations(actual,expected):
 
 def generate(api_spec,out,profile=None,source_root=None):
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
-    source_root=Path(source_root or ROOT/'firmware-rebuild/src').resolve()
+    source_root=Path(source_root or flat_sources(ROOT/'firmware-rebuild/src')).resolve()
     rows=[];definitions={};declarations={};records={};by_address={};public={};type_rows=[];public_aliases={};record_by_tu={}
     if profile is not None:
         if profile['source_sha256']!=api_spec['source_sha256']:raise ValueError('API/profile original source hashes differ')
@@ -267,7 +268,7 @@ def generate_for_profile(api_spec,out,profile,default_source_root):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--api-profile',type=Path,default=ROOT/'firmware-rebuild/profiles/subsystems-9288s.json')
-    p.add_argument('--c-profile',type=Path);p.add_argument('--source-root',type=Path,default=ROOT/'firmware-rebuild/src')
+    p.add_argument('--c-profile',type=Path);p.add_argument('--source-root',type=Path,default=flat_sources(ROOT/'firmware-rebuild/src'))
     p.add_argument('--out',type=Path,required=True);a=p.parse_args()
     api=json.loads(a.api_profile.read_text(encoding='utf-8'));profile=json.loads(a.c_profile.read_text())if a.c_profile else None
     result=generate(api,a.out,profile,a.source_root)

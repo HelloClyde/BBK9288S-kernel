@@ -1,4 +1,5 @@
 """Genuine SDK PFUN and main-window callback types; no same-width substitutes."""
+import source_tree
 from pathlib import Path
 import argparse,ast,hashlib,json,os,subprocess,sys
 F=Path(__file__).resolve().parents[1];R=F.parent
@@ -13,12 +14,12 @@ checks+='_Static_assert(__builtin_types_compatible_p(__typeof__(&native_dictiona
 checks+='_Static_assert(sizeof(native_gui_main_create)==sizeof(T_GUI_MainWinCreate) && __builtin_offsetof(native_gui_main_create,callback)==__builtin_offsetof(T_GUI_MainWinCreate,MainWindowProc),"genuine create52/callback24 layout");\n'
 checks+='_Static_assert(sizeof(native_app_record)==sizeof(AppEntry) && __builtin_offsetof(native_app_record,entry)==__builtin_offsetof(AppEntry,pfun),"genuine AppEntry344/PFUN4 layout");\n'
 header=O/'genuine-SDK.h';header.write_text(prefix+checks,encoding='utf-8')
-base=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(F/'src')]
+base=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path',*source_tree.sources(F/'src').includes]
 objects=[]
 for name in('dictionary_application','dictionary_search_application'):
     outputs=[]
     for label,extra in [('private',[]),('genuine-SDK',['-I',os.environ['BBK9288S_SDK_INCLUDE'],'-include',str(header)])]:
-        obj=O/(name+'-'+label+'.o');p=subprocess.run(base+extra+['-c',str(F/'src'/(name+'.c')),'-o',str(obj)],capture_output=True)
+        obj=O/(name+'-'+label+'.o');p=subprocess.run(base+extra+['-c',str(source_tree.sources(F/'src').file(name+'.c')),'-o',str(obj)],capture_output=True)
         (O/(obj.stem+'.log')).write_bytes(p.stdout+p.stderr);assert p.returncode==0,p.stderr.decode(errors='replace');outputs.append(obj.read_bytes())
     product=(F/'build/system-linked/C'/(name+'.o')).read_bytes();assert outputs[0]==outputs[1]==product
     objects.append(dict(source=name+'.c',private_genuine_SDK_product_identical=True,sha256=hashlib.sha256(product).hexdigest()))

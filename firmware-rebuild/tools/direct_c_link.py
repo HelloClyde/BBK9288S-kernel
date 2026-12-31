@@ -4,6 +4,7 @@ A separate vendor object for the exact layout is mandatory. It is obtained
 from a validated compatibility build and kept out of the source archive.
 Only emit a guest image when every byte matches the accepted reduced link.
 """
+from legacy_sources import flat_sources
 import argparse
 import json
 import struct
@@ -67,7 +68,7 @@ def prepare_objects(out,plan,image,spec,address):
     aliases={k:roots[v] for k,v in names.items() if v in roots}
     segments=regions(plan,profile)
     layout='\n'.join(subsystem_layout(profile,api,body,segments))+'\n'
-    src=FW/'src'
+    src=flat_sources(FW/'src')
     code=out/'opcode-check'
     code.mkdir(exist_ok=True)
     op=qualify(config.QEMU,config.SOURCE,TC,code)

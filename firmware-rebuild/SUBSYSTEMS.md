@@ -20,7 +20,7 @@
 - `profiles/subsystems-9288s.json` 固定模块入口、FS/GUI/ROS 表项、全局状态地址和来源。输入哈希、表偏移、表中原值及符号对应关系必须通过校验。
 - `tools/native_flow.py` 恢复分支、延迟槽、局部常量间接调用，并识别带上界检查的 GNU33 跳转表。存入内存的代码地址只标作“候选回调”；动态调用和无法解析的边明确记录。
 - `tools/rebuild_subsystems.py` 生成并实际编译六模块、共享／未分类区、557 项 C API 表和 19 条 C 程序记录，再生成 ELF、机体、KNL 长度与校验。
-- `src/native_subsystems.h` 提供部分有类型的调用声明，以及消息、窗口前缀、任务槽、CBW/CSW 等结构。使用 C33 编译器检查大小与字段偏移。`opaque` 字段仍不透明；前缀类型不能用作完整对象分配。
+- `src/kernel/abi/native_subsystems.h` 提供部分有类型的调用声明，以及消息、窗口前缀、任务槽、CBW/CSW 等结构。使用 C33 编译器检查大小与字段偏移。`opaque` 字段仍不透明；前缀类型不能用作完整对象分配。
 - `flow_macros.inc` 对已识别分支用符号表达式重新编码，保留原厂 EXT 未使用位。不能直接把所有长调用换成 LLVM 默认拼写；第一阶段已经记录过编码差异。
 
 **GUI SDK 与这版 ROM 的表布局并不完全一致。** 未核实的 GUI 表项保留 `unknown_slot_XXX` 名称，5 个空槽继续为零。FS 30 项和 ROS 57 项保留各自布局；SDK 名字不作为 GUI 偏移的替代证据。

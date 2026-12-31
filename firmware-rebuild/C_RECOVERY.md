@@ -4,10 +4,10 @@
 
 | 原生函数 | 原入口 | 原地址区间大小 | C 源码 |
 | --- | --- | --- | --- |
-| 背光写入 `native_backlight_set` | `02008428` | 34 字节 | `src/backlight.c` |
-| 背光读取 `native_backlight_get` | `0200844a` | 16 字节 | `src/backlight.c` |
-| USB 报文解码 `native_usb_decode_cbw` | `020857ec` | 228 字节 | `src/usb_protocol.c` |
-| USB 磁盘数量查询 `native_usb_get_max_lun` | `02086c20` | 172 字节 | `src/usb_protocol.c` |
+| 背光写入 `native_backlight_set` | `02008428` | 34 字节 | `src/drivers/display/backlight.c` |
+| 背光读取 `native_backlight_get` | `0200844a` | 16 字节 | `src/drivers/display/backlight.c` |
+| USB 报文解码 `native_usb_decode_cbw` | `020857ec` | 228 字节 | `src/drivers/usb/usb_protocol.c` |
+| USB 磁盘数量查询 `native_usb_get_max_lun` | `02086c20` | 172 字节 | `src/drivers/usb/usb_protocol.c` |
 
 这四个函数的代码／全局状态通过 ELF 符号连接。源文件不写硬编码寄存器地址；具体 9288S 地址放在 `profiles/c-recovery-9288s.json`，由链接器绑定。函数本体用 C33 编译器 `-Oz` 编译，链接器检查入口和容量，短于原区间的尾部留空。若超过容量、覆盖另一个入口或存在来自外部的已识别内部跳转，构建会拒绝。本阶段不移动其余原生代码。
 

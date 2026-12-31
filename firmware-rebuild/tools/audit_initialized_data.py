@@ -1,4 +1,5 @@
 """Original/C word-copy CFG and actual private/SDK consumer type probes."""
+import source_tree
 from pathlib import Path
 import argparse,gzip,hashlib,json,os,subprocess
 from test_c_recovery import ROOT,config
@@ -47,7 +48,7 @@ def audit(out):
         source=out/(name+'.c');obj=out/(name+'.o')
         source.write_bytes((prefix+'_Static_assert('+condition+',"initialized-data producer / SDK consumer ABI");\n').encode())
         command=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-Werror',
-            '-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),'-I',str(F/'src'),'-c',str(source),'-o',str(obj)]
+            '-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),*source_tree.sources(F/'src').includes,'-c',str(source),'-o',str(obj)]
         run=subprocess.run(command,capture_output=True,text=True)
         (out/(name+'.log')).write_bytes((run.stdout+run.stderr).encode())
         assert (run.returncode==0)==(name=='positive'),(name,run.stderr)

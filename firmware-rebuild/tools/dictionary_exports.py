@@ -6,13 +6,13 @@ copies against the same source catalog used for the factory replay.
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from source_tree import sources
 import struct
 import subprocess
 from elftools.elf.elffile import ELFFile
 import typed_dictionary_api as original
 
-SRC = Path(__file__).resolve().parents[1]/'src'
-HEADER = SRC/'native_bda_dictionary.h'
+HEADER = sources().file('native_bda_dictionary.h')
 DIRECTORY = 0x2000214
 TABLES = ((original.PRIMARY, 'native_prefix_dictionary_words', '.native_prefix_tail'),
           (original.MIRROR, 'native_dictionary_mirror', '.native_rodata_tail_before_fs_geometry'))
@@ -40,7 +40,7 @@ def inventory(spec):
     return data['entries']
 
 
-def compile_check(spec, compiler, jobs):
+def compile_check(spec, compiler, jobs, *, includes=None):
     rows = inventory(spec)
     declarations = ['#include "native_bda_dictionary.h"']
     for row in rows:
@@ -55,12 +55,11 @@ def compile_check(spec, compiler, jobs):
             f'_Static_assert(__builtin_types_compatible_p(__typeof__(((struct dictionary_api *)0)->{member}), {prototype}), "{member}");',
             f'_Static_assert(offsetof(struct dictionary_api, {member}) == {4 * row["index"]}, "{member}");'])
     flags = [compiler, '--target=s1c33-none-elf', '-ffreestanding', '-fno-builtin',
-             '-Werror', '-I', SRC, '-fsyntax-only']
+             '-Werror', *(includes or sources().includes), '-fsyntax-only']
     subprocess.run([*flags, '-x', 'c', '-'], input='\n'.join(declarations)+'\n',
                    text=True, check=True)
     def check(source):
-        file = SRC/source
-        need(file.resolve(strict=True).parent == SRC, 'source path')
+        file = sources().file(source)
         subprocess.run([*flags, '-include', HEADER, file], check=True)
     units = sorted({r['source'] for r in rows})
     with ThreadPoolExecutor(max_workers=jobs) as workers:

@@ -1,6 +1,6 @@
 # GUI 消息分派与队列恢复记录
 
-源码为 `src/gui_dispatch.c`、`src/gui_get_message.c` 和 `src/gui_block_pool.c`，布局前缀为 `src/native_gui_queue.h` 与 `src/native_gui_objects.h`。这些是部分已核实结构，不能用作完整窗口／队列的分配大小。
+源码为 `src/gui/events/gui_dispatch.c`、`src/gui/events/gui_get_message.c` 和 `src/gui/core/gui_block_pool.c`，布局前缀为 `src/gui/events/native_gui_queue.h` 与 `src/gui/core/native_gui_objects.h`。这些是部分已核实结构，不能用作完整窗口／队列的分配大小。
 
 | 入口 | 原地址 | 已恢复语义 |
 | --- | --- | --- |

@@ -1,3 +1,4 @@
+import source_tree
 from pathlib import Path
 import hashlib,json,subprocess,sys,os
 R=Path(__file__).resolve().parents[2];F=R/'firmware-rebuild'
@@ -32,7 +33,7 @@ conditions=[('positive',''),
  ('wrong-BOOL','_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_DrawHVDotLine),void(*)(int,int,int,int,int)),"signed BOOL rejected");'),
  ('wrong-arity','_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_DrawHVDotLine),void(*)(int,int,int,int)),"missing stack argument rejected");'),
  ('wrong-message','_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_multiedit_Proc),int(*)(int,unsigned,unsigned,unsigned)),"unsigned callback message rejected");')]
-cc=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(Path(os.environ['BBK9288S_SDK_INCLUDE'])),'-I',str(F/'src')]
+cc=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(Path(os.environ['BBK9288S_SDK_INCLUDE'])),*source_tree.sources(F/'src').includes]
 rows=[]
 for name,extra in conditions:
     p=out/(name+'.c');p.write_text(prefix+checks+extra,encoding='utf8')
@@ -43,7 +44,7 @@ for name,extra in conditions:
     rows.append({'probe':name,'exit':run.returncode,'expected_rejection':name!='positive'})
 forced=out/'actual-SDK.h';forced.write_text(prefix+checks,encoding='utf8');objects=[]
 for name in ('gui_multiedit_metrics.c','gui_multiedit_lines.c','gui_edit_support.c','gui_multiedit_viewport.c','gui_multiedit_text.c','gui_multiedit_paint.c','gui_multiedit_navigation.c','gui_packed_operations.c','gui_multiedit_gdi.c','gui_multiedit_proc.c'):
-    obj=out/Path(name).with_suffix('.o');run=subprocess.run(cc+['-include',str(forced),'-c',str(F/'src'/name),'-o',str(obj)],capture_output=True)
+    obj=out/Path(name).with_suffix('.o');run=subprocess.run(cc+['-include',str(forced),'-c',str(source_tree.sources(F/'src').file(name)),'-o',str(obj)],capture_output=True)
     (out/(name+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,(name,run.stderr)
     assert obj.read_bytes()==(F/'build/system-linked/C'/obj.name).read_bytes(),name
     objects.append({'TU':name,'forced_actual_SDK_object_sha256':hashlib.sha256(obj.read_bytes()).hexdigest(),'production_object_byte_equal':True})

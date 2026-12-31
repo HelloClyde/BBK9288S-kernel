@@ -1,4 +1,5 @@
 """Genuine pinned Audio.h contract and forced production-object comparison."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,subprocess,sys
 R=Path(__file__).resolve().parents[2];F=R/'firmware-rebuild'
@@ -6,8 +7,8 @@ sys.path.insert(0,str(R/'firmware-rebuild/tools'));import config
 O=F/'build/audio-volume-SDK';O.mkdir(exist_ok=False)
 prefix='#include "sysCOMM.h"\n#include "Audio.h"\n'
 header=O/'SDK.h';header.write_text(prefix)
-args=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],'-I',str(F/'src')]
-obj=O/'audio_volume.o';r=subprocess.run(args+['-include',str(header),'-c',str(F/'src/audio_volume.c'),'-o',str(obj)],capture_output=True);(O/'production.log').write_bytes(r.stdout+r.stderr);assert r.returncode==0,r.stderr.decode(errors='replace')
+args=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],*source_tree.sources(F/'src').includes]
+obj=O/'audio_volume.o';r=subprocess.run(args+['-include',str(header),'-c',str(source_tree.sources(F/'src').file('audio_volume.c')),'-o',str(obj)],capture_output=True);(O/'production.log').write_bytes(r.stdout+r.stderr);assert r.returncode==0,r.stderr.decode(errors='replace')
 assert obj.read_bytes()==(F/'build/system-linked/C/audio_volume.o').read_bytes()
 source=O/'contract.c';source.write_text(prefix+'#include "native_audio_volume.h"\n_Static_assert(__builtin_types_compatible_p(__typeof__(&native_audio_DriverSetVolume),__typeof__(&AudioDriverSetVolume)),"actual Audio.h SetVolume contract");\n')
 r=subprocess.run(args+['-fsyntax-only',str(source)],capture_output=True);(O/'contract.log').write_bytes(r.stdout+r.stderr);assert r.returncode==0,r.stderr.decode(errors='replace')

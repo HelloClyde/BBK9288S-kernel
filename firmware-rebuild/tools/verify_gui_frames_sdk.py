@@ -1,4 +1,5 @@
 """Actual SDK frame/outline/callback contracts, wrong-type probes and real objects."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,re,subprocess,sys,tempfile
 F=Path(__file__).resolve().parents[1];sys.path.insert(0,str(F.parent/'firmware-rebuild/tools'));import config
@@ -7,7 +8,7 @@ prefix='#include <stddef.h>\n#define DL_DOWN\n#include "sysCOMM.h"\n#include "ro
 names=['Draw3DUpFrame','Draw3DDownFrame','Draw3DUpThinFrame','Draw3DDownThinFrame','Draw3DBorder','Draw3DControlFrame','DrawFlatControlFrameEx','MoveTo','LineTo','Rectangle'];checks=''
 for name in names:checks+='_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_'+name+'),__typeof__(((T_GUI_RelocationTable*)0)->'+name+')),"SDK '+name+'");\n'
 checks+='_Static_assert(__builtin_offsetof(T_GAL_Output,BitsPerPixel)==32,"BitsPerPixel exact field32");\n_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_gal_BitsPerPixel),__typeof__(((T_GAL_Output*)0)->BitsPerPixel)),"exact SDK BitsPerPixel pointer signature");\n'
-cc=str(config.TOOLCHAIN/'clang.exe');base=[cc,'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-H','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(S),'-I',str(F/'src')]
+cc=str(config.TOOLCHAIN/'clang.exe');base=[cc,'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-H','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(S),*source_tree.sources(F/'src').includes]
 env=dict(os.environ)
 for key in ['CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','OBJC_INCLUDE_PATH','CLANG_RESOURCE_DIR']:env.pop(key,None)
 negative=[('unsigned-HDC','void(*Wrong)(unsigned,int,int,int,int,int)','T_GUI_RelocationTable','Draw3DUpFrame'),('signed-Control-BOOL','void(*Wrong)(int,int,int,int,int,int,int)','T_GUI_RelocationTable','Draw3DControlFrame'),('unsigned-Flat-direction','void(*Wrong)(int,int,int,int,int,int,int,unsigned)','T_GUI_RelocationTable','DrawFlatControlFrameEx'),('wrong-Line-return','int(*Wrong)(int,int,int)','T_GUI_RelocationTable','LineTo'),('integer-GC-address','int(*Wrong)(unsigned)','T_GAL_Output','BitsPerPixel'),('unsigned-BPP-return','unsigned(*Wrong)(T_GAL_pGC)','T_GAL_Output','BitsPerPixel')]
@@ -69,7 +70,7 @@ names=('gui_gdi_outlines','gui_frames','gui_dc_lifecycle','gui_window_input_scro
        'system_settings_main','settings_options')
 for name in names:
     forced=settings_header if name in ('system_settings_main','settings_options') else frames_header
-    p=F/'src'/(name+'.c');obj=O/(name+'.o');cmd=base+['-include',str(forced),'-c',str(p),'-o',str(obj)];run=subprocess.run(cmd,capture_output=True,env=env);(O/(name+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,(name,run.stderr)
+    p=source_tree.sources(F/'src').file(name+'.c');obj=O/(name+'.o');cmd=base+['-include',str(forced),'-c',str(p),'-o',str(obj)];run=subprocess.run(cmd,capture_output=True,env=env);(O/(name+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,(name,run.stderr)
     ordinary=F/'build/system-linked/C'/(name+'.o');assert obj.read_bytes()==ordinary.read_bytes(),name+' SDK types changed actual linked object'
     objects.append({'source':str(p),'source_SHA256':sha(p),'object_SHA256':sha(obj),'actual_SDK_object_byte_equal':True,'command':cmd})
 cmd=base+['-H','-fsyntax-only',str(O/'positive.c')];run=subprocess.run(cmd,capture_output=True,env=env);assert run.returncode==0;trace=run.stderr.decode('utf8');(O/'actual-include-trace.log').write_bytes(run.stdout+run.stderr);headers=[];sdk=set();compiler=set()

@@ -2,6 +2,7 @@
 from pathlib import Path
 import copy,json,sys,tempfile,unittest
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
+from legacy_sources import flat_sources
 from typed_C_support import FORMAT,FORMAT_CORE,ordinary_C_support,ordinary_C_support_targets,validate_ordinary_C_support_C_types
 from oracle_provider_aliases import original_provider_symbols,expand_provider_aliases,selected_C_provider_symbols
 from c_type_introspection import parse_one,compiler_va_intrinsic
@@ -60,7 +61,7 @@ class FormatSupportTests(unittest.TestCase):
   with tempfile.TemporaryDirectory(prefix='C1035-actual-helper-types-')as folder:
    p=Path(folder);file=p/'runtime_format.c';file.write_text(source);cache=p/'ast';cache.mkdir()
    row=parse_one(file,cache,False);defs={d['name']:d for d in row['declarations']if d['definition']}
-   usb=parse_one(ROOT/'firmware-rebuild/src/fs_block_dispatch.c',cache,False)
+   usb=parse_one(flat_sources(ROOT/'firmware-rebuild/src')/'fs_block_dispatch.c',cache,False)
    defs.update({d['name']:d for d in usb['declarations']if d['definition']})
    return validate_ordinary_C_support_C_types(self.spec,defs,[row,usb])
  def test_actual_compiler_accepts_distinct_expected_types(self):

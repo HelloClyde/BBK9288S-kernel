@@ -1,4 +1,5 @@
 """New GUI48 real own frames, never a complete GUI task stack bound."""
+import source_tree
 from pathlib import Path
 import gzip,hashlib,json,re,subprocess
 from test_c_recovery import config
@@ -9,7 +10,7 @@ F=Path(__file__).resolve().parents[1];B=F/'build/system-linked';O=F/'build/gui-l
 spec=json.loads((F/'profiles/system-c-recovery-9288s.json').read_text());selected=[f for f in spec['functions']if f['source']in SOURCE_NAMES];assert len(selected)==58
 usage={};objects=[]
 for source in SOURCE_NAMES:
- obj=O/(Path(source).stem+'.o');cmd=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-fstack-usage','-I',str(F/'src'),'-c',str(F/'src'/source),'-o',str(obj)]
+ obj=O/(Path(source).stem+'.o');cmd=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-fstack-usage',*source_tree.sources(F/'src').includes,'-c',str(source_tree.sources(F/'src').file(source)),'-o',str(obj)]
  subprocess.run(cmd,check=True);assert obj.read_bytes()==(B/'C'/obj.name).read_bytes(),source
  objects.append({'source':source,'object_sha256':hashlib.sha256(obj.read_bytes()).hexdigest(),'actual_linked_object_byte_equal':True})
  for line in obj.with_suffix('.su').read_text().splitlines():

@@ -1,4 +1,5 @@
 """Actual SDK _IsHalfHz slot/type and complete production-object identity."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,struct,subprocess,sys
 R=Path(__file__).resolve().parents[2];F=R/'firmware-rebuild'
@@ -23,8 +24,8 @@ prefix='''#define GUI_MENU_SUPPORT_USE_SDK_TYPES
 #include "basic_controls_abi.h"
 '''
 header=O/'SDK.h';header.write_text(prefix)
-args=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],'-I',str(F/'src')]
-obj=O/'gui_text_byte_boundary.o';r=subprocess.run(args+['-include',str(header),'-c',str(F/'src/gui_text_byte_boundary.c'),'-o',str(obj)],capture_output=True);(O/'production.log').write_bytes(r.stdout+r.stderr);assert r.returncode==0,r.stderr.decode(errors='replace')
+args=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],*source_tree.sources(F/'src').includes]
+obj=O/'gui_text_byte_boundary.o';r=subprocess.run(args+['-include',str(header),'-c',str(source_tree.sources(F/'src').file('gui_text_byte_boundary.c')),'-o',str(obj)],capture_output=True);(O/'production.log').write_bytes(r.stdout+r.stderr);assert r.returncode==0,r.stderr.decode(errors='replace')
 assert obj.read_bytes()==(F/'build/system-linked/C/gui_text_byte_boundary.o').read_bytes()
 p=O/'positive.c';p.write_text(prefix+'#include "native_gui_text_byte_boundary.h"\n_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_text_ByteBoundary),__typeof__(((T_GUI_RelocationTable*)0)->_IsHalfHz)),"actual SDK _IsHalfHz");\n_Static_assert(__builtin_offsetof(T_GUI_RelocationTable,_IsHalfHz)==0x6b0,"actual SDK slot");\n')
 r=subprocess.run(args+['-fsyntax-only',str(p)],capture_output=True);(O/'positive.log').write_bytes(r.stdout+r.stderr);assert r.returncode==0,r.stderr.decode(errors='replace')

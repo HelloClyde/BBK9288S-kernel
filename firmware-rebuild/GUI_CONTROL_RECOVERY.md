@@ -1,6 +1,6 @@
 # 控件公共生命周期恢复
 
-源码为 `src/gui_control.c`，布局为 `src/native_gui_control.h` 与 `src/native_gui_objects.h`。本批恢复公共控件对象的创建、销毁和相关查询，不代表按钮、列表框、编辑框等各类控件主过程已恢复为 C。
+源码为 `src/gui/controls/gui_control.c`，布局为 `src/gui/controls/native_gui_control.h` 与 `src/gui/core/native_gui_objects.h`。本批恢复公共控件对象的创建、销毁和相关查询，不代表按钮、列表框、编辑框等各类控件主过程已恢复为 C。
 
 | 原入口 | C 入口 | 原厂行为 |
 | --- | --- | --- |

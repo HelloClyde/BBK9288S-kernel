@@ -3,6 +3,7 @@ from pathlib import Path
 import copy, gzip, json, struct, sys, tempfile, unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'firmware-rebuild/tools'))
+from legacy_sources import flat_sources
 from link_c_module import config
 from native_flow import Image
 import typed_builtin_apps as builtin
@@ -85,13 +86,13 @@ class BuiltinAppTests(unittest.TestCase):
         spec = json.loads((ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json').read_text(encoding='utf-8'))
         slots = builtin.validated_builtin_slots(self.body, 0x2000000, spec, self.memory)
         result = builtin.verify_builtin_C_registry(self.body, 0x2000000, spec, slots,
-            ROOT/'firmware-rebuild/src', self.built, found, body)
+            flat_sources(ROOT/'firmware-rebuild/src'), self.built, found, body)
         self.assertEqual(result['records'], 19)
         self.assertEqual(result['recovered_C_entries'], len(slots))
         damaged = bytearray(body);damaged[0x21e8758-0x2000000+308] ^= 1
         with self.assertRaisesRegex(ValueError, 'non-PFUN record bytes'):
             builtin.verify_builtin_C_registry(self.body, 0x2000000, spec, slots,
-                ROOT/'firmware-rebuild/src', self.built, found, bytes(damaged))
+                flat_sources(ROOT/'firmware-rebuild/src'), self.built, found, bytes(damaged))
     def test_active_registry_alias_and_linked_field_cannot_keep_old_body(self):
         meta = json.loads((self.built/'kernel-system-C.json').read_text(encoding='utf-8'))
         found = {n: int(at, 16) for n, at in meta['symbols'].items()}
@@ -102,11 +103,11 @@ class BuiltinAppTests(unittest.TestCase):
         found['test_builtin_entry'] = 0x2396000
         with self.assertRaisesRegex(ValueError, 'symbol alias'):
             builtin.verify_builtin_C_registry(self.body, 0x2000000, spec, slots,
-                ROOT/'firmware-rebuild/src', self.built, found, body)
+                flat_sources(ROOT/'firmware-rebuild/src'), self.built, found, body)
         found['native_system_settings'] = found['test_builtin_entry']
         with self.assertRaisesRegex(ValueError, 'PFUN does not reach'):
             builtin.verify_builtin_C_registry(self.body, 0x2000000, spec, slots,
-                ROOT/'firmware-rebuild/src', self.built, found, body)
+                flat_sources(ROOT/'firmware-rebuild/src'), self.built, found, body)
 
 if __name__ == '__main__':
     unittest.main()

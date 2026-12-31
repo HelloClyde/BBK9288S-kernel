@@ -4,6 +4,7 @@ Caller creates and owns fresh original/main/moved guests and immutable C
 modules. Only physical medium block read/write is an explicit boundary.
 The input is a real application SDK OnIdle callback posting normal Enter.
 """
+import source_tree
 from contextlib import ExitStack
 from pathlib import Path
 import ast,collections,hashlib,json,os,struct,subprocess
@@ -72,7 +73,7 @@ __attribute__((used,noinline)) U install_time_commit_idle(void){
 }
 '''
     source=out/'idle.c';source.write_text(code,encoding='utf8');tc=config.TOOLCHAIN
-    subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(SDK),'-I',str(F/'src'),'-c',str(source),'-o',str(out/'idle.o')],check=True)
+    subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(SDK),*source_tree.sources(F/'src').includes,'-c',str(source),'-o',str(out/'idle.o')],check=True)
     script=out/'idle.ld';script.write_text('ENTRY(time_commit_idle) SECTIONS { . = 0x27c0000; .text : { *(.text*) *(.rodata*) } .other : { *(.data*) *(.bss*) } ASSERT(SIZEOF(.other)==0,"no fixture data") /DISCARD/ : {*(.comment*) *(.note*) *(.llvm_addrsig)}}\n'+'\n'.join(name+' = '+hex(n[name])+';'for name in('native_gui_GetActiveWindow','native_gui_PostMessage'))+'\n')
     elf=out/'idle.elf';binary=out/'idle.bin';subprocess.run([str(tc/'ld.lld.exe'),'--emit-relocs','-T',str(script),str(out/'idle.o'),'-o',str(elf)],check=True);repair(elf)
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary',str(elf),str(binary)],check=True)

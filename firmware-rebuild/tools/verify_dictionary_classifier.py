@@ -1,4 +1,5 @@
 """Classify-only provenance/type rejection gate. No VM is started by this tool."""
+from legacy_sources import flat_sources
 from pathlib import Path
 import argparse,copy,gzip,json,shutil,subprocess
 from typed_dictionary_classifier import (TABLE,CONSUMER,validated_classify_slots,
@@ -74,5 +75,5 @@ def main():
     with gzip.open(native/'opcode-map.json.gz','rt')as f:op=json.load(f)['entries']
     body=config.SOURCE.read_bytes()[64:];memory=Image(body,0x2000000,0x2000e54,0x2099016,op)
     spec=json.loads((F/'profiles/system-c-recovery-9288s.json').read_text())
-    print(json.dumps(verify_classify_contracts(spec,body,0x2000000,memory,F/'src',F/'build'/args.out,native),indent=2))
+    print(json.dumps(verify_classify_contracts(spec,body,0x2000000,memory,flat_sources(F/'src'),F/'build'/args.out,native),indent=2))
 if __name__=='__main__':main()

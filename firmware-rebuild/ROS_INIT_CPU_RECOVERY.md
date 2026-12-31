@@ -2,7 +2,7 @@
 
 Reference image: `.deps/inputs/9288s-kernel.bin`, SHA-256
 `767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`.
-This batch owns `src/ros_init_cpu.c` and `tools/test_ros_init_cpu.py`.
+This batch owns `src/kernel/ros/ros_init_cpu.c` and `tools/test_ros_init_cpu.py`.
 
 ## Code and data boundaries
 

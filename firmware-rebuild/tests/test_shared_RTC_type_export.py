@@ -3,6 +3,7 @@ from pathlib import Path
 import copy,importlib,json,subprocess,sys,tempfile,unittest
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
+import source_tree
 from link_c_module import config
 from native_api_registry import public_contracts
 from typed_C_support import ordinary_C_support,TIME,RTC,FORMAT,USB_READ,USB_WRITE
@@ -21,7 +22,7 @@ class SharedRTCTypes(unittest.TestCase):
               '_Static_assert(__builtin_types_compatible_p(__typeof__(&'+getter+'),void(*)(time_settings_rtc_time*,time_settings_rtc_date*)),"actual getter");\n'
               '#define FN(n) __attribute__((section(".another_" #n)))\n',encoding='utf8')
             p=subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Werror','-fsyntax-only',
-                '-I',str(self.FW/'src'),'-I',str(self.FW/'build/system-linked'),str(source)],capture_output=True,text=True)
+                *source_tree.sources(self.FW/'src').includes,'-I',str(self.FW/'build/system-linked'),str(source)],capture_output=True,text=True)
             self.assertEqual(p.returncode,0,p.stderr)
     def test_shared_type_header_path_and_duplicates_rejected(self):
         with tempfile.TemporaryDirectory(prefix='RTC-type-header-negative-')as folder:

@@ -1,6 +1,6 @@
 # ROS 事件标志与邮箱恢复
 
-`src/ros_flags_mailboxes.c` 恢复了九个原厂入口的 C 策略。固定输入为 `.deps/inputs/9288s-kernel.bin`，SHA-256 为 `767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`。边界与 EXT 立即数用 `native_flow.Image` 和 `build_system_c.immediate_value` 核对；反汇编记录在 `build/agent-flags/factory-disassembly.txt`。
+`src/kernel/ros/ros_flags_mailboxes.c` 恢复了九个原厂入口的 C 策略。固定输入为 `.deps/inputs/9288s-kernel.bin`，SHA-256 为 `767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`。边界与 EXT 立即数用 `native_flow.Image` 和 `build_system_c.immediate_value` 核对；反汇编记录在 `build/agent-flags/factory-disassembly.txt`。
 
 | 服务 | 起点 | 结束（不含） |
 | --- | --- | --- |

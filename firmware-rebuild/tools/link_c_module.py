@@ -3,6 +3,7 @@
 This is a relocation experiment, not part of the firmware or a device loader.
 The tested RAM address lies outside the original image and original heap.
 """
+from legacy_sources import flat_sources
 from pathlib import Path
 from llvm_response_link import run_linker
 import fixed_ram
@@ -140,7 +141,7 @@ def build(out,address=0x2700000,profile=None,image_link=False):
     if len(set(Path(f).stem.casefold() for f in files))!=len(files):
         raise ValueError('overlapping C object names')
     def compile_file(filename):
-        source=ROOT/'firmware-rebuild/src'/filename
+        source=flat_sources(ROOT/'firmware-rebuild/src')/filename
         obj=out/(source.stem+'.o')
         subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector',
             *idle.compile_options(source),'-I',str(source.parent),'-c',str(source),'-o',str(obj)],check=True)
@@ -149,42 +150,42 @@ def build(out,address=0x2700000,profile=None,image_link=False):
         objects.extend(pool.map(compile_file,files))
     if fixed_speech:
         if any(p.name==speech.tables.OBJECT for p in objects):raise ValueError('duplicate IRAM tables')
-        objects.append(speech.tables.compile_data(config.SOURCE,ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+        objects.append(speech.tables.compile_data(config.SOURCE,flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
         objects.sort(key=lambda p:p.name)
     window_data=window_probe.enabled(spec)
     if window_data:
         objects.append(window_probe.compile_object(config.SOURCE,
-            ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+            flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
     launcher_data=launcher_probe.enabled(spec)
     if launcher_data:
         objects.append(launcher_probe.compile_object(config.SOURCE,
-            ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+            flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
     dictionary_data=dictionary_probe.enabled(spec)
     if dictionary_data:
         objects.extend(dictionary_probe.compile_objects(
-            ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+            flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
     fixed_tables=dictionary_probe.layout() if dictionary_data else ''
     if launcher_data:fixed_tables=launcher_probe.layout()+fixed_tables
     if window_data:fixed_tables=window_probe.layout()+fixed_tables
     display_data=display_probe.enabled(spec)
     if display_data:
         objects.append(display_probe.compile_object(config.SOURCE,
-            ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+            flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
         fixed_tables=display_probe.layout()+fixed_tables
     media_data=media_probe.enabled(spec)
     if media_data:
         objects.extend(media_probe.compile_objects(config.SOURCE,
-            ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+            flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
         fixed_tables+=''.join(media_probe.layout(i)for i in range(4))
     nls_data=nls_probe.enabled(spec)
     if nls_data:
         objects.append(nls_probe.compile_object(
-            ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+            flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
         fixed_tables+=nls_probe.layout(nls_probe.TABLES[:7])
     geometry_data=geometry_probe.enabled(spec)
     if geometry_data:
         objects.append(geometry_probe.compile_object(
-            ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+            flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
         fixed_tables+=geometry_probe.layout()
     if media_data:fixed_tables+=media_probe.layout(4)
     if nls_data:fixed_tables+=nls_probe.layout(nls_probe.TABLES[7:])
@@ -192,14 +193,14 @@ def build(out,address=0x2700000,profile=None,image_link=False):
     usb_data=usb_probe.enabled(spec)
     if usb_data:
         objects.append(usb_probe.compile_object(config.SOURCE,
-            ROOT/'firmware-rebuild/src',out,config.TOOLCHAIN/'clang.exe'))
+            flat_sources(ROOT/'firmware-rebuild/src'),out,config.TOOLCHAIN/'clang.exe'))
         fixed_tables+=usb_probe.layout()
     registry_data=fixed_ram.active(spec)
     if registry_data:
         ros_roots.names(spec)
         directory=out/'ros'
         directory.mkdir(exist_ok=True)
-        objects.append(ros_roots.compile_data(ROOT/'firmware-rebuild/src',directory,config.TOOLCHAIN/'clang.exe'))
+        objects.append(ros_roots.compile_data(flat_sources(ROOT/'firmware-rebuild/src'),directory,config.TOOLCHAIN/'clang.exe'))
         fixed_tables+=ros_roots.probe_layout()
     lines=['ENTRY(native_usb_get_max_lun)','SECTIONS {',fixed_tables+fixed_ram.layout(spec),f' . = {address:#x};']
     reused=None
@@ -346,7 +347,7 @@ def build(out,address=0x2700000,profile=None,image_link=False):
     C_support={name:hex(found[name])for name in support}
     if not all(address<=int(at,16)<address+binary.stat().st_size for at in C_support.values()):
         raise ValueError('ordinary C helper outside linked module')
-    report={'result':'PASS','C_readonly_data_sources_sha256':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in readonly_sources},'C_support':C_support,'address':hex(address),'bytes':binary.stat().st_size,'symbols':entries,'C_bodies':bodies,'CPU_labels':labels,
+    report={'result':'PASS','C_readonly_data_sources_sha256':{n:sha(flat_sources(ROOT/'firmware-rebuild/src')/n)for n in readonly_sources},'C_support':C_support,'address':hex(address),'bytes':binary.stat().st_size,'symbols':entries,'C_bodies':bodies,'CPU_labels':labels,
         'sha256':sha(binary),'profile_sha256':sha(profile),'relative_calls_corrected':sum(r['changed']for r in relocations),
         'purpose':'linked image C code'if image_link else'isolated QEMU relocation experiment only; not in firmware image'}
     if nls_data:report['filename_tables']=nls_proof

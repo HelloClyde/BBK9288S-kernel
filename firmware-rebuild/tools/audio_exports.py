@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
+from source_tree import sources
 import re
 import struct
 import subprocess
@@ -18,7 +19,7 @@ FW = Path(__file__).resolve().parents[1]
 ROOT, TABLE = 0x200020c, 0x2000234
 ROOT_NAME = 'native_prefix_audio_root'
 TABLE_NAME = 'native_prefix_audio_words'
-CONTRACT = FW/'src/native_bda_audio.h'
+CONTRACT = sources().file('native_bda_audio.h')
 CATALOG = 'f07691c07f9c9872a00c14b2abd59340e500a9d171f4c130e7f88a1469224e17'
 
 
@@ -62,16 +63,15 @@ def probe(slots):
     return '\n'.join(lines)+'\n'
 
 
-def compile_check(spec, compiler, jobs):
+def compile_check(spec, compiler, jobs, *, includes=None):
     slots, owners = inventory(spec)
-    src = FW/'src'
+    tree = sources()
     units = sorted({owners[r['provider']]['source'] for r in slots})
     args = [compiler,'--target=s1c33-none-elf','-ffreestanding','-fno-builtin',
-            '-fsyntax-only','-Werror','-Werror=strict-prototypes','-I',src]
+            '-fsyntax-only','-Werror','-Werror=strict-prototypes',*(includes or tree.includes)]
     subprocess.run([*args,'-x','c','-'], input=probe(slots).encode('ascii'), check=True)
     def check(unit):
-        file = (src/unit).resolve(strict=True)
-        need(file.parent == src, 'implementation path')
+        file = tree.file(unit)
         subprocess.run([*args,'-include',CONTRACT,file], check=True)
     with ThreadPoolExecutor(max_workers=jobs) as workers:
         list(workers.map(check, [*units,'prefix_storage.c','native_callbacks.c']))

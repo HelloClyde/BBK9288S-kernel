@@ -26,4 +26,4 @@ C1526 在该检查点上加入原厂音频控制 8 个、校准绘图 5 个及�
 
 ## 发布树复验
 
-此次隔离发布树的构建、主机检查、产物对比及受测范围记在 [PUBLICATION_VALIDATION.json](PUBLICATION_VALIDATION.json)。只有该文件明确列出的检查才是对最终发布树直接执行的结果。
+此次隔离发布树的构建、主机检查、产物对比及受测范围记在 [PUBLICATION_VALIDATION.json](C1526_PUBLICATION_VALIDATION.json)。只有该文件明确列出的检查才是对最终发布树直接执行的结果。

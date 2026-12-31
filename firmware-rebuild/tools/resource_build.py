@@ -12,6 +12,7 @@ import importlib
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
+from source_tree import sources
 import json
 import re
 import struct
@@ -143,7 +144,7 @@ def named_dictionary_sheets(text, unit, generator):
     return text
 
 
-def compile_table(name,folder,src,cc,out,target,unit,generated=False,transition=None):
+def compile_table(name,folder,src,cc,out,target,unit,generated=False,transition=None,*,includes=None):
     text=existing(folder,'data/'+name+'.c').read_bytes()
     if transition is not None:
         need(name=='native_app_rom_data','unexpected dictionary input')
@@ -155,9 +156,9 @@ def compile_table(name,folder,src,cc,out,target,unit,generated=False,transition=
           '-fno-stack-protector','-Wall','-Wextra','-Werror']
     if name in ('native_app_rom_data','native_gui_rom_data'):
         opts.append('-Wno-unterminated-string-initialization')
-    proc=subprocess.run([*opts,'-I',src,'-x','c','-','-c','-o',target],
+    proc=subprocess.run([*opts,*(includes or sources(src).includes),'-x','c','-','-c','-o',target],
                         input=text,cwd=out,stderr=subprocess.PIPE)
-    need(proc.returncode==0,'typed resource compilation failed '+name)
+    need(proc.returncode==0,'typed resource compilation failed '+name+'\n'+proc.stderr.decode('utf8','replace'))
     need(pin(target)==unit['sha256'],'rebuilt data differs '+name)
     sizes=check_resource(target,name)
     need(unit['input_bytes']=={'data':sum(sizes.values())} and len(sizes)==unit['sections'],
@@ -230,7 +231,8 @@ def export(args):
                 else:
                     module=FW/'tools'/(DATA_GENERATORS[name]+'.py')
                     need(pin(module)==unit['source_sha256'],'declaration generator '+name)
-                    data=table_source(name,factory,FW/'src')
+                    from legacy_sources import flat_sources
+                    data=table_source(name,factory,flat_sources(FW/'src'))
                     if generated and name==NLS_UNIT:data=split_nls(data)
                     keep('data/'+name+'.c',data)
             if name in GENERATED_C:
@@ -275,8 +277,8 @@ def startup_source(path,src,typed=False):
         labels,private=startup_fields(path)
     need(len(labels)==sum(length for _,length in boot.TEXT_FIELDS) and
          digest(private)==boot.MEDIA_HASH,'startup fields')
-    need(pin(src/boot.MEDIA_HEADER)==boot.MEDIA_HEADER_HASH,'private media layout')
-    text=(src/boot.SOURCE).read_text('ascii')
+    need(pin(sources(src).file(boot.MEDIA_HEADER))==boot.MEDIA_HEADER_HASH,'private media layout')
+    text=sources(src).file(boot.SOURCE).read_text('ascii')
     need(digest(text.encode())==boot.DIGEST,'changed startup C')
     fields=[boot.dictionary_lookup_prefix()]
     offset=0
@@ -320,11 +322,13 @@ def check_bundle(folder,expected):
     for k in LAYOUTS:
         need(doc['layouts'][k]['external']==doc['files'][k+'/external.o'],'external layout mismatch')
     return doc
-def compile_units(folder,out,tc,doc,jobs,*,editable=False,bda_table=None):
+def compile_units(folder,out,tc,doc,jobs,*,editable=False,bda_table=None,includes=None):
     """Use the same C33 ABI and compiler flags for replay and development."""
     need(1<=jobs<=16,'jobs')
     typed=doc.get('resource_format') in (SOURCE_MODE,NLS_MODE)
     src=FW/'src'
+    tree=sources(src)
+    includes=includes or tree.includes
     out.mkdir(parents=True,exist_ok=False)
     (out/'C').mkdir()
     need(editable == (bda_table is not None), 'development table required only for editable links')
@@ -344,10 +348,10 @@ def compile_units(folder,out,tc,doc,jobs,*,editable=False,bda_table=None):
         if name in DATA_GENERATORS:
             generator=pin(existing(FW,'tools/'+DATA_GENERATORS[name]+'.py'))
             if editable and typed and name=='native_app_rom_data' and generator!=row['source_sha256']:
-                return compile_table(name,folder,src,cc,out,target,row,transition=generator)
+                return compile_table(name,folder,src,cc,out,target,row,transition=generator,includes=includes)
             need(generator==row['source_sha256'],'generator '+name)
             if typed:
-                return compile_table(name,folder,src,cc,out,target,row,doc.get('resource_format')==NLS_MODE)
+                return compile_table(name,folder,src,cc,out,target,row,doc.get('resource_format')==NLS_MODE,includes=includes)
             asset=folder/'data'/(name+'.o')
             need(pin(asset)==row['sha256'],'data identity '+name)
             return asset
@@ -365,14 +369,14 @@ def compile_units(folder,out,tc,doc,jobs,*,editable=False,bda_table=None):
         elif generated and not editable:
             source = existing(folder,'tables/'+name+'.c')
         else:
-            source = existing(src,name+'.c')
+            source = tree.file(name+'.c')
         if not editable:
             need(pin(source)==row['source_sha256'],'unverified source '+name)
         oz=row['object'].startswith('C/') or name in [RECORD,'ros_roots','native_callbacks','boot_callback_tables']
         options=[cc,'--target=s1c33-none-elf','-Oz' if oz else '-O0','-ffreestanding','-fno-builtin']
         if oz or name in ['prefix_storage','native_registry','native_api_tables','abi_checks']:
             options.append('-fno-stack-protector')
-        options+=[*idle_options(source),'-I',src,'-Werror=incompatible-function-pointer-types']
+        options+=[*idle_options(source),*includes,'-Werror=incompatible-function-pointer-types']
         if direct:
             options += ['-I',FW/'abi','-Werror']
         data=None

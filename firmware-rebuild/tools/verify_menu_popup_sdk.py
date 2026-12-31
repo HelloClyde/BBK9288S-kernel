@@ -1,15 +1,16 @@
+import source_tree
 from pathlib import Path
 import os,ast,json,hashlib,subprocess,struct,sys
 S=Path(os.environ.get('BBK_MSGBOX_TEST_SOURCE')or Path(__file__).resolve().parents[2]);F=S/'firmware-rebuild';R=S;A=Path(os.environ.get('BBK_MSGBOX_PROOF_ROOT')or F/'build/menu-popup-proof');A.mkdir(parents=True,exist_ok=True);B=F/'build'/os.environ.get('BBK_MENU_POPUP_BUILD','MenuPopup1338-v3')
 sys.path.insert(0,str(R/'firmware-rebuild/tools'));import config
 O=Path(os.environ.get('BBK_MENU_POPUP_SDK_OUT')or A/'popup-bar-actual-SDK-v1');O.mkdir(exist_ok=False)
 prefix='#define GUI_MENU_SUPPORT_USE_SDK_TYPES\n#define GUI_MENU_LIFECYCLE_USE_SDK_TYPES\n#define DL_DOWN\n#define GUI_TEXT_USE_SDK_FONT_TYPES\n#define GUI_TEXT_USE_SDK_DRAW_TYPES\n#define GUI_GC_USE_SDK_COLOR_TYPES\n#define GUI_LIFECYCLE_USE_SDK_IAL_TYPES\n/* The genuine SDK below supplies the complete tagged28B bitmap. The\n * private bitmap include otherwise repeats that definition; no bitmap\n * function is called by these7 source files. */\n#define NATIVE_GUI_BITMAP_H\n#include "sysCOMM.h"\n#include "ros33/ros33.h"\n#include "ros33/itron.h"\n#include "sysGUI.h"\n#include "gui/guiIal.h"\n#include "RT_table/RT_GUI.h"\n#include "gui_lifecycle_vbf.h"\n#include "gui_lifecycle_input.h"\n#include "basic_controls_abi.h"\n';header=O/'SDK.h';header.write_text(prefix,encoding='utf8')
-cmd=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],'-I',str(F/'src')]
+cmd=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],*source_tree.sources(F/'src').includes]
 rows=[];sources=['gui_menu_bar.c','gui_menu_popup_helpers.c','gui_menu_popup_layout.c','gui_menu_popup_input.c']
-if (F/'src/gui_menu_popup_paint.c').exists():sources.append('gui_menu_popup_paint.c')
-if (F/'src/gui_menu_coordinates.c').exists():sources.append('gui_menu_coordinates.c')
+if 'gui_menu_popup_paint.c' in source_tree.sources(F/'src').files:sources.append('gui_menu_popup_paint.c')
+if 'gui_menu_coordinates.c' in source_tree.sources(F/'src').files:sources.append('gui_menu_coordinates.c')
 for source in sources:
- obj=O/(Path(source).stem+'.o');run=subprocess.run(cmd+['-include',str(header),'-c',str(F/'src'/source),'-o',str(obj)],capture_output=True);(O/(source+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,run.stderr.decode('utf8',errors='replace')
+ obj=O/(Path(source).stem+'.o');run=subprocess.run(cmd+['-include',str(header),'-c',str(source_tree.sources(F/'src').file(source)),'-o',str(obj)],capture_output=True);(O/(source+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,run.stderr.decode('utf8',errors='replace')
  assert obj.read_bytes()==(B/'C'/obj.name).read_bytes(),source;rows.append({'source':source,'SDK_forced_object_equal':True,'sha256':hashlib.sha256(obj.read_bytes()).hexdigest()})
 fields={'DrawMenuBar':0x202bdc8,'GetMenuBarItemRect':0x202b92c,'HiliteMenuBarItem':0x202ba96,'WindowToScreen':0x2030c26}
 checks=['_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_'+n+'),__typeof__(((T_GUI_RelocationTable*)0)->'+n+')),"actual SDK '+n+'");'for n in fields]

@@ -1,4 +1,5 @@
 """Factory printf/fprintf normal varargs and packet output, caller-owned VMs."""
+import source_tree
 from pathlib import Path
 import struct,json,collections,hashlib,subprocess
 from contextlib import contextmanager
@@ -28,7 +29,7 @@ def plan():
 EXPECTED_COUNTS={'exercise':{'cases':95,'function_calls':95}}
 def build_caller(out,table):
     out=Path(out);out.mkdir(parents=True,exist_ok=True);source=ROOT/'firmware-rebuild/tests/fixtures/console_caller_probe.c';obj=out/'caller.o';elf=out/'caller.elf';binary=out/'caller.bin';script=out/'caller.ld'
-    subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-I',str(ROOT/'firmware-rebuild/src'),'-c',str(source),'-o',str(obj)],check=True)
+    subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror',*source_tree.sources(ROOT/'firmware-rebuild/src').includes,'-c',str(source),'-o',str(obj)],check=True)
     script.write_bytes(('ENTRY(console_probe_printf)\nSECTIONS { . = '+hex(PROBE)+'; .text : { *(.text*) *(.rodata*) } /DISCARD/ : { *(.comment*) *(.note*) *(.llvm_addrsig) } }\n'+''.join(f'{n} = {table[n]};\n'for n in FAMILY_FUNCTIONS)).encode())
     subprocess.run([str(config.TOOLCHAIN/'ld.lld.exe'),'--emit-relocs','-T',str(script),str(obj),'-o',str(elf)],check=True);repair(elf)
     subprocess.run([str(config.TOOLCHAIN/'llvm-objcopy.exe'),'-O','binary',str(elf),str(binary)],check=True)

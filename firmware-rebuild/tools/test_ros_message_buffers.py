@@ -5,6 +5,7 @@ Only scheduler return is a fixture; blocked-task actual resumption is outside
 this micro-oracle. Full RAM, output aliases, native returns and RETI PSR/ABI
 compare. Private stopped original guests; no NAND, GUI, USB or hardware.
 """
+import source_tree
 import argparse,collections,gzip,hashlib,json,random,struct
 from pathlib import Path
 from test_c_recovery import ROOT,config
@@ -206,7 +207,7 @@ def main():
         result=exercise(guests,lookup,out)
         with gzip.open(out/'message-buffers-cases.json.gz','wt',encoding='utf-8')as f:json.dump(result['cases'],f)
         report={'result':'PASS','cases':len(result['cases']),'per_function':result['per_function'],
-            'reference_sha256':sha(config.SOURCE),'source_sha256':sha(ROOT/'firmware-rebuild/src/ros_message_buffers.c'),
+            'reference_sha256':sha(config.SOURCE),'source_sha256':sha(source_tree.sources(ROOT/'firmware-rebuild/src').file('ros_message_buffers.c')),
             'profile_sha256':sha(profile),'modules':[linked,moved],'scope':result['scope']}
         (out/'message-buffers-validation.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
     finally:

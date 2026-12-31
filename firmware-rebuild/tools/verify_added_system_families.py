@@ -1,4 +1,5 @@
 """Targeted basic-control/USB validation of the actual full candidate image."""
+import source_tree
 from pathlib import Path
 import argparse,collections,copy,gzip,hashlib,importlib,json,time
 from test_c_recovery import ROOT,config
@@ -25,11 +26,11 @@ def main():
     stage=read(args.equivalent_profile)
     assert normalize(stage)==normalize(spec),'RAM module must differ only in source file locations'
     for f in stage['functions']:
-        assert sha(Path(f['source']))==sha(ROOT/'firmware-rebuild/src'/Path(f['source']).name)
+        assert sha(Path(f['source']))==sha(source_tree.sources(ROOT/'firmware-rebuild/src').file(Path(f['source']).name))
     initial={'kernel':sha(args.kernel),'profile':sha(profile),
-        'sources':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in {f['source']for f in spec['functions']}},
-        'headers':{p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').glob('*.h'))},
-        'data_sources':{'native_runtime_table.c':sha(ROOT/'firmware-rebuild/src/native_runtime_table.c')}}
+        'sources':{n:sha(source_tree.sources(ROOT/'firmware-rebuild/src').file(n))for n in {f['source']for f in spec['functions']}},
+        'headers':{p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').rglob('*.h'))},
+        'data_sources':{'native_runtime_table.c':sha(source_tree.sources(ROOT/'firmware-rebuild/src').file('native_runtime_table.c'))}}
     metadata=validate_candidate(args.kernel,spec,initial)
     moved=read(args.moved/'C-probe.json');assert sha(args.moved/'C-probe.bin')==moved['sha256']
     assert moved['profile_sha256']==sha(args.equivalent_profile)

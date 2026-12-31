@@ -5,6 +5,7 @@ It does not change a raw byte, test, validation, or the strict FAIL result.
 In particular decoded packed-store coverage cannot exclude same-value external
 writes. All causal claims below are limited to the observed writer closure.
 """
+import source_tree
 import sys
 sys.dont_write_bytecode = True
 import argparse
@@ -368,8 +369,8 @@ def main():
     assert cases and len(cases)==len(set(cases)) and all(isinstance(n,int) for n in cases)
     oldbase=args.baseline.resolve(strict=True) if args.baseline else None
     sdk_receipt=F/'build/dictionary-selector-SDK/validation.json'
-    files += [result_path, sdk_receipt,F/'tools/test_dictionary_selector_observed.py',F/'tools/gui_fillbox_trace.py',F/'src/gui_packed_rows.c',F/'src/native_gui_packed_rows.h',
-              F/'src/gui_main_window.c',F/'src/gui_help.c',F/'src/dictionary_source_selector.c',F/'profiles/system-c-recovery-9288s.json']
+    files += [result_path, sdk_receipt,F/'tools/test_dictionary_selector_observed.py',F/'tools/gui_fillbox_trace.py',source_tree.sources(F/'src').file('gui_packed_rows.c'),source_tree.sources(F/'src').file('native_gui_packed_rows.h'),
+              source_tree.sources(F/'src').file('gui_main_window.c'),source_tree.sources(F/'src').file('gui_help.c'),source_tree.sources(F/'src').file('dictionary_source_selector.c'),F/'profiles/system-c-recovery-9288s.json']
     files += [F/'build'/d/'kernel-system-C.json' for d in ('system-linked','system-moved')]
     if oldbase is not None:
         files += [oldbase/f'implementation-{i}.json.gz' for i in range(3)]

@@ -1,6 +1,6 @@
 # ROS 中断退出与定时回调恢复
 
-本批在 `src/ros_irq.c` 恢复 ret_int、ret_tmr 以及定时回调队列插入三个入口。`src/native_ros_irq.h` 对 36 字节回调记录及 handler(8)、enabled(12)、period_tick(20)、period_epoch(24)、deadline(28)、deadline_epoch(32)、flags(34) 的布局作静态断言。
+本批在 `src/kernel/ros/ros_irq.c` 恢复 ret_int、ret_tmr 以及定时回调队列插入三个入口。`src/kernel/ros/native_ros_irq.h` 对 36 字节回调记录及 handler(8)、enabled(12)、period_tick(20)、period_epoch(24)、deadline(28)、deadline_epoch(32)、flags(34) 的布局作静态断言。
 
 | 原厂入口 | C 逻辑 |
 | --- | --- |

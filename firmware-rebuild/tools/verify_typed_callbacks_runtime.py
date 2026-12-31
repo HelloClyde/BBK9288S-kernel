@@ -1,4 +1,5 @@
 """Observe actual callback cells and two typed indirect calls on the candidate."""
+from legacy_sources import flat_sources
 from pathlib import Path
 import argparse,hashlib,json,struct,subprocess
 from test_c_recovery import ROOT,config,STACK,STOP
@@ -155,8 +156,8 @@ def main():
         import prefix_storage as fixed_data
         prefix_storage_proof=fixed_data.validate(args.kernel.parent/'system-C.elf',args.kernel.read_bytes()[64:],body,spec)
         early.require(prefix_storage_proof==receipt['fixed_prefix_storage'],'prefix storage')
-        early.require(sha(ROOT/'firmware-rebuild/src'/fixed_data.SOURCE)==receipt['C_data_sources_sha256'][fixed_data.SOURCE],'prefix storage source')
-        prefix_types=early.types(ROOT/'firmware-rebuild/src',out/'prefix-types')
+        early.require(sha(flat_sources(ROOT/'firmware-rebuild/src')/fixed_data.SOURCE)==receipt['C_data_sources_sha256'][fixed_data.SOURCE],'prefix storage source')
+        prefix_types=early.types(flat_sources(ROOT/'firmware-rebuild/src'),out/'prefix-types')
         block,entries=early.inspect(args.kernel.parent/'system-C.elf')
         early.require((block,entries)==early.inspect(args.kernel.parent/'C/C-probe.elf'),'typed ELF')
         early.require(block==args.kernel.read_bytes()[64+early.FIRST-early.BASE:64+early.LAST-early.BASE],'typed ROM')
@@ -167,7 +168,7 @@ def main():
     tc=config.TOOLCHAIN;source=ROOT/'firmware-rebuild/tests/fixtures/typed_callback_probe.c'
     obj=out/'probe.o';elf=out/'probe.elf';binary=out/'probe.bin';script=out/'probe.ld'
     subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin',
-        '-I',str(ROOT/'firmware-rebuild/src'),'-c',str(source),'-o',str(obj)],check=True)
+        '-I',str(flat_sources(ROOT/'firmware-rebuild/src')),'-c',str(source),'-o',str(obj)],check=True)
     script.write_text('ENTRY(probe_initialized_GAL_callback)\nSECTIONS { . = 0x027c0000; .probe : { *(.probe*) } /DISCARD/ : { *(.comment*) *(.note*) *(.llvm_addrsig) } }\n')
     subprocess.run([str(tc/'ld.lld.exe'),'--emit-relocs','-T',str(script),str(obj),'-o',str(elf)],check=True);repair(elf)
     subprocess.run([str(tc/'llvm-objcopy.exe'),'-O','binary',str(elf),str(binary)],check=True)

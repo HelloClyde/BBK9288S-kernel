@@ -1,4 +1,5 @@
 """Actual SDK field types and both new C translation units, without width casts."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,re,subprocess,sys,tempfile
 F=Path(__file__).resolve().parents[1]
@@ -32,7 +33,7 @@ checks.append('_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gu
 checks.append('_Static_assert(sizeof(T_GUI_Rect)==16 && __builtin_offsetof(T_GUI_WordInfo,nr_delimiters)==8,"SDK rectangle/word records");\n')
 cc=str(config.TOOLCHAIN/'clang.exe')
 base=[cc,'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror',
-      '-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(S),'-I',str(F/'src')]
+      '-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(S),*source_tree.sources(F/'src').includes]
 env=dict(os.environ)
 for key in ['CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','OBJC_INCLUDE_PATH','CLANG_RESOURCE_DIR']:env.pop(key,None)
 negative=[('unsigned-HDC','int (*Wrong)(unsigned,const signed char*,int,T_GUI_Rect*,int,unsigned)','T_GUI_RelocationTable','DrawTextEx'),
@@ -52,7 +53,7 @@ for name,decl,record,field in [('positive',None,None,None),*negative]:
     results.append({'name':name,'expected_rejection':bool(decl),'exit':run.returncode,'source_SHA256':sha(source),'command':command})
 forced=O/'actual-SDK.h';forced.write_text(prefix+''.join(checks),encoding='utf8');objects=[]
 for name in ['gui_text_draw','gui_text_word_charset']:
-    source=F/'src'/(name+'.c');obj=O/(name+'.o')
+    source=source_tree.sources(F/'src').file(name+'.c');obj=O/(name+'.o')
     command=base+['-include',str(forced),'-c',str(source),'-o',str(obj)]
     run=subprocess.run(command,capture_output=True,text=True,env=env);(O/(name+'.log')).write_text(run.stdout+run.stderr,encoding='utf8');assert run.returncode==0,(name,run.stderr)
     ordinary=F/'build/system-linked/C'/(name+'.o');assert obj.read_bytes()==ordinary.read_bytes(),name+' differs with genuine SDK types'
@@ -62,7 +63,7 @@ for name in ['gui_text_draw','gui_text_word_charset']:
 draw_only=O/'SDK-draw-only.h'
 draw_only.write_text(prefix.replace('#define GUI_TEXT_USE_SDK_FONT_TYPES\n','').replace('#include "native_gui_text_font.h"\n','')+'_'+'Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_DrawTextEx),__typeof__(((T_GUI_RelocationTable*)0)->DrawTextEx)),"real SDK draw target");\n',encoding='utf8')
 for name in ['button_content','button_geometry','static_control']:
-    source=F/'src'/(name+'.c');obj=O/(name+'.o')
+    source=source_tree.sources(F/'src').file(name+'.c');obj=O/(name+'.o')
     command=base+['-include',str(draw_only),'-c',str(source),'-o',str(obj)]
     run=subprocess.run(command,capture_output=True,text=True,env=env);(O/(name+'.log')).write_text(run.stdout+run.stderr,encoding='utf8');assert run.returncode==0,(name,run.stderr)
     ordinary=F/'build/system-linked/C'/(name+'.o');assert obj.read_bytes()==ordinary.read_bytes(),name+' differs with genuine SDK Draw type'

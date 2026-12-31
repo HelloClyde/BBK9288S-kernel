@@ -4,6 +4,7 @@ Seed reset/vector/builtin/API entries, follow known calls/candidate callbacks,
 and keep linear-scan-only call targets explicitly unverified. Native function
 boundaries and unknown data/code are never declared recovered by counting.
 """
+import source_tree
 from pathlib import Path
 import argparse,collections,gzip,json,struct,sys
 ROOT=Path(__file__).resolve().parents[2]
@@ -56,9 +57,9 @@ def build(out):
     receipt_path=ROOT/'firmware-rebuild/build/system-c-validation/system-C-differential-validation.json'
     receipt=json.loads(receipt_path.read_text())if receipt_path.exists()else{}
     accepted=receipt.get('result')=='PASS'and receipt.get('profile_sha256')==sha(c_path)
-    accepted=accepted and receipt.get('C_sources_sha256')=={n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({f['source']for f in c_spec['functions']})}
-    accepted=accepted and receipt.get('C_headers_sha256')=={p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').glob('*.h'))}
-    accepted=accepted and receipt.get('C_data_sources_sha256',{})=={n:sha(ROOT/'firmware-rebuild/src'/n)for n in all_C_data_sources(c_spec)}
+    accepted=accepted and receipt.get('C_sources_sha256')=={n:sha(source_tree.sources(ROOT/'firmware-rebuild/src').file(n))for n in sorted({f['source']for f in c_spec['functions']})}
+    accepted=accepted and receipt.get('C_headers_sha256')=={p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').rglob('*.h'))}
+    accepted=accepted and receipt.get('C_data_sources_sha256',{})=={n:sha(source_tree.sources(ROOT/'firmware-rebuild/src').file(n))for n in all_C_data_sources(c_spec)}
     build_path=ROOT/'firmware-rebuild/build/system-linked/system-C-build-validation.json'
     build_receipt=json.loads(build_path.read_text())if build_path.exists()else{}
     accepted=accepted and receipt.get('C_kernel_sha256')==build_receipt.get('output_sha256')

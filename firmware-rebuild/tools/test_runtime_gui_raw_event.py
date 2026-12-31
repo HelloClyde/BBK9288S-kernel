@@ -3,6 +3,7 @@
 Physical device IRQ sources are explicitly quiesced by the test application.
 This does not validate asynchronous hardware touch sampling or the power edge.
 """
+import source_tree
 from ros_roots import address as ros_registry_address
 from contextlib import ExitStack
 from pathlib import Path
@@ -36,7 +37,7 @@ def application(out,n):
     source=out/'raw_event_task_application.c';source.write_bytes((Path(__file__).parent/source.name).read_bytes())
     prefix=next(ast.literal_eval(x.value)for x in ast.parse((F/'tools/verify_gui_lifecycle_sdk.py').read_text()).body if isinstance(x,ast.Assign)and any(isinstance(k,ast.Name)and k.id=='prefix'for k in x.targets));header=out/'SDK.h';header.write_text('#define GUI_MENU_SUPPORT_USE_SDK_TYPES\n'+prefix)
     tc=config.TOOLCHAIN;obj=out/'application.o'
-    cmd=[str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(F/'src'),'-I',str(sdk),'-include',str(header),'-c',str(source),'-o',str(obj)]
+    cmd=[str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path',*source_tree.sources(F/'src').includes,'-I',str(sdk),'-include',str(header),'-c',str(source),'-o',str(obj)]
     p=subprocess.run(cmd,capture_output=True);(out/'compile.log').write_bytes(p.stdout+p.stderr);assert not p.returncode,p.stderr.decode(errors='replace')
     references=sorted({v for v in re.findall(r'\bnative_\w+\b',source.read_text())if v in n})
     script=out/'application.ld';script.write_text('ENTRY(raw_event_test_prepare) SECTIONS { . = '+hex(CODE)+'; .text : { *(.text*) *(.rodata*) } .other : { *(.data*) *(.bss*) } ASSERT(SIZEOF(.other)==0,"caller owns application state") /DISCARD/ : { *(.comment*) *(.note*) *(.llvm_addrsig) } }\n'+'\n'.join(k+' = '+hex(n[k])+';'for k in references)+'\n')

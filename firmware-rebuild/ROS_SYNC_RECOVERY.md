@@ -1,6 +1,6 @@
 # ROS 队列与信号量恢复
 
-本批将七个入口的系统逻辑写入 `src/ros_sync.c`，布局断言在 `src/native_ros_sync.h`。后续批次已恢复调度器的普通和两个共享入口，见 [ROS_SCHEDULER_RECOVERY.md](ROS_SCHEDULER_RECOVERY.md)；其余任务／中断处理尚有原厂依赖，未恢复整个 ROS。
+本批将七个入口的系统逻辑写入 `src/kernel/ros/ros_sync.c`，布局断言在 `src/kernel/ros/native_ros_sync.h`。后续批次已恢复调度器的普通和两个共享入口，见 [ROS_SCHEDULER_RECOVERY.md](ROS_SCHEDULER_RECOVERY.md)；其余任务／中断处理尚有原厂依赖，未恢复整个 ROS。
 
 | 原厂入口 | 实现 |
 | --- | --- |

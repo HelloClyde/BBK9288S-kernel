@@ -1,4 +1,5 @@
 """Actual S1C33 SDK public/operation contracts and source-byte identity."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,subprocess,sys
 F=Path(__file__).resolve().parents[1];sys.path.insert(0,str(F.parent/'firmware-rebuild/tools'));import config
@@ -34,7 +35,7 @@ checks+=['_Static_assert(__builtin_types_compatible_p(native_proc4,T_GUI_WndProc
  '_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_lifecycle_InitializeInputDriver),__typeof__(&fnIAL_InitInput)),"actual SDK IAL init");',
  '_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_lifecycle_InputPointerInitNoop),__typeof__(&fnIHL_InitMouse)),"actual SDK mouse init");',
  '_Static_assert(__builtin_types_compatible_p(__typeof__(&native_gui_lifecycle_InputKeyboardInitialize),__typeof__(&fnIHL_InitKeyboard)),"actual SDK keyboard init");']
-cc=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(S),'-I',str(F/'src')]
+cc=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(S),*source_tree.sources(F/'src').includes]
 env=dict(os.environ)
 for k in ('CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','OBJC_INCLUDE_PATH','CLANG_RESOURCE_DIR'):env.pop(k,None)
 negative=[('signed-bool','int (*Wrong)(void)','__typeof__(((T_GUI_RelocationTable*)0)->InitGUI)'),('unsigned-keyboard','const unsigned char *(*Wrong)(void)','__typeof__(((T_IAL_Input*)0)->GetKeyboardState)'),('unsigned-width','unsigned (*Wrong)(T_GUI_LogFont*,T_GUI_DevFont*,const unsigned char*,int)','__typeof__(((T_GUI_FontOps*)0)->get_char_width)'),('mutable-bitmap','void *(*Wrong)(T_GUI_LogFont*,T_GUI_DevFont*,const unsigned char*,int)','__typeof__(((T_GUI_FontOps*)0)->get_char_bitmap)'),('unsigned4-proc','int (*Wrong)(unsigned,unsigned,unsigned,unsigned)','T_GUI_WndProc'),('unsigned-proc-return','unsigned (*Wrong)(int,int,unsigned,unsigned)','T_GUI_WndProc')]
@@ -48,7 +49,7 @@ for name,decl,want in [('positive',None,None),*negative]:
  results.append({'name':name,'expected_rejection':bool(decl),'exit':r.returncode,'source_sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
 forced=O/'actual-SDK.h';forced.write_text(prefix+'\n'.join(checks)+'\n');objects=[]
 for name in ('gui_lifecycle','gui_lifecycle_registries','gui_lifecycle_colors','gui_lifecycle_desktop','gui_lifecycle_input','gui_lifecycle_vbf','gui_lifecycle_classes'):
- obj=O/(name+'.o');cmd=cc+['-include',str(forced),'-c',str(F/'src'/(name+'.c')),'-o',str(obj)];r=subprocess.run(cmd,capture_output=True,text=True,env=env);(O/(name+'.log')).write_text(r.stdout+r.stderr);assert r.returncode==0,(name,r.stderr)
+ obj=O/(name+'.o');cmd=cc+['-include',str(forced),'-c',str(source_tree.sources(F/'src').file(name+'.c')),'-o',str(obj)];r=subprocess.run(cmd,capture_output=True,text=True,env=env);(O/(name+'.log')).write_text(r.stdout+r.stderr);assert r.returncode==0,(name,r.stderr)
  ordinary=F/'build/system-linked/C'/(name+'.o');assert ordinary.read_bytes()==obj.read_bytes(),name+' SDK compile differs'
  objects.append({'name':name,'sha256':hashlib.sha256(obj.read_bytes()).hexdigest(),'actual_SDK_object_byte_equal':True})
 report={'result':'PASS','actual_SDK_include':str(S),'positive_operation_and_entry_contracts':18,'negative_checks':len(negative),'semantic_tests':results,'ordinary_objects':objects,'source_algorithms_altered':False,'private_class_descriptor_not_claimed_nominal_SDK_record':True}

@@ -4,6 +4,7 @@ This remains a fixed-address, zero-change reconstruction. Dynamic callbacks
 are preserved as register calls; unresolved edges and unclassified words are
 reported. Assembly recovery is not claimed as a complete C decompilation.
 """
+from legacy_sources import flat_sources
 from pathlib import Path
 import argparse,collections,gzip,hashlib,json,struct,subprocess,sys
 ROOT=Path(__file__).resolve().parents[2]
@@ -221,7 +222,7 @@ def build(out,c_profile=None):
 
     # Recover the complete FS/GUI/ROS pointer tables as C, including unknown
     # GUI names. All entries relocate to real assembly labels, not Hook stubs.
-    api_registry=generate_api_registry(spec,out,c_spec,ROOT/'firmware-rebuild/src')
+    api_registry=generate_api_registry(spec,out,c_spec,flat_sources(ROOT/'firmware-rebuild/src'))
     write(out/'abi_checks.c','#include "native_subsystems.h"\n')
     write(out/'prefix.s','.section .native_prefix,"a",@progbits\n.long native_reset\n.incbin "original-body.bin", 4, 508\n.long native_api_ros\n.long native_api_gui\n.long native_api_fs\n.incbin "original-body.bin", 524, 160\n')
     # 0x200..208 contain OS/GUI/FS roots; FS starts at +0x2ac.
@@ -234,11 +235,11 @@ def build(out,c_profile=None):
     for name in ['prefix','prefix_tail','data','native_registry','native_api_tables','abi_checks']+modules:
         is_c=name in ('native_registry','native_api_tables','abi_checks');source=out/(name+('.c'if is_c else'.s'));obj=out/(name+'.o');objects.append(obj)
         flags=['-O0','-ffreestanding','-fno-builtin','-fno-stack-protector']if is_c else[]
-        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf',*flags,'-I',str(ROOT/'firmware-rebuild/src'),'-c',str(source),'-o',str(obj)],cwd=out,check=True)
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf',*flags,'-I',str(flat_sources(ROOT/'firmware-rebuild/src')),'-c',str(source),'-o',str(obj)],cwd=out,check=True)
     if c_spec:
         for filename in sorted({i['source']for i in c_spec['functions']}):
-            source=ROOT/'firmware-rebuild/src'/filename
-            if source.parent!=ROOT/'firmware-rebuild/src':raise ValueError('C source outside source directory')
+            source=flat_sources(ROOT/'firmware-rebuild/src')/filename
+            if source.parent!=flat_sources(ROOT/'firmware-rebuild/src'):raise ValueError('C source outside source directory')
             obj=out/(source.stem+'.o');objects.append(obj)
             subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector',
                 '-I',str(source.parent),'-c',str(source),'-o',str(obj)],cwd=out,check=True)
@@ -291,7 +292,7 @@ def build(out,c_profile=None):
     if c_spec:
         report.update(C_functions_compiled=c_spec['functions'],C_bindings=c_spec['bindings'],
             changed_body_bytes=len(changed),unchanged_outside_C_slots=True,
-            C_profile_sha256=sha(c_profile),C_sources_sha256={n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({i['source']for i in c_spec['functions']})},
+            C_profile_sha256=sha(c_profile),C_sources_sha256={n:sha(flat_sources(ROOT/'firmware-rebuild/src')/n)for n in sorted({i['source']for i in c_spec['functions']})},
             scope=f'{len(replacements)} original functions replaced in-place by directly linked C; no trampoline or extension; not full C recovery')
     write(out/'subsystems-validation.json',json.dumps(report,indent=2,ensure_ascii=False)+'\n')
     assert sha(config.SOURCE)==spec['source_sha256']

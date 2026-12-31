@@ -6,6 +6,7 @@ inline assembly are listed again. Temporary labels around the assembler
 regions are accepted only if all executable input sections and relocation
 records remain identical to the corresponding production object.
 """
+import source_tree
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -96,7 +97,7 @@ def candidates(root, names):
     # Conservative include closure includes inactive preprocessor branches.
     # Reject unfamiliar external includes and macro-generated file names.
     text = {p.name: p.read_bytes().decode('latin1').replace('\\\n', '')
-            for p in root.iterdir() if p.is_file()}
+            for p in source_tree.sources(root).files.values()}
     require(set(names) <= set(text), 'missing executable C source')
     direct = {name for name, src in text.items() if NM.search(src)}
     includes = {}
@@ -155,12 +156,12 @@ def command(args, text=None):
 
 def measure(cc, root, out, name):
     from iram_idle import compile_options as idle_options
-    source = root / name
+    source = source_tree.sources(root).file(name)
     path = out / 'C' / (source.stem + '.o')
     raw = path.read_bytes()
     flags = [cc, '--target=s1c33-none-elf', '-Oz', '-ffreestanding', '-fno-builtin',
              '-fno-stack-protector', '-Werror', '-Wno-invalid-source-encoding',
-             *idle_options(source), '-I', root]
+             *idle_options(source), *source_tree.sources(root).includes]
     listing = command(flags + ['-S', source, '-o', '-'])
     lines = listing.decode('latin1').splitlines()
     bounds = ranges(lines)

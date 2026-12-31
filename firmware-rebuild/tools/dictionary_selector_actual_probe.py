@@ -1,6 +1,7 @@
 """Small genuine SDK application compiler, role-specific external symbols.
 No product is linked, written or executed by this module.
 """
+import source_tree
 from pathlib import Path
 import ast,hashlib,json,os,subprocess
 import messagebox_integration_harness as D
@@ -15,7 +16,7 @@ def probe(out,n):
     source=F/'tools/dictionary_selector_application.c'
     prefix=next(ast.literal_eval(x.value)for x in ast.parse((F/'tools/verify_gui_lifecycle_sdk.py').read_text(encoding='utf8')).body if isinstance(x,ast.Assign)and any(isinstance(k,ast.Name)and k.id=='prefix'for k in x.targets))
     header=out/'SDK.h';header.write_text('#define GUI_MENU_SUPPORT_USE_SDK_TYPES\n#define GUI_MENU_LIFECYCLE_USE_SDK_TYPES\n'+prefix+'\n#undef FN\n',encoding='utf8')
-    obj=out/'application.o';argv=[str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],'-I',str(F/'src'),'-include',str(header),'-c',str(source),'-o',str(obj)]
+    obj=out/'application.o';argv=[str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],*source_tree.sources(F/'src').includes,'-include',str(header),'-c',str(source),'-o',str(obj)]
     result=subprocess.run(argv,capture_output=True);(out/'compile.log').write_bytes(result.stdout+result.stderr)
     (out/'compile-inputs.json').write_text(json.dumps(dict(argv=argv,source_sha256=hashlib.sha256(source.read_bytes()).hexdigest()),indent=2)+'\n')
     if result.returncode:raise RuntimeError(result.stderr.decode(errors='replace'))

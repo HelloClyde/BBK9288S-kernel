@@ -1,4 +1,5 @@
 """Exact private pixel contracts with genuine SDK and the complete product TU."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,subprocess,sys
 F=Path(__file__).resolve().parents[1];S=F.parent;O=F/'build/calibration-pixels-SDK';O.mkdir(parents=True,exist_ok=False)
@@ -16,8 +17,8 @@ prefix='''#define DL_DOWN
 contracts=[('native_input_ClearCalibrationScreen','void(*)(void)'),('native_input_DrawMonoGlyph','int(*)(volatile unsigned char*,int,int,const unsigned char*,int,int,int,unsigned)'),('native_input_FillCalibrationRect','void(*)(int,int,int,int,unsigned)'),('native_input_FillBufferRect','void(*)(volatile unsigned char*,int,int,int,int,unsigned)'),('native_input_DrawAsciiGlyph','void(*)(int,int,unsigned)')]
 checks='\n'.join('_Static_assert(__builtin_types_compatible_p(__typeof__(&'+name+'),'+signature+'),"actual private pixel ABI");'for name,signature in contracts)
 force=O/'SDK.h';force.write_text(prefix+checks)
-base=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),'-I',str(F/'src')]
-obj=O/'input_calibration_pixels.o';run=subprocess.run(base+['-include',str(force),'-c',str(F/'src/input_calibration_pixels.c'),'-o',str(obj)],capture_output=True)
+base=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),*source_tree.sources(F/'src').includes]
+obj=O/'input_calibration_pixels.o';run=subprocess.run(base+['-include',str(force),'-c',str(source_tree.sources(F/'src').file('input_calibration_pixels.c')),'-o',str(obj)],capture_output=True)
 (O/'product.log').write_bytes(run.stdout+run.stderr);assert run.returncode==0,run.stderr.decode(errors='replace')
 assert obj.read_bytes()==(F/'build/system-linked/C/input_calibration_pixels.o').read_bytes()
 negative=[]

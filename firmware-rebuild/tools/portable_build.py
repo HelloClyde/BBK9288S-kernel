@@ -12,6 +12,7 @@ import re
 import struct
 import subprocess
 from pathlib import Path
+from source_tree import sources
 
 from elftools.elf.elffile import ELFFile
 import external_link as ext
@@ -314,9 +315,8 @@ def development_sources(doc, src):
     need(private | {api,base.RECORD} <= names, 'missing development input')
     local = names - private - {api}
     paths = {name+'.c' for name in local}
-    actual = {file.relative_to(src).as_posix() for file in src.rglob('*.c') if file.is_file()}
-    need(actual==paths, 'development sources differ, unlinked: ' +
-         ', '.join(sorted(actual-paths)) + ', missing: ' + ', '.join(sorted(paths-actual)))
+    tree = sources(src)
+    tree.check_units(paths)
     need(set(doc['order'])==names and len(doc['order'])==len(names), 'development order')
     entries = {}
     for name in doc['order']:
@@ -327,11 +327,11 @@ def development_sources(doc, src):
         elif name in private:
             origin = 'data/'+name+'.c'
         else:
-            origin = 'src/'+name+'.c'
+            origin = tree.origin(name+'.c')
         entries[target] = origin
     need(len(entries)==len(rows), 'repeated development target')
     return dict(project=len(local), private_data=len(private), generated=1, origins=entries,
-                startup_template='src/'+base.RECORD+'.c', startup_fields=['fields/boot.labels','fields/boot.media'],
+                startup_template=tree.origin(base.RECORD+'.c'), startup_fields=['fields/boot.labels','fields/boot.media'],
                 generated_nls=doc['resource_format']==base.NLS_MODE)
 
 
@@ -371,13 +371,18 @@ def build(args):
     removed=retired(previous,spec)
     need(1<=args.jobs<=16, 'jobs')
     slots, _ = bda_exports.inventory(spec)
-    dictionary_contract = dictionary_exports.compile_check(spec, existing(tc,'clang.exe'), args.jobs)
-    application_contract = launcher_entries.compile_check(spec, existing(tc,'clang.exe'), args.jobs)
-    table = bda_exports.table_source(slots)
-    checked = bda_exports.compile_check(spec, existing(tc,'clang.exe'), args.jobs)
-    audio_contract = audio_exports.compile_check(spec, existing(tc,'clang.exe'), args.jobs)
-    objects,values,reused,compiler=base.compile_units(folder,out,tc,doc,args.jobs,
-                                                      editable=True,bda_table=table)
+    compiler_path = existing(tc, 'clang.exe')
+    with sources().header_search() as includes:
+        def check_abi(module):
+            return module.compile_check(spec, compiler_path, args.jobs, includes=includes)
+
+        dictionary_contract = check_abi(dictionary_exports)
+        application_contract = check_abi(launcher_entries)
+        table = bda_exports.table_source(slots)
+        checked = check_abi(bda_exports)
+        audio_contract = check_abi(audio_exports)
+        objects,values,reused,compiler=base.compile_units(
+            folder,out,tc,doc,args.jobs,editable=True,bda_table=table,includes=includes)
     need(len(objects)==608 and not reused,'fresh compilation')
     audio_contract['object_units'] = audio_exports.verify_objects(spec, out/'C')
     need(dictionary_exports.check_objects(out, spec)==dictionary_contract['source_files'], 'dictionary objects')

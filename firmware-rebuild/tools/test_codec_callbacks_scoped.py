@@ -6,6 +6,7 @@ caller and launches the fixed private guests. This driver does not restore
 AudioOpen, the vector writer, the audio worker or complete codec lifetimes.
 BBK9288S_* paths override repository-relative .deps defaults.
 """
+import source_tree
 from pathlib import Path
 import argparse, hashlib, importlib, json, os, struct, subprocess, sys
 sys.dont_write_bytecode = True
@@ -93,11 +94,11 @@ def execute(args, SOURCE, spec):
         assert m['C_profile_sha256'] == PROFILE_SHA and HSH((folder / 'kernel-system-C.bin').read_bytes()) == m['output_sha256']
         assert m['typed_codec_close_status_ordinary_C_proof']['result'] == 'PASS_CODEC16_ACTUAL_OBJECT_AND_BOTH_ELFS_ORDINARY_C_OWNERS_EXACT_BYTES_AND_REAL_DIRECT_CALLS_NOT_RUNTIME'
         for source, digest in m['C_sources_sha256'].items():
-            assert HSH((D.F / 'src' / source).read_bytes()) == digest, 'stale compiled source: ' + source
+            assert HSH((source_tree.sources(D.F / 'src').file(source)).read_bytes()) == digest, 'stale compiled source: ' + source
         for header, digest in m['C_headers_sha256'].items():
-            assert HSH((D.F / 'src' / header).read_bytes()) == digest, 'stale compiled header: ' + header
+            assert HSH((source_tree.sources(D.F / 'src').file(header)).read_bytes()) == digest, 'stale compiled header: ' + header
         for data, digest in m['C_data_sources_sha256'].items():
-            assert HSH((D.F / 'src' / data).read_bytes()) == digest, 'stale C data: ' + data
+            assert HSH((source_tree.sources(D.F / 'src').file(data)).read_bytes()) == digest, 'stale C data: ' + data
     ns = [original_provider_symbols(spec), *[selected_C_provider_symbols(spec, {**m['symbols'], **m.get('CPU_labels', {}), **m.get('C_support', {})}) for m in modules[1:]]]
     ns = [expand_provider_aliases(spec, n) for n in ns]
     RAM.checked_DLLs(D.config.QEMU)

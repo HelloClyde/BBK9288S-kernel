@@ -1,4 +1,5 @@
 """Reject forged dictionary table provenance and incompatible private C types."""
+from legacy_sources import flat_sources
 from pathlib import Path
 import argparse,copy,gzip,hashlib,json,shutil,subprocess,tempfile
 from build_system_c import config,ROOT
@@ -14,7 +15,7 @@ def main():
     with gzip.open(F/'build/system-linked/native/opcode-map.json.gz','rt')as stream:op=json.load(stream)['entries']
     memory=Image(body,base,0x2000e54,0x2099016,op)
     slots=validated_dictionary_slots(body,base,spec,memory);assert len(slots)==10
-    types=validate_dictionary_C_types(spec,slots,F/'src',out/'actual-C-types')
+    types=validate_dictionary_C_types(spec,slots,flat_sources(F/'src'),out/'actual-C-types')
     rejected=[]
     def bad(label,s=spec,b=body):
         m=Image(b,base,0x2000e54,0x2099016,op)
@@ -32,12 +33,12 @@ def main():
     s=copy.deepcopy(spec);s.pop('ROM_dictionary_method_slots');s['functions']=[f for f in s['functions']if not f['name'].startswith('native_dictionary_OpenBuiltin')];assert validated_dictionary_slots(body,base,s,memory)=={}
     # Test the actual AST validator with a cast that C itself would permit.
     cast_root=out/'cast-source';cast_root.mkdir()
-    for p in (F/'src').glob('*.h'):shutil.copy2(p,cast_root/p.name)
-    shutil.copy2(F/'src/dictionary_open_methods.c',cast_root/'dictionary_open_methods.c')
-    shutil.copy2(F/'src/dictionary_source_dispatch.c',cast_root/'dictionary_source_dispatch.c')
-    text=(F/'src/dictionary_method_table.c').read_text(encoding='utf-8')
+    for p in (flat_sources(F/'src')).glob('*.h'):shutil.copy2(p,cast_root/p.name)
+    shutil.copy2(flat_sources(F/'src')/'dictionary_open_methods.c',cast_root/'dictionary_open_methods.c')
+    shutil.copy2(flat_sources(F/'src')/'dictionary_source_dispatch.c',cast_root/'dictionary_source_dispatch.c')
+    text=(flat_sources(F/'src')/'dictionary_method_table.c').read_text(encoding='utf-8')
     text=text.replace('native_dictionary_OpenBuiltin0,','(native_dictionary_open_proc)native_dictionary_OpenBuiltin0,')
-    assert text!=(F/'src/dictionary_method_table.c').read_text(encoding='utf-8')
+    assert text!=(flat_sources(F/'src')/'dictionary_method_table.c').read_text(encoding='utf-8')
     (cast_root/'dictionary_method_table.c').write_text(text,encoding='utf-8')
     try:validate_dictionary_C_types(spec,slots,cast_root,out/'cast-AST')
     except ValueError as e:rejected.append(dict(case='explicit-function-pointer-cast',reason=str(e)))
@@ -46,7 +47,7 @@ def main():
     prefix='#include "native_dictionary_services.h"\n'
     for label,decl in [('unsigned-window','unsigned char(*)(unsigned,unsigned char *)'),('void-return','void(*)(int,unsigned char *)'),('wide-return','unsigned(*)(int,unsigned char *)'),('const-output','unsigned char(*)(int,const unsigned char *)')]:
         src=out/(label+'.c');src.write_text(prefix+'_Static_assert(__builtin_types_compatible_p(native_dictionary_open_proc,'+decl+'),"incompatible dictionary callback");\n',encoding='utf-8')
-        p=subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-fsyntax-only','-I',str(F/'src'),str(src)],capture_output=True)
+        p=subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-fsyntax-only','-I',str(flat_sources(F/'src')),str(src)],capture_output=True)
         (out/(label+'.log')).write_bytes(p.stdout+p.stderr)
         assert p.returncode and b'static assertion failed'in p.stderr
         compiler_rejected.append(label)
@@ -57,11 +58,11 @@ def main():
     assert '.native_rodata_tail_before_dictionary'in split and '.native_rodata_tail_after_dictionary'in split
     assert '.native_dictionary_open_methods'in dictionary_layout((native/'subsystems.ld').read_text(),True)
     from verify_dictionary_count_methods import verify_count_contracts
-    count_report=verify_count_contracts(spec,body,base,memory,F/'src',out/'Count10',native)
+    count_report=verify_count_contracts(spec,body,base,memory,flat_sources(F/'src'),out/'Count10',native)
     from verify_dictionary_configure_methods import verify_configure_contracts
-    configure_report=verify_configure_contracts(spec,body,base,memory,F/'src',out/'Configure10',native)
+    configure_report=verify_configure_contracts(spec,body,base,memory,flat_sources(F/'src'),out/'Configure10',native)
     from verify_dictionary_classifier import verify_classify_contracts
-    classify_report=verify_classify_contracts(spec,body,base,memory,F/'src',out/'Classify10',native)
+    classify_report=verify_classify_contracts(spec,body,base,memory,flat_sources(F/'src'),out/'Classify10',native)
     report=dict(Classify10=classify_report,Configure10=configure_report,Count10=count_report,result='PASS_EXACT_DICTIONARY_METHOD_PROVENANCE_AND_C_TYPES',method_count=10,
         positive_C_types=types,forged_provenance_or_cast_rejected=rejected,compiler_type_negatives_rejected=compiler_rejected,
         default_without_methods_unchanged=True,private_table_not_a_public_SDK_API=True,

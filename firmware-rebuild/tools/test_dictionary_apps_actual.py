@@ -4,6 +4,7 @@ No ordinary function return is supplied. The SDK caller's idle callback posts
 normal close input only. Dictionary data and successful lookup are separate
 unfinished domains; malloc-failure entry coverage is not whole-app acceptance.
 """
+import source_tree
 from pathlib import Path
 import argparse,ast,collections,hashlib,json,os,re,struct,subprocess,sys
 import messagebox_integration_harness as D
@@ -52,7 +53,7 @@ def application(out,n):
     prefix='#define GUI_MENU_SUPPORT_USE_SDK_TYPES\n#define GUI_MENU_LIFECYCLE_USE_SDK_TYPES\n'+next(ast.literal_eval(x.value)for x in ast.parse((F/'tools/verify_gui_lifecycle_sdk.py').read_text(encoding='utf-8')).body if isinstance(x,ast.Assign)and any(isinstance(k,ast.Name)and k.id=='prefix'for k in x.targets))
     header=out/'SDK.h';header.write_text(prefix+'\n#include "gui/guiMsg.h"\n#undef FN\n',encoding='utf-8')
     source=F/'tools/dictionary_application_probe.c';obj=out/'application.o'
-    p=subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],'-I',str(F/'src'),'-include',str(header),'-c',str(source),'-o',str(obj)],capture_output=True)
+    p=subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],*source_tree.sources(F/'src').includes,'-include',str(header),'-c',str(source),'-o',str(obj)],capture_output=True)
     (out/'compile.log').write_bytes(p.stdout+p.stderr);assert not p.returncode,p.stderr.decode(errors='replace')
     names=APPS+['native_gui_GetActiveWindow','native_gui_PostMessage']
     script=out/'application.ld';script.write_text('ENTRY(dictionary_app_test_PFUN) SECTIONS { . = '+hex(CODE)+'; .text : {*(.text*) *(.rodata*)} .other : {*(.data*) *(.bss*)} ASSERT(SIZEOF(.other)==0,"no test writable globals") /DISCARD/ : {*(.comment*) *(.note*) *(.llvm_addrsig)}}\n'+'\n'.join(name+' = '+hex(n[name])+';'for name in names)+'\n',encoding='utf-8')

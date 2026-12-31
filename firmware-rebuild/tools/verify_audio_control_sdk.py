@@ -1,4 +1,5 @@
 """Use actual SDK Audio.h declarations/types, including signed-short BOOL."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,subprocess,sys
 R=Path(__file__).resolve().parents[2];F=R/'firmware-rebuild';sys.path.insert(0,str(R/'firmware-rebuild/tools'));import config
@@ -7,10 +8,10 @@ prefix='#define GUI_MENU_SUPPORT_USE_SDK_TYPES\n#define GUI_MENU_LIFECYCLE_USE_S
 prefix+='\n#undef DL_DOWN\n#include "Audio.h"\n#define DL_DOWN\n#define NATIVE_AUDIO_CONTROL_USE_SDK_TYPES\n'
 prefix+='\n#include \"RT_table/RT_Audio.h\"\n#undef FN\n#undef TAG\n#undef INLINE\n'
 header=O/'SDK.h';header.write_text(prefix,encoding='utf8')
-args=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(F/'tests/fixtures/audio-sdk'),'-I',os.environ['BBK9288S_SDK_INCLUDE'],'-I',str(F/'src')]
+args=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(F/'tests/fixtures/audio-sdk'),'-I',os.environ['BBK9288S_SDK_INCLUDE'],*source_tree.sources(F/'src').includes]
 objects={}
 for name in ('audio_control', 'stock_usb_application', 'audio_volume', 'audio_detect_type', 'audio_pcm_open', 'audio_mix_open', 'audio_adp_open', 'audio_wav_open', 'audio_close_stop', 'audio_stream', 'audio_driver_controls', 'audio_lyric', 'audio_offsets', 'audio_play', 'audio_mixer', 'audio_mid_open', 'audio_startup', 'audio_lyric_cursor', 'audio_blm_open', 'audio_mp3_open', 'audio_asf_open', 'audio_lyric_load', 'audio_open', 'audio_mixer_open'):
- obj=O/(name+'.o');p=subprocess.run(args+['-include',str(header),'-c',str(F/'src'/(name+'.c')),'-o',str(obj)],capture_output=True);(O/(name+'.log')).write_bytes(p.stdout+p.stderr);assert p.returncode==0,p.stderr.decode(errors='replace')
+ obj=O/(name+'.o');p=subprocess.run(args+['-include',str(header),'-c',str(source_tree.sources(F/'src').file(name+'.c')),'-o',str(obj)],capture_output=True);(O/(name+'.log')).write_bytes(p.stdout+p.stderr);assert p.returncode==0,p.stderr.decode(errors='replace')
  assert obj.read_bytes()==(F/'build/system-linked/C'/(name+'.o')).read_bytes();objects[name]=hashlib.sha256(obj.read_bytes()).hexdigest()
 # Public APIs use real SDK declarations. The 30-member table is a pinned layout fixture.
 checks=[

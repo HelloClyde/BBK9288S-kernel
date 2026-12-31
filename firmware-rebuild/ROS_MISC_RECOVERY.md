@@ -1,6 +1,6 @@
 # ROS 补充服务与核心覆盖审计
 
-本批恢复 `src/ros_misc_services.c` 的三个真实入口：内部系统状态查询（本恢复使用描述名 ref_sys）`02093268..02093274`、ref_sem `02093404..02093466`、iwup_tsk `02094B28..02094B30`。边界、EXT 和指针均使用 `native_flow.Image`／`build_system_c.immediate_value` 对固定原厂输入核对，SHA-256 为 `767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`。
+本批恢复 `src/kernel/ros/ros_misc_services.c` 的三个真实入口：内部系统状态查询（本恢复使用描述名 ref_sys）`02093268..02093274`、ref_sem `02093404..02093466`、iwup_tsk `02094B28..02094B30`。边界、EXT 和指针均使用 `native_flow.Image`／`build_system_c.immediate_value` 对固定原厂输入核对，SHA-256 为 `767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`。
 
 ref_sys 将状态字节 `02319E01` 零扩展为 32 位写入调用者地址，再返回零，无 PSR 服务边界。ref_sem 按原顺序校验 id（<=0 为 -35，>8 为 -52），通过 ROM `02252410` 读取根 `02319EC4`，按 `12*id` 定位，输出等待队首任务 id 和八位计数。任务 id 保留原厂 `delta*0x38e38e39` 低字乘积、算术右移三位再加一，非标准指针也不改成 C 除法。写第一个输出后才读 count，保留调用者输出与对象重叠的行为。iwup_tsk 是 SDK 导出入口，以普通 C 转发 wup_tsk。
 

@@ -1,6 +1,6 @@
 # 堆分配与字节运行库
 
-本批新增 `src/runtime_heap.c`、`src/runtime_memory.c` 和 `src/native_runtime.h`，恢复 22 个原生入口。覆盖五项公开 CRTL 接口及其分割、回收、合并和元数据搬移逻辑，也包含常用的字节／字符串操作。堆状态继续使用原厂固定地址，未重新定义原有 RAM 或改变堆起点。
+本批新增 `src/kernel/memory/runtime_heap.c`、`src/runtime/libc/runtime_memory.c` 和 `src/runtime/libc/native_runtime.h`，恢复 22 个原生入口。覆盖五项公开 CRTL 接口及其分割、回收、合并和元数据搬移逻辑，也包含常用的字节／字符串操作。堆状态继续使用原厂固定地址，未重新定义原有 RAM 或改变堆起点。
 
 | 原入口 | C 实现 |
 | --- | --- |
@@ -21,7 +21,7 @@
 
 描述符为 `{data, size_flags}`，共 8 字节，大小最低位表示占用。数据从低地址向上增长，描述符从高地址向下增长。`0231A790..0231A7A0` 分别保存原始起点、表高端、数据末端、下一个空描述符位置及描述符数；ENOMEM 使用原地址 `02268278`。C 结构有大小断言，所有共享字段访问保持 volatile。
 
-`src/native_runtime_table.c` 把固定 `0200021C` 的六槽 CRTL 表恢复为有类型的 C：malloc、void free、calloc、realloc、InitMalloc、保留零槽。`02000210` 的根指针及所有槽偏移保持原样。表参与最终链接，源码哈希纳入候选预检和验收，不能编辑表后继续误用旧镜像。此前 FS／GUI／ROS 的 557 槽基线保持不变，本批另有这六槽。
+`src/kernel/abi/native_runtime_table.c` 把固定 `0200021C` 的六槽 CRTL 表恢复为有类型的 C：malloc、void free、calloc、realloc、InitMalloc、保留零槽。`02000210` 的根指针及所有槽偏移保持原样。表参与最终链接，源码哈希纳入候选预检和验收，不能编辑表后继续误用旧镜像。此前 FS／GUI／ROS 的 557 槽基线保持不变，本批另有这六槽。
 
 本机固定 SDK `RT_table/RelocationTable.h` 核实 free 的 void 声明；`RT_GUI.h` 的 BlockDataFree 与 `guiGdi.h` 的 16 字节块池布局共同核实 `native_gui_block_free` 的 void 声明。相应 C 调用者已纠正，测试不再把偶然 R4 残值当作这些接口的规定返回值。内部 raw release 的调用点也不消费 R4；其依据与 SDK 文件 SHA 一并记录在 ABI 索引。
 

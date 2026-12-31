@@ -1,6 +1,6 @@
 # BBK 9288S 原厂系统 C 还原
 
-**[第 143 批](docs/VALIDATION.md) · 源码构建里程碑 · 仅供模拟器验证**
+**[v0.3.0-recovery.2](docs/VALIDATION.md) · 模块化源码里程碑 · 仅供模拟器验证**
 
 本分支还原 9288S 原厂内核、桌面和内置程序。现在可以在干净目录编译两种内存布局，分别生成对照镜像和精简镜像，并核验四份产物的 SHA-256。
 
@@ -9,6 +9,18 @@
 ![9288S 原厂桌面，160×240](docs/desktop-recovery.png)
 
 第 126 批模拟器冷启动截图。使用空白易失存储，桌面显示十个分类和底部状态栏，中间没有应用资源。[截图及镜像校验信息](docs/recovery-126.json)
+
+## 查找源码
+
+[中文模块导航](firmware-rebuild/src/README.md)按功能整理了 599 个 C 文件和 488 个头文件。12 个一级目录下共有 52 个存放源码或头文件的目录。要改 USB 界面可从 [apps/usb](firmware-rebuild/src/apps/usb) 开始，控制器与传输逻辑在 [drivers/usb](firmware-rebuild/src/drivers/usb)。
+
+以下查询只需 Python 3.11 或更高版本。在仓库根目录运行，无需原厂镜像。
+
+```powershell
+python -B firmware-rebuild/tools/modules.py --check
+python -B firmware-rebuild/tools/modules.py --find native_gui_desktop_proc
+python -B firmware-rebuild/tools/modules.py --find 0x2036518
+```
 
 ## 从源码构建
 

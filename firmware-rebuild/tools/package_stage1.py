@@ -1,4 +1,5 @@
 """Local development bundle plus a fresh, Git-free source-archive rebuild."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,shutil,subprocess,sys,tempfile,zipfile
 ROOT=Path(__file__).resolve().parents[2]
@@ -50,7 +51,7 @@ def main():
     for name in ('prelude.s','instructions.s','instructions.lst','data.s','native_registry.c',
                  'native.ld','native.map','native.elf','original-body.bin'):
         shutil.copy2(built/name,generated/name)
-    shutil.copy2(ROOT/'firmware-rebuild/src/native_registry.h',generated/'native_registry.h')
+    shutil.copy2(source_tree.sources(ROOT/'firmware-rebuild/src').file('native_registry.h'),generated/'native_registry.h')
     shutil.copy2(built/'kernel-9288s-native-rebuilt.bin',local/'ORIGINAL-EQUIVALENT-BASELINE.bin')
     for name in ('rebuild-validation.json','opcode-validation.json'):
         shutil.copy2(built/name,reports/name)

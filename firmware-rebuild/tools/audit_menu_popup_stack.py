@@ -1,3 +1,4 @@
+import source_tree
 from pathlib import Path
 import os,sys,json,hashlib,subprocess,re,gzip
 S=Path(os.environ.get('BBK_MSGBOX_TEST_SOURCE')or Path(__file__).resolve().parents[2]);F=S/'firmware-rebuild';R=S;A=Path(os.environ.get('BBK_MSGBOX_PROOF_ROOT')or F/'build/menu-popup-proof');A.mkdir(parents=True,exist_ok=True);B=F/'build'/os.environ.get('BBK_MENU_POPUP_BUILD','MenuPopup1338-v3')
@@ -9,7 +10,7 @@ source_names=('gui_menu_bar.c','gui_menu_popup_helpers.c','gui_menu_popup_layout
 spec=json.loads((F/'profiles/system-c-recovery-9288s.json').read_text());fs=[f for f in spec['functions']if f['source']in source_names];assert len(fs)==27
 usage={};objects=[]
 for source in sorted({f['source']for f in fs}):
- obj=O/(Path(source).stem+'.o');subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-fstack-usage','-I',str(F/'src'),'-c',str(F/'src'/source),'-o',str(obj)],check=True);assert obj.read_bytes()==(B/'C'/obj.name).read_bytes()
+ obj=O/(Path(source).stem+'.o');subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-fstack-usage',*source_tree.sources(F/'src').includes,'-c',str(source_tree.sources(F/'src').file(source)),'-o',str(obj)],check=True);assert obj.read_bytes()==(B/'C'/obj.name).read_bytes()
  objects.append({'source':source,'object_equal':True,'sha256':hashlib.sha256(obj.read_bytes()).hexdigest()})
  for line in obj.with_suffix('.su').read_text().splitlines():
   loc,count,kind=line.split('\t');usage[loc.rsplit(':',1)[1]]={'compiler_local_bytes':int(count),'kind':kind}

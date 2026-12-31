@@ -8,6 +8,7 @@ scheduler. No NAND/device/USB/GUI or whole-system boot acceptance is implied.
 Normal-RET lock APIs expose IE, not arithmetic CCR scratch bits: PSR bits 4..31
 are compared exactly and all raw PSRs are retained in the case evidence.
 """
+import source_tree
 from pathlib import Path
 import argparse,collections,gzip,hashlib,json,random,struct
 from test_c_recovery import config,ROOT,STACK,STOP
@@ -135,7 +136,7 @@ def main():
         for i,(directory,report)in enumerate([('image-link',linked),('relocated',moved)],1):
             guests[i].remote.write(int(report['address'],16),(out/directory/'C-probe.bin').read_bytes())
         report=exercise(guests,lookup,out)
-        report.update({'source_sha256':sha(config.SOURCE),'C_source_sha256':sha(ROOT/'firmware-rebuild/src/ros_init_cpu.c'),
+        report.update({'source_sha256':sha(config.SOURCE),'C_source_sha256':sha(source_tree.sources(ROOT/'firmware-rebuild/src').file('ros_init_cpu.c')),
                        'test_source_sha256':sha(Path(__file__)),'profile_sha256':sha(a.profile),'image_link':linked,'relocated':moved})
         (out/'ROS-init-cpu-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
         print(json.dumps(report,indent=2))

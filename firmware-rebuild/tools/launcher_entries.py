@@ -9,6 +9,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
+from source_tree import sources
 import struct
 import subprocess
 
@@ -16,8 +17,7 @@ from elftools.elf.elffile import ELFFile
 from app_relocations import registry, API_SLOT, ADAPTER, APPS, STRIDE
 import typed_course_apps as courses
 
-SRC = Path(__file__).resolve().parents[1]/'src'
-HEADER = SRC/'native_app_entries.h'
+HEADER = sources().file('native_app_entries.h')
 LAYOUTS = (
     ('ROM_builtin_app_slots', 'native_builtin_apps', '.native_apps', APPS,
      'e64521cb59c6d532e558f2bfc57f6d90a352c48a7509da8b68db32c8fe1497d0'),
@@ -46,13 +46,12 @@ def providers(spec):
     return {name: owners[name]['source'] for name in sorted(names)}
 
 
-def compile_check(spec, compiler, jobs):
+def compile_check(spec, compiler, jobs, *, includes=None):
     units = sorted(set(providers(spec).values()))
     def check(unit):
-        src = SRC/unit
-        need(src.resolve(strict=True).parent==SRC, 'provider path')
+        src = sources().file(unit)
         subprocess.run([compiler, '--target=s1c33-none-elf', '-ffreestanding',
-                        '-fno-builtin', '-Werror', '-fsyntax-only', '-I', SRC,
+                        '-fno-builtin', '-Werror', '-fsyntax-only', *(includes or sources().includes),
                         '-include', HEADER, src], check=True)
     with ThreadPoolExecutor(max_workers=jobs) as workers:
         list(workers.map(check, units))

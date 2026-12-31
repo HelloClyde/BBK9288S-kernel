@@ -1,4 +1,5 @@
 """Private contracts with genuine SDK headers and full provider TU objects."""
+import source_tree
 from pathlib import Path
 import hashlib,json,os,subprocess,sys
 F=Path(__file__).resolve().parents[1];R=F.parent
@@ -19,10 +20,10 @@ _Static_assert(__builtin_types_compatible_p(__typeof__(&native_input_ComputeCali
 _Static_assert(__builtin_types_compatible_p(__typeof__(&native_runtime_DoubleAbsolute),unsigned long long(*)(unsigned long long)),"raw double return and argument pair");
 '''
 force=O/'SDK.h';force.write_text(prefix+checks)
-base=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),'-I',str(F/'src')]
+base=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),*source_tree.sources(F/'src').includes]
 objects=[]
 for name in('input_calibration_math.c','runtime_double_absolute.c'):
-    obj=O/(Path(name).stem+'.o');run=subprocess.run(base+['-include',str(force),'-c',str(F/'src'/name),'-o',str(obj)],capture_output=True)
+    obj=O/(Path(name).stem+'.o');run=subprocess.run(base+['-include',str(force),'-c',str(source_tree.sources(F/'src').file(name)),'-o',str(obj)],capture_output=True)
     (O/(name+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,run.stderr.decode(errors='replace')
     assert obj.read_bytes()==(F/'build/system-linked/C'/obj.name).read_bytes()
     objects.append(dict(source=name,sha256=sha(obj),forced_SDK_product_byte_identical=True))

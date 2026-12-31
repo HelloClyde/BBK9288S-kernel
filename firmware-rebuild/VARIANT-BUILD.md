@@ -16,7 +16,7 @@ python -B tools/variant_build.py --function native_status_clock_create --resourc
 
 ## 移动桌面内置程序入口
 
-修改 src/time_application.c 的 native_time_settings 后，把示例中的函数参数换为 `--builtin native_time_settings`。资源管理器使用 `--builtin native_resource_manager`。两个参数可以重复使用，也可以与普通直接调用函数一起链接。输出仅供隔离模拟器测试。
+修改 src/apps/time/time_application.c 的 native_time_settings 后，把示例中的函数参数换为 `--builtin native_time_settings`。资源管理器使用 `--builtin native_resource_manager`。两个参数可以重复使用，也可以与普通直接调用函数一起链接。输出仅供隔离模拟器测试。
 
 只有清单中的 19 个 int(int) 应用入口可使用此选项。编译时强制核对形参和返回类型。链接前后验证整张应用表、旧符号别名和所有已声明的入口字。时间设置保留 GUI 第 462 槽 int(void) 的适配函数，只有适配函数内的调用跟随新入口。运行文件由链接器直接生成。变更记录中 AppEntry 对应桌面读取的槽位。
 

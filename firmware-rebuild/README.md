@@ -1,4 +1,10 @@
-# C1649 original-only publication
+# BBK 9288S · 模块化源码
+
+[功能导航](src/README.md) · [构建说明](../docs/BUILDING.md) · [验证范围](../docs/VALIDATION.md)
+
+以下说明保留 C1649 历史版本的记录。当前目录按功能重新划分，原厂工程的实际目录结构未知。
+
+## C1649 original-only publication
 
 Current checkpoint: C1649, partial original firmware recovery. Product source and profiles match frozen source ZIP `9e28fde58c7fe1dd73cbdf6936e0937983d6ce5122b297a498da535fbc9e6ce7`. Main and moved fresh builds reproduce 684 artifacts. Compatibility4033, ROS first dispatch and Count11/256-per-role checks pass in the frozen source tree. Other new runtime domains, full-system recovery, complete stack bounds and device acceptance remain open. The branch adds no upgrade features. See [current validation](../docs/VALIDATION.md) for publication-tree checks and preserved failures.
 

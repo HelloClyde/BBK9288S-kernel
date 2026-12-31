@@ -5,6 +5,7 @@ all local control-flow paths, including delay slots, to account for them.
 Calls are assumed ABI-balanced. Their return PC, callees, interrupts, recursion
 and assembly/native frames still require a separate whole-system analysis.
 """
+from legacy_sources import flat_sources
 from pathlib import Path
 import argparse,gzip,json,re,subprocess
 from link_c_module import ROOT,config,CPU_body_provider,CPU_ONLY_KINDS
@@ -1460,8 +1461,8 @@ def build(out):
     built=ROOT/'firmware-rebuild/build/system-linked';receipt=json.loads((built/'system-C-build-validation.json').read_text())
     profile=ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json';spec=json.loads(profile.read_text())
     assert sha(built/'kernel-system-C.bin')==receipt['output_sha256']and sha(profile)==receipt['C_profile_sha256']
-    for name,digest in receipt['C_headers_sha256'].items():assert sha(ROOT/'firmware-rebuild/src'/name)==digest
-    for name,digest in receipt.get('C_data_sources_sha256',{}).items():assert sha(ROOT/'firmware-rebuild/src'/name)==digest
+    for name,digest in receipt['C_headers_sha256'].items():assert sha(flat_sources(ROOT/'firmware-rebuild/src')/name)==digest
+    for name,digest in receipt.get('C_data_sources_sha256',{}).items():assert sha(flat_sources(ROOT/'firmware-rebuild/src')/name)==digest
     usage={};object_proofs={}
     from concurrent.futures import ThreadPoolExecutor
     files=sorted({f['source']for f in spec['functions']})
@@ -1469,7 +1470,7 @@ def build(out):
         raise ValueError('duplicate object path in stack audit')
     from iram_idle import compile_options as idle_options
     def compile_stack(filename):
-        source=ROOT/'firmware-rebuild/src'/filename;assert sha(source)==receipt['C_sources_sha256'][filename]
+        source=flat_sources(ROOT/'firmware-rebuild/src')/filename;assert sha(source)==receipt['C_sources_sha256'][filename]
         obj=out/(source.stem+'.o')
         subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin',
             '-fno-stack-protector','-fstack-usage',*idle_options(source),'-I',str(source.parent),'-c',str(source),'-o',str(obj)],check=True)
@@ -1491,22 +1492,22 @@ def build(out):
         if match:sections[match[1]]=(int(match[2],16),int(match[3],16))
     with gzip.open(built/'native/opcode-map.json.gz','rt')as stream:op=json.load(stream)['entries']
     targets={n:int(a,16)for n,a in json.loads((built/'kernel-system-C.json').read_text())['symbols'].items()}
-    noreturn=verified_noreturn_providers(spec,ROOT/'firmware-rebuild/src',out/'noreturn-C-types')
-    USB_types=verified_USB_CPU_C_types(spec,ROOT/'firmware-rebuild/src',out/'USB-CPU-C-types')
+    noreturn=verified_noreturn_providers(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'noreturn-C-types')
+    USB_types=verified_USB_CPU_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'USB-CPU-C-types')
     import soft_entry_audit
-    soft_types=soft_entry_audit.verify_sources(spec,ROOT/'firmware-rebuild/src',out/'soft-entry-types',config.TOOLCHAIN)
+    soft_types=soft_entry_audit.verify_sources(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'soft-entry-types',config.TOOLCHAIN)
     soft_parts=soft_entry_audit.verify_link(spec,built/'C/C-probe.elf',config.TOOLCHAIN)
-    service_types=verified_C_service_types(spec,ROOT/'firmware-rebuild/src',out/'service-types')
-    CPU_only_types=verified_CPU_only_C_types(spec,ROOT/'firmware-rebuild/src',out/'CPU-only-C-types')
-    glyph_types=verified_glyph_C_types(spec,ROOT/'firmware-rebuild/src',out/'glyph-GPR-C-types')
-    layout_types=verified_text_layout_C_types(spec,ROOT/'firmware-rebuild/src',out/'text-layout-CPU-C-types')
-    dict_layout_types=verified_dict_layout_C_types(spec,ROOT/'firmware-rebuild/src',out/'dict-layout-CPU-C-types')
-    dict_R2_types=verified_dict_R2_C_types(spec,ROOT/'firmware-rebuild/src',out/'dict-R2-CPU-C-types')
-    dict_selection_types=verified_dict_selection_C_types(spec,ROOT/'firmware-rebuild/src',out/'dict-selection-CPU-C-types')
-    skin_types=verified_skin_image_C_types(spec,ROOT/'firmware-rebuild/src',out/'skin-image-CPU-C-types')
-    display_types=verified_display_C_types(spec,ROOT/'firmware-rebuild/src',out/'display-CPU-C-types')
+    service_types=verified_C_service_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'service-types')
+    CPU_only_types=verified_CPU_only_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'CPU-only-C-types')
+    glyph_types=verified_glyph_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'glyph-GPR-C-types')
+    layout_types=verified_text_layout_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'text-layout-CPU-C-types')
+    dict_layout_types=verified_dict_layout_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'dict-layout-CPU-C-types')
+    dict_R2_types=verified_dict_R2_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'dict-R2-CPU-C-types')
+    dict_selection_types=verified_dict_selection_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'dict-selection-CPU-C-types')
+    skin_types=verified_skin_image_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'skin-image-CPU-C-types')
+    display_types=verified_display_C_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'display-CPU-C-types')
     from uart_write_audit import validate_types as validate_uart_write_types,validate_body as validate_uart_write_body
-    uart_types=validate_uart_write_types(spec,ROOT/'firmware-rebuild/src',out/'UART-write-C-types')
+    uart_types=validate_uart_write_types(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'UART-write-C-types')
     noreturn_targets={targets[name]for name in noreturn}
     body=(built/'kernel-system-C.bin').read_bytes()[64:]
     import media_sections as ms
@@ -1515,8 +1516,8 @@ def build(out):
     assert ms.ORIGIN==min(a for a,z,*_ in ms.REGIONS) and ms.ORIGIN==0x20169d6
     memory=Image(body,0x2000000,ms.ORIGIN,0x2000000+len(body),op);rows=[]
     speech_pair={}
-    launcher_power_types=verified_launcher_power(spec,ROOT/'firmware-rebuild/src',out/'launcher-power-C-types',memory,targets)
-    speech_types=verified_dictionary_speech(spec,ROOT/'firmware-rebuild/src',out/'dictionary-speech-C-types',memory,targets)
+    launcher_power_types=verified_launcher_power(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'launcher-power-C-types',memory,targets)
+    speech_types=verified_dictionary_speech(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'dictionary-speech-C-types',memory,targets)
     for f in spec['functions']:
         name=f['name'];entry,size=sections['.c_'+name]
         import iram_idle as idle
@@ -1541,13 +1542,13 @@ def build(out):
         row={'name':name,'source':f['source'],'address':hex(entry),'code_section_bytes':size,**usage[name]}
         if name in early.REGIONS:
             if f.get('cpu_boundary') and CPU_body_provider(f,spec['functions'])is not None:raise ValueError('unexpected prefix frame')
-            row.update(early.audit_stack(name,spec,ROOT/'firmware-rebuild/src',out/'ROM-prefix-types',built,memory.body,op,targets))
+            row.update(early.audit_stack(name,spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'ROM-prefix-types',built,memory.body,op,targets))
         elif name in power.wake.REGIONS:
             if CPU_body_provider(f,spec['functions'])is not None:raise ValueError('extra wake body')
-            row.update(power.wake.audit_stack(name,spec,ROOT/'firmware-rebuild/src',out/'wake-types',built,memory.body,op,targets))
+            row.update(power.wake.audit_stack(name,spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'wake-types',built,memory.body,op,targets))
         elif speech.cpu_operation(f):
             if CPU_body_provider(f,spec['functions']) is not None:raise ValueError('extra speech CPU body')
-            row.update(speech.audit_stack(name,spec,ROOT/'firmware-rebuild/src',out/'speech-IRAM-types',built,memory.body,op,targets,speech_pair))
+            row.update(speech.audit_stack(name,spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'speech-IRAM-types',built,memory.body,op,targets,speech_pair))
         elif f.get('cpu_boundary'):
             boundary=f['cpu_boundary'];body_name=CPU_body_provider(f,spec['functions'])
             if body_name is None:
@@ -1586,27 +1587,27 @@ def build(out):
                 if boundary['kind']=='system_start':
                     if name!='native_ros_sys_sta'or row['compiler_reported_local_bytes']or row['machine_own_frame_max_bytes']:
                         raise ValueError('first dispatch must capture unmodified entry SP')
-                    row['verified_C_first_dispatch']=verified_C_first_dispatch(ROOT/'firmware-rebuild/src',out/'first-dispatch-types')
+                    row['verified_C_first_dispatch']=verified_C_first_dispatch(flat_sources(ROOT/'firmware-rebuild/src'),out/'first-dispatch-types')
                 if boundary['kind']in ('cpu_lock','cpu_unlock'):
                     if row['compiler_reported_local_bytes']or row['machine_own_frame_max_bytes']:
                         raise ValueError('unexpected CPU lock stack')
-                    row['verified_C_lock_entry']=verify_C_lock_entry(ROOT/'firmware-rebuild/src',out/'cpu-lock-types',name)
+                    row['verified_C_lock_entry']=verify_C_lock_entry(flat_sources(ROOT/'firmware-rebuild/src'),out/'cpu-lock-types',name)
                 if boundary['kind']=='queue_psr':
                     if row['compiler_reported_local_bytes']or row['machine_own_frame_max_bytes']:
                         raise ValueError('unexpected ROS queue stack')
-                    row['verified_C_queue_entry']=verify_C_queue_entry(ROOT/'firmware-rebuild/src',out/'queue-types',name)
+                    row['verified_C_queue_entry']=verify_C_queue_entry(flat_sources(ROOT/'firmware-rebuild/src'),out/'queue-types',name)
                 if boundary['kind']=='schedule_entry':
                     if name!='native_ros_schedule'or row['compiler_reported_local_bytes']!=4 or row['machine_own_frame_max_bytes']!=24:
                         raise ValueError('C schedule PSR slot or register frame')
-                    row['verified_C_schedule_entry']=verify_C_schedule_entry(ROOT/'firmware-rebuild/src',out/'schedule-types')
+                    row['verified_C_schedule_entry']=verify_C_schedule_entry(flat_sources(ROOT/'firmware-rebuild/src'),out/'schedule-types')
                 if boundary['kind']=='schedule_restore':
                     if name!='native_ros_schedule_select'or row['compiler_reported_local_bytes'] or row['machine_own_frame_max_bytes']:
                         raise ValueError('scheduler C restore requires no prologue')
-                    row['verified_C_restore_entry']=verify_C_restore_entry(ROOT/'firmware-rebuild/src',out/'restore-types')
+                    row['verified_C_restore_entry']=verify_C_restore_entry(flat_sources(ROOT/'firmware-rebuild/src'),out/'restore-types')
                 if boundary['kind']=='irq_entry':
                     if body_name!=name+'_body'or row['compiler_reported_local_bytes']or row['machine_own_frame_max_bytes']!=4:
                         raise ValueError('IRQ return handoff can only save R0')
-                    row['verified_C_irq_mask']=verify_C_irq_mask(ROOT/'firmware-rebuild/src',out/'irq-mask-types',name)
+                    row['verified_C_irq_mask']=verify_C_irq_mask(flat_sources(ROOT/'firmware-rebuild/src'),out/'irq-mask-types',name)
                 if boundary['kind']=='clock_psr':
                     if (name!='native_ros_sys_clk' or body_name!=name+'_body' or
                             row['compiler_reported_local_bytes'] or row['machine_own_frame_max_bytes']!=28):
@@ -1619,15 +1620,15 @@ def build(out):
                     if links[0]!=links[1] or int(links[0]['public_entry'],16)!=entry:
                         raise ValueError('clock bridge placement mismatch')
                     row['clock_symbols']=links[0]
-                    row['verified_C_clock_entry']=verify_C_clock_entry(ROOT/'firmware-rebuild/src',out/'clock-entry-types')
+                    row['verified_C_clock_entry']=verify_C_clock_entry(flat_sources(ROOT/'firmware-rebuild/src'),out/'clock-entry-types')
                 if boundary['kind']=='irq_enter':
                     if name!='native_ros_ent_int'or row['compiler_reported_local_bytes']or row['machine_own_frame_max_bytes']!=68:
                         raise ValueError('IRQ stack handoff cannot use a local frame')
-                    row['verified_C_irq_stack_entry']=verify_C_irq_stack_entry(ROOT/'firmware-rebuild/src',out/'irq-stack-types')
+                    row['verified_C_irq_stack_entry']=verify_C_irq_stack_entry(flat_sources(ROOT/'firmware-rebuild/src'),out/'irq-stack-types')
                 if boundary['kind']=='schedule_save':
                     if name!='native_ros_schedule_save_context'or row['compiler_reported_local_bytes']or row['machine_own_frame_max_bytes']:
                         raise ValueError('context save entry can have no prologue')
-                    row['verified_C_context_save']=verify_C_context_save(ROOT/'firmware-rebuild/src',out/'save-context-types')
+                    row['verified_C_context_save']=verify_C_context_save(flat_sources(ROOT/'firmware-rebuild/src'),out/'save-context-types')
                 if boundary['kind']=='launcher_power_handoff':
                     import launcher_power_transfer as handoff
                     zero={'compiler_reported_local_bytes':0,'compiler_kind':'static'}
@@ -1664,11 +1665,11 @@ def build(out):
                     row['boot_compatibility_copy']=idle.rotation.audit(built,memory.body,op)
                     row['compiled_C_body'].update(display_body_policy(memory,body,body+body_size));row['verified_display_actual_C_types']=display_types
         elif name==power.NAME:
-            row.update(power.audit_stack(spec,ROOT/'firmware-rebuild/src',out/'power-C-types',built,memory.body,op,targets))
+            row.update(power.audit_stack(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'power-C-types',built,memory.body,op,targets))
         elif name in speech.REGIONS:
-            row.update(speech.audit_stack(name,spec,ROOT/'firmware-rebuild/src',out/'speech-IRAM-types',built,memory.body,op,targets,speech_pair))
+            row.update(speech.audit_stack(name,spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'speech-IRAM-types',built,memory.body,op,targets,speech_pair))
         elif name==idle.NAME:
-            row.update(idle.audit_stack(spec,ROOT/'firmware-rebuild/src',out/'idle-C-types',built,memory.body,op,targets))
+            row.update(idle.audit_stack(spec,flat_sources(ROOT/'firmware-rebuild/src'),out/'idle-C-types',built,memory.body,op,targets))
         else:
             tracing='native_heap_TraceStart'in targets and name in ('native_runtime_malloc','native_runtime_calloc','native_runtime_realloc')
             row.update(own_frame(memory,entry,entry+size,noreturn_targets=noreturn_targets,allow_closed_loops=name in noreturn,
@@ -1684,7 +1685,7 @@ def build(out):
             if (row['compiler_reported_local_bytes'] or row['machine_own_frame_max_bytes']!=4
                     or row['C_reset_mask_bytes']!=4 or row['C_reset_setup_bytes']!=6 or row['CPU_assembly_bytes']!=16):
                 raise ValueError('unexpected reset prologue')
-            row['verified_C_reset_mask']=verify_C_reset_mask(ROOT/'firmware-rebuild/src',out/'reset-types')
+            row['verified_C_reset_mask']=verify_C_reset_mask(flat_sources(ROOT/'firmware-rebuild/src'),out/'reset-types')
             if name not in noreturn or row['compiled_C_body']['machine_own_frame_max_bytes']:
                 raise ValueError('reset body must hand off with original SP')
         rows.append(row)
@@ -1702,7 +1703,7 @@ def build(out):
         if f['kind']=='irq_finish':
             if f['name']!='native_ros_irq_finish' or usage[f['name']]!={'compiler_reported_local_bytes':0,'compiler_kind':'static'}:
                 raise ValueError('unexpected shared IRQ entry or compiler prologue')
-            support[-1]['verified_C_irq_finish']=verify_C_irq_finish(ROOT/'firmware-rebuild/src',out/'irq-finish-types')
+            support[-1]['verified_C_irq_finish']=verify_C_irq_finish(flat_sources(ROOT/'firmware-rebuild/src'),out/'irq-finish-types')
     report={'result':'PASS','kernel_sha256':receipt['output_sha256'],'profile_sha256':sha(profile),
         'clang_sha256':sha(config.TOOLCHAIN/'clang.exe'),'C_functions_audited':len(rows),
         'stack_report_objects_identical_to_linked_objects':True,'object_sha256':object_proofs,

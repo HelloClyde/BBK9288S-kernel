@@ -1,4 +1,5 @@
 """Fresh disposed hardware VMs; actual initialized GUI and modal consumers."""
+import source_tree
 from messagebox_integration_harness import *
 from c33_assembly import symbols
 from c33_link_relocations import repair
@@ -62,7 +63,7 @@ __attribute__((used,noinline)) unsigned messagebox_test_install(void){
 }
 ''',encoding='utf8')
  obj=out/'idle.o';tc=config.TOOLCHAIN
- subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(R/'.deps/inputs/pinned-sdk-Down_Include'),'-I',str(F/'src'),'-c',str(source),'-o',str(obj)],check=True)
+ subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(R/'.deps/inputs/pinned-sdk-Down_Include'),*source_tree.sources(F/'src').includes,'-c',str(source),'-o',str(obj)],check=True)
  script=out/'idle.ld';script.write_text('ENTRY(messagebox_test_idle) SECTIONS { . = 0x27c0000; .text : { *(.text*) *(.rodata*) } .other : { *(.data*) *(.bss*) } ASSERT(SIZEOF(.other)==0,"no fixture state") /DISCARD/ : {*(.comment*) *(.note*) *(.llvm_addrsig)}}\n'+'\n'.join(k+' = '+hex(n[k])+';'for k in ['native_gui_GetActiveWindow','native_gui_GetFocusChild','native_gui_PostMessage','native_gui_SendMessage'])+'\n',encoding='utf8')
  elf=out/'idle.elf';binary=out/'idle.bin'
  subprocess.run([str(tc/'ld.lld.exe'),'--emit-relocs','-T',str(script),str(obj),'-o',str(elf)],check=True);repair(elf)

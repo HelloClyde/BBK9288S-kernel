@@ -3,6 +3,7 @@
 The augmented expression modules are test artifacts, never firmware providers.
 Report the internal-state diagnostic and the complete entry-to-return test separately.
 """
+import source_tree
 from pathlib import Path
 import argparse,gzip,hashlib,json
 from test_c_recovery import ROOT,config
@@ -23,9 +24,9 @@ def main():
     spec=json.loads(profile.read_text(encoding='utf-8'))
     def inputs():
         return {'kernel':sha(args.kernel),'profile':sha(profile),
-            'sources':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({f['source']for f in spec['functions']})},
-            'headers':{p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').glob('*.h'))},
-            'data_sources':{'native_runtime_table.c':sha(ROOT/'firmware-rebuild/src/native_runtime_table.c')}if spec.get('runtime_table')else{}}
+            'sources':{n:sha(source_tree.sources(ROOT/'firmware-rebuild/src').file(n))for n in sorted({f['source']for f in spec['functions']})},
+            'headers':{p.name:sha(p)for p in sorted((ROOT/'firmware-rebuild/src').rglob('*.h'))},
+            'data_sources':{'native_runtime_table.c':sha(source_tree.sources(ROOT/'firmware-rebuild/src').file('native_runtime_table.c'))}if spec.get('runtime_table')else{}}
     initial=inputs();metadata=validate_candidate(args.kernel,spec,initial)
     linked=args.kernel.parent/'C'
     moved=link_C(out/'moved',profile=profile)

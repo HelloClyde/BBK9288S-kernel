@@ -1,4 +1,5 @@
 """Compile against fixed real SDK types, including the full production TU."""
+import source_tree
 from pathlib import Path
 import ast,hashlib,json,os,struct,subprocess,sys
 F=Path(__file__).resolve().parents[1];S=F.parent;R=S;O=F/'build/public-image-SDK';O.mkdir(parents=True,exist_ok=False)
@@ -8,7 +9,7 @@ prefix=next(ast.literal_eval(x.value)for x in ast.parse((F/'tools/verify_gui_lif
 prefix='#define GUI_TOOLBAR_USE_SDK_EXTENT 1\n#define GUI_MENU_SUPPORT_USE_SDK_TYPES 1\n'+prefix
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 headers={p.relative_to(sdk).as_posix():sha(p)for p in sdk.rglob('*')if p.is_file()}
-base=[str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),'-I',str(F/'src')]
+base=[str(tc/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),*source_tree.sources(F/'src').includes]
 def compile(label,source,extra):
     result=subprocess.run(base+extra+[str(source)],capture_output=True);(O/(label+'.log')).write_bytes(result.stdout+result.stderr);return result
 checks='''
@@ -19,7 +20,7 @@ _Static_assert(__builtin_types_compatible_p(int(*)(struct T_GAL_GraphicContext*,
 _Static_assert(__builtin_offsetof(T_GAL_Output,PutSubImageArea)==216,"actual SDK GAL method offset");
 '''
 force=O/'actual-SDK.h';force.write_text(prefix+'\n'+checks)
-obj=O/'gui_image_area.o';run=compile('production-forced-SDK',F/'src/gui_image_area.c',['-include',str(force),'-c','-o',str(obj)]);assert run.returncode==0,run.stderr.decode(errors='replace')
+obj=O/'gui_image_area.o';run=compile('production-forced-SDK',source_tree.sources(F/'src').file('gui_image_area.c'),['-include',str(force),'-c','-o',str(obj)]);assert run.returncode==0,run.stderr.decode(errors='replace')
 original=F/'build/system-linked/C/gui_image_area.o';assert obj.read_bytes()==original.read_bytes(),'full production TU differs when forced actual SDK types'
 probe=O/'slots.c';probe.write_text(prefix+checks+'\n__attribute__((used,section(".proof")))const unsigned proof_offsets[]={__builtin_offsetof(T_GUI_RelocationTable,PutImageArea),__builtin_offsetof(T_GUI_RelocationTable,PutSubImageArea)};\n')
 probe_obj=O/'slots.o';run=compile('slots',probe,['-c','-o',str(probe_obj)]);assert run.returncode==0,run.stderr.decode(errors='replace')

@@ -1,6 +1,6 @@
 # 任务生命周期与首次调度恢复
 
-`src/ros_task_lifecycle.c` 恢复 vcre_tsk、sta_tsk、ext_tsk、ter_tsk、sys_sta。入口范围及调用约定来自固定原厂输入；公开 ROS 表槽地址保持不变，直接指向统一 C 实现。任务字段、初始帧构造和退出策略由 C 编译。
+`src/kernel/ros/ros_task_lifecycle.c` 恢复 vcre_tsk、sta_tsk、ext_tsk、ter_tsk、sys_sta。入口范围及调用约定来自固定原厂输入；公开 ROS 表槽地址保持不变，直接指向统一 C 实现。任务字段、初始帧构造和退出策略由 C 编译。
 
 | 入口 | 原厂范围 | CPU 边界 |
 | --- | --- | --- |

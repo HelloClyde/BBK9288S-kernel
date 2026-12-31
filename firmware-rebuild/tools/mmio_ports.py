@@ -7,6 +7,7 @@ cached integer address changes the fixed 158-byte request handler.
 import hashlib
 import json
 from pathlib import Path
+from source_tree import sources
 import re
 import struct
 
@@ -28,7 +29,7 @@ READERS = {
 
 
 def addresses():
-    header = Path(__file__).resolve().parents[1]/'src/native_mmio_ports.h'
+    header = sources().file('native_mmio_ports.h')
     text = header.read_text(encoding='ascii')
     result = {}
     for name, macro, expected, size in PORTS:

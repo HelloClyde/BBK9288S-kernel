@@ -7,6 +7,7 @@ claim. Queue helpers' private current-TCB PSR scratch low CCR bits are recorded
 then normalized; all public RETI PSRs and other memory bytes remain exact.
 No NAND, hardware, USB, GUI, whole-system suite or package is opened.
 """
+import source_tree
 from pathlib import Path
 import argparse,collections,gzip,hashlib,json,random,struct
 from test_c_recovery import ROOT,config
@@ -198,7 +199,7 @@ def main():
         for i,(name,r)in enumerate([('image-link',linked),('relocated',moved)],1):
             guests[i].remote.write(int(r['address'],16),(out/name/'C-probe.bin').read_bytes())
         report=exercise(guests,lookup,out)
-        report.update({'factory_sha256':sha(config.SOURCE),'C_source_sha256':sha(ROOT/'firmware-rebuild/src/ros_memory_pools.c'),
+        report.update({'factory_sha256':sha(config.SOURCE),'C_source_sha256':sha(source_tree.sources(ROOT/'firmware-rebuild/src').file('ros_memory_pools.c')),
                        'test_source_sha256':sha(Path(__file__)),'profile_sha256':sha(a.profile),'image_link':linked,'relocated':moved})
         (out/'ROS-memory-pools-validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
         print(json.dumps(report,indent=2))

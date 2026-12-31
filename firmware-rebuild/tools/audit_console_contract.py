@@ -1,4 +1,5 @@
 """Pin the original console CFG/producers and compile the private ABI contract."""
+import source_tree
 from pathlib import Path
 import argparse,json,gzip,hashlib,subprocess,struct
 from test_c_recovery import ROOT,config
@@ -58,7 +59,7 @@ def run(out):
     probes=[]
     for name,condition in conditions.items():
         source=out/(name+'.c');source.write_bytes((prefix+'struct u_FAT_FILE;\n_Static_assert('+condition+',"console ABI contract");\n').encode());obj=source.with_suffix('.o')
-        command=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-Werror','-I',str(F/'src'),'-c',str(source),'-o',str(obj)]
+        command=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-Werror',*source_tree.sources(F/'src').includes,'-c',str(source),'-o',str(obj)]
         p=subprocess.run(command,capture_output=True,text=True);(out/(name+'.log')).write_bytes((p.stdout+p.stderr).encode())
         assert(p.returncode==0)==(name=='positive'),(name,p.stderr)
         probes.append({'name':name,'actual_compiler_exit_code':p.returncode,'source_SHA256':sha(source),'object_SHA256':sha(obj)if obj.exists()else None})

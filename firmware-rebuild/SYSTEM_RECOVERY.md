@@ -44,7 +44,7 @@
 | 堆／字节运行库 | CRTL 五项公开接口、分配／回收／分割／合并／描述符搬移，以及 12 个字节和字符串例程；六槽 CRTL 表由有类型 C 构建 |
 | GUI 支持服务 | 窗口类注册／查询／清理、标题池、矩形及裁剪区域、DC 生命周期、窗口默认处理、滚动条几何／输入、窗口绘制／无效区域与可见区域；[输入边界和验证范围](GUI_SERVICES_RECOVERY.md)另列 |
 
-实现见 `src/gui_*.c`、`src/backlight.c`、`src/usb_protocol.c`、`src/runtime_ctype.c` 等。非叶函数可以调用已恢复 C 接口或明确列出的原生依赖，构建不局限于独立小函数。细节见[消息循环](GUI_MESSAGE_RECOVERY.md)、[主窗口](GUI_LIFECYCLE_RECOVERY.md)、[控件生命周期](GUI_CONTROL_RECOVERY.md)、[默认分派／字符翻译](GUI_DEFAULT_KEYS_RECOVERY.md)及[对话框](GUI_DIALOG_RECOVERY.md)。
+实现见 `src/gui_*.c`、`src/drivers/display/backlight.c`、`src/drivers/usb/usb_protocol.c`、`src/runtime/libc/runtime_ctype.c` 等。非叶函数可以调用已恢复 C 接口或明确列出的原生依赖，构建不局限于独立小函数。细节见[消息循环](GUI_MESSAGE_RECOVERY.md)、[主窗口](GUI_LIFECYCLE_RECOVERY.md)、[控件生命周期](GUI_CONTROL_RECOVERY.md)、[默认分派／字符翻译](GUI_DEFAULT_KEYS_RECOVERY.md)及[对话框](GUI_DIALOG_RECOVERY.md)。
 
 ## 统一链接
 

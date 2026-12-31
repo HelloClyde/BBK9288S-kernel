@@ -282,7 +282,7 @@ def main():
     if args.old_evidence is not None:assert args.old_evidence.is_file(),'explicit frozen MappedDC4 archive not found'
     out=(F/'build/mapping-whole-proof'/args.out).resolve();assert out.is_relative_to((F/'build').resolve());out.mkdir(parents=True,exist_ok=False)
     cfg,sdk,profile,spec,images,modules=configuration(args)
-    watched=[*sorted((F/'src').glob('*.c')),*sorted((F/'src').glob('*.h')),profile,*images,F/'tools/test_dictionary_selector_actual.py',F/'tools/test_multiedit_lifecycle_actual.py']
+    watched=[*sorted((F/'src').rglob('*.c')),*sorted((F/'src').rglob('*.h')),profile,*images,F/'tools/test_dictionary_selector_actual.py',F/'tools/test_multiedit_lifecycle_actual.py']
     if args.old_evidence is None:watched.append(REFERENCE_RECIPE)
     before={str(p):sha(p)for p in watched}
     for p in (Path(__file__),F/'tools/mapping_whole_actual_probe.py'):ast.parse(p.read_text(encoding='utf-8'))

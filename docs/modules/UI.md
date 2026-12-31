@@ -51,7 +51,7 @@
 
 桌面窗口链、活动窗口、Z序、输入过滤、键盘／触摸路由、菜单、移动／滚动、可见区域及桌面定时器。
 
-**已选源码**：[desktop_damage.c](../../firmware-rebuild/src/desktop_damage.c)（7入口）；[desktop_filters.c](../../firmware-rebuild/src/desktop_filters.c)（12入口）；[desktop_lifecycle.c](../../firmware-rebuild/src/desktop_lifecycle.c)（17入口）；[desktop_manager_dispatch.c](../../firmware-rebuild/src/desktop_manager_dispatch.c)（2入口）；[desktop_menu.c](../../firmware-rebuild/src/desktop_menu.c)（4入口）；[desktop_mouse.c](../../firmware-rebuild/src/desktop_mouse.c)（1入口）；[desktop_move.c](../../firmware-rebuild/src/desktop_move.c)（1入口）；[desktop_proc.c](../../firmware-rebuild/src/desktop_proc.c)（1入口）；[desktop_scroll.c](../../firmware-rebuild/src/desktop_scroll.c)（1入口）；[desktop_support.c](../../firmware-rebuild/src/desktop_support.c)（25入口）；[desktop_timers.c](../../firmware-rebuild/src/desktop_timers.c)（6入口）。
+**已选源码**：[desktop_damage.c](../../firmware-rebuild/src/shell/desktop/desktop_damage.c)（7入口）；[desktop_filters.c](../../firmware-rebuild/src/shell/desktop/desktop_filters.c)（12入口）；[desktop_lifecycle.c](../../firmware-rebuild/src/shell/desktop/desktop_lifecycle.c)（17入口）；[desktop_manager_dispatch.c](../../firmware-rebuild/src/shell/desktop/desktop_manager_dispatch.c)（2入口）；[desktop_menu.c](../../firmware-rebuild/src/shell/desktop/desktop_menu.c)（4入口）；[desktop_mouse.c](../../firmware-rebuild/src/shell/desktop/desktop_mouse.c)（1入口）；[desktop_move.c](../../firmware-rebuild/src/shell/desktop/desktop_move.c)（1入口）；[desktop_proc.c](../../firmware-rebuild/src/shell/desktop/desktop_proc.c)（1入口）；[desktop_scroll.c](../../firmware-rebuild/src/shell/desktop/desktop_scroll.c)（1入口）；[desktop_support.c](../../firmware-rebuild/src/shell/desktop/desktop_support.c)（25入口）；[desktop_timers.c](../../firmware-rebuild/src/shell/desktop/desktop_timers.c)（6入口）。
 
 **已有验证**：当前已选入口全量编译／移址／重编；历史桌面族对照范围见原恢复说明，未把早期运行结果当作C1741整机启动验收。
 
@@ -67,7 +67,7 @@
 
 分类列表、内置／下载项目遍历、主窗口和Home回调、程序文件校验／装载、USB面板、每日提示及资源访问。
 
-**已选源码**：[launcher_daily_tip.c](../../firmware-rebuild/src/launcher_daily_tip.c)（3入口）；[launcher_downloads.c](../../firmware-rebuild/src/launcher_downloads.c)（1入口）；[launcher_flow_geometry.c](../../firmware-rebuild/src/launcher_flow_geometry.c)（3入口）；[launcher_font_reload.c](../../firmware-rebuild/src/launcher_font_reload.c)（1入口）；[launcher_home.c](../../firmware-rebuild/src/launcher_home.c)（1入口）；[launcher_policy.c](../../firmware-rebuild/src/launcher_policy.c)（12入口）；[launcher_program_loader.c](../../firmware-rebuild/src/launcher_program_loader.c)（3入口）；[launcher_resource_access.c](../../firmware-rebuild/src/launcher_resource_access.c)（12入口）；[launcher_usb_panel.c](../../firmware-rebuild/src/launcher_usb_panel.c)（6入口）。
+**已选源码**：[launcher_daily_tip.c](../../firmware-rebuild/src/shell/launcher/launcher_daily_tip.c)（3入口）；[launcher_downloads.c](../../firmware-rebuild/src/shell/launcher/launcher_downloads.c)（1入口）；[launcher_flow_geometry.c](../../firmware-rebuild/src/shell/launcher/launcher_flow_geometry.c)（3入口）；[launcher_font_reload.c](../../firmware-rebuild/src/shell/launcher/launcher_font_reload.c)（1入口）；[launcher_home.c](../../firmware-rebuild/src/shell/launcher/launcher_home.c)（1入口）；[launcher_policy.c](../../firmware-rebuild/src/shell/launcher/launcher_policy.c)（12入口）；[launcher_program_loader.c](../../firmware-rebuild/src/shell/launcher/launcher_program_loader.c)（3入口）；[launcher_resource_access.c](../../firmware-rebuild/src/shell/launcher/launcher_resource_access.c)（12入口）；[launcher_usb_panel.c](../../firmware-rebuild/src/apps/usb/launcher_usb_panel.c)（6入口）。
 
 **已有验证**：C1451保留252组GUI事件/连接/Raw及2234组Loader、主布局和fresh记录；其中特定真实堆/FS路径有独立迁移收据。当前完整C1741镜像未重跑整组Launcher业务。
 
@@ -83,7 +83,7 @@
 
 完整Status1303、真实shell-visible getter、主状态栏构造与创建、Clock回调/构造/模态循环、PowerStatus两入口。
 
-**已选源码**：[gui_power_status.c](../../firmware-rebuild/src/gui_power_status.c)（2入口）；[status_clock.c](../../firmware-rebuild/src/status_clock.c)（3入口）；[status_constructor.c](../../firmware-rebuild/src/status_constructor.c)（2入口）；[status_window.c](../../firmware-rebuild/src/status_window.c)（2入口）。
+**已选源码**：[gui_power_status.c](../../firmware-rebuild/src/services/power/gui_power_status.c)（2入口）；[status_clock.c](../../firmware-rebuild/src/shell/status/status_clock.c)（3入口）；[status_constructor.c](../../firmware-rebuild/src/shell/status/status_constructor.c)（2入口）；[status_window.c](../../firmware-rebuild/src/shell/status/status_window.c)（2入口）。
 
 **已有验证**：9个入口已进C1741；4TU的封稿/私有/SDK对象一致、实际回调重定位门及主/移址的whole+probe四份最终ELF真实FUNC/地址检查均通过。
 
@@ -97,7 +97,7 @@
 
 六阶段InitGUI/TerminateGUI及GDI、VBF/Raw字体、类注册、桌面、定时器、队列、IAL初始化。
 
-**已选源码**：[gui_lifecycle.c](../../firmware-rebuild/src/gui_lifecycle.c)（8入口）；[gui_lifecycle_classes.c](../../firmware-rebuild/src/gui_lifecycle_classes.c)（10入口）；[gui_lifecycle_colors.c](../../firmware-rebuild/src/gui_lifecycle_colors.c)（2入口）；[gui_lifecycle_desktop.c](../../firmware-rebuild/src/gui_lifecycle_desktop.c)（5入口）；[gui_lifecycle_input.c](../../firmware-rebuild/src/gui_lifecycle_input.c)（10入口）；[gui_lifecycle_registries.c](../../firmware-rebuild/src/gui_lifecycle_registries.c)（10入口）；[gui_lifecycle_vbf.c](../../firmware-rebuild/src/gui_lifecycle_vbf.c)（13入口）。
+**已选源码**：[gui_lifecycle.c](../../firmware-rebuild/src/gui/core/gui_lifecycle.c)（8入口）；[gui_lifecycle_classes.c](../../firmware-rebuild/src/gui/core/gui_lifecycle_classes.c)（10入口）；[gui_lifecycle_colors.c](../../firmware-rebuild/src/gui/core/gui_lifecycle_colors.c)（2入口）；[gui_lifecycle_desktop.c](../../firmware-rebuild/src/gui/core/gui_lifecycle_desktop.c)（5入口）；[gui_lifecycle_input.c](../../firmware-rebuild/src/gui/core/gui_lifecycle_input.c)（10入口）；[gui_lifecycle_registries.c](../../firmware-rebuild/src/gui/core/gui_lifecycle_registries.c)（10入口）；[gui_lifecycle_vbf.c](../../firmware-rebuild/src/gui/core/gui_lifecycle_vbf.c)（13入口）。
 
 **已有验证**：当前构建/移址/fresh通过；历史Alarm/UI自然GUI运行调用真实InitGUI、堆、字体和队列；IME文档另记录真实ROS软件任务链。
 
@@ -111,7 +111,7 @@
 
 Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、RawEvent和GUI连接。
 
-**已选源码**：[gui_connection.c](../../firmware-rebuild/src/gui_connection.c)（6入口）；[gui_dispatch.c](../../firmware-rebuild/src/gui_dispatch.c)（10入口）；[gui_empty_messages.c](../../firmware-rebuild/src/gui_empty_messages.c)（1入口）；[gui_event_hardware.c](../../firmware-rebuild/src/gui_event_hardware.c)（7入口）；[gui_event_input.c](../../firmware-rebuild/src/gui_event_input.c)（14入口）；[gui_event_queue.c](../../firmware-rebuild/src/gui_event_queue.c)（7入口）；[gui_get_message.c](../../firmware-rebuild/src/gui_get_message.c)（2入口）；[gui_key_translate.c](../../firmware-rebuild/src/gui_key_translate.c)（2入口）；[gui_message_poll.c](../../firmware-rebuild/src/gui_message_poll.c)（2入口）；[gui_messages.c](../../firmware-rebuild/src/gui_messages.c)（10入口）；[gui_queue_lifecycle.c](../../firmware-rebuild/src/gui_queue_lifecycle.c)（3入口）；[gui_raw_event.c](../../firmware-rebuild/src/gui_raw_event.c)（1入口）。
+**已选源码**：[gui_connection.c](../../firmware-rebuild/src/gui/core/gui_connection.c)（6入口）；[gui_dispatch.c](../../firmware-rebuild/src/gui/events/gui_dispatch.c)（10入口）；[gui_empty_messages.c](../../firmware-rebuild/src/gui/events/gui_empty_messages.c)（1入口）；[gui_event_hardware.c](../../firmware-rebuild/src/gui/events/gui_event_hardware.c)（7入口）；[gui_event_input.c](../../firmware-rebuild/src/gui/events/gui_event_input.c)（14入口）；[gui_event_queue.c](../../firmware-rebuild/src/gui/events/gui_event_queue.c)（7入口）；[gui_get_message.c](../../firmware-rebuild/src/gui/events/gui_get_message.c)（2入口）；[gui_key_translate.c](../../firmware-rebuild/src/gui/events/gui_key_translate.c)（2入口）；[gui_message_poll.c](../../firmware-rebuild/src/gui/events/gui_message_poll.c)（2入口）；[gui_messages.c](../../firmware-rebuild/src/gui/events/gui_messages.c)（10入口）；[gui_queue_lifecycle.c](../../firmware-rebuild/src/gui/events/gui_queue_lifecycle.c)（3入口）；[gui_raw_event.c](../../firmware-rebuild/src/gui/events/gui_raw_event.c)（1入口）。
 
 **已有验证**：C1451实际GUI事件/连接/Raw252记录及fresh复测；UI23实际队列/按键/触摸/EmptyMessages调用有历史记录。当前typed门只执行其规定的两个间接调用，不能当全消息空间验证。
 
@@ -127,7 +127,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 主窗口／子控件创建销毁、对象查询、类/几何/绘制服务、默认处理、DialogBox/EndDialog、焦点/Tab和滚动条服务。
 
-**已选源码**：[gui_control.c](../../firmware-rebuild/src/gui_control.c)（6入口）；[gui_control_text_helpers.c](../../firmware-rebuild/src/gui_control_text_helpers.c)（2入口）；[gui_default_dialog.c](../../firmware-rebuild/src/gui_default_dialog.c)（1入口）；[gui_default_proc.c](../../firmware-rebuild/src/gui_default_proc.c)（2入口）；[gui_dialog.c](../../firmware-rebuild/src/gui_dialog.c)（3入口）；[gui_dialog_message.c](../../firmware-rebuild/src/gui_dialog_message.c)（1入口）；[gui_dialog_navigation.c](../../firmware-rebuild/src/gui_dialog_navigation.c)（3入口）；[gui_dialog_ops.c](../../firmware-rebuild/src/gui_dialog_ops.c)（7入口）；[gui_focus.c](../../firmware-rebuild/src/gui_focus.c)（7入口）；[gui_focus_rect.c](../../firmware-rebuild/src/gui_focus_rect.c)（1入口）；[gui_main_window.c](../../firmware-rebuild/src/gui_main_window.c)（4入口）；[gui_objects.c](../../firmware-rebuild/src/gui_objects.c)（19入口）；[gui_window_classes.c](../../firmware-rebuild/src/gui_window_classes.c)（11入口）；[gui_window_default_core.c](../../firmware-rebuild/src/gui_window_default_core.c)（8入口）；[gui_window_geometry.c](../../firmware-rebuild/src/gui_window_geometry.c)（16入口）；[gui_window_input_scroll.c](../../firmware-rebuild/src/gui_window_input_scroll.c)（7入口）；[gui_window_paint_text.c](../../firmware-rebuild/src/gui_window_paint_text.c)（8入口）；[window_scroll_services.c](../../firmware-rebuild/src/window_scroll_services.c)（10入口）。
+**已选源码**：[gui_control.c](../../firmware-rebuild/src/gui/controls/gui_control.c)（6入口）；[gui_control_text_helpers.c](../../firmware-rebuild/src/gui/controls/gui_control_text_helpers.c)（2入口）；[gui_default_dialog.c](../../firmware-rebuild/src/gui/dialog/gui_default_dialog.c)（1入口）；[gui_default_proc.c](../../firmware-rebuild/src/gui/window/gui_default_proc.c)（2入口）；[gui_dialog.c](../../firmware-rebuild/src/gui/dialog/gui_dialog.c)（3入口）；[gui_dialog_message.c](../../firmware-rebuild/src/gui/dialog/gui_dialog_message.c)（1入口）；[gui_dialog_navigation.c](../../firmware-rebuild/src/gui/dialog/gui_dialog_navigation.c)（3入口）；[gui_dialog_ops.c](../../firmware-rebuild/src/gui/dialog/gui_dialog_ops.c)（7入口）；[gui_focus.c](../../firmware-rebuild/src/gui/window/gui_focus.c)（7入口）；[gui_focus_rect.c](../../firmware-rebuild/src/gui/graphics/gui_focus_rect.c)（1入口）；[gui_main_window.c](../../firmware-rebuild/src/gui/window/gui_main_window.c)（4入口）；[gui_objects.c](../../firmware-rebuild/src/gui/core/gui_objects.c)（19入口）；[gui_window_classes.c](../../firmware-rebuild/src/gui/window/gui_window_classes.c)（11入口）；[gui_window_default_core.c](../../firmware-rebuild/src/gui/window/gui_window_default_core.c)（8入口）；[gui_window_geometry.c](../../firmware-rebuild/src/gui/window/gui_window_geometry.c)（16入口）；[gui_window_input_scroll.c](../../firmware-rebuild/src/gui/window/gui_window_input_scroll.c)（7入口）；[gui_window_paint_text.c](../../firmware-rebuild/src/gui/window/gui_window_paint_text.c)（8入口）；[window_scroll_services.c](../../firmware-rebuild/src/gui/controls/window_scroll_services.c)（10入口）。
 
 **已有验证**：当前全量构建/fresh；历史真实三镜像AppEntry/Help/选择器/映射/时间窗口使用这些普通C路径；早期控件527夹具对照范围和限制在文档中明确。
 
@@ -141,7 +141,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 基本控件注册和公共状态支持。
 
-**已选源码**：[basic_registration.c](../../firmware-rebuild/src/basic_registration.c)（4入口）；[basic_state_support.c](../../firmware-rebuild/src/basic_state_support.c)（7入口）。
+**已选源码**：[basic_registration.c](../../firmware-rebuild/src/gui/controls/basic_registration.c)（4入口）；[basic_state_support.c](../../firmware-rebuild/src/gui/controls/basic_state_support.c)（7入口）。
 
 **已有验证**：当前构建/fresh；旧GUI控件测试文档列明夹具及真实按钮路径，未在本次重跑当前镜像的各控件整族业务。
 
@@ -155,7 +155,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 按钮几何、内容、边框/反色、单选组和主回调。
 
-**已选源码**：[button_content.c](../../firmware-rebuild/src/button_content.c)（1入口）；[button_frames.c](../../firmware-rebuild/src/button_frames.c)（5入口）；[button_geometry.c](../../firmware-rebuild/src/button_geometry.c)（2入口）；[button_invert.c](../../firmware-rebuild/src/button_invert.c)（1入口）；[button_proc.c](../../firmware-rebuild/src/button_proc.c)（1入口）；[button_radio.c](../../firmware-rebuild/src/button_radio.c)（1入口）。
+**已选源码**：[button_content.c](../../firmware-rebuild/src/gui/controls/button/button_content.c)（1入口）；[button_frames.c](../../firmware-rebuild/src/gui/controls/button/button_frames.c)（5入口）；[button_geometry.c](../../firmware-rebuild/src/gui/controls/button/button_geometry.c)（2入口）；[button_invert.c](../../firmware-rebuild/src/gui/controls/button/button_invert.c)（1入口）；[button_proc.c](../../firmware-rebuild/src/gui/controls/button/button_proc.c)（1入口）；[button_radio.c](../../firmware-rebuild/src/gui/controls/button/button_radio.c)（1入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -169,7 +169,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 静态控件注册、绘制和主消息过程。
 
-**已选源码**：[static_control.c](../../firmware-rebuild/src/static_control.c)（3入口）。
+**已选源码**：[static_control.c](../../firmware-rebuild/src/gui/controls/static_control.c)（3入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -183,7 +183,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 注册、几何、项目增删/搜索、滚动、绘制和主过程。
 
-**已选源码**：[listbox_geometry.c](../../firmware-rebuild/src/listbox_geometry.c)（4入口）；[listbox_items.c](../../firmware-rebuild/src/listbox_items.c)（9入口）；[listbox_paint.c](../../firmware-rebuild/src/listbox_paint.c)（1入口）；[listbox_proc.c](../../firmware-rebuild/src/listbox_proc.c)（1入口）；[listbox_registration.c](../../firmware-rebuild/src/listbox_registration.c)（2入口）；[listbox_scroll.c](../../firmware-rebuild/src/listbox_scroll.c)（2入口）；[listbox_search.c](../../firmware-rebuild/src/listbox_search.c)（2入口）。
+**已选源码**：[listbox_geometry.c](../../firmware-rebuild/src/gui/controls/listbox/listbox_geometry.c)（4入口）；[listbox_items.c](../../firmware-rebuild/src/gui/controls/listbox/listbox_items.c)（9入口）；[listbox_paint.c](../../firmware-rebuild/src/gui/controls/listbox/listbox_paint.c)（1入口）；[listbox_proc.c](../../firmware-rebuild/src/gui/controls/listbox/listbox_proc.c)（1入口）；[listbox_registration.c](../../firmware-rebuild/src/gui/controls/listbox/listbox_registration.c)（2入口）；[listbox_scroll.c](../../firmware-rebuild/src/gui/controls/listbox/listbox_scroll.c)（2入口）；[listbox_search.c](../../firmware-rebuild/src/gui/controls/listbox/listbox_search.c)（2入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。 词典/资源/设置自然GUI历史场景实际使用列表框，但不覆盖全部列表消息。
 
@@ -197,7 +197,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 光标/视口、编辑支持和主回调。
 
-**已选源码**：[edit_proc.c](../../firmware-rebuild/src/edit_proc.c)（1入口）；[edit_viewport.c](../../firmware-rebuild/src/edit_viewport.c)（9入口）；[gui_edit_support.c](../../firmware-rebuild/src/gui_edit_support.c)（3入口）。
+**已选源码**：[edit_proc.c](../../firmware-rebuild/src/gui/controls/edit/edit_proc.c)（1入口）；[edit_viewport.c](../../firmware-rebuild/src/gui/controls/edit/edit_viewport.c)（9入口）；[gui_edit_support.c](../../firmware-rebuild/src/gui/controls/edit/gui_edit_support.c)（3入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -211,7 +211,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 组合框消息/回调及共同注册、绘制辅助。
 
-**已选源码**：[combo_edit_paint.c](../../firmware-rebuild/src/combo_edit_paint.c)（2入口）；[combo_edit_registration.c](../../firmware-rebuild/src/combo_edit_registration.c)（4入口）；[combobox_messages.c](../../firmware-rebuild/src/combobox_messages.c)（1入口）；[combobox_proc.c](../../firmware-rebuild/src/combobox_proc.c)（1入口）。
+**已选源码**：[combo_edit_paint.c](../../firmware-rebuild/src/gui/controls/edit/combo_edit_paint.c)（2入口）；[combo_edit_registration.c](../../firmware-rebuild/src/gui/controls/edit/combo_edit_registration.c)（4入口）；[combobox_messages.c](../../firmware-rebuild/src/gui/controls/edit/combobox_messages.c)（1入口）；[combobox_proc.c](../../firmware-rebuild/src/gui/controls/edit/combobox_proc.c)（1入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -225,7 +225,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 行管理、文字/视口、度量、导航、绘制及回调。
 
-**已选源码**：[gui_multiedit_gdi.c](../../firmware-rebuild/src/gui_multiedit_gdi.c)（2入口）；[gui_multiedit_lines.c](../../firmware-rebuild/src/gui_multiedit_lines.c)（4入口）；[gui_multiedit_metrics.c](../../firmware-rebuild/src/gui_multiedit_metrics.c)（6入口）；[gui_multiedit_navigation.c](../../firmware-rebuild/src/gui_multiedit_navigation.c)（5入口）；[gui_multiedit_paint.c](../../firmware-rebuild/src/gui_multiedit_paint.c)（2入口）；[gui_multiedit_proc.c](../../firmware-rebuild/src/gui_multiedit_proc.c)（1入口）；[gui_multiedit_text.c](../../firmware-rebuild/src/gui_multiedit_text.c)（1入口）；[gui_multiedit_viewport.c](../../firmware-rebuild/src/gui_multiedit_viewport.c)（3入口）。
+**已选源码**：[gui_multiedit_gdi.c](../../firmware-rebuild/src/gui/controls/edit/gui_multiedit_gdi.c)（2入口）；[gui_multiedit_lines.c](../../firmware-rebuild/src/gui/controls/edit/gui_multiedit_lines.c)（4入口）；[gui_multiedit_metrics.c](../../firmware-rebuild/src/gui/controls/edit/gui_multiedit_metrics.c)（6入口）；[gui_multiedit_navigation.c](../../firmware-rebuild/src/gui/controls/edit/gui_multiedit_navigation.c)（5入口）；[gui_multiedit_paint.c](../../firmware-rebuild/src/gui/controls/edit/gui_multiedit_paint.c)（2入口）；[gui_multiedit_proc.c](../../firmware-rebuild/src/gui/controls/edit/gui_multiedit_proc.c)（1入口）；[gui_multiedit_text.c](../../firmware-rebuild/src/gui/controls/edit/gui_multiedit_text.c)（1入口）；[gui_multiedit_viewport.c](../../firmware-rebuild/src/gui/controls/edit/gui_multiedit_viewport.c)（3入口）。
 
 **已有验证**：另有C1612三整镜像normal5、boundary4、large2共11组实际MultiEdit通过；legacy1000原始字节差异仍保留。当前C1741不把旧11组称为新运行。
 
@@ -239,7 +239,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 节点、顺序索引、绘制与主过程。
 
-**已选源码**：[gui_treeview_items.c](../../firmware-rebuild/src/gui_treeview_items.c)（20入口）；[gui_treeview_ordinals.c](../../firmware-rebuild/src/gui_treeview_ordinals.c)（4入口）；[gui_treeview_paint.c](../../firmware-rebuild/src/gui_treeview_paint.c)（5入口）；[gui_treeview_proc.c](../../firmware-rebuild/src/gui_treeview_proc.c)（1入口）。
+**已选源码**：[gui_treeview_items.c](../../firmware-rebuild/src/gui/controls/gui_treeview_items.c)（20入口）；[gui_treeview_ordinals.c](../../firmware-rebuild/src/gui/controls/gui_treeview_ordinals.c)（4入口）；[gui_treeview_paint.c](../../firmware-rebuild/src/gui/controls/gui_treeview_paint.c)（5入口）；[gui_treeview_proc.c](../../firmware-rebuild/src/gui/controls/gui_treeview_proc.c)（1入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -253,7 +253,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 项目、绘制及主过程。
 
-**已选源码**：[gui_toolbar_items.c](../../firmware-rebuild/src/gui_toolbar_items.c)（4入口）；[gui_toolbar_paint.c](../../firmware-rebuild/src/gui_toolbar_paint.c)（4入口）；[gui_toolbar_proc.c](../../firmware-rebuild/src/gui_toolbar_proc.c)（1入口）。
+**已选源码**：[gui_toolbar_items.c](../../firmware-rebuild/src/gui/controls/gui_toolbar_items.c)（4入口）；[gui_toolbar_paint.c](../../firmware-rebuild/src/gui/controls/gui_toolbar_paint.c)（4入口）；[gui_toolbar_proc.c](../../firmware-rebuild/src/gui/controls/gui_toolbar_proc.c)（1入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -267,7 +267,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 范围/状态和绘制回调。
 
-**已选源码**：[gui_progressbar.c](../../firmware-rebuild/src/gui_progressbar.c)（3入口）。
+**已选源码**：[gui_progressbar.c](../../firmware-rebuild/src/gui/controls/gui_progressbar.c)（3入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -281,7 +281,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 原设置页使用的对象、范围/位置/刻度和滑块控件。
 
-**已选源码**：[settings_slider_control.c](../../firmware-rebuild/src/settings_slider_control.c)（8入口）；[settings_slider_object.c](../../firmware-rebuild/src/settings_slider_object.c)（31入口）。
+**已选源码**：[settings_slider_control.c](../../firmware-rebuild/src/apps/settings/settings_slider_control.c)（8入口）；[settings_slider_object.c](../../firmware-rebuild/src/apps/settings/settings_slider_object.c)（31入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -295,7 +295,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 菜单创建/查询、菜单栏、布局、绘制、输入与系统菜单。
 
-**已选源码**：[gui_menu_bar.c](../../firmware-rebuild/src/gui_menu_bar.c)（8入口）；[gui_menu_coordinates.c](../../firmware-rebuild/src/gui_menu_coordinates.c)（1入口）；[gui_menu_create.c](../../firmware-rebuild/src/gui_menu_create.c)（11入口）；[gui_menu_paint.c](../../firmware-rebuild/src/gui_menu_paint.c)（3入口）；[gui_menu_popup_helpers.c](../../firmware-rebuild/src/gui_menu_popup_helpers.c)（9入口）；[gui_menu_popup_input.c](../../firmware-rebuild/src/gui_menu_popup_input.c)（6入口）；[gui_menu_popup_layout.c](../../firmware-rebuild/src/gui_menu_popup_layout.c)（1入口）；[gui_menu_popup_paint.c](../../firmware-rebuild/src/gui_menu_popup_paint.c)（2入口）；[gui_menu_query.c](../../firmware-rebuild/src/gui_menu_query.c)（14入口）；[gui_menu_system.c](../../firmware-rebuild/src/gui_menu_system.c)（1入口）。
+**已选源码**：[gui_menu_bar.c](../../firmware-rebuild/src/gui/menu/gui_menu_bar.c)（8入口）；[gui_menu_coordinates.c](../../firmware-rebuild/src/gui/menu/gui_menu_coordinates.c)（1入口）；[gui_menu_create.c](../../firmware-rebuild/src/gui/menu/gui_menu_create.c)（11入口）；[gui_menu_paint.c](../../firmware-rebuild/src/gui/menu/gui_menu_paint.c)（3入口）；[gui_menu_popup_helpers.c](../../firmware-rebuild/src/gui/menu/gui_menu_popup_helpers.c)（9入口）；[gui_menu_popup_input.c](../../firmware-rebuild/src/gui/menu/gui_menu_popup_input.c)（6入口）；[gui_menu_popup_layout.c](../../firmware-rebuild/src/gui/menu/gui_menu_popup_layout.c)（1入口）；[gui_menu_popup_paint.c](../../firmware-rebuild/src/gui/menu/gui_menu_popup_paint.c)（2入口）；[gui_menu_query.c](../../firmware-rebuild/src/gui/menu/gui_menu_query.c)（14入口）；[gui_menu_system.c](../../firmware-rebuild/src/gui/menu/gui_menu_system.c)（1入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -309,7 +309,7 @@ Send/Dispatch/Post/Get/Peek、通知/绘制/定时器优先序、键盘翻译、
 
 GIF流、LZW、图像及绘制/控件过程。
 
-**已选源码**：[gui_gif_control.c](../../firmware-rebuild/src/gui_gif_control.c)（1入口）；[gui_gif_image.c](../../firmware-rebuild/src/gui_gif_image.c)（1入口）；[gui_gif_lzw.c](../../firmware-rebuild/src/gui_gif_lzw.c)（2入口）；[gui_gif_paint.c](../../firmware-rebuild/src/gui_gif_paint.c)（1入口）；[gui_gif_stream.c](../../firmware-rebuild/src/gui_gif_stream.c)（3入口）。
+**已选源码**：[gui_gif_control.c](../../firmware-rebuild/src/gui/images/gui_gif_control.c)（1入口）；[gui_gif_image.c](../../firmware-rebuild/src/gui/images/gui_gif_image.c)（1入口）；[gui_gif_lzw.c](../../firmware-rebuild/src/gui/images/gui_gif_lzw.c)（2入口）；[gui_gif_paint.c](../../firmware-rebuild/src/gui/images/gui_gif_paint.c)（1入口）；[gui_gif_stream.c](../../firmware-rebuild/src/gui/images/gui_gif_stream.c)（3入口）。
 
 **已有验证**：当前选定入口构建、类型/自身栈及fresh检查通过；未在本次审计找到C1741该控件独立全消息运行验收收据。
 
@@ -323,7 +323,7 @@ GIF流、LZW、图像及绘制/控件过程。
 
 拼音/键盘/字符表、输入法窗口/选择器/绘制、PEN模型/识别链。
 
-**已选源码**：[gui_ime_characters.c](../../firmware-rebuild/src/gui_ime_characters.c)（10入口）；[gui_ime_host.c](../../firmware-rebuild/src/gui_ime_host.c)（3入口）；[gui_ime_keyboard.c](../../firmware-rebuild/src/gui_ime_keyboard.c)（4入口）；[gui_ime_main.c](../../firmware-rebuild/src/gui_ime_main.c)（1入口）；[gui_ime_open.c](../../firmware-rebuild/src/gui_ime_open.c)（4入口）；[gui_ime_paint.c](../../firmware-rebuild/src/gui_ime_paint.c)（1入口）；[gui_ime_render.c](../../firmware-rebuild/src/gui_ime_render.c)（2入口）；[gui_ime_selector.c](../../firmware-rebuild/src/gui_ime_selector.c)（1入口）；[gui_ime_state.c](../../firmware-rebuild/src/gui_ime_state.c)（10入口）；[pen_capture.c](../../firmware-rebuild/src/pen_capture.c)（5入口）；[pen_evaluator.c](../../firmware-rebuild/src/pen_evaluator.c)（1入口）；[pen_features.c](../../firmware-rebuild/src/pen_features.c)（1入口）；[pen_math.c](../../firmware-rebuild/src/pen_math.c)（3入口）；[pen_model.c](../../firmware-rebuild/src/pen_model.c)（7入口）；[pen_normalizer.c](../../firmware-rebuild/src/pen_normalizer.c)（1入口）。
+**已选源码**：[gui_ime_characters.c](../../firmware-rebuild/src/services/ime/gui_ime_characters.c)（10入口）；[gui_ime_host.c](../../firmware-rebuild/src/services/ime/gui_ime_host.c)（3入口）；[gui_ime_keyboard.c](../../firmware-rebuild/src/services/ime/gui_ime_keyboard.c)（4入口）；[gui_ime_main.c](../../firmware-rebuild/src/services/ime/gui_ime_main.c)（1入口）；[gui_ime_open.c](../../firmware-rebuild/src/services/ime/gui_ime_open.c)（4入口）；[gui_ime_paint.c](../../firmware-rebuild/src/services/ime/gui_ime_paint.c)（1入口）；[gui_ime_render.c](../../firmware-rebuild/src/services/ime/gui_ime_render.c)（2入口）；[gui_ime_selector.c](../../firmware-rebuild/src/services/ime/gui_ime_selector.c)（1入口）；[gui_ime_state.c](../../firmware-rebuild/src/services/ime/gui_ime_state.c)（10入口）；[pen_capture.c](../../firmware-rebuild/src/services/handwriting/pen_capture.c)（5入口）；[pen_evaluator.c](../../firmware-rebuild/src/services/handwriting/pen_evaluator.c)（1入口）；[pen_features.c](../../firmware-rebuild/src/services/handwriting/pen_features.c)（1入口）；[pen_math.c](../../firmware-rebuild/src/services/handwriting/pen_math.c)（3入口）；[pen_model.c](../../firmware-rebuild/src/services/handwriting/pen_model.c)（7入口）；[pen_normalizer.c](../../firmware-rebuild/src/services/handwriting/pen_normalizer.c)（1入口）。
 
 **已有验证**：当前构建/fresh；IME范围文档保留真实ROS任务、模型解析/字体/控件的软件域方法和异步域失败，不在本次记作物理输入全链PASS。
 
@@ -337,7 +337,7 @@ GIF流、LZW、图像及绘制/控件过程。
 
 系统Help主入口、窗口构造和真实回调。
 
-**已选源码**：[gui_help.c](../../firmware-rebuild/src/gui_help.c)（3入口）。
+**已选源码**：[gui_help.c](../../firmware-rebuild/src/gui/dialog/gui_help.c)（3入口）。
 
 **已有验证**：当前构建/fresh通过；历史UI23包含Help关闭和嵌套Help，正常执行和像素相同，但strict raw字节门仍失败，不能称为全项验收。
 
@@ -351,7 +351,7 @@ GIF流、LZW、图像及绘制/控件过程。
 
 其余GUI图像、压缩位图、像素/Blit/GAL、保存屏幕、字体/排版/字节边界、DC/裁剪/可见区域及画框支持。
 
-**已选源码**：[gui_bitblt_gal.c](../../firmware-rebuild/src/gui_bitblt_gal.c)（2入口）；[gui_bitblt_pixels.c](../../firmware-rebuild/src/gui_bitblt_pixels.c)（6入口）；[gui_bitblt_window.c](../../firmware-rebuild/src/gui_bitblt_window.c)（2入口）；[gui_bitmap_compile.c](../../firmware-rebuild/src/gui_bitmap_compile.c)（2入口）；[gui_bitmap_expand.c](../../firmware-rebuild/src/gui_bitmap_expand.c)（6入口）；[gui_bitmap_fill.c](../../firmware-rebuild/src/gui_bitmap_fill.c)（1入口）；[gui_bitmap_gal.c](../../firmware-rebuild/src/gui_bitmap_gal.c)（7入口）；[gui_bitmap_memory.c](../../firmware-rebuild/src/gui_bitmap_memory.c)（5入口）；[gui_bitmap_part.c](../../firmware-rebuild/src/gui_bitmap_part.c)（2入口）；[gui_block_pool.c](../../firmware-rebuild/src/gui_block_pool.c)（2入口）；[gui_caption_pool.c](../../firmware-rebuild/src/gui_caption_pool.c)（4入口）；[gui_caret_lifecycle.c](../../firmware-rebuild/src/gui_caret_lifecycle.c)（4入口）；[gui_caret_resize.c](../../firmware-rebuild/src/gui_caret_resize.c)（2入口）；[gui_caret_visual.c](../../firmware-rebuild/src/gui_caret_visual.c)（3入口）；[gui_clip_regions.c](../../firmware-rebuild/src/gui_clip_regions.c)（13入口）；[gui_dc_clip_selection.c](../../firmware-rebuild/src/gui_dc_clip_selection.c)（2入口）；[gui_dc_lifecycle.c](../../firmware-rebuild/src/gui_dc_lifecycle.c)（22入口）；[gui_display_transfer.c](../../firmware-rebuild/src/gui_display_transfer.c)（1入口）；[gui_fb2_remaining.c](../../firmware-rebuild/src/gui_fb2_remaining.c)（10入口）；[gui_fillbox.c](../../firmware-rebuild/src/gui_fillbox.c)（1入口）；[gui_font_match.c](../../firmware-rebuild/src/gui_font_match.c)（4入口）；[gui_font_numbers.c](../../firmware-rebuild/src/gui_font_numbers.c)（3入口）；[gui_font_objects.c](../../firmware-rebuild/src/gui_font_objects.c)（5入口）；[gui_font_parse.c](../../firmware-rebuild/src/gui_font_parse.c)（12入口）；[gui_font_registry.c](../../firmware-rebuild/src/gui_font_registry.c)（2入口）；[gui_frames.c](../../firmware-rebuild/src/gui_frames.c)（7入口）；[gui_gal_color.c](../../firmware-rebuild/src/gui_gal_color.c)（5入口）；[gui_gal_drawing.c](../../firmware-rebuild/src/gui_gal_drawing.c)（5入口）；[gui_gal_properties.c](../../firmware-rebuild/src/gui_gal_properties.c)（3入口）；[gui_gal_transfer.c](../../firmware-rebuild/src/gui_gal_transfer.c)（9入口）；[gui_gc_clipping.c](../../firmware-rebuild/src/gui_gc_clipping.c)（3入口）；[gui_gc_lifecycle.c](../../firmware-rebuild/src/gui_gc_lifecycle.c)（13入口）；[gui_gc_lines.c](../../firmware-rebuild/src/gui_gc_lines.c)（4入口）；[gui_gc_palette.c](../../firmware-rebuild/src/gui_gc_palette.c)（1入口）；[gui_gdi_outlines.c](../../firmware-rebuild/src/gui_gdi_outlines.c)（4入口）；[gui_gdi_pixel.c](../../firmware-rebuild/src/gui_gdi_pixel.c)（5入口）；[gui_hw_copy.c](../../firmware-rebuild/src/gui_hw_copy.c)（1入口）；[gui_icon_draw.c](../../firmware-rebuild/src/gui_icon_draw.c)（1入口）；[gui_image_area.c](../../firmware-rebuild/src/gui_image_area.c)（2入口）；[gui_image_format.c](../../firmware-rebuild/src/gui_image_format.c)（1入口）；[gui_mapping_points.c](../../firmware-rebuild/src/gui_mapping_points.c)（4入口）；[gui_messagebox.c](../../firmware-rebuild/src/gui_messagebox.c)（1入口）；[gui_messagebox_geometry.c](../../firmware-rebuild/src/gui_messagebox_geometry.c)（1入口）；[gui_messagebox_hook.c](../../firmware-rebuild/src/gui_messagebox_hook.c)（2入口）；[gui_messagebox_proc.c](../../firmware-rebuild/src/gui_messagebox_proc.c)（1入口）；[gui_messagebox_support.c](../../firmware-rebuild/src/gui_messagebox_support.c)（8入口）；[gui_packed_operations.c](../../firmware-rebuild/src/gui_packed_operations.c)（3入口）；[gui_packed_rows.c](../../firmware-rebuild/src/gui_packed_rows.c)（6入口）；[gui_paint_invalidation.c](../../firmware-rebuild/src/gui_paint_invalidation.c)（10入口）；[gui_raster_pixel.c](../../firmware-rebuild/src/gui_raster_pixel.c)（10入口）；[gui_rect_reverse.c](../../firmware-rebuild/src/gui_rect_reverse.c)（1入口）；[gui_rectangles.c](../../firmware-rebuild/src/gui_rectangles.c)（16入口）；[gui_saved_box.c](../../firmware-rebuild/src/gui_saved_box.c)（2入口）；[gui_screen_restore.c](../../firmware-rebuild/src/gui_screen_restore.c)（2入口）；[gui_screen_save.c](../../firmware-rebuild/src/gui_screen_save.c)（1入口）；[gui_system_charset.c](../../firmware-rebuild/src/gui_system_charset.c)（1入口）；[gui_system_font_metrics.c](../../firmware-rebuild/src/gui_system_font_metrics.c)（2入口）；[gui_system_screen_stack.c](../../firmware-rebuild/src/gui_system_screen_stack.c)（4入口）；[gui_system_tabbed_text.c](../../firmware-rebuild/src/gui_system_tabbed_text.c)（2入口）；[gui_text_byte_boundary.c](../../firmware-rebuild/src/gui_text_byte_boundary.c)（1入口）；[gui_text_charset.c](../../firmware-rebuild/src/gui_text_charset.c)（9入口）；[gui_text_core.c](../../firmware-rebuild/src/gui_text_core.c)（7入口）；[gui_text_draw.c](../../firmware-rebuild/src/gui_text_draw.c)（5入口）；[gui_text_raw_font.c](../../firmware-rebuild/src/gui_text_raw_font.c)（9入口）；[gui_text_word_charset.c](../../firmware-rebuild/src/gui_text_word_charset.c)（8入口）；[gui_visible_regions.c](../../firmware-rebuild/src/gui_visible_regions.c)（10入口）。
+**已选源码**：[gui_bitblt_gal.c](../../firmware-rebuild/src/gui/gal/gui_bitblt_gal.c)（2入口）；[gui_bitblt_pixels.c](../../firmware-rebuild/src/gui/gal/gui_bitblt_pixels.c)（6入口）；[gui_bitblt_window.c](../../firmware-rebuild/src/gui/gal/gui_bitblt_window.c)（2入口）；[gui_bitmap_compile.c](../../firmware-rebuild/src/gui/images/gui_bitmap_compile.c)（2入口）；[gui_bitmap_expand.c](../../firmware-rebuild/src/gui/images/gui_bitmap_expand.c)（6入口）；[gui_bitmap_fill.c](../../firmware-rebuild/src/gui/images/gui_bitmap_fill.c)（1入口）；[gui_bitmap_gal.c](../../firmware-rebuild/src/gui/images/gui_bitmap_gal.c)（7入口）；[gui_bitmap_memory.c](../../firmware-rebuild/src/gui/images/gui_bitmap_memory.c)（5入口）；[gui_bitmap_part.c](../../firmware-rebuild/src/gui/images/gui_bitmap_part.c)（2入口）；[gui_block_pool.c](../../firmware-rebuild/src/gui/core/gui_block_pool.c)（2入口）；[gui_caption_pool.c](../../firmware-rebuild/src/gui/core/gui_caption_pool.c)（4入口）；[gui_caret_lifecycle.c](../../firmware-rebuild/src/gui/window/gui_caret_lifecycle.c)（4入口）；[gui_caret_resize.c](../../firmware-rebuild/src/gui/window/gui_caret_resize.c)（2入口）；[gui_caret_visual.c](../../firmware-rebuild/src/gui/window/gui_caret_visual.c)（3入口）；[gui_clip_regions.c](../../firmware-rebuild/src/gui/graphics/gui_clip_regions.c)（13入口）；[gui_dc_clip_selection.c](../../firmware-rebuild/src/gui/graphics/gui_dc_clip_selection.c)（2入口）；[gui_dc_lifecycle.c](../../firmware-rebuild/src/gui/graphics/gui_dc_lifecycle.c)（22入口）；[gui_display_transfer.c](../../firmware-rebuild/src/gui/gal/gui_display_transfer.c)（1入口）；[gui_fb2_remaining.c](../../firmware-rebuild/src/gui/gal/gui_fb2_remaining.c)（10入口）；[gui_fillbox.c](../../firmware-rebuild/src/gui/gal/gui_fillbox.c)（1入口）；[gui_font_match.c](../../firmware-rebuild/src/gui/text/gui_font_match.c)（4入口）；[gui_font_numbers.c](../../firmware-rebuild/src/gui/text/gui_font_numbers.c)（3入口）；[gui_font_objects.c](../../firmware-rebuild/src/gui/text/gui_font_objects.c)（5入口）；[gui_font_parse.c](../../firmware-rebuild/src/gui/text/gui_font_parse.c)（12入口）；[gui_font_registry.c](../../firmware-rebuild/src/gui/text/gui_font_registry.c)（2入口）；[gui_frames.c](../../firmware-rebuild/src/gui/graphics/gui_frames.c)（7入口）；[gui_gal_color.c](../../firmware-rebuild/src/gui/gal/gui_gal_color.c)（5入口）；[gui_gal_drawing.c](../../firmware-rebuild/src/gui/gal/gui_gal_drawing.c)（5入口）；[gui_gal_properties.c](../../firmware-rebuild/src/gui/gal/gui_gal_properties.c)（3入口）；[gui_gal_transfer.c](../../firmware-rebuild/src/gui/gal/gui_gal_transfer.c)（9入口）；[gui_gc_clipping.c](../../firmware-rebuild/src/gui/graphics/gui_gc_clipping.c)（3入口）；[gui_gc_lifecycle.c](../../firmware-rebuild/src/gui/graphics/gui_gc_lifecycle.c)（13入口）；[gui_gc_lines.c](../../firmware-rebuild/src/gui/graphics/gui_gc_lines.c)（4入口）；[gui_gc_palette.c](../../firmware-rebuild/src/gui/graphics/gui_gc_palette.c)（1入口）；[gui_gdi_outlines.c](../../firmware-rebuild/src/gui/graphics/gui_gdi_outlines.c)（4入口）；[gui_gdi_pixel.c](../../firmware-rebuild/src/gui/graphics/gui_gdi_pixel.c)（5入口）；[gui_hw_copy.c](../../firmware-rebuild/src/gui/gal/gui_hw_copy.c)（1入口）；[gui_icon_draw.c](../../firmware-rebuild/src/gui/images/gui_icon_draw.c)（1入口）；[gui_image_area.c](../../firmware-rebuild/src/gui/images/gui_image_area.c)（2入口）；[gui_image_format.c](../../firmware-rebuild/src/gui/images/gui_image_format.c)（1入口）；[gui_mapping_points.c](../../firmware-rebuild/src/gui/graphics/gui_mapping_points.c)（4入口）；[gui_messagebox.c](../../firmware-rebuild/src/gui/dialog/gui_messagebox.c)（1入口）；[gui_messagebox_geometry.c](../../firmware-rebuild/src/gui/dialog/gui_messagebox_geometry.c)（1入口）；[gui_messagebox_hook.c](../../firmware-rebuild/src/gui/dialog/gui_messagebox_hook.c)（2入口）；[gui_messagebox_proc.c](../../firmware-rebuild/src/gui/dialog/gui_messagebox_proc.c)（1入口）；[gui_messagebox_support.c](../../firmware-rebuild/src/gui/dialog/gui_messagebox_support.c)（8入口）；[gui_packed_operations.c](../../firmware-rebuild/src/gui/gal/gui_packed_operations.c)（3入口）；[gui_packed_rows.c](../../firmware-rebuild/src/gui/gal/gui_packed_rows.c)（6入口）；[gui_paint_invalidation.c](../../firmware-rebuild/src/gui/window/gui_paint_invalidation.c)（10入口）；[gui_raster_pixel.c](../../firmware-rebuild/src/gui/gal/gui_raster_pixel.c)（10入口）；[gui_rect_reverse.c](../../firmware-rebuild/src/gui/graphics/gui_rect_reverse.c)（1入口）；[gui_rectangles.c](../../firmware-rebuild/src/gui/graphics/gui_rectangles.c)（16入口）；[gui_saved_box.c](../../firmware-rebuild/src/gui/gal/gui_saved_box.c)（2入口）；[gui_screen_restore.c](../../firmware-rebuild/src/gui/gal/gui_screen_restore.c)（2入口）；[gui_screen_save.c](../../firmware-rebuild/src/gui/gal/gui_screen_save.c)（1入口）；[gui_system_charset.c](../../firmware-rebuild/src/gui/text/gui_system_charset.c)（1入口）；[gui_system_font_metrics.c](../../firmware-rebuild/src/gui/text/gui_system_font_metrics.c)（2入口）；[gui_system_screen_stack.c](../../firmware-rebuild/src/gui/gal/gui_system_screen_stack.c)（4入口）；[gui_system_tabbed_text.c](../../firmware-rebuild/src/gui/text/gui_system_tabbed_text.c)（2入口）；[gui_text_byte_boundary.c](../../firmware-rebuild/src/gui/text/gui_text_byte_boundary.c)（1入口）；[gui_text_charset.c](../../firmware-rebuild/src/gui/text/gui_text_charset.c)（9入口）；[gui_text_core.c](../../firmware-rebuild/src/gui/text/gui_text_core.c)（7入口）；[gui_text_draw.c](../../firmware-rebuild/src/gui/text/gui_text_draw.c)（5入口）；[gui_text_raw_font.c](../../firmware-rebuild/src/gui/text/gui_text_raw_font.c)（9入口）；[gui_text_word_charset.c](../../firmware-rebuild/src/gui/text/gui_text_word_charset.c)（8入口）；[gui_visible_regions.c](../../firmware-rebuild/src/gui/graphics/gui_visible_regions.c)（10入口）。
 
 **已有验证**：当前构建/fresh；C1612映射24及UI23有像素和DMA观察记录，UI23严格raw门仍失败。这里只列已选源码范围，不把软件图形测试升格硬件时序。
 
@@ -367,7 +367,7 @@ GIF流、LZW、图像及绘制/控件过程。
 
 目录遍历/列表、选择、文件复制、剪贴板暂存/粘贴、递归删除/删除选择、文件计数、导航、属性、重命名窗口、共享状态及主过程。
 
-**已选源码**：[resource_directory_walk.c](../../firmware-rebuild/src/resource_directory_walk.c)（2入口）；[resource_filecopy.c](../../firmware-rebuild/src/resource_filecopy.c)（1入口）；[resource_lists.c](../../firmware-rebuild/src/resource_lists.c)（5入口）；[resource_main.c](../../firmware-rebuild/src/resource_main.c)（4入口）；[resource_paste.c](../../firmware-rebuild/src/resource_paste.c)（1入口）；[resource_properties.c](../../firmware-rebuild/src/resource_properties.c)（1入口）；[resource_rename_window.c](../../firmware-rebuild/src/resource_rename_window.c)（1入口）；[resource_selection.c](../../firmware-rebuild/src/resource_selection.c)（3入口）；[resource_shared_state.c](../../firmware-rebuild/src/resource_shared_state.c)（5入口）；[resource_windows.c](../../firmware-rebuild/src/resource_windows.c)（9入口）。
+**已选源码**：[resource_directory_walk.c](../../firmware-rebuild/src/apps/explorer/resource_directory_walk.c)（2入口）；[resource_filecopy.c](../../firmware-rebuild/src/apps/explorer/resource_filecopy.c)（1入口）；[resource_lists.c](../../firmware-rebuild/src/apps/explorer/resource_lists.c)（5入口）；[resource_main.c](../../firmware-rebuild/src/apps/explorer/resource_main.c)（4入口）；[resource_paste.c](../../firmware-rebuild/src/apps/explorer/resource_paste.c)（1入口）；[resource_properties.c](../../firmware-rebuild/src/apps/explorer/resource_properties.c)（1入口）；[resource_rename_window.c](../../firmware-rebuild/src/apps/explorer/resource_rename_window.c)（1入口）；[resource_selection.c](../../firmware-rebuild/src/apps/explorer/resource_selection.c)（3入口）；[resource_shared_state.c](../../firmware-rebuild/src/apps/explorer/resource_shared_state.c)（5入口）；[resource_windows.c](../../firmware-rebuild/src/apps/explorer/resource_windows.c)（9入口）。
 
 **已有验证**：当前原厂资源管理入口和相关C组已编译/移址/fresh；C1716有真实RAM-NAND格式化/挂载/CRUD与Classifier作用域运行证据，但它不是Explorer GUI整体验收。
 
@@ -381,7 +381,7 @@ GIF流、LZW、图像及绘制/控件过程。
 
 主入口、构造窗口、路径拆分、扫描、指针/选择处理。
 
-**已选源码**：[file_dialog_main.c](../../firmware-rebuild/src/file_dialog_main.c)（1入口）；[file_dialog_paths.c](../../firmware-rebuild/src/file_dialog_paths.c)（15入口）；[file_dialog_pointer.c](../../firmware-rebuild/src/file_dialog_pointer.c)（1入口）；[file_dialog_scan.c](../../firmware-rebuild/src/file_dialog_scan.c)（1入口）；[file_dialog_selection.c](../../firmware-rebuild/src/file_dialog_selection.c)（2入口）；[file_dialog_windows.c](../../firmware-rebuild/src/file_dialog_windows.c)（5入口）。
+**已选源码**：[file_dialog_main.c](../../firmware-rebuild/src/apps/file_dialog/file_dialog_main.c)（1入口）；[file_dialog_paths.c](../../firmware-rebuild/src/apps/file_dialog/file_dialog_paths.c)（15入口）；[file_dialog_pointer.c](../../firmware-rebuild/src/apps/file_dialog/file_dialog_pointer.c)（1入口）；[file_dialog_scan.c](../../firmware-rebuild/src/apps/file_dialog/file_dialog_scan.c)（1入口）；[file_dialog_selection.c](../../firmware-rebuild/src/apps/file_dialog/file_dialog_selection.c)（2入口）；[file_dialog_windows.c](../../firmware-rebuild/src/apps/file_dialog/file_dialog_windows.c)（5入口）。
 
 **已有验证**：当前构建/fresh；旧自然GUI在AppEntry/设置/文件路径场景使用过相关层次，但未在本次重做C1741全部FileDialog交互。
 
@@ -395,7 +395,7 @@ GIF流、LZW、图像及绘制/控件过程。
 
 原厂设置主窗口、选项/辅助、配置、启用标志和持久化；滑块另列控件行。
 
-**已选源码**：[settings_config.c](../../firmware-rebuild/src/settings_config.c)（21入口）；[settings_enabled_flags.c](../../firmware-rebuild/src/settings_enabled_flags.c)（4入口）；[settings_option_helpers.c](../../firmware-rebuild/src/settings_option_helpers.c)（4入口）；[settings_options.c](../../firmware-rebuild/src/settings_options.c)（1入口）；[settings_persistence.c](../../firmware-rebuild/src/settings_persistence.c)（6入口）；[system_settings_main.c](../../firmware-rebuild/src/system_settings_main.c)（5入口）。
+**已选源码**：[settings_config.c](../../firmware-rebuild/src/apps/settings/settings_config.c)（21入口）；[settings_enabled_flags.c](../../firmware-rebuild/src/apps/settings/settings_enabled_flags.c)（4入口）；[settings_option_helpers.c](../../firmware-rebuild/src/apps/settings/settings_option_helpers.c)（4入口）；[settings_options.c](../../firmware-rebuild/src/apps/settings/settings_options.c)（1入口）；[settings_persistence.c](../../firmware-rebuild/src/apps/settings/settings_persistence.c)（6入口）；[system_settings_main.c](../../firmware-rebuild/src/apps/settings/system_settings_main.c)（5入口）。
 
 **已有验证**：当前构建/fresh；历史时间/Alarm自然GUI为明确软件域证据，不替代C1741所有设置项与掉电保存验证。
 
@@ -411,7 +411,7 @@ GIF流、LZW、图像及绘制/控件过程。
 
 时间设置应用与窗口、状态/输入/绘制/日历；Alarm日历/选择和文件服务。
 
-**已选源码**：[alarm_calendar.c](../../firmware-rebuild/src/alarm_calendar.c)（3入口）；[alarm_file_service.c](../../firmware-rebuild/src/alarm_file_service.c)（6入口）；[alarm_select.c](../../firmware-rebuild/src/alarm_select.c)（1入口）；[time_application.c](../../firmware-rebuild/src/time_application.c)（1入口）；[time_calendar.c](../../firmware-rebuild/src/time_calendar.c)（2入口）；[time_input.c](../../firmware-rebuild/src/time_input.c)（13入口）；[time_paint.c](../../firmware-rebuild/src/time_paint.c)（5入口）；[time_state.c](../../firmware-rebuild/src/time_state.c)（15入口）；[time_windows.c](../../firmware-rebuild/src/time_windows.c)（4入口）。
+**已选源码**：[alarm_calendar.c](../../firmware-rebuild/src/services/power/alarm_calendar.c)（3入口）；[alarm_file_service.c](../../firmware-rebuild/src/services/power/alarm_file_service.c)（6入口）；[alarm_select.c](../../firmware-rebuild/src/services/power/alarm_select.c)（1入口）；[time_application.c](../../firmware-rebuild/src/apps/time/time_application.c)（1入口）；[time_calendar.c](../../firmware-rebuild/src/apps/time/time_calendar.c)（2入口）；[time_input.c](../../firmware-rebuild/src/apps/time/time_input.c)（13入口）；[time_paint.c](../../firmware-rebuild/src/apps/time/time_paint.c)（5入口）；[time_state.c](../../firmware-rebuild/src/apps/time/time_state.c)（15入口）；[time_windows.c](../../firmware-rebuild/src/apps/time/time_windows.c)（4入口）。
 
 **已有验证**：当前构建/fresh；既有Alarm209中的自然Time提交使用真实GUI/FS/RTC普通代码，测试方法在保留源码中可核；本次未重新运行该族，不将C1741编译当作其新运行PASS。
 
@@ -425,7 +425,7 @@ GIF流、LZW、图像及绘制/控件过程。
 
 10词典AppEntry与搜索、共同窗口/控制器、源选择器、配置/历史/外部源、Open/Configure/Count/Classify方法与资源服务。
 
-**已选源码**：[dictionary_application.c](../../firmware-rebuild/src/dictionary_application.c)（5入口）；[dictionary_classifier.c](../../firmware-rebuild/src/dictionary_classifier.c)（2入口）；[dictionary_classifier_builtin.c](../../firmware-rebuild/src/dictionary_classifier_builtin.c)（10入口）；[dictionary_configuration.c](../../firmware-rebuild/src/dictionary_configuration.c)（3入口）；[dictionary_configure_methods.c](../../firmware-rebuild/src/dictionary_configure_methods.c)（10入口）；[dictionary_count_methods.c](../../firmware-rebuild/src/dictionary_count_methods.c)（4入口）；[dictionary_count_remainder.c](../../firmware-rebuild/src/dictionary_count_remainder.c)（7入口）；[dictionary_dialog.c](../../firmware-rebuild/src/dictionary_dialog.c)（3入口）；[dictionary_external_source.c](../../firmware-rebuild/src/dictionary_external_source.c)（4入口）；[dictionary_history_storage.c](../../firmware-rebuild/src/dictionary_history_storage.c)（5入口）；[dictionary_key_list.c](../../firmware-rebuild/src/dictionary_key_list.c)（4入口）；[dictionary_open_methods.c](../../firmware-rebuild/src/dictionary_open_methods.c)（11入口）；[dictionary_query_controllers.c](../../firmware-rebuild/src/dictionary_query_controllers.c)（3入口）；[dictionary_query_lookup.c](../../firmware-rebuild/src/dictionary_query_lookup.c)（1入口）；[dictionary_query_text.c](../../firmware-rebuild/src/dictionary_query_text.c)（7入口）；[dictionary_search_application.c](../../firmware-rebuild/src/dictionary_search_application.c)（12入口）；[dictionary_search_rows.c](../../firmware-rebuild/src/dictionary_search_rows.c)（1入口）；[dictionary_snapshot.c](../../firmware-rebuild/src/dictionary_snapshot.c)（2入口）；[dictionary_source_control.c](../../firmware-rebuild/src/dictionary_source_control.c)（2入口）；[dictionary_source_dispatch.c](../../firmware-rebuild/src/dictionary_source_dispatch.c)（1入口）；[dictionary_source_selector.c](../../firmware-rebuild/src/dictionary_source_selector.c)（3入口）；[dictionary_state_services.c](../../firmware-rebuild/src/dictionary_state_services.c)（11入口）；[dictionary_view_support.c](../../firmware-rebuild/src/dictionary_view_support.c)（3入口）。
+**已选源码**：[dictionary_application.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_application.c)（5入口）；[dictionary_classifier.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_classifier.c)（2入口）；[dictionary_classifier_builtin.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_classifier_builtin.c)（10入口）；[dictionary_configuration.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_configuration.c)（3入口）；[dictionary_configure_methods.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_configure_methods.c)（10入口）；[dictionary_count_methods.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_count_methods.c)（4入口）；[dictionary_count_remainder.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_count_remainder.c)（7入口）；[dictionary_dialog.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_dialog.c)（3入口）；[dictionary_external_source.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_external_source.c)（4入口）；[dictionary_history_storage.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_history_storage.c)（5入口）；[dictionary_key_list.c](../../firmware-rebuild/src/apps/dictionary/view/dictionary_key_list.c)（4入口）；[dictionary_open_methods.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_open_methods.c)（11入口）；[dictionary_query_controllers.c](../../firmware-rebuild/src/apps/dictionary/search/dictionary_query_controllers.c)（3入口）；[dictionary_query_lookup.c](../../firmware-rebuild/src/apps/dictionary/search/dictionary_query_lookup.c)（1入口）；[dictionary_query_text.c](../../firmware-rebuild/src/apps/dictionary/search/dictionary_query_text.c)（7入口）；[dictionary_search_application.c](../../firmware-rebuild/src/apps/dictionary/search/dictionary_search_application.c)（12入口）；[dictionary_search_rows.c](../../firmware-rebuild/src/apps/dictionary/search/dictionary_search_rows.c)（1入口）；[dictionary_snapshot.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_snapshot.c)（2入口）；[dictionary_source_control.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_source_control.c)（2入口）；[dictionary_source_dispatch.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_source_dispatch.c)（1入口）；[dictionary_source_selector.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_source_selector.c)（3入口）；[dictionary_state_services.c](../../firmware-rebuild/src/apps/dictionary/core/dictionary_state_services.c)（11入口）；[dictionary_view_support.c](../../firmware-rebuild/src/apps/dictionary/view/dictionary_view_support.c)（3入口）。
 
 **已有验证**：C1543有17新入口33实际场景；C1612三整镜像parent138及Help/选择器23正常执行/像素一致，后者严格内部字节比较失败；C1716另有真实FS/Classify49+基础12域。当前五固定表和方法门、构建/fresh通过。
 

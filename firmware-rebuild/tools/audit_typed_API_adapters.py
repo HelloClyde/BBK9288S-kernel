@@ -1,4 +1,5 @@
 """Audit ordinary adapter machine extents/frames independently of entry counts."""
+from legacy_sources import flat_sources
 from pathlib import Path
 import argparse,gzip,hashlib,json,subprocess
 from link_c_module import ROOT,config
@@ -27,7 +28,7 @@ def audit(out):
     profile=FW/'profiles/system-c-recovery-9288s.json';spec=json.loads(profile.read_text(encoding='utf8'))
     api=json.loads((FW/'profiles/subsystems-9288s.json').read_text(encoding='utf8'))
     selections=validated_API_adapter_slots(config.SOURCE.read_bytes()[64:],0x2000000,spec,api)
-    types=validate_API_adapter_C_types(spec,selections,FW/'src',out/'C-types')
+    types=validate_API_adapter_C_types(spec,selections,flat_sources(FW/'src'),out/'C-types')
     metadata=json.loads((B/'C/C-probe.json').read_text(encoding='utf8'));raw=(B/'C/C-probe.bin').read_bytes()
     assert sha(B/'C/C-probe.bin')==metadata['sha256']
     with gzip.open(B/'native/opcode-map.json.gz','rt',encoding='utf8')as stream:opcodes=json.load(stream)['entries']
@@ -59,7 +60,7 @@ def audit(out):
     if FORMAT['name']in ordinary_C_support(spec):
         from c_type_introspection import parse_one
         cache=out/'actual-format-C-types';cache.mkdir(exist_ok=True)
-        parsed=parse_one(FW/'src'/FORMAT['source'],cache,False)
+        parsed=parse_one(flat_sources(FW/'src')/FORMAT['source'],cache,False)
         definitions={d['name']:d for d in parsed['declarations']if d['definition']}
         support_types=validate_ordinary_C_support_C_types(spec,definitions,[parsed])
     r={'result':'PASS' ,'kernel_sha256':sha(B/'kernel-system-C.bin'),'module_sha256':metadata['sha256'],

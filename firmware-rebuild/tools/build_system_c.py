@@ -4,6 +4,7 @@ Old implementation bytes remain as an explicitly reported fallback until all
 dynamic references are understood. No entry jump/Hook is installed. Public
 API slots retain their addresses and point directly to the linked C symbols.
 """
+from legacy_sources import flat_sources
 from pathlib import Path
 from fixed_c_data_symbols import verify_elf as verify_fixed_data_elf, verify_layout as verify_fixed_data_layout
 from typed_status_callbacks import verify_status_batch_link
@@ -470,7 +471,7 @@ def build(out,profile=None,c_address=0x2396000):
     if config.SOURCE.resolve().is_relative_to(out):raise ValueError('output contains original input')
     native=out/'native';native_build(native)
     profile=Path(profile or ROOT/'firmware-rebuild/profiles/system-c-recovery-9288s.json').resolve();spec=json.loads(profile.read_text())
-    default_source_root=ROOT/'firmware-rebuild/src'
+    default_source_root=flat_sources(ROOT/'firmware-rebuild/src')
     source_parents={(default_source_root/f['source']).resolve().parent for f in spec['functions']}
     source_root=next(iter(source_parents))if len(source_parents)==1 else default_source_root
     image=config.SOURCE.read_bytes();body=image[64:];base=0x2000000;old_end=base+len(body)
@@ -880,7 +881,7 @@ def build(out,profile=None,c_address=0x2396000):
         'C_functions_linked':len(destinations),'heap_headroom_bytes':0x2400000-base-len(rebuilt),'image_growth_bytes':len(rebuilt)-len(body),'C_code_start':c['address'],
         'entries_with_required_CPU_assembly_boundary':{f['name']:f['cpu_boundary']for f in spec['functions']if f.get('cpu_boundary')},
         'CPU_support':spec.get('cpu_support',[]),
-        'C_sources_sha256':{n:sha(ROOT/'firmware-rebuild/src'/n)for n in sorted({f['source']for f in spec['functions']})},
+        'C_sources_sha256':{n:sha(flat_sources(ROOT/'firmware-rebuild/src')/n)for n in sorted({f['source']for f in spec['functions']})},
         'C_headers_sha256':{p.name:sha(p)for p in sorted(source_root.glob('*.h'))},
         'C_data_sources_sha256':{n:sha(source_root/n)for n in
             all_C_data_sources(spec)},

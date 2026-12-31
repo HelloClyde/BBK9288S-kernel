@@ -3,6 +3,7 @@
 Unrecovered regions are explicit incbin data, never presented as C recovery.
 No extension, reset trampoline, hook or change to the native heap is added.
 """
+import source_tree
 from pathlib import Path
 import argparse,hashlib,json,struct,subprocess,sys
 
@@ -151,7 +152,7 @@ def build(source,profile_path,tc,qemu,out,refresh=False):
     for name in ('prelude','instructions','data','native_registry'):
         path=out/(name+('.c'if name=='native_registry'else'.s'))
         flags=['-O0','-ffreestanding','-fno-builtin','-fno-stack-protector']if name=='native_registry'else[]
-        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf',*flags,'-I',str(ROOT/'firmware-rebuild/src'),
+        subprocess.run([str(tc/'clang.exe'),'--target=s1c33-none-elf',*flags,*source_tree.sources(ROOT/'firmware-rebuild/src').includes,
             '-c',str(path),'-o',str(out/(name+'.o'))],cwd=out,check=True)
     subprocess.run([str(tc/'ld.lld.exe'),'-T',str(out/'native.ld'),
         '-Map='+str(out/'native.map'),*(str(out/(n+'.o'))for n in ('prelude','instructions','data','native_registry')),
@@ -174,7 +175,7 @@ def build(source,profile_path,tc,qemu,out,refresh=False):
     generated=('prelude.s','instructions.s','instructions.lst','data.s','native_registry.c','native.ld')
     report={'result':'PASS','profile':profile['id'],'input_sha256':original_sha,'output_sha256':sha(target),
         'profile_sha256':sha(profile_path),'build_recipe_sha256':sha(Path(__file__)),
-        'registry_header_sha256':sha(ROOT/'firmware-rebuild/src/native_registry.h'),
+        'registry_header_sha256':sha(source_tree.sources(ROOT/'firmware-rebuild/src').file('native_registry.h')),
         'binary_bytes':len(rebuilt),'body_from_linked_ELF':True,'byte_identical':True,
         'KNL_header_length_and_checksum_rebuilt':True,'original_heap_preserved':profile['runtime_heap'],
         'new_hooks':0,'new_reset_trampoline':False,'extension_reservation_bytes':0,

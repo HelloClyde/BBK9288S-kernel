@@ -3,6 +3,7 @@ from pathlib import Path
 import gzip,hashlib,json,struct,sys,unittest
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'firmware-rebuild/tools'))
+import source_tree
 from typed_callback_expected import ORDINARY_CALLBACKS_90,GUI_LIFECYCLE_12,GAL_TRANSFER_15,IAL_EVENT_13
 from native_flow import Image
 from build_system_c import immediate_value,validated_ROM_pointer_slots,classify_ROM_matches
@@ -512,11 +513,11 @@ class SystemCLinkTests(unittest.TestCase):
     def test_dispatch_sources_and_header_layout_are_bound_to_build(self):
         self.assertIn('gui_dispatch.c',self.report['C_sources_sha256'])
         for name,expected in self.report['C_sources_sha256'].items():
-            self.assertEqual(hashlib.sha256((ROOT/'firmware-rebuild/src'/name).read_bytes()).hexdigest(),expected)
+            self.assertEqual(hashlib.sha256((source_tree.sources(ROOT/'firmware-rebuild/src').file(name)).read_bytes()).hexdigest(),expected)
         for name,expected in self.report['C_headers_sha256'].items():
-            self.assertEqual(hashlib.sha256((ROOT/'firmware-rebuild/src'/name).read_bytes()).hexdigest(),expected)
+            self.assertEqual(hashlib.sha256((source_tree.sources(ROOT/'firmware-rebuild/src').file(name)).read_bytes()).hexdigest(),expected)
         for name,expected in self.report.get('C_data_sources_sha256',{}).items():
-            self.assertEqual(hashlib.sha256((ROOT/'firmware-rebuild/src'/name).read_bytes()).hexdigest(),expected)
+            self.assertEqual(hashlib.sha256((source_tree.sources(ROOT/'firmware-rebuild/src').file(name)).read_bytes()).hexdigest(),expected)
         for name in ['SendMessage','DispatchMessage','PostMessage','PostQuitMessage','SendNotifyMessage','PeekPostMessage','HavePendingMessage']:
             self.assertGreaterEqual(self.symbols['native_gui_'+name],0x2396000)
 

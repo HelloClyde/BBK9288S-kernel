@@ -1,4 +1,5 @@
 """True SDK types, product TU equality and deliberate wrong-ABI rejections."""
+import source_tree
 from pathlib import Path
 import argparse,hashlib,json,subprocess
 from test_c_recovery import ROOT,config
@@ -21,9 +22,9 @@ def verify(out):
 '''
     header=out/'real-sdk.h';header.write_text(prefix);env=_environment();rows=[]
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
-    flags=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),'-I',str(F/'src')]
+    flags=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(sdk),*source_tree.sources(F/'src').includes]
     for name in('gui_fb2_remaining','gui_gal_transfer'):
-        obj=out/(name+'.o');args=flags+['-include',str(header),'-c',str(F/'src'/(name+'.c')),'-o',str(obj)]
+        obj=out/(name+'.o');args=flags+['-include',str(header),'-c',str(source_tree.sources(F/'src').file(name+'.c')),'-o',str(obj)]
         run=subprocess.run(args,capture_output=True,text=True,env=env);(out/(name+'.log')).write_text(run.stdout+run.stderr);assert run.returncode==0,run.stderr
         normal=F/'build/system-linked/C'/(name+'.o');assert obj.read_bytes()==normal.read_bytes(),name
         rows.append({'source':name,'command':args,'normal_and_true_SDK_object_sha256':sha(obj)})

@@ -1,4 +1,5 @@
 """Narrow C444 oracle evidence reuse; firmware/oracle inputs never change."""
+import source_tree
 from pathlib import Path,PurePosixPath
 import hashlib,json,shutil,stat,zipfile
 
@@ -111,9 +112,10 @@ def build_identity(reference,source,proof,expected_cases=CASES):
     for pk,bk in keys.items():require(proof[pk]==a[bk]==b[bk],'fullproof/build input hash mismatch '+pk)
     profile=Path(source)/'firmware-rebuild/profiles/system-c-recovery-9288s.json';spec=read(profile)
     require(sha(profile)==b['C_profile_sha256'],'actual fresh profile changed')
+    tree=source_tree.SourceTree(Path(source)/'firmware-rebuild/src')
     for key in ['C_sources_sha256','C_headers_sha256','C_data_sources_sha256']:
         for name,digest in b[key].items():
-            path=Path(source)/'firmware-rebuild/src'/name;regular(path,source)
+            path=tree.file(name);regular(path,source)
             require(sha(path)==digest,'actual C/header/data changed '+name)
     require(proof['result']=='PASS'and proof['cases']==expected_cases and proof['C_functions_verified']==len(spec['functions'])
         and set(proof['per_function'])=={f['name']for f in spec['functions']}

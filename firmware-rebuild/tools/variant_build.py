@@ -6,6 +6,7 @@ functions in the main code region. It moves those functions together,
 retargets calls and declared launcher PFUNs via LLD and checks all other bytes against the
 verified baseline. No entry stub or former implementation is retained.
 """
+import source_tree
 import argparse
 from pathlib import Path
 from io import BytesIO
@@ -200,12 +201,12 @@ def build(cli):
         else:obj=existing(original,row['object'])
         need(pin(obj)==row['sha256'],'unverified baseline object '+name)
         if name in units:
-            source=existing(src,name+'.c')
+            source=source_tree.sources(src).file(name+'.c')
             need(row['object']=='C/'+name+'.o' and row['source']=='src/'+name+'.c','invalid unit')
             need(pin(source)!=row['source_sha256'],'source unchanged '+name)
             new=out/(name+'.o')
             subprocess.run([tc/'clang.exe','--target=s1c33-none-elf','-Oz','-ffreestanding',
-                            '-fno-builtin','-fno-stack-protector','-Werror','-I',src,*header,
+                            '-fno-builtin','-fno-stack-protector','-Werror',*source_tree.sources(src).includes,*header,
                             '-c',source,'-o',new],check=True)
             prev,now=parse_elf(obj),parse_elf(new)
             a,b=elf_sections(prev),elf_sections(now)
@@ -277,7 +278,7 @@ def build(cli):
         print(layout,edits,flush=True)
     check_bundle(res,cli.manifest_sha256)
     for name,row in inputs.items():
-        need(pin(existing(src,name+'.c'))==row['source'],'source changed during link')
+        need(pin(source_tree.sources(src).file(name+'.c'))==row['source'],'source changed during link')
         need(pin(out/(name+'.o'))==row['object'],'object changed during link')
     persist(out/'variant.json',dict(result='LINKED_TEST_ONLY',driver=pin(Path(__file__)),
             app_relocations=pin(Path(applications.__file__)),builtins=builtins,

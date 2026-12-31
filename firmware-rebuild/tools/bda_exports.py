@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
+from source_tree import sources
 import re
 import struct
 import subprocess
@@ -110,14 +111,13 @@ def remove_aliases(script, aliases):
     return after
 
 
-def compile_check(spec, compiler, jobs):
-    src = FW/'src'
+def compile_check(spec, compiler, jobs, *, includes=None):
+    tree = sources()
     units = sorted({f['source'] for f in spec['functions']} | {'native_runtime_table.c'})
     def check(name):
-        file = src/name
-        need(file.resolve(strict=True).parent == src, 'source path')
+        file = tree.file(name)
         call = [compiler,'--target=s1c33-none-elf','-ffreestanding','-fno-builtin',
-                '-Werror','-fsyntax-only','-include',CONTRACT,'-I',src,file]
+                '-Werror','-fsyntax-only','-include',CONTRACT,*(includes or tree.includes),file]
         subprocess.run(call, check=True)
     with ThreadPoolExecutor(max_workers=jobs) as workers:
         list(workers.map(check, units))

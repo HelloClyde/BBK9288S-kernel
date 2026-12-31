@@ -2,7 +2,7 @@
 
 Reference kernel SHA-256:
 `767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b`.
-The independently compiled source is `src/ros_memory_pools.c`; tests are
+The independently compiled source is `src/kernel/ros/ros_memory_pools.c`; tests are
 `tools/test_ros_memory_pools.py`. The private merge fragment is
 `build/agent-pools/profile-fragment.json`.
 

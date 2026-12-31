@@ -1,4 +1,5 @@
 """Actual factory/bad-Clang branch trace; no post-call PC/register writes."""
+import source_tree
 from pathlib import Path
 import gzip,hashlib,json,shutil
 from native_flow import Image
@@ -66,7 +67,7 @@ def run():
                             'events':remote.events})
         finally:remote.cleanup();guest.close()
     assert [r['queue_write_index']for r in records]==[0,1]
-    shutil.copyfile(F/'src/gui_event_queue.c',out/'gui_event_queue-bad.c')
+    shutil.copyfile(source_tree.sources(F/'src').file('gui_event_queue.c'),out/'gui_event_queue-bad.c')
     shutil.copyfile(F/'profiles/system-c-recovery-9288s.json',out/'profile-bad.json')
     report={'result':'PASS_CAUSAL_BAD_COMPILER_COUNTEREXAMPLE','records':records,'ordinary_threeway_records':0,
             'normal_legal_input':{'flags':0,'tick':10,'repeat_deadline':300,'valid_allocated_queue_capacity':4},

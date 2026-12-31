@@ -1,6 +1,6 @@
 # 窗口与消息队列生命周期恢复
 
-本批 C 源码为 `src/gui_main_window.c`、`src/gui_queue_lifecycle.c`，结构定义为 `src/native_gui_lifecycle.h`、`src/native_gui_queue.h`。只恢复已核实的字段含义，未核实字段仍保留不透明名称。
+本批 C 源码为 `src/gui/window/gui_main_window.c`、`src/gui/events/gui_queue_lifecycle.c`，结构定义为 `src/gui/core/native_gui_lifecycle.h`、`src/gui/events/native_gui_queue.h`。只恢复已核实的字段含义，未核实字段仍保留不透明名称。
 
 | 原入口 | C 入口 | 已恢复行为 |
 | --- | --- | --- |

@@ -5,6 +5,7 @@ checks never invent an SDK FS slot or claim that private FS types are public.
 Only two whole production TUs and generated compile-time probes are compiled;
 there is no linker, firmware build, guest, NAND or physical device operation.
 """
+import source_tree
 from pathlib import Path
 import argparse, ast, gzip, hashlib, json, os, re, subprocess, sys
 
@@ -138,7 +139,7 @@ def main():
         env.pop(key, None)
     base = [str(compiler), '--target=s1c33-none-elf', '-Oz', '-ffreestanding', '-fno-builtin',
             '-fno-stack-protector', '-Werror', '-Wno-invalid-source-encoding',
-            '-Wno-nonportable-include-path', '-I', str(src)]
+            '-Wno-nonportable-include-path', *source_tree.sources(src).includes]
     commands = []
     def run(label, tail, reject=False):
         argv = base+tail
@@ -163,9 +164,9 @@ def main():
         for role, extra in roles:
             stem = Path(filename).stem+'-'+role
             obj = out/(stem+'.o')
-            run(stem, extra+['-MD', '-MF', str(out/(stem+'.d')), '-c', str(src/filename), '-o', str(obj)])
+            run(stem, extra+['-MD', '-MF', str(out/(stem+'.d')), '-c', str(source_tree.sources(src).file(filename)), '-o', str(obj)])
             outputs.append(obj.read_bytes())
-            raw = run(stem+'-AST', extra+['-Xclang', '-ast-dump=json', '-fsyntax-only', str(src/filename)])
+            raw = run(stem+'-AST', extra+['-Xclang', '-ast-dump=json', '-fsyntax-only', str(source_tree.sources(src).file(filename))])
             with gzip.open(out/(stem+'-AST.json.gz'), 'wb') as stream:
                 stream.write(raw)
             tree = json.loads(raw)
@@ -186,7 +187,7 @@ def main():
             assert found == wanted, (filename, found, wanted)
         main_obj = args.main_dir/(Path(filename).stem+'.o')
         assert outputs[0] == outputs[1] == main_obj.read_bytes(), filename+' private/SDK/main object bytes differ'
-        objects.append(dict(source=filename, source_sha256=sha(src/filename), main_object=str(main_obj),
+        objects.append(dict(source=filename, source_sha256=sha(source_tree.sources(src).file(filename)), main_object=str(main_obj),
             bytes=len(outputs[0]), sha256=sha(main_obj), private_SDK_coexist_main_whole_object_identical=True))
     for role, extra in roles:
         probe = out/('positive-'+role+'.c')

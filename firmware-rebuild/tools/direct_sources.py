@@ -4,6 +4,7 @@ These totals describe input sections, not the linked footprint. The latter
 includes merging, padding, alignment and overlays and is reported separately
 by image_map. Hashes identify the C files and generators, not their semantics.
 """
+import source_tree
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -55,8 +56,8 @@ def source_inventory(fw,out,objects,external,retired,allocated):
             origin='build/'+source.name
         else:
             kind='project_c'
-            source=fw/'src'/(name+'.c')
-            origin=source.relative_to(fw).as_posix()
+            source=source_tree.sources(fw/'src').file(name+'.c')
+            origin='src/'+name+'.c'
         require(source.is_file(),'missing input '+origin)
         parts=allocated(p)
         require(bool(parts) or name=='abi_checks','empty input '+name)

@@ -1,4 +1,5 @@
 """Real SDK IAL and IdleHandler types, including actual C object identity."""
+import source_tree
 from pathlib import Path
 import argparse,ast,hashlib,json,os,subprocess,sys
 F=Path(__file__).resolve().parents[1]
@@ -32,7 +33,7 @@ negative=[
  ('unsigned-xy','void (*Wrong)(unsigned,unsigned)','__typeof__(((T_IAL_Input*)0)->SetMouseXY)'),
  ('signed-wait-bool','int (*Wrong)(int)','__typeof__(((T_IAL_Input*)0)->WaitEvent)'),
 ]
-cc=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(S),'-I',str(F/'src')]
+cc=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(S),*source_tree.sources(F/'src').includes]
 env=dict(os.environ)
 for key in ('CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','OBJC_INCLUDE_PATH','CLANG_RESOURCE_DIR'):env.pop(key,None)
 results=[]
@@ -47,7 +48,7 @@ for name,decl,want in [('positive',None,None),*negative]:
     results.append({'name':name,'expected_rejection':bool(decl),'exit':r.returncode,'source_sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
 forced=O/'actual-SDK.h';forced.write_text(prefix+'\n'.join(checks)+'\n#ifdef FN\n#undef FN\n#endif\n',encoding='utf-8');objects=[]
 for name in ('gui_event_queue','gui_event_input','gui_event_hardware','gui_lifecycle','gui_get_message'):
-    obj=O/(name+'.o');r=subprocess.run(cc+['-include',str(forced),'-c',str(F/'src'/(name+'.c')),'-o',str(obj)],capture_output=True,text=True,env=env)
+    obj=O/(name+'.o');r=subprocess.run(cc+['-include',str(forced),'-c',str(source_tree.sources(F/'src').file(name+'.c')),'-o',str(obj)],capture_output=True,text=True,env=env)
     (O/(name+'.log')).write_text(r.stdout+r.stderr,encoding='utf-8');assert r.returncode==0,(name,r.stderr)
     ordinary=args.build/'C'/(name+'.o');assert obj.read_bytes()==ordinary.read_bytes(),name+' real SDK object differs'
     objects.append({'name':name,'sha256':hashlib.sha256(obj.read_bytes()).hexdigest(),'actual_SDK_object_byte_equal':True})

@@ -3,6 +3,7 @@
 No new ROM/RAM table ownership is asserted. The existing runtime vector writer
 and active audio worker remain OPEN. This proof is object/link evidence only.
 """
+import source_tree
 from pathlib import Path
 import gzip,hashlib,json,struct
 from fixed_c_data_symbols import ELF32
@@ -38,8 +39,8 @@ def validate_codec_profile(spec,body=None,base=0x2000000):
             except ValueError:continue
             require(not any(a<=address<b for a,b,_ in spans),'numeric import/binding bypasses selected original C range: '+name)
     source=Path(__file__).resolve().parents[1]/'src'
-    for name,pin in SOURCE_PINS.items():require(sha((source/name).read_bytes())==pin,'audited source/header differs: '+name)
-    for row in SUPPLIERS.values():require(sha((source/row['profile']['source']).read_bytes())==row['source_sha256'],'direct supplier source differs: '+row['name'])
+    for name,pin in SOURCE_PINS.items():require(sha(source_tree.sources(source).file(name).read_bytes())==pin,'audited source/header differs: '+name)
+    for row in SUPPLIERS.values():require(sha(source_tree.sources(source).file(row['profile']['source']).read_bytes())==row['source_sha256'],'direct supplier source differs: '+row['name'])
     return True
 
 def function(e,name,producer=True):

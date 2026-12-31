@@ -1,6 +1,6 @@
 # 对话框与模态循环恢复
 
-本批新增 `src/gui_dialog.c`、`src/gui_dialog_ops.c` 和 `src/native_gui_dialog.h`，合计十个原生入口。它们是参与统一链接的 C 实现，不在旧入口新增跳板；原厂保留体及未解析动态调用仍存在，全系统恢复尚未完成。
+本批新增 `src/gui/dialog/gui_dialog.c`、`src/gui/dialog/gui_dialog_ops.c` 和 `src/gui/dialog/native_gui_dialog.h`，合计十个原生入口。它们是参与统一链接的 C 实现，不在旧入口新增跳板；原厂保留体及未解析动态调用仍存在，全系统恢复尚未完成。
 
 | 原入口 | C 入口 | 行为 |
 | --- | --- | --- |

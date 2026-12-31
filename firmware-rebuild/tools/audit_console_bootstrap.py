@@ -1,4 +1,5 @@
 """Pin the full original runtime-startup CFG, memory producers and private ABI."""
+import source_tree
 from pathlib import Path
 import argparse,gzip,hashlib,json,subprocess,struct
 from test_c_recovery import ROOT,config
@@ -43,7 +44,7 @@ def audit(out):
         src=out/(name+'.c');obj=out/(name+'.o')
         src.write_bytes(('#include "native_runtime_console.h"\n_Static_assert('+condition+',"private startup ABI");\n').encode())
         proc=subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-Werror',
-            '-I',str(F/'src'),'-c',str(src),'-o',str(obj)],capture_output=True,text=True)
+            *source_tree.sources(F/'src').includes,'-c',str(src),'-o',str(obj)],capture_output=True,text=True)
         (out/(name+'.log')).write_bytes((proc.stdout+proc.stderr).encode())
         assert (proc.returncode==0)==(name=='positive')
         compiler_probes.append({'name':name,'exit':proc.returncode})

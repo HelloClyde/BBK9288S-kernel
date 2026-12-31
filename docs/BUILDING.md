@@ -1,6 +1,17 @@
 # 构建原厂系统还原版
 
-本页适用于 第 143 批。运行环境为 Windows，验证时使用 Python 3.11.5、pyelftools 0.33、定制的 S1C33 native ABI 编译器和 QEMU。处理截图的工具另需 Pillow。依赖身份以[固定清单](../dependencies.lock.json)为准。常规 LLVM 和 QEMU 可能缺少本机型支持，未证明能从公开的上游源码逐字节复现全部依赖。
+本页适用于 v0.3.0-recovery.2（第 143 批模块化源码）。运行环境为 Windows，验证时使用 Python 3.11.5、pyelftools 0.33、定制的 S1C33 native ABI 编译器和 QEMU。处理截图的工具另需 Pillow。依赖身份以[固定清单](../dependencies.lock.json)为准。常规 LLVM 和 QEMU 可能缺少本机型支持，未证明能从公开的上游源码逐字节复现全部依赖。
+
+## 检查源码目录
+
+克隆后切换到 `original-firmware-c` 分支，或检出 `v0.3.0-recovery.2` 标签。以下命令无需 SDK 和原厂输入。
+
+```powershell
+python -B firmware-rebuild/tools/modules.py --check
+python -B firmware-rebuild/tests/test_source_modules.py
+```
+
+`--find` 可以查找路径、函数名或原厂地址。对照构建会为依赖原目录布局的工具生成临时输入，结束后自动清理。只需编辑 [src 目录](../firmware-rebuild/src/README.md)里的源码。
 
 ## 一次构建两种布局
 

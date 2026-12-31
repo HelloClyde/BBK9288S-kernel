@@ -1,3 +1,4 @@
+import source_tree
 from pathlib import Path
 import ast,hashlib,json,subprocess,sys,struct,os
 S=Path(__file__).resolve().parents[2];F=S/'firmware-rebuild';R=S;A=F/'build/menu-support4-proof';A.mkdir(parents=True,exist_ok=True);B=F/'build/MenuSupport1285-v4'
@@ -5,10 +6,10 @@ sys.path.insert(0,str(R/'firmware-rebuild/tools'));import config
 O=A/'support4-actual-SDK-v2';O.mkdir(exist_ok=False)
 prefix=next(ast.literal_eval(n.value)for n in ast.parse((F/'tools/verify_gui_lifecycle_sdk.py').read_text(encoding='utf8')).body if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='prefix'for t in n.targets));prefix='#define GUI_MENU_SUPPORT_USE_SDK_TYPES\n'+prefix
 header=O/'SDK.h';header.write_text(prefix,encoding='utf8')
-cmd=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],'-I',str(F/'src')]
+cmd=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',os.environ['BBK9288S_SDK_INCLUDE'],*source_tree.sources(F/'src').includes]
 rows=[]
 for source in ['gui_system_tabbed_text.c','gui_screen_restore.c']:
- obj=O/(Path(source).stem+'.o');run=subprocess.run(cmd+['-include',str(header),'-c',str(F/'src'/source),'-o',str(obj)],capture_output=True);(O/(source+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,run.stderr.decode('utf8',errors='replace')
+ obj=O/(Path(source).stem+'.o');run=subprocess.run(cmd+['-include',str(header),'-c',str(source_tree.sources(F/'src').file(source)),'-o',str(obj)],capture_output=True);(O/(source+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,run.stderr.decode('utf8',errors='replace')
  assert obj.read_bytes()==(B/'C'/obj.name).read_bytes(),source
  rows.append({'source':source,'genuine_SDK_forced_object_byte_equal':True,'sha256':hashlib.sha256(obj.read_bytes()).hexdigest()})
 fields={'GetSysCCharWidth':0x20330c4,'GetSysTabbedTextExtent':0x20330e0,'SaveCoveredScreenBox':0x2026f44,'PutSavedBoxOnScreen':0x2026f8a}

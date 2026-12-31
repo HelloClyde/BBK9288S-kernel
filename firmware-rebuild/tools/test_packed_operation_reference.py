@@ -1,4 +1,5 @@
 """Only linked target C and moved target C; never executes factory/old-C row input."""
+import source_tree
 from pathlib import Path
 import os,sys,json,struct,hashlib
 import argparse,shutil
@@ -39,4 +40,4 @@ for label,meta,blob in [('linked-target-C',primary,B/'C/C-probe.bin'),('moved-ta
   reports.append({'target':label,'module_sha256':meta['sha256'],'cases':len(cases),'digests':digests});print('TARGET_ONLY_PIXEL_REFERENCE_PASS',label,len(cases),flush=True)
  finally:journal.close();g.close()
 assert reports[0]['digests']==reports[1]['digests']
-report={'result':'PASS_TARGET_C_AND_MOVED_C_INDEPENDENT_PER_PIXEL_REFERENCE','cases_per_target':len(cases),'exact_previously_unsafe_factory_input_tested_only_on_target_C':cases[0],'factory_or_old_C_row_calls':0,'factory_body_guards':sorted(old),'kernel_sha256':hashlib.sha256((B/'kernel-system-C.bin').read_bytes()).hexdigest(),'packed_operations_C_sha256':hashlib.sha256((F/'src/gui_packed_operations.c').read_bytes()).hexdigest(),'reports':reports,'physical_device':False,'factory_equivalence_for_forbidden_input':'NOT_CLAIMED','whole_system_C_complete':False};(out/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
+report={'result':'PASS_TARGET_C_AND_MOVED_C_INDEPENDENT_PER_PIXEL_REFERENCE','cases_per_target':len(cases),'exact_previously_unsafe_factory_input_tested_only_on_target_C':cases[0],'factory_or_old_C_row_calls':0,'factory_body_guards':sorted(old),'kernel_sha256':hashlib.sha256((B/'kernel-system-C.bin').read_bytes()).hexdigest(),'packed_operations_C_sha256':hashlib.sha256((source_tree.sources(F/'src').file('gui_packed_operations.c')).read_bytes()).hexdigest(),'reports':reports,'physical_device':False,'factory_equivalence_for_forbidden_input':'NOT_CLAIMED','whole_system_C_complete':False};(out/'validation.json').write_text(json.dumps(report,indent=2)+'\n')

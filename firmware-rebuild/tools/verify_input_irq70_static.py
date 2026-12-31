@@ -1,3 +1,4 @@
+from legacy_sources import flat_sources
 from pathlib import Path
 import json,os,sys,hashlib,gzip,copy,subprocess,ast,re,shutil
 S=Path(os.environ.get('BBK_IRQ70_TEST_SOURCE')or Path(__file__).resolve().parents[2]);F=S/'firmware-rebuild';R=S;A=Path(os.environ.get('BBK_IRQ70_PROOF_ROOT')or F/'build/IRQ70-proof');A.mkdir(parents=True,exist_ok=True);sys.path.insert(0,str(F/'tools'));sys.path.insert(0,str(R/'firmware-rebuild/tools'))
@@ -7,12 +8,12 @@ from typed_input_vectors import validated_input_vector_slots,validate_input_vect
 from native_flow import Image
 from audit_c_stack import own_frame,cpu_boundary
 O=A/(sys.argv[1]if len(sys.argv)>1 else'static-r1');O.mkdir(exist_ok=False);B=F/'build/IRQ70-primary-r1';M=F/'build/IRQ70-moved-r1';p=json.loads((F/'profiles/system-c-recovery-9288s.json').read_text());op=json.loads(gzip.decompress((B/'native/opcode-map.json.gz').read_bytes()))['entries'];original=config.SOURCE.read_bytes()[64:];im=Image(original,0x2000000,0x2000e54,0x2099016,op);slots=validated_input_vector_slots(original,0x2000000,p,im);assert list(slots)==[0x2000118]
-types=validate_input_vector_C_types(p,slots,F/'src',O/'C-types');proof=[]
+types=validate_input_vector_C_types(p,slots,flat_sources(F/'src'),O/'C-types');proof=[]
 for b in(B,M):proof+=validate_input_vector_module(p,slots,b/'C',json.loads((b/'C/C-probe.json').read_text()),op)
 prefix='#define GUI_MENU_SUPPORT_USE_SDK_TYPES\n'+next(ast.literal_eval(x.value)for x in ast.parse((F/'tools/verify_gui_lifecycle_sdk.py').read_text()).body if isinstance(x,ast.Assign)and any(isinstance(k,ast.Name)and k.id=='prefix'for k in x.targets));h=O/'genuine-SDK.h';h.write_text(prefix);objects=[]
-base=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(F/'src')]
+base=[str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(flat_sources(F/'src'))]
 for name,args in(('private',[]),('genuine-SDK',['-I',os.environ['BBK9288S_SDK_INCLUDE'],'-include',str(h)])):
-    obj=O/(name+'.o');run=subprocess.run(base+args+['-fstack-usage','-c',str(F/'src/input_irq70.c'),'-o',str(obj)],capture_output=True);(O/(name+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,run.stderr;objects.append(obj.read_bytes())
+    obj=O/(name+'.o');run=subprocess.run(base+args+['-fstack-usage','-c',str(flat_sources(F/'src')/'input_irq70.c'),'-o',str(obj)],capture_output=True);(O/(name+'.log')).write_bytes(run.stdout+run.stderr);assert run.returncode==0,run.stderr;objects.append(obj.read_bytes())
 assert objects[0]==objects[1]==(B/'C/input_irq70.o').read_bytes()==(M/'C/input_irq70.o').read_bytes()
 negative=[]
 def reject(name,fn):

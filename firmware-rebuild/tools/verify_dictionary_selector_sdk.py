@@ -4,6 +4,7 @@ Builders retain their private 52-byte creation record. Genuine SDK callback
 types and field positions are checked separately; anonymous private records
 are not falsely declared nominally identical to SDK tagged records.
 """
+import source_tree
 from pathlib import Path
 import argparse, ast, gzip, hashlib, json, os, re, subprocess, sys
 
@@ -116,7 +117,7 @@ def main():
     force = out/'genuine-SDK.h'; force.write_text(prefix+common+sdk_checks, encoding='utf-8')
     env = dict(os.environ)
     for key in ('CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','OBJC_INCLUDE_PATH','CLANG_RESOURCE_DIR'): env.pop(key,None)
-    base = [str(compiler),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path','-I',str(src)]
+    base = [str(compiler),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror','-Wno-invalid-source-encoding','-Wno-nonportable-include-path',*source_tree.sources(src).includes]
     commands=[]
     def run(label,tail,reject=False):
         argv=base+tail; result=subprocess.run(argv,capture_output=True,env=env)
@@ -131,9 +132,9 @@ def main():
         outputs=[]
         for role,extra in roles:
             stem=Path(filename).stem+'-'+role; obj=out/(stem+'.o')
-            run(stem,extra+['-MD','-MF',str(out/(stem+'.d')),'-c',str(src/filename),'-o',str(obj)])
+            run(stem,extra+['-MD','-MF',str(out/(stem+'.d')),'-c',str(source_tree.sources(src).file(filename)),'-o',str(obj)])
             outputs.append(obj.read_bytes())
-            raw=run(stem+'-AST',extra+['-Xclang','-ast-dump=json','-fsyntax-only',str(src/filename)])
+            raw=run(stem+'-AST',extra+['-Xclang','-ast-dump=json','-fsyntax-only',str(source_tree.sources(src).file(filename))])
             with gzip.open(out/(stem+'-AST.json.gz'),'wb') as stream: stream.write(raw)
             tree=json.loads(raw)
             typedefs={n['name']:n['type'].get('desugaredQualType',n['type'].get('qualType','')) for n in tree.get('inner',[]) if n.get('kind')=='TypedefDecl' and n.get('name')}
@@ -147,7 +148,7 @@ def main():
             assert found==wanted,(filename,found,wanted)
         main_obj=args.main_dir/(Path(filename).stem+'.o')
         assert outputs[0]==outputs[1]==main_obj.read_bytes(),filename+' private/SDK/main objects differ'
-        objects.append(dict(source=filename,source_sha256=sha(src/filename),main_object=str(main_obj),bytes=len(outputs[0]),sha256=sha(main_obj),private_genuine_SDK_main_entire_objects_identical=True))
+        objects.append(dict(source=filename,source_sha256=sha(source_tree.sources(src).file(filename)),main_object=str(main_obj),bytes=len(outputs[0]),sha256=sha(main_obj),private_genuine_SDK_main_entire_objects_identical=True))
     for role,extra in roles:
         probe=out/('positive-'+role+'.c'); probe.write_text(common if role=='private' else '',encoding='utf-8')
         run('positive-'+role,extra+['-fsyntax-only',str(probe)])
@@ -172,9 +173,9 @@ def main():
         for role,extra in roles:
             stem=Path(filename).stem+'-'+role
             obj=out/(stem+'.o')
-            run(stem,extra+['-c',str(src/filename),'-o',str(obj)])
+            run(stem,extra+['-c',str(source_tree.sources(src).file(filename)),'-o',str(obj)])
             assert obj.read_bytes()==product.read_bytes(),filename+' selector caller bytes differ'
-            raw=run(stem+'-AST',extra+['-Xclang','-ast-dump=json','-fsyntax-only',str(src/filename)])
+            raw=run(stem+'-AST',extra+['-Xclang','-ast-dump=json','-fsyntax-only',str(source_tree.sources(src).file(filename))])
             matches=[]
             for node in walk(json.loads(raw)):
                 if node.get('kind')!='CallExpr': continue
@@ -212,11 +213,11 @@ def main():
         for number,line in enumerate(p.read_bytes().splitlines(),1):
             assert b'dictionary_backend_SelectSource' not in line
             if line.strip() in (b'native_dictionary_select_call native_dictionary_SelectSource;', b'(void)native_dictionary_SelectSource((int)DICT_WINDOW,DICT_SOURCE);'):
-                refs.append(dict(source=p.relative_to(src).as_posix(),line=number,text=line.decode('ascii',errors='backslashreplace')))
+                refs.append(dict(source=p.name,line=number,text=line.decode('ascii',errors='backslashreplace')))
     assert len(refs)==3 and {r['source'] for r in refs}=={'native_dictionary_source_selector.h','dictionary_application.c','dictionary_search_application.c'},refs
-    header=(src/'native_dictionary_apps.h').read_text(encoding='utf-8')
+    header=(source_tree.sources(src).file('native_dictionary_apps.h')).read_text(encoding='utf-8')
     assert '#define DICT_SOURCE DICT_BYTE(BBK_DICT_VIEW_ADDR(selected_source))' in header and 'volatile unsigned char' in header
-    viewer=(src/'native_dictionary_view_ram.h').read_text(encoding='ascii')
+    viewer=(source_tree.sources(src).file('native_dictionary_view_ram.h')).read_text(encoding='ascii')
     assert 'BBK_DICT_VIEW_ADDR(selected_source)==0x238739cu' in viewer
     original=config.SOURCE.read_bytes()
     assert hashlib.sha256(original).hexdigest()=='767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b'
@@ -229,9 +230,9 @@ def main():
     for role,extra in roles:
         label='launcher_home-'+role
         obj=out/(label+'.o')
-        run(label,extra+['-c',str(src/'launcher_home.c'),'-o',str(obj)])
+        run(label,extra+['-c',str(source_tree.sources(src).file('launcher_home.c')),'-o',str(obj)])
         assert obj.read_bytes()==(args.main_dir/'launcher_home.o').read_bytes()
-        raw=run(label+'-AST',extra+['-Xclang','-ast-dump=json','-fsyntax-only',str(src/'launcher_home.c')])
+        raw=run(label+'-AST',extra+['-Xclang','-ast-dump=json','-fsyntax-only',str(source_tree.sources(src).file('launcher_home.c'))])
         homes=[n for n in json.loads(raw)['inner'] if n.get('kind')=='FunctionDecl' and n.get('name')=='native_home_proc' and any(c['kind']=='CompoundStmt' for c in n.get('inner',[]))]
         assert len(homes)==1
         calls=[n['inner'] for n in walk(homes[0]) if n.get('kind')=='CallExpr' and any(c.get('referencedDecl',{}).get('name')=='native_gui_Help' for c in walk(n['inner'][0]))]
@@ -244,7 +245,7 @@ def main():
     adapter_products=[]
     for name in ('launcher_home','settings_options','system_settings_main'):
         obj=args.main_dir/(name+'.o');assert obj.exists()
-        adapter_products.append(dict(source=name+'.c',source_sha256=sha(src/(name+'.c')),main_object=str(obj),sha256=sha(obj),bytes=obj.stat().st_size,recompiled_here=False))
+        adapter_products.append(dict(source=name+'.c',source_sha256=sha(source_tree.sources(src).file((name+'.c'))),main_object=str(obj),sha256=sha(obj),bytes=obj.stat().st_size,recompiled_here=False))
     assert before=={str(p):sha(p) for p in source_paths},'production C/header changed'
     assert profile_hash==sha(profile),'profile changed'
     assert sdk_hashes=={p.relative_to(sdk).as_posix():sha(p) for p in sorted(sdk.rglob('*')) if p.is_file()},'SDK changed'
