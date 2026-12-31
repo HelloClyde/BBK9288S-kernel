@@ -7,7 +7,6 @@
 #include "native_audio_volume.h"
 #include "native_runtime_integer.h"
 #define AUDIO_FN(n) __attribute__((used,noinline,section(".c_" #n)))
-#define WORD(a) (*(volatile unsigned *)(unsigned)(a))
 
 AUDIO_FN(native_audio_DriverMute)
 void native_audio_DriverMute(short on)
@@ -15,7 +14,7 @@ void native_audio_DriverMute(short on)
     /* The unmute divisor is 100, unlike SetVolume's 101. */
     unsigned value=AUDIO_LEVEL_MUTED;
     if (!on) {
-        unsigned index=native_runtime_signed_divide(WORD(NATIVE_AUDIO_RAM_DRIVER_VOLUME)*AUDIO_LEVEL_STEPS,AUDIO_LEVEL_RESTORE_DIVISOR);
+        unsigned index=native_runtime_signed_divide(AUDIO_DRIVER_STATE.volume*AUDIO_LEVEL_STEPS,AUDIO_LEVEL_RESTORE_DIVISOR);
         value=native_audio_level_word(BBK_ROM_AUDIO_MIXER_VOLUME,index);
     }
     (void)native_audio_QueueRegister(AUDIO_LEVEL_REGISTER,value);
@@ -24,7 +23,7 @@ void native_audio_DriverMute(short on)
 AUDIO_FN(native_audio_DriverGetVolume)
 int native_audio_DriverGetVolume(void)
 {
-    return (int)WORD(NATIVE_AUDIO_RAM_DRIVER_VOLUME);
+    return (int)AUDIO_DRIVER_STATE.volume;
 }
 
 AUDIO_FN(native_audio_DriverSetEQ)
@@ -32,26 +31,26 @@ void native_audio_DriverSetEQ(int eq)
 {
     if ((unsigned)eq>=AUDIO_EQ_PRESETS) return;
     (void)native_audio_QueueRegister(AUDIO_EQ_REGISTER,native_audio_level_word(BBK_ROM_AUDIO_MIXER_EQUALIZER,(unsigned)eq));
-    WORD(NATIVE_AUDIO_RAM_DRIVER_EQ)=(unsigned)eq;
+    AUDIO_DRIVER_STATE.eq=(unsigned)eq;
 }
 
 AUDIO_FN(native_audio_DriverGetEQ)
 int native_audio_DriverGetEQ(void)
 {
-    return (int)WORD(NATIVE_AUDIO_RAM_DRIVER_EQ);
+    return (int)AUDIO_DRIVER_STATE.eq;
 }
 
 AUDIO_FN(native_audio_DriverSetChannel)
 void native_audio_DriverSetChannel(int channel)
 {
-    WORD(NATIVE_AUDIO_RAM_DRIVER_CHANNEL)=(unsigned)channel<=2u ? (unsigned)channel : 0;
-    native_audio_DriverSetVolume((int)WORD(NATIVE_AUDIO_RAM_DRIVER_VOLUME));
+    AUDIO_DRIVER_STATE.channel=(unsigned)channel<=2u ? (unsigned)channel : 0;
+    native_audio_DriverSetVolume((int)AUDIO_DRIVER_STATE.volume);
 }
 
 AUDIO_FN(native_audio_DriverGetChannel)
 int native_audio_DriverGetChannel(void)
 {
-    return (int)WORD(NATIVE_AUDIO_RAM_DRIVER_CHANNEL);
+    return (int)AUDIO_DRIVER_STATE.channel;
 }
 
 /* The two original public source APIs at 02090586/0209058a each consist
@@ -98,8 +97,8 @@ short native_audio_MClose(void)
 AUDIO_FN(native_audio_GetFavParam)
 void *native_audio_GetFavParam(void)
 {
-    WORD(NATIVE_AUDIO_RAM_FAVORITES_MILLISECONDS)=NATIVE_AUDIO_RAM_PROGRESS_MILLISECONDS;
-    WORD(NATIVE_AUDIO_RAM_FAVORITES_FIRST)=BBK_RAW_FONT(narrow_8x16);
-    WORD(NATIVE_AUDIO_RAM_FAVORITES_SECOND)=BBK_GBK_FONT(glyph);
-    return (void *)NATIVE_AUDIO_RAM_FAVORITES_MILLISECONDS;
+    AUDIO_FAVORITES.milliseconds=&AUDIO_PROGRESS.milliseconds;
+    AUDIO_FAVORITES.narrow_8x16=(const unsigned char *)BBK_RAW_FONT(narrow_8x16);
+    AUDIO_FAVORITES.gbk_glyphs=(const unsigned char *)BBK_GBK_FONT(glyph);
+    return (void *)&AUDIO_FAVORITES;
 }

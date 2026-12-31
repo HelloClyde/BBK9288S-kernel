@@ -14,9 +14,8 @@
 #define WORD(a,o) (*(volatile unsigned *)((unsigned)(a)+(o)))
 #define HALF(a,o) (*(volatile short *)((unsigned)(a)+(o)))
 unsigned native_gui_internal_CheckedMainWindow(unsigned);
-/* Shared desktop and modal dialog storage. Their owners supply the two fixed NOLOAD sections. */
+/* The desktop owns the root of the hosted-window list. */
 extern volatile unsigned native_gui_desk_host_root;
-extern void (*volatile native_gui_idle_proc)(void);
 _Static_assert(sizeof(native_gui_desk_host_root)==4 && sizeof(native_gui_idle_proc)==4,"GUI state words");
 
 static inline int class_window(int window)
@@ -168,7 +167,7 @@ int native_gui_IsDlgButtonChecked(int dialog,int id)
 }
 
 FN(native_gui_RegisterDialogFunc)
-int native_gui_RegisterDialogFunc(void (*callback)(void))
+int native_gui_RegisterDialogFunc(native_gui_dialog_idle callback)
 {
     if (native_gui_idle_proc) return -1;
     if (callback) native_gui_idle_proc=callback;

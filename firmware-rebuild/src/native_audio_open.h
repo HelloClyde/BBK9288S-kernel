@@ -19,9 +19,16 @@
 int native_audio_Open(native_audio_open_param *);
 
 _Static_assert(sizeof(native_codec_close_proc)==4 && sizeof(native_codec_status_proc)==4 && sizeof(native_audio_finish_proc)==4,"flat function pointer words");
-_Static_assert(sizeof(native_codec_status68)==68 && offsetof(native_audio_record64,playback[STREAM_START_TIME])==20 &&
-               offsetof(native_audio_record64,owns_scratch)==36 && offsetof(native_audio_record64,lyric[STREAM_LYRIC_TIME])==40 &&
-               offsetof(native_audio_record64,lyric_callback_word)==52 && offsetof(native_audio_record64,bit_rate)==56,"original private output and record offsets");
-_Static_assert(__builtin_types_compatible_p(native_audio_lyric_proc,
+_Static_assert(sizeof(native_codec_status68)==68 && offsetof(native_audio_record64,playback.start_ms)==20 &&
+               offsetof(native_audio_record64,owns_scratch)==36 && offsetof(native_audio_record64,pending.due_ms)==40 &&
+               offsetof(native_audio_record64,lyric_changed)==52 && offsetof(native_audio_record64,bit_rate)==56,"original private output and record offsets");
+_Static_assert(__builtin_types_compatible_p(
+               __typeof__(((native_audio_record64 *)0)->finished),
+               __typeof__(((native_audio_open_param *)0)->FinishedProc)),"completion callback ABI");
+_Static_assert(__builtin_types_compatible_p(
+               __typeof__(((native_audio_record64 *)0)->pending.tag),
+               const native_audio_lyric_tag *),"pending tag ABI");
+_Static_assert(__builtin_types_compatible_p(
+               __typeof__(((native_audio_record64 *)0)->lyric_changed),
                __typeof__(((native_audio_open_param *)0)->LyricProc)),"lyric callback ABI");
 #endif

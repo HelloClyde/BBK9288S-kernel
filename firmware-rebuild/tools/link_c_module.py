@@ -143,7 +143,7 @@ def build(out,address=0x2700000,profile=None,image_link=False):
         source=ROOT/'firmware-rebuild/src'/filename
         obj=out/(source.stem+'.o')
         subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector',
-            '-I',str(source.parent),'-c',str(source),'-o',str(obj)],check=True)
+            *idle.compile_options(source),'-I',str(source.parent),'-c',str(source),'-o',str(obj)],check=True)
         return obj
     with concurrent.futures.ThreadPoolExecutor(max_workers=int(os.environ.get('BBK9288S_C_JOBS','4'))) as pool:
         objects.extend(pool.map(compile_file,files))

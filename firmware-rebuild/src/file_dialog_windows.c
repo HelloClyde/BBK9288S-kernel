@@ -2,7 +2,7 @@
  * Modal constructors, filename validation and secondary window messages. */
 #include "native_gui_message_calls.h"
 #include "native_gui_window_calls.h"
-#include "native_file_panel_rom.h"
+#include "file_dialog_controls.h"
 #include "native_file_windows.h"
 #include "file_dialog_state.h"
 #include "file_dialog_abi.h"
@@ -12,7 +12,6 @@
 #include "native_recovered_calls.h"
 #include "fs_attributes_abi.h"
 #define FN(n) __attribute__((section(".c_" #n)))
-#define WORD(a) (*(volatile unsigned*)(a))
 #define HALF(a) (*(volatile unsigned short*)(a))
 #define BYTE(a) (*(volatile unsigned char*)(a))
 extern int native_gui_DialogBoxIndirectParam(unsigned,unsigned,native_proc4,unsigned);
@@ -89,8 +88,10 @@ typedef union {
     } field;
 } NameWorkingRecord;
 _Static_assert(sizeof(NameWorkingRecord)==44,"native filename working record");
+_Static_assert(__builtin_offsetof(NameWorkingRecord,field.extension_word0)==0x8,"native extension_word0 offset");
 _Static_assert(__builtin_offsetof(NameWorkingRecord,field.hwnd)==16,"native scratch overlap");
 
+enum { FD_EXTENSION_OFFSET=__builtin_offsetof(NameWorkingRecord,field.extension_word0) };
 FN(native_filedlg_NameProc)
 int native_filedlg_NameProc(int sdk_window,int sdk_message,unsigned wp,unsigned lp){
     /* SDK signed arguments enter the original unsigned algorithm as raw bits. */
@@ -99,10 +100,10 @@ int native_filedlg_NameProc(int sdk_window,int sdk_message,unsigned wp,unsigned 
     volatile NameWorkingRecord frame;
     frame.field.hwnd=window;frame.field.message=message;frame.field.parameter=lp;
     switch(message){
-    case 0x123: {
+    case BBK_MSG_INITDIALOG: {
         FD_RAM.NameDialog.text=frame.field.parameter;
         if(!frame.field.parameter)
-            native_gui_SendMessage(frame.field.hwnd,0x66,2,frame.field.parameter);
+            native_gui_SendMessage(frame.field.hwnd,BBK_MSG_CLOSE,2,frame.field.parameter);
         else native_runtime_strcpy(FD_ADDRESS(OriginalName),FD_RAM.NameDialog.text);
         frame.field.selected=0;
         native_runtime_memset((unsigned)&frame,0,6);
@@ -130,22 +131,22 @@ int native_filedlg_NameProc(int sdk_window,int sdk_message,unsigned wp,unsigned 
                 }else frame.field.token_length=next;
             }while((int)scanned<(int)(length-1u) && (int)frame.field.entry_count<=19);
         }
-        FD_RAM.NameDialog.edit=native_gui_GetDlgItem(frame.field.hwnd,0x66);
-        if(!FD_RAM.NameDialog.edit)native_gui_SendMessage(frame.field.hwnd,0x66,2,0);
-        FD_RAM.NameDialog.list=native_gui_GetDlgItem(frame.field.hwnd,0x6b);
-        if(!FD_RAM.NameDialog.list)native_gui_SendMessage(frame.field.hwnd,0x66,2,0);
+        FD_RAM.NameDialog.edit=native_gui_GetDlgItem(frame.field.hwnd,FD_ID_NAME_EDIT);
+        if(!FD_RAM.NameDialog.edit)native_gui_SendMessage(frame.field.hwnd,BBK_MSG_CLOSE,2,0);
+        FD_RAM.NameDialog.list=native_gui_GetDlgItem(frame.field.hwnd,FD_ID_EXTENSIONS);
+        if(!FD_RAM.NameDialog.list)native_gui_SendMessage(frame.field.hwnd,BBK_MSG_CLOSE,2,0);
         for(unsigned index=0;(int)index<(int)frame.field.entry_count;++index)
-            native_gui_SendMessage(FD_RAM.NameDialog.list,0xf180,0,FD_ADDRESS(Extensions)+index*sizeof(FD_RAM.Extensions[0]));
-        native_gui_SendMessage(FD_RAM.NameDialog.list,0xf186,frame.field.selected,0);
-        native_gui_SendMessage(FD_RAM.NameDialog.edit,0xf0c5,86,0);
-        native_gui_SendMessage(FD_RAM.NameDialog.edit,0x134,0,FD_RAM.NameDialog.text);
-        native_gui_SendMessage(FD_RAM.NameDialog.edit,0xf0da,0,0);
+            native_gui_SendMessage(FD_RAM.NameDialog.list,BBK_MSG_LB_ADDSTRING,0,FD_ADDRESS(Extensions)+index*sizeof(FD_RAM.Extensions[0]));
+        native_gui_SendMessage(FD_RAM.NameDialog.list,BBK_MSG_LB_SETCURSEL,frame.field.selected,0);
+        native_gui_SendMessage(FD_RAM.NameDialog.edit,CONTROL_MSG_EDIT_LIMITTEXT,86,0);
+        native_gui_SendMessage(FD_RAM.NameDialog.edit,BBK_MSG_SETTEXT,0,FD_RAM.NameDialog.text);
+        native_gui_SendMessage(FD_RAM.NameDialog.edit,CONTROL_MSG_EDIT_MOVECARET,0,0);
         native_gui_SetFocus(FD_RAM.NameDialog.edit);
         native_gui_SetCurIme(1);native_gui_SetImeFilter(65535);
         native_gui_OpenImeWindow((int)frame.field.hwnd);
         return 0;
     }
-    case 0x11:
+    case BBK_MSG_CHAR:
         if(FD_RAM.NameDialog.edit==native_gui_GetFocus() &&
            (wp==92||wp==47||wp==42||wp==63||wp==34||wp==60||wp==62||wp==124||wp==58)){
             native_gui_MessageBox((int)frame.field.hwnd,(const signed char*)BBK_FD_ROM(bad_name),
@@ -153,28 +154,28 @@ int native_filedlg_NameProc(int sdk_window,int sdk_message,unsigned wp,unsigned 
             return 0;
         }
         break;
-    case 0x120:
-        if((unsigned short)wp==0x66u && (wp>>16)==0x501u)
+    case BBK_MSG_COMMAND:
+        if((unsigned short)wp==FD_ID_NAME_EDIT && (wp>>16)==BBK_SIG_EDIT_MAXTEXT)
             native_gui_MessageBox((int)frame.field.hwnd,(const signed char*)BBK_FD_ROM(input_full),
                 (const signed char*)BBK_FD_ROM(notice),0x100000u);
         break;
-    case 0x10:
-        if(wp==28){
+    case BBK_MSG_KEYDOWN:
+        if(wp==BBK_SCANCODE_ENTER){
             frame.field.state=0;
-            native_gui_SendMessage(FD_RAM.NameDialog.edit,0x133,3000,FD_RAM.NameDialog.text);
+            native_gui_SendMessage(FD_RAM.NameDialog.edit,BBK_MSG_GETTEXT,3000,FD_RAM.NameDialog.text);
             unsigned length=native_runtime_strlen(FD_RAM.NameDialog.text);
             if((int)length>0){
                 if(*(volatile signed char*)FD_RAM.NameDialog.text==46){
                     native_gui_MessageBox((int)frame.field.hwnd,(const signed char*)BBK_FD_ROM(leading_dot),
                         (const signed char*)BBK_FD_ROM(notice),0x100000u);
-                    native_gui_SendMessage(FD_RAM.NameDialog.edit,0x134,frame.field.state,FD_ADDRESS(OriginalName));
+                    native_gui_SendMessage(FD_RAM.NameDialog.edit,BBK_MSG_SETTEXT,frame.field.state,FD_ADDRESS(OriginalName));
                     break;
                 }
                 unsigned index=length-1u;
                 while(index!=~0u){
                     if(*(volatile signed char*)(FD_RAM.NameDialog.text+index)==46){
                         if(!BYTE(FD_RAM.NameDialog.text+index+1u))break;
-                        unsigned count=(unsigned)native_gui_SendMessage(FD_RAM.NameDialog.list,0xf18b,0,0);
+                        unsigned count=(unsigned)native_gui_SendMessage(FD_RAM.NameDialog.list,BBK_MSG_LB_GETCOUNT,0,0);
                         for(unsigned item=0;(int)item<(int)count;++item){
                             if(!native_runtime_strcmp(FD_RAM.NameDialog.text+index,FD_ADDRESS(Extensions[0][1])+item*sizeof(FD_RAM.Extensions[0]))){
                                 frame.field.state=1;break;
@@ -190,27 +191,27 @@ int native_filedlg_NameProc(int sdk_window,int sdk_message,unsigned wp,unsigned 
                     native_gui_MessageBox((int)frame.field.hwnd,(const signed char*)BBK_FD_ROM(extension_error),
                         (const signed char*)BBK_FD_ROM(notice),0x100000u);
                     native_gui_InvalidateRect(frame.field.hwnd,0,1);
-                    native_gui_SendMessage(FD_RAM.NameDialog.edit,0x134,0,BBK_FD_ROM(empty));
+                    native_gui_SendMessage(FD_RAM.NameDialog.edit,BBK_MSG_SETTEXT,0,BBK_FD_ROM(empty));
                     break;
                 }
                 if(!frame.field.state){
-                    unsigned selected=(unsigned)native_gui_SendMessage(FD_RAM.NameDialog.list,0xf188,0,0);
+                    unsigned selected=(unsigned)native_gui_SendMessage(FD_RAM.NameDialog.list,BBK_MSG_LB_GETCURSEL,0,0);
                     if(selected!=~0u){
-                        native_gui_SendMessage(FD_RAM.NameDialog.list,0xf189,selected,(unsigned)&frame+8u);
-                        if(native_runtime_strcmp((unsigned)&frame+8u,BBK_FD_ROM(all_files)))
-                            native_runtime_strcat(FD_RAM.NameDialog.text,(unsigned)&frame+9u);
+                        native_gui_SendMessage(FD_RAM.NameDialog.list,BBK_MSG_LB_GETTEXT,selected,(unsigned)&frame+FD_EXTENSION_OFFSET);
+                        if(native_runtime_strcmp((unsigned)&frame+FD_EXTENSION_OFFSET,BBK_FD_ROM(all_files)))
+                            native_runtime_strcat(FD_RAM.NameDialog.text,(unsigned)&frame+FD_EXTENSION_OFFSET+1u);
                     }
                 }
             }
-            native_gui_SendMessage(frame.field.hwnd,0x66,1,0);
+            native_gui_SendMessage(frame.field.hwnd,BBK_MSG_CLOSE,1,0);
             return 0;
         }
-        if(wp==1){native_gui_SendMessage(frame.field.hwnd,0x66,2,0);return 0;}
+        if(wp==BBK_SCANCODE_ESCAPE){native_gui_SendMessage(frame.field.hwnd,BBK_MSG_CLOSE,2,0);return 0;}
         break;
-    case 0x7fd:
+    case BBK_MSG_HELP:
         native_gui_Help((int)frame.field.hwnd,(unsigned char*)BBK_FD_ROM(edit_help));
         break;
-    case 0x66:
+    case BBK_MSG_CLOSE:
         native_gui_messagebox_CloseIME();
         native_gui_EndDialog(frame.field.hwnd,wp?wp:2u);
         return 0;

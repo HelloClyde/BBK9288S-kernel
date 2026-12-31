@@ -1,0 +1,15 @@
+{
+  "batch": 143,
+  "external_bytes": 3186,
+  "hardware_verified": false,
+  "layouts": {
+    "system-linked": {
+      "reference_sha256": "ecc7cdd74337d08a8fab0222926e1ea494d54bb5156e580081233f3b30ba91e5",
+      "reduced_sha256": "579a02ddf411712f82992eb8b01be33be9d02af97b6e0631564f9fb2cccf1608"
+    },
+    "system-moved": {
+      "reference_sha256": "899fe5526ef3dad06fb7e2e56b8c05dbec5db9145226832519e9438757a335f8",
+      "reduced_sha256": "e6ed39272ef3ce15ac0a7a09d8273dc35dbaba69ac56b6529576711df6841858"
+    }
+  }
+}

@@ -52,12 +52,13 @@ C33_ROS_IRQ(native_timer_ClockIRQ)
 
 /* A live counter is reread before decrement. The reload and expiry
  * indication occur on the interrupt after reaching zero. */
-static __attribute__((always_inline)) inline void countdown(unsigned address,unsigned period)
+static __attribute__((always_inline)) inline void countdown(
+    volatile struct BoardCountdown *timer,const volatile unsigned char *period)
 {
-    if(BOOT_B(address))--BOOT_B(address);
+    if(timer->remaining)--timer->remaining;
     else {
-        BOOT_B(address)=BOOT_B(period);
-        BOOT_B(address+1)=1;
+        timer->remaining=*period;
+        timer->pending=1;
     }
 }
 
@@ -92,23 +93,23 @@ void native_rtc_MinuteIRQ_body(void)
             C33_RTC.alarm_control|=3;
             physical_atomic_set(C33_REG_ADDR(C33_INTERRUPT.flags[7]),1);
             if(USB_DEVICE.active){
-                BOOT_B(BBK_IO_BOARD_ARMED)=1;
-                BOOT_B(BBK_IO_BOARD_EVENT2)=0;
-                BOOT_B(BBK_IO_BOARD_INTERVAL2)=NATIVE_SETTINGS_AT.auto_power;
-                BOOT_B(BBK_IO_BOARD_EVENT4)=0;
-                BOOT_B(BBK_IO_BOARD_INTERVAL4)=NATIVE_SETTINGS_AT.auto_backlight;
-                BOOT_B(BBK_IO_BOARD_EVENT6)=0;
-                BOOT_B(BBK_IO_BOARD_INTERVAL6)=NATIVE_SETTINGS_AT.backlight;
-                BOOT_B(BBK_IO_BOARD_EVENT8)=0;
+                BBK_BOARD_AT.periodic.remaining=1;
+                BBK_BOARD_AT.periodic.pending=0;
+                BBK_BOARD_AT.auto_power.remaining=NATIVE_SETTINGS_AT.auto_power;
+                BBK_BOARD_AT.auto_power.pending=0;
+                BBK_BOARD_AT.standby.remaining=NATIVE_SETTINGS_AT.auto_backlight;
+                BBK_BOARD_AT.standby.pending=0;
+                BBK_BOARD_AT.backlight.remaining=NATIVE_SETTINGS_AT.backlight;
+                BBK_BOARD_AT.backlight.pending=0;
             }else{
-                if(BOOT_B(BBK_IO_BOARD_ARMED))--BOOT_B(BBK_IO_BOARD_ARMED);
+                if(BBK_BOARD_AT.periodic.remaining)--BBK_BOARD_AT.periodic.remaining;
                 else {
-                    BOOT_B(BBK_IO_BOARD_ARMED)=1;
-                    BOOT_B(BBK_IO_BOARD_EVENT2)=1;
+                    BBK_BOARD_AT.periodic.remaining=1;
+                    BBK_BOARD_AT.periodic.pending=1;
                 }
-                countdown(BBK_IO_BOARD_INTERVAL2,(unsigned)&NATIVE_SETTINGS_AT.auto_power);
-                countdown(BBK_IO_BOARD_INTERVAL4,(unsigned)&NATIVE_SETTINGS_AT.auto_backlight);
-                if(NATIVE_SETTINGS_AT.backlight)countdown(BBK_IO_BOARD_INTERVAL6,(unsigned)&NATIVE_SETTINGS_AT.backlight);
+                countdown(&BBK_BOARD_AT.auto_power,&NATIVE_SETTINGS_AT.auto_power);
+                countdown(&BBK_BOARD_AT.standby,&NATIVE_SETTINGS_AT.auto_backlight);
+                if(NATIVE_SETTINGS_AT.backlight)countdown(&BBK_BOARD_AT.backlight,&NATIVE_SETTINGS_AT.backlight);
             }
         }
         native_rtc_ArmNextMinute();

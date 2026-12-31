@@ -41,7 +41,7 @@ PINS = {
     "native_audio_RunRecording": "e4e76c5b648dfe2852835508fe4c174612ff5d31e541e53e8d7b700bf5d2a54c",
     "native_settings_SetKeyTone": "0d8d3dba900f87fdccab76c79a0ccdf05591c264159ceec57a939eb926dc7d77",
     "persist": "110381fee1fd0287a0bf04eb7928da9ed5c023cab1fa7bfcbc0df7af63b859c0",
-    "native_audio_codec_ReadMIX": "6a07de3fa7c5aabedf3909e7a3040a61d3952aaad88de0a4148157f7c8d573d8",
+    "native_audio_codec_ReadMIX": "aa6822ba30f16f803ec686fdb00644b6a7ceb081c250c06949163b93a6057f90",
 }
 
 
@@ -256,6 +256,59 @@ def startup(elf, body, ops, worker):
         distance_only=0x3000,
         usable_bytes=None,
     )
+
+
+def recording_window(body, ops, start, size):
+    """Derive the selector offset under the signed-off direct code and call contracts.
+
+    The stream encoder takes 256 sample bytes and the ROS flag read writes
+    one word. This checks their windows, not the behaviour of foreign callees.
+    A location proof gives no guarantee about the inherited selector value.
+    """
+    end = start + size
+    decoder = Image(body, stack.BASE, start, end, ops)
+    pc = start
+    code = {}
+    while pc < end:
+        decoded = decoder.decode(pc)
+        require(pc < decoded.end <= end, "record instruction boundary")
+        code[pc - start] = decoded
+        pc = decoded.end
+    require(code[0].text == "pushn %r3" and code[size - 4].text == "popn %r3",
+            "record saved registers")
+    require(code[2].text.startswith("sub %sp, ") and code[size - 6].text.startswith("add %sp, ")
+            and code[size - 2].text == "ret", "record stack prologue")
+    allocated = (code[2].word & 1023) * 4
+    frame = 4 * (1 + (code[0].word & 15)) + allocated
+    require(frame == 328 and not code[2].ext and not code[size - 6].ext
+            and allocated == 4 * (code[size - 6].word & 1023), "record stack adjustment")
+    bases = [off for off, x in code.items() if x.text.endswith(", %sp")]
+    require(bases == [0x168, 0x1AE, 0x1BA, 0x2FE], "record address materialization")
+    require([code[i].text for i in bases] == ["ld.w %r10, %sp", "ld.w %r10, %sp",
+            "ld.w %r7, %sp", "ld.w %r10, %sp"], "record pointer registers")
+    spills = [x for x in code.values() if x.text.startswith("ld.w [%sp+")]
+    require(spills and all(not x.ext for x in spills), "record spill width")
+    spill_end = max(4 * (1 + ((x.word >> 4) & 63)) for x in spills) - frame
+    require(all(code[i].text.startswith("add %r10, 0x") for i in (0x16C, 0x1B0, 0x302))
+            and code[0x1BE].text.startswith("add %r7, 0x"), "record buffer address")
+    offsets = {fs.immediate(code[i]) for i in (0x16C, 0x1B0, 0x1BE, 0x302)}
+    require(offsets == {32}, "record shared frame offset")
+    samples = offsets.pop() - frame
+    require(code[0x19E].text == "ld.w %r0, 0x0" and not code[0x19E].ext
+            and code[0x1A0].text.startswith("cmp %r0, ") and code[0x1B4].text == "ld.h [%r10], %r4"
+            and code[0x1B8].text == "add %r0, 0x2" and not code[0x1B8].ext, "sample stride")
+    amount = fs.immediate(code[0x1A0])
+    require(amount == 256 and code[0x1C0].text.startswith("ld.w %r8, ")
+            and amount == fs.immediate(code[0x1C0]), "record sample block")
+    require(code[0x16E].text == code[0x304].text == "add %r10, %r10"
+            and code[0x308].text == "ld.w %r10, [%r10]" and not code[0x308].ext, "record selector load")
+    events = samples + fs.prefix(code[0x16E])
+    selector = samples + fs.prefix(code[0x304])
+    require(spill_end <= samples and samples + amount == events and events + 4 <= selector
+            and selector + 4 <= allocated - frame and selector == -32, "record stack window overlap")
+    return dict(frame_bytes=frame, spill_end=spill_end, sample_start=samples, sample_bytes=amount,
+                events_word=events, entry_sp_offset=selector, read=hex(start + 0x308),
+                required_interval=[0, 7], value_proven=False)
 
 
 def check_sites(body, ops, addresses, rows):
@@ -566,7 +619,7 @@ def analyze(elf, kernel, profile, opcodes):
             key=hex(addresses[KEY]),
             persist=hex(addresses["persist"]),
         ),
-        close_selector=dict(entry_sp_offset=-32, required_interval=[0, 7]),
+        close_selector=recording_window(body, ops, addresses[REC], rows[hex(addresses[REC])]["bytes"]),
         physical={hex(k): v["field"] for k, v in sorted(physical.items())},
         plans=report,
         scope=__doc__,

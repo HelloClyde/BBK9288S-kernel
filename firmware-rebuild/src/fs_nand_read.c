@@ -42,7 +42,7 @@ static __attribute__((always_inline)) inline int read_dma(unsigned char *output)
 {
     physical_atomic_set(FS_REG_ADDR(FS_NAND_ECC.completion),0);
     physical_atomic_set(FS_REG_ADDR(FS_NAND_ECC.active),0);
-    unsigned saved_psr=physical_save_clear_psr();
+    unsigned saved_psr=physical_begin_nand_read();
     FS_DMA.length.word=0;
     FS_DMA.length.half=FS_NAND_SECTOR_BYTES;
     FS_DMA.length.split.mode=128;

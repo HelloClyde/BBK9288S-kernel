@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Complete original 0208edb6..0208f006, 207 owned instructions.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_adp_context.h"
 #include "native_audio_adp_open.h"
-#define ADP_SLOTS ((volatile unsigned *)NATIVE_AUDIO_RAM_ADP_CONTEXTS_BASE)
+#define ADP_SLOTS native_audio_ram_adp_contexts
 #define ADP_W(a) (*(volatile unsigned *)(a))
 typedef struct {
     native_audio_adp_header header;
@@ -31,32 +31,18 @@ int native_audio_codec_OpenADP(native_audio_adp_open_param *parameters)
     struct u_FAT_FILE *file=native_fs_fopen(live->Filename,adp_write_mode);
     if(!file) {ADP_W(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=1;return -1;}
     (void)native_runtime_memset((unsigned)work.header.bytes,0,sizeof(work.header));
-    /* All bytes are actual immediate stores, not a machine-code payload.
-     * Original initial marker is FFIR (52494646), not a corrected RIFF. */
-    work.header.bytes[0]=0x46;work.header.bytes[1]=0x46;
-    work.header.bytes[2]=0x49;work.header.bytes[3]=0x52;
-    work.header.bytes[8]=0x57;work.header.bytes[9]=0x41;
-    work.header.bytes[10]=0x56;work.header.bytes[11]=0x45;
-    work.header.bytes[12]=0x66;work.header.bytes[13]=0x6d;
-    work.header.bytes[14]=0x74;work.header.bytes[15]=0x20;
-    work.header.bytes[16]=20;work.header.bytes[20]=17;
-    work.header.bytes[22]=1;work.header.bytes[33]=1;work.header.bytes[34]=4;
-    work.header.bytes[36]=2;work.header.bytes[38]=249;work.header.bytes[39]=1;
-    work.header.bytes[40]=0x66;work.header.bytes[41]=0x61;
-    work.header.bytes[42]=0x63;work.header.bytes[43]=0x74;work.header.bytes[44]=4;
-    work.header.bytes[52]=0x64;work.header.bytes[53]=0x61;
-    work.header.bytes[54]=0x74;work.header.bytes[55]=0x61;
+    native_adp_header_tags(&work.header.fields,ADP_RECORDING);
     work.header.fields.riff_bytes=0;
     work.header.fields.sample_rate=(unsigned)live->SamplingRate;
-    work.header.fields.average_bytes=4055;
+    work.header.fields.average_bytes=ADP_AVERAGE_BYTES;
     work.header.fields.sample_count=0;
     work.header.fields.data_bytes=0;
     if(native_fs_fwrite(work.header.bytes,1,sizeof(work.header),file)!=sizeof(work.header)) {
         /* Error store precedes the real close; no second error write. */
         ADP_W(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=1;(void)native_fs_fclose(file);return -1;
     }
-    for(index=0;index<10u;++index) if(!ADP_SLOTS[index]) break;
-    if(index==10u) {
+    for(index=0;index<NATIVE_AUDIO_CONTEXT_COUNT;++index) if(!ADP_SLOTS[index]) break;
+    if(index==NATIVE_AUDIO_CONTEXT_COUNT) {
         /* Original leaves this already-created/open file unclosed here. */
         ADP_W(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=6;return -1;
     }
@@ -77,8 +63,8 @@ int native_audio_codec_OpenADP(native_audio_adp_open_param *parameters)
     unsigned quotient=native_runtime_map_divide(value<<4,1000u);
     ADP_CONTEXT(context)->info.dwBitRate=quotient;
     context=ADP_SLOTS[index];value=(unsigned)live->SamplingRate;ADP_CONTEXT(context)->info.dwSampleRate=value;
-    context=ADP_SLOTS[index];ADP_CONTEXT(context)->info.bSampleSize=4;
-    context=ADP_SLOTS[index];ADP_CONTEXT(context)->info.bChannels=1;
+    context=ADP_SLOTS[index];ADP_CONTEXT(context)->info.bSampleSize=ADP_SAMPLE_BITS;
+    context=ADP_SLOTS[index];ADP_CONTEXT(context)->info.bChannels=ADP_CHANNELS;
     context=ADP_SLOTS[index];ADP_CONTEXT(context)->info.bIsVBR=0;
     context=ADP_SLOTS[index];ADP_CONTEXT(context)->info.bIsProtected=0;
     context=ADP_SLOTS[index];ADP_CONTEXT(context)->info.dwNumOfFrames=0;

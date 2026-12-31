@@ -7,33 +7,50 @@
 _Static_assert(offsetof(struct raster_gc,pixels)==68,"storage exchanged by compatible DC");
 FN(native_gui_GetSysPixelIndex)
 u32 native_gui_GetSysPixelIndex(unsigned index)
-{ return index<=16?native_gui_system_pixels[index]:0xffffffffu; }
+{ return index<sizeof(native_gui_system_pixels)/sizeof(*native_gui_system_pixels)?native_gui_system_pixels[index]:0xffffffffu; }
 FN(native_gui_internal_ControlByKind)
 u32 native_gui_internal_ControlByKind(u32 window)
 { return window && *(volatile short*)GUI_WINDOW_ADDR(window,kind)==DESKTOP_CONTROL_KIND?window:0; }
 FN(native_gui_internal_WindowClipState)
 volatile ClipState *native_gui_internal_WindowClipState(u32 window)
 { return window?(volatile ClipState*)GUI_WINDOW_WORD(window,visible_clip):&native_gui_screen_clip_state; }
+/* SDK guiGdi.h capability numbers. Keep the order of the volatile reads. */
+#ifndef GDCAP_COLORNUM
+enum {
+    GDCAP_COLORNUM=0, GDCAP_HPIXEL=1, GDCAP_VPIXEL=2, GDCAP_MAXX=3,
+    GDCAP_MAXY=4, GDCAP_DEPTH=5, GDCAP_BPP=6
+};
+#endif
+enum { CACHED_DC_COUNT=5 };
+_Static_assert(GDCAP_COLORNUM==0 && GDCAP_HPIXEL==1 && GDCAP_VPIXEL==2 &&
+               GDCAP_MAXX==3 && GDCAP_MAXY==4 && GDCAP_DEPTH==5 && GDCAP_BPP==6,
+               "SDK display capability order");
+_Static_assert(CACHED_DC_COUNT*sizeof(DC)==0x424,"DC cache byte count");
+
 FN(native_gui_GetGDCapability)
 int native_gui_GetGDCapability(volatile DC *dc,unsigned index)
 {
-    dc=screen_if_zero(dc);if(index>6)return -1;
+    dc=screen_if_zero(dc);
+    if(index>GDCAP_BPP)return -1;
     GALProperty method;
-    if(index==0)method=native_gui_gal_output->colors_fn;
-    else if(index==1 || index==3)method=native_gui_gal_output->width_fn;
-    else if(index==2 || index==4)method=native_gui_gal_output->height_fn;
-    else if(index==5)return native_gui_gal_output->bits_fn((struct T_GAL_GraphicContext*)dc->gc);
-    else return native_gui_gal_output->bytes_fn((volatile struct raster_gc*)dc->gc);
-    int result=method((struct T_GAL_GraphicContext*)dc->gc);
-    return index==3 || index==4?sub32(result,1):result;
+    if(index==GDCAP_COLORNUM)method=native_gui_gal_output->colors_fn;
+    else if(index==GDCAP_HPIXEL || index==GDCAP_MAXX)method=native_gui_gal_output->width_fn;
+    else if(index==GDCAP_VPIXEL || index==GDCAP_MAXY)method=native_gui_gal_output->height_fn;
+    else if(index==GDCAP_DEPTH)return native_gui_gal_output->bits_fn((SDKGC *)dc->gc);
+    else return native_gui_gal_output->bytes_fn((volatile GC *)dc->gc);
+    int result=method((SDKGC *)dc->gc);
+    return index==GDCAP_MAXX || index==GDCAP_MAXY?sub32(result,1):result;
 }
 FN(native_gui_internal_ResetDCCache)
 void native_gui_internal_ResetDCCache(void)
-{ volatile u8 *p=(void*)native_gui_cached_dc;for(unsigned i=0;i<0x424;++i)p[i]=0; }
+{
+    volatile u8 *p=(void *)native_gui_cached_dc;
+    for(unsigned i=0;i<CACHED_DC_COUNT*sizeof(*native_gui_cached_dc);++i)p[i]=0;
+}
 FN(native_gui_internal_InitCachedRegions)
 void native_gui_internal_InitCachedRegions(void)
 {
-    for(unsigned i=0;i<=4;++i){
+    for(unsigned i=0;i<CACHED_DC_COUNT;++i){
         native_gui_InitClipRgn(&native_gui_cached_dc[i].logical,(BlockHeap*)&native_gui_clip_node_heap);
         native_gui_cached_dc[i].state=0;native_gui_cached_dc[i].version=0;
         native_gui_InitClipRgn(&native_gui_cached_dc[i].effective,(BlockHeap*)&native_gui_clip_node_heap);
@@ -114,7 +131,8 @@ void native_gui_internal_DestroyDCSystem(void)
 static __attribute__((noinline)) volatile DC *get_window_dc(u32 window,unsigned client)
 {
     unsigned index=0;
-    for(;index<=5;++index){
+    /* Preserve the original inclusive probe beyond the five initialized entries. */
+    for(;index<=CACHED_DC_COUNT;++index){
         if(!native_gui_cached_dc[index].busy){
             native_gui_cached_dc[index].busy=1;native_gui_cached_dc[index].type=8;native_gui_cached_dc[index].flags=0x82;break;
         }
@@ -141,7 +159,7 @@ void native_gui_ReleaseDC(volatile DC *handle)
 }
 static __attribute__((noinline)) void compatible_state(volatile DC *dc,volatile DC *source,u32 gc)
 {
-    bytes_copy(dc,source,212);dc->type=8;dc->flags=0x83;dc->busy=1;dc->gc=gc;
+    bytes_copy(dc,source,sizeof(*dc));dc->type=8;dc->flags=0x83;dc->busy=1;dc->gc=gc;
     native_gui_InitClipRgn(&dc->logical,(BlockHeap*)&native_gui_clip_node_heap);
     native_gui_InitClipRgn(&dc->effective,(BlockHeap*)&native_gui_clip_node_heap);
     dc->state=0;dc->version=0;R64(dc)->left=0;R64(dc)->top=0;
@@ -152,9 +170,9 @@ static __attribute__((noinline)) void compatible_state(volatile DC *dc,volatile 
 FN(native_gui_CreateCompatibleDC)
 volatile DC *native_gui_CreateCompatibleDC(volatile DC *handle)
 {
-    volatile DC *source=screen_if_zero(handle),*dc=(void*)native_runtime_malloc(212);if(!dc)return 0;
-    int depth=native_gui_gal_output->bytes_fn((volatile struct raster_gc*)source->gc);struct T_GAL_GraphicContext *gc;
-    int result=native_gui_gal_output->allocate((struct T_GAL_GraphicContext*)source->gc,add32(sub32(R64(source)->right,R64(source)->left),1),
+    volatile DC *source=screen_if_zero(handle),*dc=(void*)native_runtime_malloc(sizeof(DC));if(!dc)return 0;
+    int depth=native_gui_gal_output->bytes_fn((volatile GC*)source->gc);SDKGC *gc;
+    int result=native_gui_gal_output->allocate((SDKGC*)source->gc,add32(sub32(R64(source)->right,R64(source)->left),1),
         add32(sub32(R64(source)->bottom,R64(source)->top),1),depth,&gc);
     if(result)return 0;
     compatible_state(dc,source,(u32)gc);return dc;
@@ -162,26 +180,31 @@ volatile DC *native_gui_CreateCompatibleDC(volatile DC *handle)
 FN(native_gui_internal_CreateCompatibleDCWithBuffer)
 volatile DC *native_gui_internal_CreateCompatibleDCWithBuffer(volatile DC *handle,int width,int height,int depth,u32 buffer,volatile u32 *previous)
 {
-    volatile DC *source=screen_if_zero(handle);Rect r={0,0,width,height};bytes_copy(R64(source),&r,16);
-    volatile DC *dc=(void*)native_runtime_malloc(212);if(!dc)return 0;
-    struct T_GAL_GraphicContext *gc;int result=native_gui_gal_output->allocate((struct T_GAL_GraphicContext*)source->gc,width,height,depth,&gc);if(result)return 0;
-    *previous=W32(gc,offsetof(struct raster_gc,pixels));W32(gc,offsetof(struct raster_gc,pixels))=buffer;compatible_state(dc,source,(u32)gc);return dc;
+    volatile DC *source=screen_if_zero(handle);Rect r={0,0,width,height};bytes_copy(R64(source),&r,sizeof(r));
+    volatile DC *dc=(void*)native_runtime_malloc(sizeof(DC));if(!dc)return 0;
+    SDKGC *gc;int result=native_gui_gal_output->allocate((SDKGC*)source->gc,width,height,depth,&gc);if(result)return 0;
+    volatile GC *memory=(volatile GC *)gc;
+    *previous=(u32)memory->pixels;
+    memory->pixels=(volatile u8 *)buffer;
+    compatible_state(dc,source,(u32)gc);
+    return dc;
 }
 FN(native_gui_DeleteCompatibleDC)
 void native_gui_DeleteCompatibleDC(volatile DC *handle)
 {
-    volatile DC *dc=screen_if_zero(handle);native_gui_gal_output->release((struct T_GAL_GraphicContext*)dc->gc);
+    volatile DC *dc=screen_if_zero(handle);native_gui_gal_output->release((SDKGC*)dc->gc);
     native_gui_EmptyClipRgn(&dc->logical);native_gui_EmptyClipRgn(&dc->effective);native_runtime_free((u32)dc);
 }
 FN(native_gui_internal_DeleteCompatibleDCWithBuffer)
 void native_gui_internal_DeleteCompatibleDCWithBuffer(volatile DC *handle,u32 previous)
 {
-    volatile DC *dc=screen_if_zero(handle);W32(dc->gc,offsetof(struct raster_gc,pixels))=previous;
-    native_gui_gal_output->release((struct T_GAL_GraphicContext*)dc->gc);native_gui_EmptyClipRgn(&dc->logical);native_gui_EmptyClipRgn(&dc->effective);native_runtime_free((u32)dc);
+    volatile DC *dc=screen_if_zero(handle);
+    ((volatile GC *)dc->gc)->pixels=(volatile u8 *)previous;
+    native_gui_gal_output->release((SDKGC*)dc->gc);native_gui_EmptyClipRgn(&dc->logical);native_gui_EmptyClipRgn(&dc->effective);native_runtime_free((u32)dc);
 }
 static __attribute__((noinline)) volatile DC *create_private(u32 window,unsigned client)
 {
-    volatile DC *dc=(void*)native_runtime_malloc(212);if(!dc)return 0;
+    volatile DC *dc=(void*)native_runtime_malloc(sizeof(DC));if(!dc)return 0;
     native_gui_InitClipRgn(&dc->logical,(BlockHeap*)&native_gui_clip_node_heap);
     native_gui_InitClipRgn(&dc->effective,(BlockHeap*)&native_gui_clip_node_heap);
     dc->busy=1;dc->type=8;dc->flags=0x82;native_gui_internal_InitializeWindowDC(dc,window,client);return dc;
@@ -255,4 +278,4 @@ _Static_assert(sizeof(native_gui_screen_dc)==212,"native_gui_screen_dc RAM exten
 __attribute__((used,aligned(4),section(".bss.native_gui_clip_node_heap")))
 __typeof__(native_gui_clip_node_heap) native_gui_clip_node_heap;
 _Static_assert(sizeof(native_gui_clip_node_heap)==16,"clip allocator bytes");
-_Static_assert(0x2292adc+5*sizeof(DC)==0x2292f00,"cache and allocator boundary");
+_Static_assert(0x2292adc+CACHED_DC_COUNT*sizeof(DC)==0x2292f00,"cache and allocator boundary");

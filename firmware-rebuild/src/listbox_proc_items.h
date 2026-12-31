@@ -42,8 +42,8 @@ static int lb_add_item(unsigned window,unsigned message,unsigned wp,unsigned lp,
     if(info){
         int check=info->check_mark;
         if(check==BBK_FLAG_CM_CHECKED)item->flags|=NATIVE_LIST_CHECKED;else if(check==BBK_FLAG_CM_PARTCHECKED)item->flags|=NATIVE_LIST_PARTIAL;
-        item->icon=0;if(style&BBK_STY_LB_USEICON)item->icon=(unsigned)info->icon;
-    } /* Simple text mode retains the allocated node's existing icon word. */
+        item->data.image=0;if(style&BBK_STY_LB_USEICON)item->data.image=(unsigned char *)info->icon;
+    } /* Simple text mode retains the allocated node's existing data word. */
     item->additional_data=0;
     int position=native_gui_listbox_item_insert(style,state,item,message==BBK_MSG_LB_ADDSTRING?-1:(int)wp);
     if(message!=BBK_MSG_LB_ADDSTRING)lb_redraw(window);

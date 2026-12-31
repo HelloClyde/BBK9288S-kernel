@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Complete original 0208fe7c..0209000a, 135 owned instructions.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_wave_setup.h"
 #include "native_audio_mix_open.h"
-#define MIX_SLOTS ((volatile unsigned *)NATIVE_AUDIO_RAM_MIX_CONTEXTS_BASE)
+#define MIX_SLOTS native_audio_ram_mix_contexts
 #define MIX_W(a) (*(volatile unsigned *)(a))
 #define MIX_CTX ((volatile native_audio_mix_context *)context)
 
@@ -22,8 +22,8 @@ int native_audio_codec_OpenMIX(native_audio_mix_open_param *parameters)
         MIX_W(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=5;
         return -1;
     }
-    for(index=0;index<10u;++index) if(!MIX_SLOTS[index]) break;
-    if(index==10u) {
+    for(index=0;index<NATIVE_AUDIO_CONTEXT_COUNT;++index) if(!MIX_SLOTS[index]) break;
+    if(index==NATIVE_AUDIO_CONTEXT_COUNT) {
         MIX_W(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=6;
         return -1;
     }

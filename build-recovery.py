@@ -80,7 +80,7 @@ def main():
             test.result()
         moved.result()
     run("reduced", "link_reduced", "--out", str(BUILD / "guest-reduced"))
-    report = json.loads((ROOT / "docs/recovery-126.json").read_bytes())
+    report = json.loads((ROOT / "docs/recovery-143.json").read_bytes())
     for name, item in report["layouts"].items():
         for file, key in [(BUILD / name / "kernel-system-C.bin", "reference_sha256"),
                           (BUILD / "guest-reduced" / name / "guest-only.knl", "reduced_sha256")]:

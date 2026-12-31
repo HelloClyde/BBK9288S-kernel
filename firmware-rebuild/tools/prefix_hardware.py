@@ -12,7 +12,7 @@ def sha(x):return hashlib.sha256(x).hexdigest()
 def require(ok,why):
     if not ok:raise ValueError('prefix hardware: '+why)
 ORIGINAL='21dc72ffb3f4c7496c513a8f845f329871290f93de08f5b6a10bb1d9eecbda01'
-SOURCE_HASH='de34f40456d3c9d49cda9d49b449d4b89e4f20c5326001691f36ea7202e9ae6a'
+SOURCE_HASH='297bae506f9fd42de33c225c9d8c36933642de49213f225b2f283e37bfd4fd47'
 REGIONS={
     'native_prefix_SetBusControl':(0x2000bfc,0x2000c74,106,0,(),'c57d628890a8e69b6e91278e17ddfad36d946b8bb7db7c489c7a0cd271656c5d'),
     'native_prefix_SetClockPair':(0x2000c74,0x2000cdc,74,1,((33557680, 132),),'df4fdb58ab9b138c2a33664d95396b1a026aabddf1ad3128a0a5100c2f13645b'),

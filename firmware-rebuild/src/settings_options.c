@@ -19,8 +19,8 @@
 #define CURRENT1 ((unsigned)&BBK_OPTIONS_RAM.current[1])
 #define OLD0 ((unsigned)&BBK_OPTIONS_RAM.old[0])
 #define OLD1 ((unsigned)&BBK_OPTIONS_RAM.old[1])
-#define SLIDER0 ((unsigned)&BBK_OPTIONS_RAM.slider[0])
-#define SLIDER1 ((unsigned)&BBK_OPTIONS_RAM.slider[1])
+#define SLIDER0 (&BBK_OPTIONS_RAM.slider[0])
+#define SLIDER1 (&BBK_OPTIONS_RAM.slider[1])
 #define KEYDOWN ((unsigned)&BBK_OPTIONS_RAM.keydown)
 #define MOUSEDOWN ((unsigned)&BBK_OPTIONS_RAM.mousedown)
 #define EDIT ((unsigned)&BBK_OPTIONS_RAM.edit)
@@ -33,20 +33,33 @@
 
 static unsigned option(void){return U32(OPTION_LABEL.selection_address);}
 static void close_window(unsigned window){native_gui_SendMessage(window,BBK_MSG_CLOSE,0,0);}
-static void set_value(unsigned slot,unsigned value)
-{unsigned a=U32(slot);SL(a)->SetPos(SP(a),value);}
-static unsigned get_value(unsigned slot)
-{unsigned a=U32(slot);return SL(a)->GetPos(SP(a));}
-static void dispose(unsigned slot)
-{unsigned a=U32(slot);if(a)SL(a)->Destroy(SP(a));}
-static void configure(unsigned slot,unsigned minimum,unsigned maximum,unsigned step)
+/* The option cells and the selected method are volatile. Each call
+ * fetches its receiver again, including calls after a redraw. */
+typedef SettingsSlider *volatile *OptionSliderSlot;
+static void set_value(OptionSliderSlot slot,unsigned value)
 {
-    unsigned a=U32(slot);SL(a)->SetRange(SP(a),minimum,maximum,1);
-    set_value(slot,U8(CURRENT0));
-    if(step){a=U32(slot);SL(a)->SetLineSize(SP(a),step);}
+    SettingsSlider *slider=*slot;
+    SL(slider)->SetPos(slider,value);
 }
-static unsigned create_slider(unsigned window,unsigned rect,unsigned id)
-{return (unsigned)native_settings_CreateSlider(0,(const SettingsRectangle *)rect,0,(const SettingsRectangle *)THUMB,(const unsigned char *)BBK_OPTION_GRAPHIC(thumb),(const unsigned char *)BBK_OPTION_GRAPHIC(thumb_pressed),(int)window,id);}
+static unsigned get_value(OptionSliderSlot slot)
+{
+    SettingsSlider *slider=*slot;
+    return SL(slider)->GetPos(slider);
+}
+static void dispose(OptionSliderSlot slot)
+{
+    SettingsSlider *slider=*slot;
+    if(slider)SL(slider)->Destroy(slider);
+}
+static void configure(OptionSliderSlot slot,unsigned minimum,unsigned maximum,unsigned step)
+{
+    SettingsSlider *slider=*slot;
+    SL(slider)->SetRange(slider,minimum,maximum,1);
+    set_value(slot,U8(CURRENT0));
+    if(step){slider=*slot;SL(slider)->SetLineSize(slider,step);}
+}
+static SettingsSlider *create_slider(unsigned window,unsigned rect,unsigned id)
+{return native_settings_CreateSlider(0,(const SettingsRectangle *)rect,0,(const SettingsRectangle *)THUMB,(const unsigned char *)BBK_OPTION_GRAPHIC(thumb),(const unsigned char *)BBK_OPTION_GRAPHIC(thumb_pressed),(int)window,id);}
 static void text_out(unsigned dc,unsigned rect)
 {native_gui_TextOutLen((int)(dc),(int)U32(rect),(int)(U32(rect+4)-20),(const signed char*)(TEXT),-1);}
 static void format_label(unsigned index,unsigned second)
@@ -156,13 +169,13 @@ static void create_page(unsigned window)
     case PREF_STANDBY:U8(CURRENT0)=native_settings_GetAutoBacklight();U8(OLD0)=U8(CURRENT0);break;
     case PREF_HANDWRITING:U8(CURRENT0)=native_settings_GetHandwrite();U8(OLD0)=U8(CURRENT0);break;
     case PREF_VOLUME:
-        U32(SLIDER0)=create_slider(window,RECT1,0);
-        {unsigned a=U32(SLIDER0);SL(a)->SetRange(SP(a),0,U8(BBK_SETTINGS_LIMIT(primary_volume)),1);}
+        *SLIDER0=create_slider(window,RECT1,0);
+        {SettingsSlider *slider=*SLIDER0;SL(slider)->SetRange(slider,0,U8(BBK_SETTINGS_LIMIT(primary_volume)),1);}
         U8(CURRENT0)=native_settings_GetPrimaryVolume();U8(OLD0)=U8(CURRENT0);set_value(SLIDER0,U8(CURRENT0));
-        U32(SLIDER1)=create_slider(window,RECT2,1);
-        {unsigned a=U32(SLIDER1);SL(a)->SetRange(SP(a),0,U8(BBK_SETTINGS_LIMIT(secondary_volume)),1);}
+        *SLIDER1=create_slider(window,RECT2,1);
+        {SettingsSlider *slider=*SLIDER1;SL(slider)->SetRange(slider,0,U8(BBK_SETTINGS_LIMIT(secondary_volume)),1);}
         U8(CURRENT1)=native_settings_SecondaryVolumePercent();U8(OLD1)=U8(CURRENT1);set_value(SLIDER1,U8(CURRENT1));
-        native_gui_SetFocus(SW(U32(SLIDER0),m_hwnd));OPTION_LABEL.focus=0;break;
+        native_gui_SetFocus(SW(*SLIDER0,m_hwnd));OPTION_LABEL.focus=0;break;
     case PREF_KEY_TONE:
         OPTION_STATE.value=native_settings_GetKeyTone();U8(CURRENT0)=U8(&OPTION_STATE.value);U8(OLD0)=U8(CURRENT0);
         OPTION_LABEL.focus=OPTION_STATE.value?0:1;draw_binary((unsigned)dc,index);break;
@@ -172,7 +185,7 @@ static void create_page(unsigned window)
     }
     if(index==PREF_BACKLIGHT||index==PREF_BRIGHTNESS||index==PREF_BROWSE ||
        index==PREF_SHUTDOWN||index==PREF_STANDBY||index==PREF_HANDWRITING){
-        U32(SLIDER0)=create_slider(window,RECT0,0);
+        *SLIDER0=create_slider(window,RECT0,0);
         unsigned minimum=index==PREF_HANDWRITING?20:(index==PREF_SHUTDOWN||index==PREF_STANDBY?1:0);
         unsigned limit=index==PREF_BACKLIGHT ? BBK_SETTINGS_LIMIT(backlight) :
                        index==PREF_BRIGHTNESS ? BBK_SETTINGS_LIMIT(brightness) :
@@ -181,7 +194,7 @@ static void create_page(unsigned window)
                        index==PREF_STANDBY ? BBK_SETTINGS_LIMIT(auto_backlight) :
                                   BBK_SETTINGS_LIMIT(handwrite);
         configure(SLIDER0,minimum,U8(limit),index==PREF_HANDWRITING?10:0);
-        format_label(index,0);text_out((unsigned)dc,RECT0);native_gui_SetFocus(SW(U32(SLIDER0),m_hwnd));
+        format_label(index,0);text_out((unsigned)dc,RECT0);native_gui_SetFocus(SW(*SLIDER0,m_hwnd));
     }
     U8(OLD1)=U8(CURRENT1);native_gui_SetInstantPaint(0);native_gui_ReleaseDC(dc);
 }
@@ -248,7 +261,7 @@ int native_settings_OptionsProc(int sdk_window,int sdk_message,unsigned wp,unsig
             unsigned old=OPTION_LABEL.focus;OPTION_LABEL.focus=point_index(x,y,1,0);
             if(OPTION_LABEL.focus==~0u)OPTION_LABEL.focus=old;
             else{
-                native_gui_SetFocus(SW(U32(OPTION_LABEL.focus?SLIDER1:SLIDER0),m_hwnd));
+                native_gui_SetFocus(SW(*(OPTION_LABEL.focus?SLIDER1:SLIDER0),m_hwnd));
                 focus_markers((unsigned)dc);
             }
         }
@@ -283,8 +296,8 @@ int native_settings_OptionsProc(int sdk_window,int sdk_message,unsigned wp,unsig
         if(key==BBK_SCANCODE_ESCAPE||key==BBK_SCANCODE_ENTER){U8(CURRENT0)=U8(OLD0);U8(CURRENT1)=U8(OLD1);}
         volatile DC *dc=native_gui_GetClientDC(window);native_gui_SelectFont((int)((unsigned)dc),(struct T_GUI_LogFont*)(OPTION_STATE.font));native_gui_SetInstantPaint(1);
         if(option()==PREF_VOLUME){
-            if(key==BBK_SCANCODE_CURSORBLOCKUP){native_gui_SetFocus(SW(U32(SLIDER0),m_hwnd));OPTION_LABEL.focus=0;}
-            else if(key==BBK_SCANCODE_CURSORBLOCKDOWN){native_gui_SetFocus(SW(U32(SLIDER1),m_hwnd));OPTION_LABEL.focus=1;}
+            if(key==BBK_SCANCODE_CURSORBLOCKUP){native_gui_SetFocus(SW(*SLIDER0,m_hwnd));OPTION_LABEL.focus=0;}
+            else if(key==BBK_SCANCODE_CURSORBLOCKDOWN){native_gui_SetFocus(SW(*SLIDER1,m_hwnd));OPTION_LABEL.focus=1;}
             focus_markers((unsigned)dc);native_gui_SetInstantPaint(0);native_gui_ReleaseDC(dc);
             if(key==BBK_SCANCODE_CURSORBLOCKUP||key==BBK_SCANCODE_CURSORBLOCKDOWN)return 0;
             /* The original non-focus path performs this release twice. */

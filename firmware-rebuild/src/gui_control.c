@@ -3,7 +3,7 @@
 #include "native_gui_rom_views.h"
 #include "native_gui_window_calls.h"
 #include "native_gui_control_messages.h"
-#include "native_gui_window_style.h"
+#include "native_gui_window_setup.h"
 #include "native_window_fields.h"
 #include "native_gui_control.h"
 #include "native_recovered_calls.h"
@@ -15,7 +15,6 @@
 #define CLASS(a) ((volatile native_gui_class_record*)(a))
 #define WORD(a) (*(volatile native_u32*)(a))
 #define HALF(a) (*(volatile native_u16*)(a))
-#define BYTE(a) (*(volatile native_u8*)(a))
 extern native_addr32 native_runtime_calloc(unsigned,unsigned),native_runtime_malloc(unsigned);
 extern void native_runtime_free(native_addr32);
 #include "native_runtime_bytes.h"
@@ -77,36 +76,19 @@ native_addr32 native_gui_CreateWindowEx(native_addr32 class_name,native_addr32 c
     }else W(window)->caption=(native_addr32)GUI_EMPTY_CAPTION;
     W(window)->style=style|BBK_WS_CHILD;W(window)->exstyle=exstyle;
     W(window)->background=CLASS(cls)->background;
-    WORD(GUI_WINDOW_ADDR(window,menu))=0;WORD(GUI_WINDOW_ADDR(window,icon))=0;WORD(GUI_WINDOW_ADDR(window,system_menu))=0;
-    W(window)->id=id;WORD(GUI_WINDOW_ADDR(window,auxiliary.caret))=0;WORD(GUI_WINDOW_ADDR(window,additional_data))=additional_data;WORD(GUI_WINDOW_ADDR(window,control_state))=0;
+    W(window)->menu=0;W(window)->icon=0;W(window)->system_menu=0;
+    W(window)->id=id;W(window)->auxiliary.caret=0;W(window)->additional_data=additional_data;W(window)->control_state=0;
     W(window)->callback=CLASS(cls)->callback;
-    if(W(window)->style&BBK_WS_VSCROLL){
-        WORD(GUI_WINDOW_ADDR(window,vertical.minimum))=0;
-        WORD(GUI_WINDOW_ADDR(window,vertical.maximum))=100;
-        WORD(GUI_WINDOW_ADDR(window,vertical.position))=0;
-        WORD(GUI_WINDOW_ADDR(window,vertical.page))=0;
-        WORD(GUI_WINDOW_ADDR(window,vertical.thumb_position))=0;
-        WORD(GUI_WINDOW_ADDR(window,vertical.thumb_length))=10;
-        BYTE(GUI_WINDOW_ADDR(window,vertical.flags))=0;
-    }else BYTE(GUI_WINDOW_ADDR(window,vertical.flags))=3;
-    if(W(window)->style&BBK_WS_HSCROLL){
-        WORD(GUI_WINDOW_ADDR(window,horizontal.minimum))=0;
-        WORD(GUI_WINDOW_ADDR(window,horizontal.maximum))=100;
-        WORD(GUI_WINDOW_ADDR(window,horizontal.position))=0;
-        WORD(GUI_WINDOW_ADDR(window,horizontal.page))=0;
-        WORD(GUI_WINDOW_ADDR(window,horizontal.thumb_position))=0;
-        WORD(GUI_WINDOW_ADDR(window,horizontal.thumb_length))=10;
-        BYTE(GUI_WINDOW_ADDR(window,horizontal.flags))=0;
-    }else BYTE(GUI_WINDOW_ADDR(window,horizontal.flags))=3;
-    W(window)->first_child=0;WORD(GUI_WINDOW_ADDR(window,keyboard_focus))=0;WORD(GUI_WINDOW_ADDR(window,hover))=0;
+    native_gui_setup_bars(W(window));
+    W(window)->first_child=0;W(window)->keyboard_focus=0;W(window)->hover=0;
     W(window)->owner_or_host=owner;W(window)->parent=parent;
-    W(window)->next_sibling=0;WORD(GUI_WINDOW_ADDR(window,focused_child))=0;C(window)->window_class=cls;
+    W(window)->next_sibling=0;W(window)->focused_child=0;C(window)->window_class=(native_gui_class_record *)cls;
     if(exstyle&BBK_WS_EX_CTRLASMAINWIN){
-        WORD(GUI_WINDOW_ADDR(window,visible_clip))=native_runtime_malloc(32);
-        if(!WORD(GUI_WINDOW_ADDR(window,visible_clip)))goto fail;
-        WORD(GUI_WINDOW_ADDR(window,z_node))=native_runtime_malloc(8);
-        if(!WORD(GUI_WINDOW_ADDR(window,z_node)))goto fail;
-    }else WORD(GUI_WINDOW_ADDR(window,visible_clip))=WORD(GUI_WINDOW_ADDR(owner,visible_clip));
+        W(window)->visible_clip=native_runtime_malloc(NATIVE_GUI_VISIBLE_BYTES);
+        if(!W(window)->visible_clip)goto fail;
+        W(window)->z_node=native_runtime_malloc(sizeof(ZNode));
+        if(!W(window)->z_node)goto fail;
+    }else W(window)->visible_clip=WORD(GUI_WINDOW_ADDR(owner,visible_clip));
     W(window)->private_dc=(CLASS(cls)->style&BBK_CS_OWNDC)?(native_addr32)native_gui_CreatePrivateClientDC(window):0;
     if((unsigned)native_gui_SendMessage(window,BBK_MSG_NCCREATE,0,window))goto fail;
     native_gui_SendMessage(0,BBK_MSG_NEWCTRLINSTANCE,parent,window);
@@ -120,8 +102,8 @@ native_addr32 native_gui_CreateWindowEx(native_addr32 class_name,native_addr32 c
     native_gui_input_transition(0,0x165,0,0,0);
     return window;
 fail:
-    if(WORD(GUI_WINDOW_ADDR(window,visible_clip)))native_runtime_free(WORD(GUI_WINDOW_ADDR(window,visible_clip)));
-    if(WORD(GUI_WINDOW_ADDR(window,z_node)))native_runtime_free(WORD(GUI_WINDOW_ADDR(window,z_node)));
+    if(W(window)->visible_clip)native_runtime_free(W(window)->visible_clip);
+    if(W(window)->z_node)native_runtime_free(W(window)->z_node);
     if(W(window)->private_dc)native_gui_DeletePrivateDC((volatile native_gui_device_context *)W(window)->private_dc);
     native_runtime_free(window);
     return ~0u;
@@ -143,10 +125,10 @@ unsigned native_gui_DestroyControl(int handle)
     if(W(window)->private_dc)native_gui_DeletePrivateDC((volatile native_gui_device_context *)W(window)->private_dc);
     native_gui_ThrowAwayMessages(window);
     if(W(window)->exstyle&BBK_WS_EX_CTRLASMAINWIN){
-        native_gui_EmptyClipRgn((native_gui_clip_region *)WORD(GUI_WINDOW_ADDR(window,visible_clip)));
-        native_runtime_free(WORD(GUI_WINDOW_ADDR(window,visible_clip)));native_runtime_free(WORD(GUI_WINDOW_ADDR(window,z_node)));
+        native_gui_EmptyClipRgn((native_gui_clip_region *)W(window)->visible_clip);
+        native_runtime_free(W(window)->visible_clip);native_runtime_free(W(window)->z_node);
     }
-    native_gui_EmptyClipRgn((native_gui_clip_region *)(GUI_WINDOW_ADDR(window,invalid_region)));
+    native_gui_EmptyClipRgn((native_gui_clip_region *)(&W(window)->invalid));
     if(W(window)->caption)native_gui_caption_free(W(window)->caption);
     native_runtime_free(window);
     return 1;

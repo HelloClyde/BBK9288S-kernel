@@ -5,12 +5,12 @@
  * Preserve 0x1400..0x1584 for wake state, IRQ handlers and delay loops. */
 #include "native_iram_stages.h"
 #include "native_wake_reason.h"
-#include "native_power_registers.h"
+#include "native_key_scan_hw.h"
 #include "physical_read_cpu.h"
 #include "native_audio_control.h"
 
 #include "native_wake_vectors.h"
-#include "native_fs_nand_address.h"
+#include "native_fs_nand_transfer.h"
 
 #define SET physical_atomic_set
 #define CLR physical_atomic_clear
@@ -24,6 +24,24 @@ typedef struct wake_frame {
     unsigned char minute, hour;
     unsigned reason;
 } wake_frame;
+
+/* Only the P0.4 line is sampled here. Unlike the normal awake key
+ * scanner this code must not read K5D or invoke the external driver.
+ * Release polling uses a finite budget, independent of the debounce
+ * window. The delay argument is an iteration count, not milliseconds. */
+enum {
+    WAKE_KEY_IRQ_BIT = 2,
+    WAKE_RELEASE_BUDGET = 0x3000000u,
+    WAKE_KEY_DELAY = 10,
+    WAKE_KEY_SAMPLES = 201,
+    WAKE_KEY_MIN_LOW = 171
+};
+_Static_assert(WAKE_KEY_MIN_LOW > 0 && WAKE_KEY_MIN_LOW <= WAKE_KEY_SAMPLES,
+               "IRAM key threshold");
+INLINE unsigned wake_key_down(void)
+{
+    return !(C33_PORTS.pins[1] & BBK_SCAN_HOLD_LINE);
+}
 
 INLINE void setup_vectors(void)
 {
@@ -48,19 +66,19 @@ LOCAL void restart_peripherals(void);
 INLINE void sleep_once(void)
 {
     BBK_WAKE_CAUSE=BBK_WAKE_CLEAR;
-    CLR(C33_REG_ADDR(C33_INTERRUPT.enable[5]),1);
-    CLR(C33_REG_ADDR(C33_POWER_TIMER.period),0);
+    CLR(C33_REG_ADDR(C33_INTERRUPT.enable[5]),BBK_SCAN_IRQ_BIT);
+    CLR(C33_REG_ADDR(BBK_SCAN_TIMER.control),C33_T8_RUN_BIT);
     C33_TONE_GATE[1]=1;
     CLR(C33_REG_ADDR(C33_CLOCKS[13]),7);
     C33_CLOCKS[13]&=0x8f;
     SET(C33_REG_ADDR(C33_CLOCKS[13]),7);
-    C33_POWER_TIMER.mode=2;
+    BBK_SCAN_TIMER.reload=BBK_SLEEP_RELOAD;
     CLR(C33_REG_ADDR(C33_INTERRUPT.route[2]),3);
     CLOCK_KEY=0x96;
     C33_CLOCK_SLEEP=0;
-    SET(C33_REG_ADDR(C33_INTERRUPT.flags[5]),1);
-    SET(C33_REG_ADDR(C33_POWER_TIMER.period),1);
-    SET(C33_REG_ADDR(C33_POWER_TIMER.period),0);
+    SET(C33_REG_ADDR(C33_INTERRUPT.flags[5]),BBK_SCAN_IRQ_BIT);
+    SET(C33_REG_ADDR(BBK_SCAN_TIMER.control),C33_T8_PRESET_BIT);
+    SET(C33_REG_ADDR(BBK_SCAN_TIMER.control),C33_T8_RUN_BIT);
     BBK_DISPLAY_POWER[0]=0;
     __asm__ volatile("slp" ::: "cc","memory");
 }
@@ -125,12 +143,21 @@ INLINE void restart_clocks(void)
     }
 }
 
-#define PORT C33_REG_ADDR(C33_PORTS.pins[9])
+/* The wake reader and the normal NAND driver share the same 8-bit port.
+ * Keep the early read independent of external memory and its drivers. */
+#define WAKE_NAND_LINES FS_REG_ADDR(FS_NAND_PORT.lines)
+_Static_assert(WAKE_NAND_LINES==C33_REG_ADDR(C33_PORTS.pins[9]) &&
+               WAKE_NAND_LINES==0x402d9u && sizeof(FS_NAND_PORT.lines)==1,
+               "IRAM NAND port and R7");
 /* Read ten data sectors without their spare bytes. The ID byte selects
  * the address-cycle format, not the hardware model. No ECC, relocation
  * or file system access is performed by this early reader. The replacement
  * stage overlaps the entry at 0x1584 but never the running copy loop. */
 enum {
+    WAKE_NAND_READ_ID=0x90,
+    WAKE_NAND_ID_ADDRESS=0,
+    WAKE_NAND_ID_SPLIT=0xc0,
+    WAKE_NAND_CLEAR_CLE=0xffu ^ (1u << FS_NAND_COMMAND),
     WAKE_BOOT_FIRST_SECTOR=2,
     WAKE_BOOT_SECTORS=10,
     WAKE_BOOT_LIMIT=WAKE_BOOT_FIRST_SECTOR+WAKE_BOOT_SECTORS,
@@ -139,33 +166,48 @@ enum {
 };
 _Static_assert(WAKE_BOOT_END==0x1600 && WAKE_BOOT_LIMIT==12,
                "IRAM boot handoff R2 and R6");
-INLINE unsigned load_boot_stage(void)
+_Static_assert(FS_NAND_READY_MASK==0x40u && WAKE_NAND_CLEAR_CLE==0xefu,
+               "IRAM boot handoff R1 and small-page R3");
+/* Use the second ID byte, with the original single NOP after ALE. */
+INLINE unsigned wake_uses_large_pages(void)
 {
-    SET(PORT,4);
-    FS_NAND_IO=0x90;
-    CLR(PORT,4);
-    SET(PORT,5);
-    FS_NAND_IO=0;
-    CLR(PORT,5);
+    SET(WAKE_NAND_LINES,FS_NAND_COMMAND);
+    FS_NAND_IO=WAKE_NAND_READ_ID;
+    CLR(WAKE_NAND_LINES,FS_NAND_COMMAND);
+    SET(WAKE_NAND_LINES,FS_NAND_ADDRESS);
+    FS_NAND_IO=WAKE_NAND_ID_ADDRESS;
+    CLR(WAKE_NAND_LINES,FS_NAND_ADDRESS);
     __asm__ volatile("nop" ::: "memory");
     (void)FS_NAND_IO;
-    unsigned large=FS_NAND_IO>0xc0;
+    return FS_NAND_IO>WAKE_NAND_ID_SPLIT;
+}
+
+INLINE void wake_select_sector(unsigned sector,unsigned large)
+{
+    SET(WAKE_NAND_LINES,FS_NAND_COMMAND);
+    FS_NAND_IO=FS_NAND_CMD_READ;
+    /* The small-page path uses a byte read/modify/write here. Only the
+     * large-page path uses an atomic bit clear and a read confirm. */
+    if(large) CLR(WAKE_NAND_LINES,FS_NAND_COMMAND);
+    else FS_NAND_PORT.lines&=WAKE_NAND_CLEAR_CLE;
+    SET(WAKE_NAND_LINES,FS_NAND_ADDRESS);
+    if(large) fs_nand1_data(sector);
+    else fs_nand0_sector(sector);
+    CLR(WAKE_NAND_LINES,FS_NAND_ADDRESS);
+    if(large) {
+        SET(WAKE_NAND_LINES,FS_NAND_COMMAND);
+        FS_NAND_IO=FS_NAND_CMD_READ_CONFIRM;
+        CLR(WAKE_NAND_LINES,FS_NAND_COMMAND);
+    }
+    while(!(FS_NAND_PORT.lines&FS_NAND_READY_MASK)) {}
+}
+
+INLINE unsigned load_boot_stage(void)
+{
+    unsigned large=wake_uses_large_pages();
     volatile unsigned char *dst=(volatile unsigned char *)WAKE_BOOT_DEST;
     for(unsigned sector=WAKE_BOOT_FIRST_SECTOR;sector<WAKE_BOOT_LIMIT;sector++) {
-        SET(PORT,4);
-        FS_NAND_IO=0;
-        if(large) CLR(PORT,4);
-        else C33_PORTS.pins[9]&=0xef;
-        SET(PORT,5);
-        if(large) fs_nand1_data(sector);
-        else fs_nand0_sector(sector);
-        CLR(PORT,5);
-        if(large) {
-            SET(PORT,4);
-            FS_NAND_IO=0x30;
-            CLR(PORT,4);
-        }
-        while(!(C33_PORTS.pins[9]&64)) {}
+        wake_select_sector(sector,large);
         for(unsigned n=0;n<FS_NAND_SECTOR_BYTES;n++) *dst++=FS_NAND_IO;
     }
     return large;
@@ -177,13 +219,13 @@ INLINE unsigned load_boot_stage(void)
 INLINE void transfer_boot_stage(unsigned large)
 {
     register unsigned r0 __asm__("r0")=0;
-    register unsigned r1 __asm__("r1")=0x40;
+    register unsigned r1 __asm__("r1")=FS_NAND_READY_MASK;
     register unsigned r2 __asm__("r2")=WAKE_BOOT_END;
-    register unsigned r3 __asm__("r3")=large ? C33_REG_ADDR(C33_POWER_TIMER.period) : 0xef;
+    register unsigned r3 __asm__("r3")=large ? C33_REG_ADDR(BBK_SCAN_TIMER.control) : WAKE_NAND_CLEAR_CLE;
     register unsigned r4 __asm__("r4")=WAKE_BOOT_DEST;
     register unsigned r5 __asm__("r5")=C33_REG_ADDR(C33_INTERRUPT.flags[7]);
     register unsigned r6 __asm__("r6")=WAKE_BOOT_LIMIT;
-    register unsigned r7 __asm__("r7")=PORT;
+    register unsigned r7 __asm__("r7")=WAKE_NAND_LINES;
     register unsigned r8 __asm__("r8")=C33_REG_ADDR(FS_NAND_IO);
     register unsigned r9 __asm__("r9")=C33_REG_ADDR(FS_NAND_IO);
     register unsigned r10 __asm__("r10")=C33_REG_ADDR(BBK_RAIL_LEVELS[0]);
@@ -208,13 +250,13 @@ void native_launcher_iram_EnterPower(unsigned reason)
     await_wake(&frame);
     restart_clocks();
     restart_peripherals();
-    physical_restore_psr(0);
+    physical_restore_psr(C33_PSR_CLEARED);
     /* This overwrites 0x0200..0x15ff, including the first bytes of
      * this very function. The remaining code must execute above it. */
     unsigned large=load_boot_stage();
     BBK_RETAINED.boot_marker=BBK_RETAINED.restart_flag==0x55 ? 0x55 : 0xaa;
     C33_INTERRUPT.enable[7]&=0xc3;
-    SET(C33_REG_ADDR(C33_INTERRUPT.flags[7]),2);
+    SET(C33_REG_ADDR(C33_INTERRUPT.flags[7]),WAKE_KEY_IRQ_BIT);
     transfer_boot_stage(large);
 }
 
@@ -283,7 +325,7 @@ LOCAL void shutdown_peripherals(void)
     C33_PORTS.pins[9]&=0xcf;
     C33_PORTS.pins[8]&=0x3f;
     SET(C33_REG_ADDR(C33_PORTS.pins[10]),7);
-    CLR(C33_REG_ADDR(C33_PORTS.pins[9]),7);
+    CLR(WAKE_NAND_LINES,FS_NAND_WRITE);
     CLR(C33_REG_ADDR(C33_PORTS.pins[10]),6);
     BBK_IO_SELECTORS[7]&=0xf0;
     C33_PORTS.pins[12]&=0xcf;
@@ -350,11 +392,11 @@ LOCAL void shutdown_peripherals(void)
     for(unsigned p=C33_REG_ADDR(C33_CLOCKS[7]);p<=C33_REG_ADDR(C33_CLOCKS[12]);p++) CLR(p,3);
     for(unsigned p=C33_REG_ADDR(C33_TIMERS[0].control);p<=C33_REG_ADDR(C33_TIMERS[5].control);p+=8) CLR(p,0);
     CLR(C33_REG_ADDR(C33_CLOCKS[13]),3);
-    CLR(C33_REG_ADDR(C33_POWER_TIMER.control),0);
+    CLR(C33_REG_ADDR(C33_TIMERS8[0].control),C33_T8_RUN_BIT);
     CLR(C33_REG_ADDR(C33_CLOCKS[14]),3);
-    CLR(C33_REG_ADDR(C33_UART_BAUD[0]),0);
+    CLR(C33_REG_ADDR(C33_TIMERS8[2].control),C33_T8_RUN_BIT);
     CLR(C33_REG_ADDR(C33_CLOCKS[14]),7);
-    CLR(C33_REG_ADDR(C33_CLOCK_CHANNELS[12]),0);
+    CLR(C33_REG_ADDR(C33_TIMERS8[3].control),C33_T8_RUN_BIT);
     CLR(C33_REG_ADDR(C33_CLOCKS[5]),3);
     CLR(C33_REG_ADDR(C33_CLOCK_CHANNELS[20]),0);
     CLR(C33_REG_ADDR(C33_CLOCKS[5]),7);
@@ -435,10 +477,10 @@ LOCAL void shutdown_peripherals(void)
     BBK_BOARD_POWER[1]|=0x1b;
     CLR(C33_REG_ADDR(BBK_IO_LATCHES[2]),3);
     CLR(C33_REG_ADDR(BBK_IO_LATCHES[2]),1);
-    CLR(C33_REG_ADDR(C33_INTERRUPT.enable[0]),4);
-    C33_INTERRUPT.enable[7]&=0xf3;
-    C33_INTERRUPT.flags[7]|=0xc;
-    SET(C33_REG_ADDR(C33_INTERRUPT.flags[0]),4);
+    CLR(C33_REG_ADDR(C33_INTERRUPT.enable[0]),BBK_WAKE_BANK0_BIT);
+    C33_INTERRUPT.enable[7]&=~BBK_WAKE_BANK7;
+    C33_INTERRUPT.flags[7]|=BBK_WAKE_BANK7;
+    SET(C33_REG_ADDR(C33_INTERRUPT.flags[0]),BBK_WAKE_BANK0_BIT);
     C33_INTERRUPT.priority[12]=0x66;
     C33_INTERRUPT.priority[2]&=0xf8;
     C33_INTERRUPT.priority[2]|=0x6;
@@ -447,8 +489,8 @@ LOCAL void shutdown_peripherals(void)
     C33_PORTS.select[8]&=0xcf;
     C33_PORTS.select[9]|=0x30;
     C33_INTERRUPT.enable[7]&=0xc3;
-    SET(C33_REG_ADDR(C33_INTERRUPT.enable[7]),2);
-    BBK_WAKE_STATE.key_wait_counter=0x3000000;
+    SET(C33_REG_ADDR(C33_INTERRUPT.enable[7]),WAKE_KEY_IRQ_BIT);
+    BBK_WAKE_STATE.key_wait_counter=WAKE_RELEASE_BUDGET;
 }
 
 LOCAL void await_wake(volatile wake_frame *frame)
@@ -457,11 +499,13 @@ LOCAL void await_wake(volatile wake_frame *frame)
      * underflows to UINT_MAX on timeout, as on the factory board. */
     if(frame->reason) {
         unsigned count=BBK_WAKE_STATE.key_wait_counter;
-        while(count-- && !(C33_PORTS.pins[1]&16)) {}
+        while(count-- && wake_key_down()) {}
         BBK_WAKE_STATE.key_wait_counter=count;
     }
-    __asm__ volatile("pushn %%r0\nld.w %%r0, %%psr\nor %%r0, 16\nld.w %%psr, %%r0\npopn %%r0"
-                     :::"cc","memory");
+    /* Only enable IRQs after the key wait. Keep the PSR snapshot, IE
+     * update and restoration of the interrupted R0 consecutive. */
+    __asm__ volatile("pushn %%r0\nld.w %%r0, %%psr\nor %%r0, %0\nld.w %%psr, %%r0\npopn %%r0"
+                     :: "i"(C33_PSR_IE) : "cc","memory");
     CLOCK_KEY=0x96;
     C33_TONE_GATE[0]=3;
     CLOCK_KEY=0x96;
@@ -477,12 +521,14 @@ LOCAL void await_wake(volatile wake_frame *frame)
             BBK_WAKE_CAUSE=BBK_WAKE_FALLBACK;
         }
         if(BBK_WAKE_CAUSE!=BBK_WAKE_KEY_EDGE) continue;
-        unsigned pressed=0;
-        for(unsigned n=0;n<201;n++) {
-            bbk_wake_delay4(10);
-            if(!(C33_PORTS.pins[1]&16)) ++pressed;
+        /* Count all low samples, not a consecutive run. Complete the
+         * entire window even when the result is already known. */
+        unsigned low_samples=0;
+        for(unsigned n=0;n<WAKE_KEY_SAMPLES;n++) {
+            bbk_wake_delay4(WAKE_KEY_DELAY);
+            if(wake_key_down()) ++low_samples;
         }
-        if(pressed>170) return;
+        if(low_samples>=WAKE_KEY_MIN_LOW) return;
     }
 }
 
@@ -506,15 +552,15 @@ LOCAL void restart_peripherals(void)
     SET(C33_REG_ADDR(BBK_BOARD_POWER[4]),2);
     CLR(C33_REG_ADDR(C33_PORTS.pins[11]),3);
     CLR(C33_REG_ADDR(C33_PORTS.pins[8]),4);
-    CLR(C33_REG_ADDR(C33_PORTS.pins[9]),4);
+    CLR(WAKE_NAND_LINES,FS_NAND_COMMAND);
     SET(C33_REG_ADDR(C33_PORTS.pins[10]),4);
     CLR(C33_REG_ADDR(C33_PORTS.pins[11]),2);
     CLR(C33_REG_ADDR(C33_PORTS.pins[8]),5);
-    CLR(C33_REG_ADDR(C33_PORTS.pins[9]),5);
+    CLR(WAKE_NAND_LINES,FS_NAND_ADDRESS);
     SET(C33_REG_ADDR(C33_PORTS.pins[10]),5);
     CLR(C33_REG_ADDR(C33_PORTS.pins[11]),1);
     CLR(C33_REG_ADDR(C33_PORTS.pins[8]),6);
-    SET(C33_REG_ADDR(C33_PORTS.pins[9]),6);
+    SET(WAKE_NAND_LINES,FS_NAND_READY);
     CLR(C33_REG_ADDR(C33_PORTS.pins[10]),6);
     BBK_IO_SELECTORS[7]&=0xfc;
     SET(C33_REG_ADDR(BBK_IO_SELECTORS[7]),0);
@@ -528,7 +574,7 @@ LOCAL void restart_peripherals(void)
     SET(C33_REG_ADDR(BBK_IO_LATCHES[3]),1);
     CLR(C33_REG_ADDR(C33_PORTS.pins[11]),0);
     CLR(C33_REG_ADDR(C33_PORTS.pins[8]),7);
-    CLR(C33_REG_ADDR(C33_PORTS.pins[9]),7);
+    CLR(WAKE_NAND_LINES,FS_NAND_WRITE);
     SET(C33_REG_ADDR(C33_PORTS.pins[10]),7);
     BBK_IO_AUXILIARY[0]&=0xfc;
     C33_PORTS.pins[5]=0x3f;

@@ -256,4 +256,18 @@ int native_gui_multiedit_Proc(int window,int message,unsigned wp,unsigned lp)
 
 #include "multiedit_character_impl.h"
 #include "multiedit_scroll_messages_impl.h"
+
+/* Temporary state retained by MultiEdit across measurement and reflow.
+ * Only wrapped text changes line_rows. Both erase keys also write
+ * total_rows in plain and wrapped modes, even without a later read. */
+struct NativeMultiEditErase {
+    int line_rows;
+    int total_rows;
+};
+_Static_assert(offsetof(struct NativeMultiEditErase,line_rows)==0 &&
+               offsetof(struct NativeMultiEditErase,total_rows)==4 &&
+               sizeof(struct NativeMultiEditErase)==8,"MultiEdit erase state ABI");
+__attribute__((used,aligned(4),section(".bss.native_gui_multiedit_erase")))
+volatile struct NativeMultiEditErase native_gui_multiedit_erase;
+
 #include "multiedit_keyboard_impl.h"

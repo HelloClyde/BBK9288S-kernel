@@ -15,7 +15,7 @@ int native_ros_vcre_tsk(int id,native_addr32 entry_pc,int priority,unsigned stac
 {
     if(id<=0)return ROS_E_ID;
     if(id>ROS_TASK_LIMIT)return ROS_E_NOEXS;
-    unsigned index=(unsigned)priority-1;
+    unsigned index=(unsigned)priority-ROS_FIRST_PRIORITY;
     if(index>=ROS_PRIORITY_COUNT)return ROS_E_PAR;
     volatile native_ros_sync_task *task=native_ros_create_task_root+id;
     /* A null entry is accepted here. sta_tsk rejects it on start. */

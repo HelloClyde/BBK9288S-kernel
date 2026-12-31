@@ -179,6 +179,10 @@ def build(cli):
     need(not set(ordinary).intersection(applications.registry(spec)), 'use --builtin for an AppEntry')
     sources={r['name']:r['source'] for r in spec['functions'] if 'cpu_boundary' not in r}
     need(names and all(k in sources for k in names),'unknown function or CPU boundary')
+    # A variant relocates ordinary main-image functions. A boot-copy
+    # leaf must stay in IRAM and be requalified with the complete image.
+    fixed={r['name'] for r in spec['functions'] if 'fixed_iram_entry' in r}
+    need(not fixed.intersection(names),'cannot relocate the fixed IRAM leaf')
     units={Path(sources[k]).stem for k in names}
     src=FW/'src'
     need(len(names)==len(ordinary)+len(builtins),'repeated function')
@@ -238,6 +242,8 @@ def build(cli):
         run_linker(tc/'ld.lld.exe',['--emit-relocs','-T',ld,'-Map='+str(folder/'variant.map'),
                   *objects,assets/'external.o','-o',target],folder/'link.rsp')
         fixes=repair(target)
+        from iram_idle import check_counter
+        check_counter(target)
         raw=folder/'body.raw'
         subprocess.run([tc/'llvm-objcopy.exe','-O','binary',target,raw],check=True)
         body=raw.read_bytes()

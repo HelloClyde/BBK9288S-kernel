@@ -6,6 +6,7 @@
 #include "native_audio_registers.h"
 #include "native_audio_levels.h"
 #include "native_boot_io.h"
+#include "native_audio_lyric_records.h"
 #include "native_audio_ring.h"
 #include "native_audio_worker_io.h"
 #define AUDIO_FN(n) __attribute__((used,noinline,section(".c_" #n)))
@@ -15,10 +16,6 @@
 #define BYTE(a) (*(volatile unsigned char *)(a))
 #define SET(a,n) (BYTE(a)|=(unsigned char)(1u<<(n)))
 #define CLEAR(a,n) (BYTE(a)&=(unsigned char)~(1u<<(n)))
-#define HEAD WORD(NATIVE_AUDIO_RAM_REGISTERS_HEAD)
-#define TAIL WORD(NATIVE_AUDIO_RAM_REGISTERS_TAIL)
-#define QUEUE NATIVE_AUDIO_RAM_REGISTERS_SLOTS
-#define INDEX WORD(NATIVE_AUDIO_RAM_LYRIC_CURRENT)
 #include "native_runtime_bytes.h"
 
 AUDIO_FN(native_audio_SecondaryVolume)
@@ -36,12 +33,12 @@ AUDIO_FN(native_audio_NextLyric)
 const native_audio_lyric_tag *native_audio_NextLyric(void)
 {
     if (!WORD(BBK_IO_STORAGE_LYRIC_LOADED)) return 0;
-    unsigned last=WORD(NATIVE_AUDIO_RAM_LYRIC_COUNT)-1;
-    unsigned current=INDEX;
+    unsigned last=AUDIO_LRC.count-1;
+    unsigned current=AUDIO_LRC.current;
     if ((int)current>=(int)last) return 0;
     current++;
-    INDEX=current;
-    return (const native_audio_lyric_tag *)(WORD(NATIVE_AUDIO_RAM_LYRIC_TAGS)+sizeof(native_audio_lyric_tag)*current);
+    AUDIO_LRC.current=current;
+    return (const native_audio_lyric_tag *)native_lyric_record_address(AUDIO_LRC.tags,current);
 }
 
 AUDIO_FN(native_audio_InitPins)
@@ -92,22 +89,22 @@ void native_audio_InitPins(void)
 AUDIO_FN(native_audio_ClearRegisterQueue)
 void native_audio_ClearRegisterQueue(void)
 {
-    HEAD=0;
-    TAIL=0;
-    (void)native_runtime_memset(QUEUE,0,AUDIO_QUEUE_BYTES);
+    AUDIO_REGISTER_FIFO.head=0;
+    AUDIO_REGISTER_FIFO.tail=0;
+    (void)native_runtime_memset((unsigned)AUDIO_REGISTER_FIFO.slots,0,AUDIO_QUEUE_BYTES);
 }
 
 AUDIO_FN(native_audio_InitDriver)
 int native_audio_InitDriver(void)
 {
     native_audio_InitPins();
-    WORD(NATIVE_AUDIO_RAM_DRIVER_VOLUME)=50;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_EQ)=0;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_CHANNEL)=0;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_ENABLED)=0;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_RATE)=8000;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTDOWN_COUNT)=0;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTTING_DOWN)=0;
+    AUDIO_DRIVER_STATE.volume=50;
+    AUDIO_DRIVER_STATE.eq=0;
+    AUDIO_DRIVER_STATE.channel=0;
+    AUDIO_DRIVER_STATE.enabled=0;
+    AUDIO_DRIVER_STATE.rate=8000;
+    AUDIO_DRIVER_STATE.shutdown_count=0;
+    AUDIO_DRIVER_STATE.shutting_down=0;
     native_audio_ClearRegisterQueue();
     return 1;
 }
@@ -133,7 +130,7 @@ int native_audio_EnableStream(void)
     } else {
         (void)native_audio_SendRegister(3,0x83e8);
         if (!ready()) return -1;
-        unsigned index=native_runtime_signed_divide(WORD(NATIVE_AUDIO_RAM_DRIVER_VOLUME)*AUDIO_LEVEL_STEPS,AUDIO_LEVEL_RESTORE_DIVISOR);
+        unsigned index=native_runtime_signed_divide(AUDIO_DRIVER_STATE.volume*AUDIO_LEVEL_STEPS,AUDIO_LEVEL_RESTORE_DIVISOR);
         (void)native_audio_SendRegister(AUDIO_LEVEL_REGISTER,native_audio_level_word(BBK_ROM_AUDIO_MIXER_VOLUME,index));
         CLEAR(C33_REG_ADDR(BBK_IO_LATCHES[0]),0);
         for (unsigned n=0;n<4;n++) {
@@ -161,12 +158,12 @@ void native_audio_DisableStream(void)
 AUDIO_FN(native_audio_SetInputRate)
 void native_audio_SetInputRate(unsigned rate)
 {
-    if (rate-1000u<=47000u) WORD(NATIVE_AUDIO_RAM_DRIVER_RATE)=rate;
+    if (rate-1000u<=47000u) AUDIO_DRIVER_STATE.rate=rate;
 }
 
 INLINE unsigned read_register(unsigned reg,unsigned little_endian)
 {
-    if (!WORD(NATIVE_AUDIO_RAM_DRIVER_ENABLED)) return 0;
+    if (!AUDIO_DRIVER_STATE.enabled) return 0;
     CLEAR(C33_REG_ADDR(BBK_IO_LATCHES[0]),1);
     wait_tx();
     BBK_AUDIO_LINK.transmit=3;
@@ -201,14 +198,13 @@ unsigned native_audio_ReadSample(unsigned reg)
 AUDIO_FN(native_audio_DequeueRegister)
 int native_audio_DequeueRegister(unsigned *reg,unsigned *value)
 {
-    unsigned cursor=HEAD;
-    if (cursor==TAIL) return 0;
-    *reg=WORD(AUDIO_QUEUE_FIELD(HEAD,reg));
-    *value=WORD(AUDIO_QUEUE_FIELD(HEAD,value));
-    cursor=HEAD;
-    unsigned next=cursor+1;
-    unsigned rounded=(int)next<0 ? cursor+AUDIO_QUEUE_COUNT : next;
-    HEAD=next-(rounded&~(AUDIO_QUEUE_COUNT-1u));
+    unsigned cursor=AUDIO_REGISTER_FIFO.head;
+    if (cursor==AUDIO_REGISTER_FIFO.tail) return 0;
+    /* Deliberately reload head separately for each volatile read. */
+    *reg=AUDIO_QUEUE_READ(AUDIO_REGISTER_FIFO.head,reg);
+    *value=AUDIO_QUEUE_READ(AUDIO_REGISTER_FIFO.head,value);
+    cursor=AUDIO_REGISTER_FIFO.head;
+    AUDIO_REGISTER_FIFO.head=native_audio_queue_next(cursor);
     return 1;
 }
 AUDIO_FN(native_audio_DrainRegisterQueue)

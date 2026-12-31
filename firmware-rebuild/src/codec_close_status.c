@@ -7,7 +7,9 @@
 #include "native_audio_ram.h"
 #include "native_audio_mp3_context.h"
 #include "native_audio_file_context.h"
+#include "native_audio_asf_context.h"
 #include "native_audio_adp_context.h"
+#include "fs_first_abi.h"
 #include "native_codec_close_status.h"
 #include "native_fs_dma_copy.h"
 #define CODEC_FN(n) __attribute__((used,noinline,section(".c_" #n)))
@@ -54,7 +56,7 @@ CODEC_FN(native_codec_CloseASF) int native_codec_CloseASF(int handle)
     if(handle>9)return codec_invalid();
     slot=codec_slot(((int)NATIVE_AUDIO_RAM_ASF_CONTEXTS_BASE),handle);
     if(!*slot)return codec_invalid();
-    buffer=codec_word(*slot,0x4c);
+    buffer=codec_word(*slot,ASF_OFFSET(index_offsets));
     if(buffer)native_runtime_free(buffer);
     codec_close_file(*slot);
     native_runtime_free(*slot);
@@ -124,24 +126,18 @@ CODEC_FN(native_codec_CloseADP) int native_codec_CloseADP(int handle)
     if(count)native_fs_fwrite((void *)ADP_CONTEXT(context)->payload,1,count,
                             ADP_CONTEXT(context)->file);
     file=(unsigned)ADP_CONTEXT(*slot)->file;
-    ADP_FILE_FIELD(file,length)=ADP_FILE_FIELD(file,cursor);
+    FS_FILE_LANE(file,record.file_size)=FS_FILE_LANE(file,position_bits);
     end=(unsigned)native_fs_ftell(ADP_CONTEXT(*slot)->file);
     data_bytes=end-sizeof(header);
     native_fs_fseek(ADP_CONTEXT(*slot)->file,0,0);
     native_runtime_memset((unsigned)&header,0,sizeof(header));
-    header.bytes[0]='R';header.bytes[1]='I';header.bytes[2]='F';header.bytes[3]='F';
-    header.bytes[8]='W';header.bytes[9]='A';header.bytes[10]='V';header.bytes[11]='E';
-    header.bytes[12]='f';header.bytes[13]='m';header.bytes[14]='t';header.bytes[15]=' ';
-    header.bytes[16]=20;header.bytes[20]=17;header.bytes[22]=1;header.bytes[33]=1;
-    header.bytes[34]=4;header.bytes[36]=2;header.bytes[38]=249;header.bytes[39]=1;
-    header.bytes[40]='f';header.bytes[41]='a';header.bytes[42]='c';header.bytes[43]='t';
-    header.bytes[44]=4;header.bytes[52]='d';header.bytes[53]='a';header.bytes[54]='t';header.bytes[55]='a';
+    native_adp_header_tags(&header.fields,ADP_COMPLETE);
     header.fields.riff_bytes=end-8u;
     header.fields.sample_rate=ADP_CONTEXT(*slot)->sample_rate;
-    header.fields.average_bytes=4055;
-    rounded=(int)data_bytes>=0?data_bytes:end+195u;
+    header.fields.average_bytes=ADP_AVERAGE_BYTES;
+    rounded=(int)data_bytes>=0?data_bytes:end+(ADP_BLOCK_BYTES-1u-sizeof(header));
     blocks=(unsigned)((int)rounded>>8);
-    header.fields.sample_count=((blocks<<6)-blocks)*8u+blocks;
+    header.fields.sample_count=blocks*ADP_SAMPLES_PER_BLOCK;
     header.fields.data_bytes=data_bytes;
     native_fs_fwrite(&header,1,sizeof(header),ADP_CONTEXT(*slot)->file);
     codec_close_file(*slot);
@@ -195,7 +191,7 @@ static __attribute__((always_inline)) inline int codec_status(int handle,void *o
 CODEC_FN(native_codec_StatusMP3) int native_codec_StatusMP3(int h,void *out) /* 0208c7f0..0208c828 */
 { return codec_status(h,out,((int)NATIVE_AUDIO_RAM_MP3_CONTEXTS_BASE),4,0); }
 CODEC_FN(native_codec_StatusASF) int native_codec_StatusASF(int h,void *out) /* 0208d5de..0208d616 */
-{ return codec_status(h,out,((int)NATIVE_AUDIO_RAM_ASF_CONTEXTS_BASE),4,0); }
+{ return codec_status(h,out,((int)NATIVE_AUDIO_RAM_ASF_CONTEXTS_BASE),ASF_OFFSET(info),0); }
 CODEC_FN(native_codec_StatusMID) int native_codec_StatusMID(int h,void *out) /* 0208e450..0208e488 */
 { return codec_status(h,out,((int)NATIVE_AUDIO_RAM_MID_CONTEXTS_BASE),4,0); }
 CODEC_FN(native_codec_StatusWAV) int native_codec_StatusWAV(int h,void *out) /* 0208ed68..0208eda0 */

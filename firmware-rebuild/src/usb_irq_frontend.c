@@ -5,6 +5,7 @@
 #include "native_interrupt_entry.h"
 #include "native_usb_dma_registers.h"
 #include "usb_task_abi.h"
+#include "physical_read_cpu.h"
 /* Explicit zero definitions keep the BSS declarations in a stable order.
  * These are NOLOAD objects. They contribute no initializer bytes to the
  * image. Only startup and task code establish live values. */
@@ -61,55 +62,78 @@ restore_tail:
     __asm__ volatile("popn %%r1\nld.w %%ahr, %%r1\nld.w %%alr, %%r0\npopn %%r15\nreti" ::: "memory");
     __builtin_unreachable();
 }
+enum {
+    USB_TIMER_IRQ_BIT = 1,
+    USB_DEVICE_MASK_ONCE_BIT = 6
+};
+_Static_assert((1u << USB_DEVICE_MASK_ONCE_BIT) == USB_IRQ_DEVICE_MASK_ONCE,
+               "device IRQ single-shot mask");
+
 FN(native_usb_tick_irq_body) __attribute__((noinline)) void native_usb_tick_irq_body(void)
-{USB_DEVICE.ticks=USB_DEVICE.ticks+1;C33_INTERRUPT.flags[5]|=2;}
+{
+    USB_DEVICE.ticks = (u8)(USB_DEVICE.ticks + 1u);
+    physical_atomic_set(C33_REG_ADDR(C33_INTERRUPT.flags[5]), USB_TIMER_IRQ_BIT);
+}
+
 FN(native_usb_collect_irq) __attribute__((noinline)) void native_usb_collect_irq(void)
 {
-    /* Preserve the factory order. Device and EP0 accumulate first,
-     * whereas endpoint, transfer and bus are acknowledged first. */
-    native_usb_irq_sample_bytes.summary = USB_IO(irq.summary);
-    USB_DEVICE.irq.summary |= native_usb_irq_sample_bytes.summary;
-    if (native_usb_irq_sample_bytes.summary & USB_IRQ_DEVICE) {
-        native_usb_irq_sample_bytes.device = USB_IO(irq.device);
-        if (native_usb_irq_sample_bytes.device & USB_IRQ_DEVICE_MASK_ONCE)
-            USB_IO(mask.device) &= USB_CLEAR_BITS8(USB_IRQ_DEVICE_MASK_ONCE);
-        USB_DEVICE.irq.device |= native_usb_irq_sample_bytes.device;
-        USB_IO(irq.device) = native_usb_irq_sample_bytes.device;
+    /* Keep the port sample in a local until the point where the stock
+     * handler explicitly samples the latch again. A device or EP0 event
+     * accumulates before ACK. All other groups ACK before accumulation. */
+    const u8 summary = USB_IO(irq.summary);
+    native_usb_irq_sample_bytes.summary = summary;
+    USB_DEVICE.irq.summary |= summary;
+    if (summary & USB_IRQ_DEVICE) {
+        const u8 device = USB_IO(irq.device);
+        native_usb_irq_sample_bytes.device = device;
+        if (device & USB_IRQ_DEVICE_MASK_ONCE)
+            physical_atomic_clear(C33_REG_ADDR(USB_IO(mask.device)), USB_DEVICE_MASK_ONCE_BIT);
+        const u8 pending = USB_DEVICE.irq.device;
+        const u8 acknowledged = native_usb_irq_sample_bytes.device;
+        USB_DEVICE.irq.device = pending | acknowledged;
+        USB_IO(irq.device) = acknowledged;
     }
     if (native_usb_irq_sample_bytes.summary & USB_IRQ_ENDPOINT) {
-        native_usb_irq_sample_bytes.endpoint = USB_IO(irq.endpoint);
-        USB_IO(irq.endpoint) = native_usb_irq_sample_bytes.endpoint;
-        USB_DEVICE.irq.endpoint |= native_usb_irq_sample_bytes.endpoint;
-        if (native_usb_irq_sample_bytes.endpoint & USB_IRQ_BULK_IN) {
-            native_usb_irq_sample_bytes.data_in = USB_IO(irq.data[0]);
-            USB_IO(irq.data[0]) = native_usb_irq_sample_bytes.data_in;
-            USB_DEVICE.irq.data_in |= native_usb_irq_sample_bytes.data_in;
+        const u8 endpoint = USB_IO(irq.endpoint);
+        native_usb_irq_sample_bytes.endpoint = endpoint;
+        USB_IO(irq.endpoint) = endpoint;
+        USB_DEVICE.irq.endpoint |= endpoint;
+        if (endpoint & USB_IRQ_BULK_IN) {
+            const u8 in = USB_IO(irq.data[0]);
+            native_usb_irq_sample_bytes.data_in = in;
+            USB_IO(irq.data[0]) = in;
+            USB_DEVICE.irq.data_in |= in;
         }
         if (native_usb_irq_sample_bytes.endpoint & USB_IRQ_BULK_OUT) {
-            native_usb_irq_sample_bytes.data_out = USB_IO(irq.data[1]);
-            USB_IO(irq.data[1]) = native_usb_irq_sample_bytes.data_out;
-            USB_DEVICE.irq.data_out |= native_usb_irq_sample_bytes.data_out;
+            const u8 out = USB_IO(irq.data[1]);
+            native_usb_irq_sample_bytes.data_out = out;
+            USB_IO(irq.data[1]) = out;
+            USB_DEVICE.irq.data_out |= out;
         }
         if (native_usb_irq_sample_bytes.endpoint & USB_IRQ_INTERRUPT_IN) {
-            native_usb_irq_sample_bytes.interrupt_in = USB_IO(irq.data[2]);
-            USB_IO(irq.data[2]) = native_usb_irq_sample_bytes.interrupt_in;
-            USB_DEVICE.irq.interrupt_in |= native_usb_irq_sample_bytes.interrupt_in;
+            const u8 interrupt_in = USB_IO(irq.data[2]);
+            native_usb_irq_sample_bytes.interrupt_in = interrupt_in;
+            USB_IO(irq.data[2]) = interrupt_in;
+            USB_DEVICE.irq.interrupt_in |= interrupt_in;
         }
     }
     if (native_usb_irq_sample_bytes.summary & USB_IRQ_TRANSFER) {
-        native_usb_irq_sample_bytes.transfer = USB_IO(irq.transfer);
-        USB_IO(irq.transfer) = native_usb_irq_sample_bytes.transfer;
-        USB_DEVICE.irq.transfer |= native_usb_irq_sample_bytes.transfer;
+        const u8 transfer = USB_IO(irq.transfer);
+        native_usb_irq_sample_bytes.transfer = transfer;
+        USB_IO(irq.transfer) = transfer;
+        USB_DEVICE.irq.transfer |= transfer;
     }
     if (native_usb_irq_sample_bytes.summary & USB_IRQ_BUS) {
-        native_usb_irq_sample_bytes.bus = USB_IO(irq.bus);
-        USB_IO(irq.bus) = native_usb_irq_sample_bytes.bus;
-        USB_DEVICE.irq.bus |= native_usb_irq_sample_bytes.bus;
+        const u8 bus = USB_IO(irq.bus);
+        native_usb_irq_sample_bytes.bus = bus;
+        USB_IO(irq.bus) = bus;
+        USB_DEVICE.irq.bus |= bus;
     }
     if (native_usb_irq_sample_bytes.summary & USB_IRQ_EP0) {
-        native_usb_irq_sample_bytes.ep0 = USB_IO(irq.ep0);
-        USB_DEVICE.irq.ep0 |= native_usb_irq_sample_bytes.ep0;
-        USB_IO(irq.ep0) = native_usb_irq_sample_bytes.ep0;
+        const u8 ep0 = USB_IO(irq.ep0);
+        native_usb_irq_sample_bytes.ep0 = ep0;
+        USB_DEVICE.irq.ep0 |= ep0;
+        USB_IO(irq.ep0) = ep0;
     }
     USB_IO(irq.summary) = native_usb_irq_sample_bytes.summary & USB_CLEAR_BITS8(USB_IRQ_SETUP_PENDING);
     C33_IRQ_AUXILIARY[9] = 64;

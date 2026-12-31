@@ -3,6 +3,7 @@
  * Each non-default window procedure is a typed provider. The search and
  * result families use different message areas and different cleanup rules.
  */
+#include "native_dictionary_view_messages.h"
 #include "native_gui_window_calls.h"
 #include "native_dictionary_labels_rom.h"
 #include "native_dictionary_event_ram.h"
@@ -32,13 +33,22 @@ int native_dictionary_CollectionMenuProc(int,int,unsigned,unsigned);
 enum { RESULT_MSG=BBK_DICT_MODAL(message), SEARCH_MSG=BBK_DICT_SESSION(message), SNAPSHOT=BBK_DICT_TEXT_RAM(snapshot),
        TEXT_VIEW=BBK_DICT_TEXT_RAM(view), TEXT_WIN=BBK_DICT_HANDLES(text_window), RESULT_VIEW=BBK_DICT_LIST(result_view) };
 
+/* The search session embeds the same three words at a different address.
+ * Derive the byte offsets from the record and keep volatile read order.
+ * They remain two distinct owners, so there is no struct-pointer alias. */
+#define SAVED_OFFSET(m) __builtin_offsetof(struct NativeDictionaryModalResult,m)
+_Static_assert(SAVED_OFFSET(message)==0 &&
+               BBK_DICT_SESSION(message)+SAVED_OFFSET(wp)==BBK_DICT_SESSION(wp) &&
+               BBK_DICT_SESSION(message)+SAVED_OFFSET(lp)==BBK_DICT_SESSION(lp),
+               "search and result event fields");
 static inline void post_saved(int parent,unsigned at)
 {
-    int message=(int)W(at);
-    unsigned wp=W(at+4);
-    unsigned lp=W(at+8);
+    int message=(int)W(at+SAVED_OFFSET(message));
+    unsigned wp=W(at+SAVED_OFFSET(wp));
+    unsigned lp=W(at+SAVED_OFFSET(lp));
     native_gui_PostMessage(parent,message,wp,lp);
 }
+#undef SAVED_OFFSET
 
 static void run_window(native_gui_main_create *create)
 {
@@ -133,11 +143,11 @@ static int show_selected_row(volatile native_dictionary_search *search)
 {
     int status=(short)native_dictionary_RunDetail(W(BBK_DICT_ROWS_ADDR(row)),0);
     if(status==0x806)search->active=0;
-    if(status==0x7fe)return 1;
-    if(DICT_MESSAGE.message==0x11 && DICT_MESSAGE.wp){
+    if(status==BBK_MSG_HOTKEY)return 1;
+    if(DICT_MESSAGE.message==BBK_MSG_CHAR && DICT_MESSAGE.wp){
         DICT_SOURCE=native_dictionary_OpenSource((int)DICT_WINDOW,(const char *)BBK_DICT_VIEW_ADDR(current_path),DICT_KIND);
         native_dictionary_ReleaseView();
-        if(native_dictionary_RunResults(H(BBK_DICT_EVENT_FIELD(wp)))==0x7fe)return 1;
+        if(native_dictionary_RunResults(H(BBK_DICT_EVENT_FIELD(wp)))==BBK_MSG_HOTKEY)return 1;
     }
     return 0;
 }
@@ -149,22 +159,23 @@ int dictionary_query_RunSearchSelection(native_dictionary_search *search)
         native_dictionary_RunSelectedSearch((int)DICT_WINDOW,search);
         native_gui_GetMessage((native_message *)BBK_DICT_CURRENT_EVENT,DICT_WINDOW);
         int message=DICT_MESSAGE.message;
-        if(message==0x7fe)break;
-        if(message==0x10){
+        if(message==BBK_MSG_HOTKEY)break;
+        if(message==BBK_MSG_KEYDOWN){
             unsigned key=DICT_MESSAGE.wp;
-            if(key==1)return -1;
-            if(key==28 && show_selected_row(search))break;
-        }else if(message!=0x120)continue;
+            if(key==BBK_SCANCODE_ESCAPE)return -1;
+            if(key==BBK_SCANCODE_ENTER && show_selected_row(search))break;
+        }else if(message!=BBK_MSG_COMMAND)continue;
         /* After an Enter action the original falls through to the second
          * independent high-word test on the freshly changed message. */
         if(H(BBK_DICT_EVENT_WP_HIGH)==7 && show_selected_row(search))break;
     }
-    unsigned storage=W((unsigned)search+16);
+    volatile native_dictionary_search *owner=search;
+    unsigned storage=(unsigned)owner->storage;
     if(storage){
         native_runtime_free(storage);
-        W((unsigned)search+16)=0;
+        owner->storage=0;
     }
-    return 0x7fe;
+    return BBK_MSG_HOTKEY;
 }
 
 DICT_FN(native_dictionary_BuildResultWindow)
@@ -224,7 +235,7 @@ int native_dictionary_RunTextModal(int parent,volatile void *view)
     unsigned dest=native_gui_GetWindowAdditionalData(hwnd);
     native_runtime_memcpy(dest,(unsigned)view,BBK_DICT_PAGE_SIZE);
     hwnd=W(TEXT_WIN);
-    native_gui_SendMessage((int)hwnd,0x80a,0,W(BBK_DICT_PAGE_AT((unsigned)view,text)));
+    native_gui_SendMessage((int)hwnd,BBK_MSG_DV_SETTEXT,0,W(BBK_DICT_PAGE_AT((unsigned)view,text)));
     while(native_gui_GetMessage(&msg,W(TEXT_WIN))){
         native_gui_TranslateMessage(&msg);
         native_gui_DispatchMessage(&msg);
@@ -233,9 +244,9 @@ int native_dictionary_RunTextModal(int parent,volatile void *view)
     native_gui_EmptyMessages(parent);
     post_saved(parent,RESULT_MSG);
     if(!W(SNAPSHOT))return 1;
-    if(W(RESULT_MSG)==0x10 && W(RESULT_MSG+4)-0x69u<=1)return 1;
+    if(W(RESULT_MSG)==BBK_MSG_KEYDOWN && W(BBK_DICT_MODAL(wp))-BBK_SCANCODE_CURSORBLOCKLEFT<=1u)return 1;
     native_dictionary_RestoreSnapshot(W(SNAPSHOT));
-    if(W(RESULT_MSG)!=0x7fc){
+    if(W(RESULT_MSG)!=BBK_MSG_SETTING){
         native_runtime_free(W(SNAPSHOT));
         W(SNAPSHOT)=0;
     }

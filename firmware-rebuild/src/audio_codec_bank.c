@@ -4,6 +4,7 @@
  * two-instruction body, explicitly checked at its own vector position.
  */
 #include "native_audio_mixer_lists.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_codec_bank.h"
 #define AUDIO_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 #include "native_runtime_bytes.h"
@@ -11,7 +12,8 @@
 AUDIO_FN(native_audio_codec_InitMP3)
 int native_audio_codec_InitMP3(void)
 {
-    (void)native_runtime_memset(NATIVE_AUDIO_RAM_MP3_CONTEXTS_BASE,0,40);
+    (void)native_runtime_memset((unsigned)native_audio_ram_mp3_contexts,0,
+                                sizeof(native_audio_ram_mp3_contexts));
     return 1;
 }
 
@@ -35,7 +37,8 @@ int native_audio_codec_Operation5MP3(void)
 AUDIO_FN(native_audio_codec_InitASF)
 int native_audio_codec_InitASF(void)
 {
-    (void)native_runtime_memset(NATIVE_AUDIO_RAM_ASF_CONTEXTS_BASE,0,40);
+    (void)native_runtime_memset((unsigned)native_audio_ram_asf_contexts,0,
+                                sizeof(native_audio_ram_asf_contexts));
     return 1;
 }
 
@@ -69,7 +72,8 @@ long native_audio_codec_WriteASF(int index,const void *data,long bytes)
 AUDIO_FN(native_audio_codec_InitWAV)
 int native_audio_codec_InitWAV(void)
 {
-    (void)native_runtime_memset(NATIVE_AUDIO_RAM_WAV_CONTEXTS_BASE,0,40);
+    (void)native_runtime_memset((unsigned)native_audio_ram_wav_contexts,0,
+                                sizeof(native_audio_ram_wav_contexts));
     return 1;
 }
 
@@ -103,7 +107,8 @@ long native_audio_codec_WriteWAV(int index,const void *data,long bytes)
 AUDIO_FN(native_audio_codec_InitMID)
 int native_audio_codec_InitMID(void)
 {
-    (void)native_runtime_memset(NATIVE_AUDIO_RAM_MID_CONTEXTS_BASE,0,40);
+    (void)native_runtime_memset((unsigned)native_audio_ram_mid_contexts,0,
+                                sizeof(native_audio_ram_mid_contexts));
     return 1;
 }
 
@@ -137,7 +142,8 @@ long native_audio_codec_WriteMID(int index,const void *data,long bytes)
 AUDIO_FN(native_audio_codec_InitPCM)
 int native_audio_codec_InitPCM(void)
 {
-    (void)native_runtime_memset(NATIVE_AUDIO_RAM_PCM_CONTEXTS_BASE,0,40);
+    (void)native_runtime_memset((unsigned)native_audio_ram_pcm_contexts,0,
+                                sizeof(native_audio_ram_pcm_contexts));
     return 1;
 }
 
@@ -161,7 +167,8 @@ int native_audio_codec_Operation5PCM(void)
 AUDIO_FN(native_audio_codec_InitADP)
 int native_audio_codec_InitADP(void)
 {
-    (void)native_runtime_memset(NATIVE_AUDIO_RAM_ADP_CONTEXTS_BASE,0,40);
+    (void)native_runtime_memset((unsigned)native_audio_ram_adp_contexts,0,
+                                sizeof(native_audio_ram_adp_contexts));
     return 1;
 }
 
@@ -204,7 +211,8 @@ long native_audio_codec_WriteADP(int index,const void *data,long bytes)
 AUDIO_FN(native_audio_codec_InitBLM)
 int native_audio_codec_InitBLM(void)
 {
-    (void)native_runtime_memset(NATIVE_AUDIO_RAM_BLM_CONTEXTS_BASE,0,40);
+    (void)native_runtime_memset((unsigned)native_audio_ram_blm_contexts,0,
+                                sizeof(native_audio_ram_blm_contexts));
     return 1;
 }
 
@@ -238,7 +246,8 @@ long native_audio_codec_WriteBLM(int index,const void *data,long bytes)
 AUDIO_FN(native_audio_codec_InitMIX)
 int native_audio_codec_InitMIX(void)
 {
-    (void)native_runtime_memset(NATIVE_AUDIO_RAM_MIX_CONTEXTS_BASE,0,40);
+    (void)native_runtime_memset((unsigned)native_audio_ram_mix_contexts,0,
+                                sizeof(native_audio_ram_mix_contexts));
     return 1;
 }
 

@@ -4,7 +4,6 @@
 #include "native_gui_core_resources.h"
 #include "gui_lifecycle_internal.h"
 #include "desktop_abi.h"
-extern void (*volatile native_gui_idle_proc)(void);
 LIFE_FN(native_gui_lifecycle_InitDesktopConfiguration)
 unsigned native_gui_lifecycle_InitDesktopConfiguration(void){return 1;}
 LIFE_FN(native_gui_lifecycle_InitDesktopState)

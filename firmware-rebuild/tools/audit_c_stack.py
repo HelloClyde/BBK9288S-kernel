@@ -173,8 +173,14 @@ def cpu_boundary(memory,entry,end,kind,body,targets=None,*,call_encoding='linked
         'RETI_restores_saved_PSR_and_caller_PC':kind in ('usb_irq_register_frame','usb_task_register_frame','gpio_adc_irq_register_frame','service_reti','service_reti_arg5','schedule_entry','schedule_restore','irq_finish')}
     if kind=='cold_reset':
         if body!=end or end-entry!=26:raise ValueError('reset body must immediately follow exact CPU handoff')
-        report['CPU_assembly_bytes']=22
-        report['C_reset_mask_bytes']=4
+        # Count the stack address with its EXT and the new status constant.
+        mask,setup=(sum(decoded[i].end-decoded[i].address for i in indices)
+                    for indices in ((0,2),(5,7)))
+        if (mask,setup)!=(4,6) or [x.address-entry for x in decoded]!=[0,2,4,6,8,10,14,16,18,20]:
+            raise ValueError('reset mask or stack handoff layout changed')
+        report['CPU_assembly_bytes']=end-entry-mask-setup
+        report['C_reset_mask_bytes']=mask
+        report['C_reset_setup_bytes']=setup
         report['context_frame_contract']={'old_stack_R0_saved_by_compiler':True,
             'IE_clear_before_stack_replacement':True,'terminal_CPU_block_releases_R0':True,
             'adjacent_body_fallthrough_no_extra_return_PC':True}
@@ -1355,6 +1361,22 @@ def verify_C_irq_stack_entry(src,out):
         if rows[0]['contains_inline_assembly']!=(name==sym):raise ValueError('IRQ entry CPU partition '+sym)
     return dict(entry=name,calls=chain,source=ast['source_sha256'],separate_callers=True)
 
+def reset_producer(code):
+    # Validate the producers as well as the linked bytes. The reserved R15
+    # must remain intact until IE is clear and the old R0 has been restored.
+    from iram_wake import instruction_owners
+    actual=instruction_owners(code,'native_system_ResetEntry')
+    if actual!=[
+        (False,'pushn %r0'),(True,'ld.w %r0, %psr'),(False,'and %r0, -17'),
+        (True,'ld.w %psr, %r0'),(True,'popn %r0'),
+        (False,'ext 254'),(False,'ld.w %r15, 0'),(True,'ld.w %sp, %r15'),
+        (False,'ld.w %r15, 0'),(True,'ld.w %psr, %r15'),
+        (True,'ext 0'),(True,'ext 0'),(True,'ld.w %r15, 0')]:
+        raise ValueError('reset C stack setup and CPU transfer order')
+    return dict(C_words=[i for i,(inline,_)in enumerate(actual)if not inline],
+                CPU_words=[i for i,(inline,_)in enumerate(actual)if inline])
+
+
 def verify_C_reset_mask(src,out):
     from c_type_introspection import parse_one
     out.mkdir(parents=True,exist_ok=True)
@@ -1370,7 +1392,12 @@ def verify_C_reset_mask(src,out):
             raise ValueError('reset signature '+sym)
         if rows[0]['attributes']!=['NoInlineAttr','SectionAttr','UsedAttr'] or rows[0]['contains_inline_assembly']!=(name==sym):
             raise ValueError('reset CPU boundary '+sym)
-    return dict(entry=name,source=ast['source_sha256'],terminal_no_return=True)
+    source=src/'system_bootstrap.c'
+    code=subprocess.check_output([config.TOOLCHAIN/'clang.exe','--target=s1c33-none-elf',
+        '-Oz','-ffreestanding','-fno-builtin','-fno-stack-protector','-Werror',
+        '-Wno-invalid-source-encoding','-I',source.parent,'-S',source,'-o','-'],text=True)
+    return dict(entry=name,source=ast['source_sha256'],terminal_no_return=True,
+                producers=reset_producer(code))
 
 def verify_C_context_save(src,out):
     from c_type_introspection import parse_one
@@ -1440,11 +1467,12 @@ def build(out):
     files=sorted({f['source']for f in spec['functions']})
     if len({Path(f).stem.casefold()for f in files})!=len(files):
         raise ValueError('duplicate object path in stack audit')
+    from iram_idle import compile_options as idle_options
     def compile_stack(filename):
         source=ROOT/'firmware-rebuild/src'/filename;assert sha(source)==receipt['C_sources_sha256'][filename]
         obj=out/(source.stem+'.o')
         subprocess.run([str(config.TOOLCHAIN/'clang.exe'),'--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin',
-            '-fno-stack-protector','-fstack-usage','-I',str(source.parent),'-c',str(source),'-o',str(obj)],check=True)
+            '-fno-stack-protector','-fstack-usage',*idle_options(source),'-I',str(source.parent),'-c',str(source),'-o',str(obj)],check=True)
         assert obj.read_bytes()==(built/'C'/obj.name).read_bytes(),'stack-report compilation changed object: '+filename
         return obj,sha(obj)
     # Emit private object and stack reports in parallel. Consume in source order
@@ -1653,7 +1681,8 @@ def build(out):
         if name in ('native_system_StartTasks','native_system_IdleTask'):
             if row['machine_own_frame_max_bytes']:raise ValueError('unexpected task/IRQ stack displacement')
         if name=='native_system_ResetEntry':
-            if row['compiler_reported_local_bytes'] or row['machine_own_frame_max_bytes']!=4 or row['C_reset_mask_bytes']!=4:
+            if (row['compiler_reported_local_bytes'] or row['machine_own_frame_max_bytes']!=4
+                    or row['C_reset_mask_bytes']!=4 or row['C_reset_setup_bytes']!=6 or row['CPU_assembly_bytes']!=16):
                 raise ValueError('unexpected reset prologue')
             row['verified_C_reset_mask']=verify_C_reset_mask(ROOT/'firmware-rebuild/src',out/'reset-types')
             if name not in noreturn or row['compiled_C_body']['machine_own_frame_max_bytes']:
@@ -1701,6 +1730,7 @@ def build(out):
         'C_USB_task_mask_bytes':sum(r.get('C_USB_task_mask_bytes',0)for r in rows),
         'C_USB_task_call_bytes':sum(r.get('C_USB_task_call_bytes',0)for r in rows),
         'C_reset_mask_bytes':sum(r.get('C_reset_mask_bytes',0)for r in rows),
+        'C_reset_setup_bytes':sum(r.get('C_reset_setup_bytes',0)for r in rows),
         'C_UART_write_entry_bytes':sum(r.get('C_UART_write_entry_bytes',0)for r in rows),
         'C_save_entry_bytes':sum(r.get('C_save_entry_bytes',0)for r in rows),
         'C_halt_return_bytes':sum(r.get('C_halt_return_bytes',0)for r in rows),

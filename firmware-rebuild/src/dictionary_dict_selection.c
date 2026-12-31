@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * 0204b85a. Look up a selection using the installed dictionary sources.
  */
+#include "native_dictionary_view_messages.h"
 #include "native_dictionary_labels_rom.h"
 #include "native_dictionary_event_ram.h"
 #include "native_dictionary_query_ram.h"
@@ -72,10 +73,10 @@ int native_dictionary_OpenDictSelection_body(int parent,const char *text,unsigne
         return 0;
     }
     native_dictionary_RunCollectionModal(parent);
-    if(TV_W(TV_ACTION)==18 && TV_W(TV_ACTION+4)==1){
+    if(TV_W(BBK_DICT_MODAL(message))==BBK_MSG_KEYUP && TV_W(BBK_DICT_MODAL(wp))==BBK_SCANCODE_ESCAPE){
         native_gui_InvalidateRect(parent,0,1);
-        TV_W(TV_ACTION)=0;
-        TV_W(TV_ACTION+4)=0;
+        TV_W(BBK_DICT_MODAL(message))=0;
+        TV_W(BBK_DICT_MODAL(wp))=0;
         return 0;
     }
     unsigned kind=initial_saved_kind;
@@ -125,14 +126,14 @@ int native_dictionary_OpenDictSelection_body(int parent,const char *text,unsigne
             TV_B(TV_LANGUAGE)=(unsigned char)lang;
             DICT_SOURCE=(unsigned char)lang;
             if(DICT_KIND<=9)TV_H(BBK_DICT_RESULT_FIELD(source114))=TV_B(TV_LANGUAGE);
-            if(native_dictionary_RunResults((int)character)==0x7fe)status=0x7fe;
+            if(native_dictionary_RunResults((int)character)==BBK_MSG_HOTKEY)status=BBK_MSG_HOTKEY;
         }
-        if(status!=0x7fe)close_result();
+        if(status!=BBK_MSG_HOTKEY)close_result();
     }
-    if(status==0x7fe){
+    if(status==BBK_MSG_HOTKEY){
         close_result();
-        native_gui_PostMessage(parent,0x7fe,0,0);
-        return 0x7fe;
+        native_gui_PostMessage(parent,BBK_MSG_HOTKEY,0,0);
+        return BBK_MSG_HOTKEY;
     }
     if(!visible)native_launcher_visibility(0,0);
     return 1;

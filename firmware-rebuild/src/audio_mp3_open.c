@@ -3,7 +3,7 @@
  * Xing and VBRI tables and binary32 truncation points follow stock.
  */
 #include "native_audio_rom.h"
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_mp3_context.h"
 #include "native_audio_mp3_open.h"
 #include "native_audio_blm_open.h"
@@ -14,7 +14,7 @@
 #define WORD(a) (*(volatile unsigned *)(a))
 #define HALF(a) (*(volatile unsigned short *)(a))
 #define BYTE(a) (*(volatile unsigned char *)(a))
-#define SLOTS ((volatile unsigned *)NATIVE_AUDIO_RAM_MP3_CONTEXTS_BASE)
+#define SLOTS native_audio_ram_mp3_contexts
 #define ERROR WORD(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)
 #define VERSION(w) WORD(BBK_ROM_MPEG_HEADER_TABLES_VERSION+(((w)>>17)&12u))
 #define LAYER(w) WORD(BBK_ROM_MPEG_HEADER_TABLES_LAYER+(((w)>>15)&12u))
@@ -66,13 +66,13 @@ INLINE void finish_header(unsigned index)
 INLINE unsigned empty_slot(void)
 {
     unsigned i=0;
-    while (i<10 && SLOTS[i]) i++;
+    while (i<NATIVE_AUDIO_CONTEXT_COUNT && SLOTS[i]) i++;
     return i;
 }
 INLINE int open_memory(void)
 {
     unsigned index=empty_slot();
-    if (index==10) {ERROR=6;return -1;}
+    if (index==NATIVE_AUDIO_CONTEXT_COUNT) {ERROR=6;return -1;}
     unsigned allocated=native_runtime_malloc(sizeof(native_audio_mp3_context));
     SLOTS[index]=allocated;
     if (!allocated) {ERROR=3;return -1;}
@@ -291,7 +291,7 @@ int native_audio_codec_OpenMP3(native_audio_open_param *parameters)
     w.duration=(unsigned)native_soft_double_to_int(total);
     (void)native_fs_fseek(file,(long)w.start,0);
     unsigned index=empty_slot();
-    if (index==10) {ERROR=6;goto release;}
+    if (index==NATIVE_AUDIO_CONTEXT_COUNT) {ERROR=6;goto release;}
     unsigned allocated=native_runtime_malloc(sizeof(native_audio_mp3_context));
     SLOTS[index]=allocated;
     if (!allocated) {ERROR=3;goto release;}
@@ -306,7 +306,7 @@ int native_audio_codec_OpenMP3(native_audio_open_param *parameters)
     WORD(SLOTS[index]+MP3_OFFSET(byte_position))=w.start;
     WORD(SLOTS[index]+MP3_OFFSET(frame_ms_binary32))=w.millis;
     WORD(SLOTS[index]+MP3_OFFSET(reference_header))=w.raw;
-    WORD(NATIVE_AUDIO_RAM_PROGRESS_MILLISECONDS)=0;
+    AUDIO_PROGRESS.milliseconds=0;
     WORD(SLOTS[index]+MP3_OFFSET(info.dwFileLength))=w.length;
     WORD(SLOTS[index]+MP3_OFFSET(info.dwDuration))=w.duration;
     WORD(SLOTS[index]+MP3_OFFSET(info.dwBitRate))=w.bitrate;

@@ -7,7 +7,7 @@ from native_flow import Image
 MAIN='native_input_RotatePortraitScreen'
 LOW='native_input_BootRotate'
 SOURCE='input_iram_rotation.c'
-PIN='e545a39ea91b24d4e35ce71a70dd5ac01d4ffc891bf07e9491bf9c220a292632'
+PIN='d78557e19352d6340570d2eb93ba119692de388f4a9573d2fa69f06f2f023e5a'
 LMA=0x2001bfc;VMA=0x74;SIZE=218
 ORIGINAL='399c6cdc43c0863b7ad7ad26405828cd06280dfa7d24a6bf775da8864c79926d'
 COMPILED='80388fb10f95ba0e4e1d2d8095c3ab4de6829e0ef14b8d5d4c8a0b4ae84a975e'

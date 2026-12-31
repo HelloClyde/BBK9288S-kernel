@@ -61,22 +61,22 @@ static unsigned lb_property_message(unsigned window,unsigned message,unsigned wp
     }
     case BBK_MSG_LB_GETITEMDATA:
         item=native_gui_listbox_item_at(state,(int)wp);if(!item)return 0xffffffffu;
-        if(!(style&(BBK_STY_LB_CHECKBOX|BBK_STY_LB_USEICON)))return item->icon;
+        if(!(style&(BBK_STY_LB_CHECKBOX|BBK_STY_LB_USEICON)))return item->data.value;
         if(!lp)return 0xffffffffu;
         {
             volatile lb_item_info *info=(volatile lb_item_info*)lp;
             info->check_mark=(item->flags&NATIVE_LIST_CHECKED)?BBK_FLAG_CM_CHECKED:((item->flags&NATIVE_LIST_PARTIAL)?BBK_FLAG_CM_PARTCHECKED:BBK_FLAG_CM_BLANK);
-            info->icon=(int)item->icon;return 0;
+            info->icon=(int)item->data.image;return 0;
         }
     case BBK_MSG_LB_SETITEMDATA:
         item=native_gui_listbox_item_at(state,(int)wp);if(!item)return 0xffffffffu;
-        if(!(style&(BBK_STY_LB_CHECKBOX|BBK_STY_LB_USEICON))){item->icon=lp;return 0;}
+        if(!(style&(BBK_STY_LB_CHECKBOX|BBK_STY_LB_USEICON))){item->data.value=lp;return 0;}
         if(!lp)return 0xffffffffu;
         {
             volatile lb_item_info *info=(volatile lb_item_info*)lp;
             item->flags&=~(unsigned)NATIVE_LIST_CHECK_MASK;
             int check=info->check_mark;if(check==BBK_FLAG_CM_CHECKED)item->flags|=NATIVE_LIST_CHECKED;else if(check==BBK_FLAG_CM_PARTCHECKED)item->flags|=NATIVE_LIST_PARTIAL;
-            item->icon=(style&BBK_STY_LB_USEICON)?(unsigned)info->icon:0;
+            item->data.image=(style&BBK_STY_LB_USEICON)?(unsigned char *)info->icon:0;
             native_gui_listbox_invalidate_item(window,state,(int)wp,1);return 0;
         }
     case BBK_MSG_LB_SETITEMHEIGHT:{
@@ -116,7 +116,7 @@ static unsigned lb_property_message(unsigned window,unsigned message,unsigned wp
              * keep the original setter/default path; reject invalid objects
              * deterministically as an explicit input-domain correction. */
             if(!item)return 0xffffffffu;
-            item->icon=lp;native_gui_listbox_invalidate_from(window,state,(int)wp,style);
+            item->data.image=(unsigned char *)lp;native_gui_listbox_invalidate_from(window,state,(int)wp,style);
             native_gui_listbox_update_scrollbar(window,state,1);
         }
         *action=LB_DEFAULT;return 0;
@@ -126,7 +126,7 @@ static unsigned lb_property_message(unsigned window,unsigned message,unsigned wp
         if(state->horizontal_skip){state->horizontal_skip=0;lb_refresh_scroll(window,state);return 0;}
         lb_notice(window,control,BBK_SIG_LB_MOVETOLEFT);return 0;
     case BBK_MSG_LB_SETBACKGROUND:
-        state->background_bitmap=wp;lb_redraw(window);*action=LB_DEFAULT;return 0;
+        state->background_bitmap=(unsigned char *)wp;lb_redraw(window);*action=LB_DEFAULT;return 0;
     default:*action=LB_UNHANDLED;return 0;
     }
 }

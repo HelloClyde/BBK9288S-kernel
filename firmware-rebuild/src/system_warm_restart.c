@@ -33,12 +33,12 @@ void native_system_WarmRestart(void)
         physical_atomic_clear(reg,0);
     physical_atomic_clear(C33_REG_ADDR(C33_CLOCKS[13]),3);
     physical_atomic_clear(C33_REG_ADDR(C33_CLOCKS[13]),7);
-    physical_atomic_clear(C33_REG_ADDR(C33_POWER_TIMER.control),0);
-    physical_atomic_clear(C33_REG_ADDR(C33_POWER_TIMER.period),0);
+    physical_atomic_clear(C33_REG_ADDR(C33_TIMERS8[0].control),C33_T8_RUN_BIT);
+    physical_atomic_clear(C33_REG_ADDR(BBK_SCAN_TIMER.control),C33_T8_RUN_BIT);
     physical_atomic_clear(C33_REG_ADDR(C33_CLOCKS[14]),3);
-    physical_atomic_clear(C33_REG_ADDR(C33_UART_BAUD[0]),0);
+    physical_atomic_clear(C33_REG_ADDR(C33_TIMERS8[2].control),C33_T8_RUN_BIT);
     physical_atomic_clear(C33_REG_ADDR(C33_CLOCKS[14]),7);
-    physical_atomic_clear(C33_REG_ADDR(C33_CLOCK_CHANNELS[12]),0);
+    physical_atomic_clear(C33_REG_ADDR(C33_TIMERS8[3].control),C33_T8_RUN_BIT);
     physical_atomic_clear(C33_REG_ADDR(C33_CLOCKS[5]),3);
     physical_atomic_clear(C33_REG_ADDR(C33_CLOCK_CHANNELS[20]),0);
     physical_atomic_clear(C33_REG_ADDR(C33_CLOCKS[5]),7);

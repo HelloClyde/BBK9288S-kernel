@@ -54,11 +54,11 @@ short native_audio_Record(int handle,native_audio_record_param *parameters)
     if (!native_audio_valid_index(index)) return 0;
     volatile native_audio_record64 *record=native_audio_stream_at(index);
     if (record->codec==STREAM_NONE || WORD(NATIVE_AUDIO_RAM_TASK_STATE_ACTIVE)==index) return 0;
-    record->playback[STREAM_START_TIME]=0;
+    record->playback.start_ms=0;
     record->position=0;
-    record->playback[STREAM_LOOPS_REMAINING]=0;
+    record->playback.loops_remaining=0;
     record->state=STREAM_READY;
-    record->playback[STREAM_END_TIME]=parameters ? (unsigned)((volatile native_audio_record_param *)parameters)->Time : 0;
+    record->playback.end_ms=parameters ? ((volatile native_audio_record_param *)parameters)->Time : 0;
     native_audio_wake_worker();
     return 1;
 }
@@ -131,8 +131,14 @@ short native_audio_SetCallBack(int handle,int selector,void *callback)
     unsigned index=native_audio_public_index(handle);
     if (!native_audio_valid_index(index)) return 0;
     (void)native_ros_loc_cpu();
-    if (selector==0) native_audio_stream_at(index)->finished=(native_audio_finish_proc)callback;
-    else if (selector==1) native_audio_stream_at(index)->lyric_callback_word=(unsigned)callback;
+    if (selector==NATIVE_AUDIO_FINISH_CALLBACK) native_audio_stream_at(index)->finished=(native_audio_finish_proc)callback;
+    else if (selector==NATIVE_AUDIO_LYRIC_CALLBACK) {
+        /* Keep byte addressing for the second selector. Using the same
+         * array expression twice makes this C33 compiler merge the
+         * two volatile stores through a longer offset-selection path. */
+        volatile native_audio_record64 *record=(volatile native_audio_record64 *)AUDIO_STREAM_ADDR(index);
+        record->lyric_changed=(native_audio_lyric_proc)callback;
+    }
     else {
         (void)native_ros_unl_cpu();
         return 0;

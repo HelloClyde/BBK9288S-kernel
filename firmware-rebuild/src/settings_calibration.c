@@ -70,7 +70,7 @@ int native_settings_CalibrationProc(int window,int message,unsigned wp,unsigned 
         copy_point(LAST,CURRENT);
         native_rtc_DisableAlarmTime();
     }else if(message==0x10){
-        native_launcher_backlight_notify(PWR_LIGHT.backlight.word==0);
+        native_launcher_backlight_notify(native_status_lighting.backlight.word==0);
     }else if(message==1){
         ACTIVE=1;
     }else if(message==2){

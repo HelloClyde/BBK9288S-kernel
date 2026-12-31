@@ -8,6 +8,16 @@ static int key_advance(volatile NativeMultiEditState *s,int col)
 {return ME_INDEX(s,ME_ADVANCES,col);}
 static int key_boundary(volatile NativeMultiEditLine *line,int index)
 {return ME_I(line,ME_BOUNDARIES+index*4);}
+/* A deletion at either side of a wrap boundary can move the cursor
+ * to the previous display row. The top-of-page and in-page paths each
+ * test the current column and boundary before rereading the old height. */
+static inline int key_erase_at_boundary(volatile NativeMultiEditState *s,
+                                       volatile NativeMultiEditLine *line,int wrap)
+{
+    int col=ME_I(s,ME_COLUMN);
+    int boundary=key_boundary(line,wrap);
+    return col==boundary||col==sub32(boundary,1);
+}
 static int key_available(int window)
 {
     volatile NativeMultiEditState *s=me_state(window);Rect r;
@@ -330,8 +340,10 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
         line=key_current(s,style,&wrap);native_gui_multiedit_MeasureNodeCurrent(window,line);
         volatile NativeMultiEditLine *prev=(volatile NativeMultiEditLine*)ME_U(line,ME_LINE_PREV);
         if(!prev&&!ME_I(s,ME_COLUMN))return 0;
-        *(volatile int*)0x229258cu=(style&ME_WRAP)?ME_I(s,ME_WRAPPED_LINES):ME_I(s,ME_LINES);
-        if(style&ME_WRAP)*(volatile int*)0x2292588u=ME_I(line,ME_LINE_ROWS);
+        if(style&ME_WRAP){
+            native_gui_multiedit_erase.line_rows=ME_I(line,ME_LINE_ROWS);
+            native_gui_multiedit_erase.total_rows=ME_I(s,ME_WRAPPED_LINES);
+        }else native_gui_multiedit_erase.total_rows=ME_I(s,ME_LINES);
         if(!ME_I(s,ME_COLUMN)&&prev){
             if(style&ME_WRAP)ME_I(s,ME_WRAPPED_LINES)=sub32(ME_I(s,ME_WRAPPED_LINES),add32(ME_I(line,ME_LINE_ROWS),ME_I(prev,ME_LINE_ROWS)));
             if(style&ME_WRAP)ME_I(s,ME_TEXT_LENGTH)=sub32(ME_I(s,ME_TEXT_LENGTH),1);
@@ -400,12 +412,21 @@ int native_gui_multiedit_OnKeyDown(int window,unsigned style,unsigned key,unsign
             ME_I(line,ME_LINE_BYTES)=sub32(ME_I(line,ME_LINE_BYTES),n);ME_I(s,ME_COLUMN)=sub32(column,1);ME_TEXT(line)[ME_I(line,ME_LINE_BYTES)]=0;
             if(style&ME_WRAP){
                 rect.top=add32(me_mul(sub32(ME_I(s,ME_ROW),ME_I(s,ME_TOP)),ME_I(s,ME_LINE_HEIGHT)),ME_I(s,ME_TOP_MARGIN));
-                int old_wrap=*(volatile int*)0x2292588u;
+                int old_wrap=native_gui_multiedit_erase.line_rows;
                 if(old_wrap==ME_I(line,ME_LINE_ROWS)){rect.left=sub32(ME_I(s,ME_LEFT),1);rect.bottom=add32(rect.top,me_mul(sub32(ME_I(line,ME_LINE_ROWS),wrap),ME_I(s,ME_LINE_HEIGHT)));}
-                int boundary=key_boundary(line,wrap),col=ME_I(s,ME_COLUMN);
-                if((col==boundary||col==sub32(boundary,1))&&old_wrap>1&&wrap){
-                    if(ME_I(s,ME_ROW)==ME_I(s,ME_TOP)){ME_I(s,ME_TOP)=sub32(ME_I(s,ME_ROW),1);ME_I(s,ME_ROW)=ME_I(s,ME_TOP);repaint=1;}
-                    else {rect.top=sub32(rect.top,ME_I(s,ME_LINE_HEIGHT));ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);}
+                if(key_erase_at_boundary(s,line,wrap)){
+                    int row=ME_I(s,ME_ROW);
+                    if(row==ME_I(s,ME_TOP)&&native_gui_multiedit_erase.line_rows>1&&wrap){
+                        int top=sub32(row,1);
+                        ME_I(s,ME_TOP)=top;
+                        ME_I(s,ME_ROW)=top;
+                        repaint=1;
+                    }
+                }
+                if(!repaint&&key_erase_at_boundary(s,line,wrap)&&
+                   native_gui_multiedit_erase.line_rows>1&&wrap){
+                    rect.top=sub32(rect.top,ME_I(s,ME_LINE_HEIGHT));
+                    ME_I(s,ME_ROW)=sub32(ME_I(s,ME_ROW),1);
                 }
                 native_gui_multiedit_BuildWraps(window,s,line);ME_I(s,ME_WRAPPED_LINES)=add32(ME_I(s,ME_WRAPPED_LINES),ME_I(line,ME_LINE_ROWS));key_tail_bottom(s);
             }else if(ME_I(s,ME_LEFT_COLUMN)==ME_I(s,ME_COLUMN))ME_I(s,ME_LEFT_COLUMN)=key_quarter_left(window,s);

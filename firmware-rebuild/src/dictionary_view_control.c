@@ -18,13 +18,15 @@ enum { CLASS_DICTVIEW=BBK_DICT_TEXT_ROM(class_name), VIEW_SIZE=BBK_DICT_PAGE_SIZ
 BOOT_FN(native_gui_boot_RegisterDictView)
 unsigned native_gui_boot_RegisterDictView(void)
 {
-    /* 020571a2 reserves six words but stores only offsets 0..16. Class
-     * registration copies the residual word at +20 to the node at +28.
-     * Preserve this undefined stack domain, including its write extent. */
+    /* The stock no-argument constructor left word +20 unwritten.
+     * RegisterWindowClass copies it even with mask 0. Define this new
+     * descriptor's class data as zero. A query before the first setter
+     * can differ from the old stack residue. Caller descriptors are unchanged. */
     volatile BasicClassInfo info;
     info.name=CLASS_DICTVIEW;
     info.mask=0;
     info.style=0;
+    info.additional_data=0;
     info.background=native_gui_GetSysPixelIndex(15);
     info.callback=native_dictionary_DictViewProc;
     return native_gui_RegisterWindowClass((struct T_GUI_WndClass *)&info);

@@ -58,7 +58,7 @@ int native_launcher_daily_tip_proc(int sdk_window,int sdk_message,unsigned wp,un
             native_gui_InvalidateRect(window,0,0);
         }else if(key==BBK_SCANCODE_CURSORBLOCKDOWN||key==BBK_SCANCODE_CURSORBLOCKRIGHT){next_tip();native_gui_InvalidateRect(window,0,0);}
         else if(key==BBK_SCANCODE_ENTER){
-            PWR_LIGHT.backlight.word=!PWR_LIGHT.backlight.word;native_launcher_backlight_notify(PWR_LIGHT.backlight.word);
+            native_status_lighting.backlight.word=!native_status_lighting.backlight.word;native_launcher_backlight_notify(native_status_lighting.backlight.word);
         }else if(key==BBK_SCANCODE_ESCAPE)native_gui_SendMessage(window,BBK_MSG_CLOSE,0,0);
         break;
     }

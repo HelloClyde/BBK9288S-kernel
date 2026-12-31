@@ -1,33 +1,35 @@
 /* SPDX-License-Identifier: Apache-2.0
  * ROM 02001b9c..02001bfc -> internal RAM 0014..0074.
- * R15 is the C33 zero base. No external data, literal pool or stack
- * reference may occur while the sleep request is outstanding. */
-#include "native_power_registers.h"
-#define STATUS BBK_DISPLAY_LINK.status
-enum {
-    IDLE_CONTROL_OFFSET = C33_REG_ADDR(C33_CLOCK_WRITE_KEY)-C33_REG_ADDR(C33_CLOCK_SLEEP)
-};
-_Static_assert(IDLE_CONTROL_OFFSET==14, "sleep control relative to clock key");
+ * The absolute addressing base is initialized in this leaf. No stack
+ * access, literal pool or external data during the sleep request. */
+#include "native_halt2.h"
+#include "native_iram_stages.h"
 
-/* Preserve the physical word access form for 0x10, the four bytes just
- * before this entry, including the two EXT prefixes. This keeps the
- * complete low-memory leaf in 96 bytes and its HALT at exactly 0x6a. */
-static __attribute__((always_inline)) inline void store_polls(unsigned count)
-{
-    __asm__ volatile("ext 0\next 16\nld.w [%%r15], %0" ::"r"(count):"memory");
-}
-static __attribute__((always_inline)) inline unsigned read_polls(void)
-{
-    unsigned count;
-    __asm__ volatile("ext 0\next 16\nld.w %0, [%%r15]" : "=r"(count)::"memory");
-    return count;
-}
+enum {
+    IDLE_POLLS = BBK_BOOT_RUN + offsetof(struct BbkBootStage,idle_counter)
+};
+_Static_assert(IDLE_POLLS==0x10u &&
+               IDLE_POLLS+sizeof(unsigned)==BBK_BOOT_RUN+offsetof(struct BbkBootStage,idle_service),
+               "IRAM poll word immediately precedes idle entry");
+#define STATUS BBK_DISPLAY_LINK.status
+
+/* RAM destination of the four-byte bootstrap copy. The ROM source
+ * remains a separate, read-only template in iram_initial.c. */
+extern volatile unsigned native_boot_idle_counter;
 
 __attribute__((used,noinline,section(".c_native_input_EnterIdleHalt2")))
 void native_input_EnterIdleHalt2(void)
 {
     STATUS|=0x80u;
-    store_polls(0);
+    /* Only this translation unit uses C33 absolute data references.
+     * They use R8 as a zero base. Initialize it here, after the display
+     * write, even when the caller leaves a nonzero value in R8.
+     * The empty constraints generate no instructions. The first stops
+     * early placement and the second pins the C zero to R8. */
+    __asm__ volatile("" ::: "r8","memory");
+    register unsigned zero __asm__("r8")=0;
+    __asm__ volatile("" : "+r"(zero) :: "memory");
+    native_boot_idle_counter=zero;
     if (!(STATUS&0x200u)) {
         unsigned mask=0x200u;
         int limit=49;
@@ -35,7 +37,7 @@ void native_input_EnterIdleHalt2(void)
          * Clang from hoisting a second copy of the timeout computation.
          * Each full polling iteration takes eight instruction words. */
         __asm__ volatile("" : "+r"(mask),"+r"(limit));
-        unsigned count=read_polls();
+        unsigned count=native_boot_idle_counter;
         /* One setup slot before the 0x44 loop, outside its back edge. */
         __asm__ volatile("nop" ::: "memory");
         do {
@@ -43,16 +45,9 @@ void native_input_EnterIdleHalt2(void)
             __asm__ volatile("" : "+r"(count));
             if ((int)count>limit) break;
         } while (!(STATUS&mask));
-        store_polls(count);
+        native_boot_idle_counter=count;
     }
 
-    /* Fixed key write, one address adjustment and atomic BSET at 0x68.
-     * No read of the caller stack before returning through the three
-     * post-wake NOPs at 0x6c, 0x6e and 0x70. */
-    unsigned key=C33_REG_ADDR(C33_CLOCK_WRITE_KEY);
-    *(volatile unsigned char *)key=0x96u;
-    __asm__ volatile("" : "+r"(key));
-    key -= IDLE_CONTROL_OFFSET;
-    __asm__ volatile("bset [%0], 3\nhalt\nnop\nnop\nnop"
-                     :"+r"(key)::"cc","memory");
+    /* BSET at 0x68, HALT at 0x6a, three wake slots through 0x70. */
+    native_request_halt2();
 }

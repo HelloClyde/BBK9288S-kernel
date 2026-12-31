@@ -20161,12 +20161,7 @@
       "end": "0x2098ed2",
       "source": "runtime_soft_arithmetic.c",
       "return": "unsigned long long",
-      "cpu_boundary": {
-        "kind": "soft_register_frame",
-        "body": "native_soft_double_neg_body",
-        "body_section": ".c_body_native_soft_double_neg"
-      },
-      "architectural_result_contract": "all 21 words; raw R4:R5 where applicable; PSR/ALR/AHR are explicit C policy outputs",
+      "architectural_result_contract": "all 21 words; flip sign in the result word, retain the logical XOR flags and all other registers",
       "C_entry_return_type": "sf_u64",
       "C_entry_parameters": "(sf_u64 value)"
     },
@@ -20176,12 +20171,7 @@
       "end": "0x2098edc",
       "source": "runtime_soft_arithmetic.c",
       "return": "unsigned",
-      "cpu_boundary": {
-        "kind": "soft_register_frame",
-        "body": "native_soft_float_neg_body",
-        "body_section": ".c_body_native_soft_float_neg"
-      },
-      "architectural_result_contract": "all 21 words; raw R4:R5 where applicable; PSR/ALR/AHR are explicit C policy outputs",
+      "architectural_result_contract": "all 21 words; flip sign in the result word, retain the logical XOR flags and all other registers",
       "C_entry_return_type": "sf_u32",
       "C_entry_parameters": "(sf_u32 value)"
     },
@@ -24134,6 +24124,10 @@
     "native_gui_class_buckets": {
       "address": "0x2292520",
       "bytes": 104
+    },
+    "native_gui_multiedit_erase": {
+      "address": "0x2292588",
+      "bytes": 8
     },
     "native_gui_static_saved_color": {
       "address": "0x2292590",

@@ -5,9 +5,15 @@
  */
 #ifndef BBK_NATIVE_STARTUP_IO_H
 #define BBK_NATIVE_STARTUP_IO_H
+/* RTC minute interrupt and input IRQs share these byte pairs with
+ * the GUI. A zero count expires on the next minute interrupt. The
+ * periodic pending byte also carries the audio worker's notification. */
+struct BoardCountdown { unsigned char remaining, pending; };
+enum { BBK_PERIODIC_AUDIO_EVENT = 0x55 };
 struct Board {
-    unsigned char enabled,armed,event2,interval2,event4,interval4,event6,interval6;
-    unsigned char event8,allow_power,alarm_match,reset_seen;
+    unsigned char enabled;
+    struct BoardCountdown periodic, auto_power, standby, backlight;
+    unsigned char allow_power,alarm_match,reset_seen;
     unsigned char reserved12,suppress_rtc_irq,reserved14[2];
     int width,height,bits,planes;
 };
@@ -52,22 +58,16 @@ _Static_assert(__builtin_offsetof(struct StorageState,lyric_loaded)==0x7c && siz
 _Static_assert(BBK_STORAGE_RAM+sizeof(struct StorageState)==0x23918f8u,"end storage");
 #define BBK_IO_BOARD_ENABLED (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,enabled))
 _Static_assert(BBK_IO_BOARD_ENABLED==0x2380000u,"Board.enabled");
-#define BBK_IO_BOARD_ARMED (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,armed))
-_Static_assert(BBK_IO_BOARD_ARMED==0x2380001u,"Board.armed");
-#define BBK_IO_BOARD_EVENT2 (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,event2))
-_Static_assert(BBK_IO_BOARD_EVENT2==0x2380002u,"Board.event2");
-#define BBK_IO_BOARD_INTERVAL2 (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,interval2))
-_Static_assert(BBK_IO_BOARD_INTERVAL2==0x2380003u,"Board.interval2");
-#define BBK_IO_BOARD_EVENT4 (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,event4))
-_Static_assert(BBK_IO_BOARD_EVENT4==0x2380004u,"Board.event4");
-#define BBK_IO_BOARD_INTERVAL4 (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,interval4))
-_Static_assert(BBK_IO_BOARD_INTERVAL4==0x2380005u,"Board.interval4");
-#define BBK_IO_BOARD_EVENT6 (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,event6))
-_Static_assert(BBK_IO_BOARD_EVENT6==0x2380006u,"Board.event6");
-#define BBK_IO_BOARD_INTERVAL6 (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,interval6))
-_Static_assert(BBK_IO_BOARD_INTERVAL6==0x2380007u,"Board.interval6");
-#define BBK_IO_BOARD_EVENT8 (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,event8))
-_Static_assert(BBK_IO_BOARD_EVENT8==0x2380008u,"Board.event8");
+#define BBK_BOARD_AT (*(volatile struct Board *)BBK_BOARD_RAM)
+_Static_assert(sizeof(struct BoardCountdown)==2,"RTC counter and event");
+_Static_assert(BBK_BOARD_RAM+__builtin_offsetof(struct Board,periodic.remaining)==0x2380001u,"Board.periodic.remaining");
+_Static_assert(BBK_BOARD_RAM+__builtin_offsetof(struct Board,periodic.pending)==0x2380002u,"Board.periodic.pending");
+_Static_assert(BBK_BOARD_RAM+__builtin_offsetof(struct Board,auto_power.remaining)==0x2380003u,"Board.auto_power.remaining");
+_Static_assert(BBK_BOARD_RAM+__builtin_offsetof(struct Board,auto_power.pending)==0x2380004u,"Board.auto_power.pending");
+_Static_assert(BBK_BOARD_RAM+__builtin_offsetof(struct Board,standby.remaining)==0x2380005u,"Board.standby.remaining");
+_Static_assert(BBK_BOARD_RAM+__builtin_offsetof(struct Board,standby.pending)==0x2380006u,"Board.standby.pending");
+_Static_assert(BBK_BOARD_RAM+__builtin_offsetof(struct Board,backlight.remaining)==0x2380007u,"Board.backlight.remaining");
+_Static_assert(BBK_BOARD_RAM+__builtin_offsetof(struct Board,backlight.pending)==0x2380008u,"Board.backlight.pending");
 #define BBK_IO_BOARD_ALLOW_POWER (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,allow_power))
 _Static_assert(BBK_IO_BOARD_ALLOW_POWER==0x2380009u,"Board.allow_power");
 #define BBK_IO_BOARD_ALARM_MATCH (BBK_BOARD_RAM+(unsigned)__builtin_offsetof(struct Board,alarm_match))

@@ -6,6 +6,7 @@
 #include "native_audio_codec_list.h"
 #include "native_audio_registers.h"
 #include "native_audio_mixer_lists.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_worker.h"
 #define AUDIO_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 #include "native_runtime_bytes.h"
@@ -111,7 +112,7 @@ __attribute__((used,aligned(4),section(".bss.native_audio_ram_registers")))
 native_audio_register_queue volatile native_audio_ram_registers;
 _Static_assert(sizeof(native_audio_ram_registers)==136,"native_audio_ram_registers");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_mp3_contexts")))
-native_audio_address32 volatile native_audio_ram_mp3_contexts[10];
+native_audio_address32 volatile native_audio_ram_mp3_contexts[NATIVE_AUDIO_CONTEXT_COUNT];
 _Static_assert(sizeof(native_audio_ram_mp3_contexts)==40,"native_audio_ram_mp3_contexts");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_progress")))
 native_audio_progress volatile native_audio_ram_progress;
@@ -120,28 +121,28 @@ __attribute__((used,aligned(4),section(".bss.native_audio_ram_favorites")))
 native_audio_fav volatile native_audio_ram_favorites;
 _Static_assert(sizeof(native_audio_ram_favorites)==12,"native_audio_ram_favorites");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_pcm_contexts")))
-native_audio_address32 volatile native_audio_ram_pcm_contexts[10];
+native_audio_address32 volatile native_audio_ram_pcm_contexts[NATIVE_AUDIO_CONTEXT_COUNT];
 _Static_assert(sizeof(native_audio_ram_pcm_contexts)==40,"native_audio_ram_pcm_contexts");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_asf_contexts")))
-native_audio_address32 volatile native_audio_ram_asf_contexts[10];
+native_audio_address32 volatile native_audio_ram_asf_contexts[NATIVE_AUDIO_CONTEXT_COUNT];
 _Static_assert(sizeof(native_audio_ram_asf_contexts)==40,"native_audio_ram_asf_contexts");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_mid_contexts")))
-native_audio_address32 volatile native_audio_ram_mid_contexts[10];
+native_audio_address32 volatile native_audio_ram_mid_contexts[NATIVE_AUDIO_CONTEXT_COUNT];
 _Static_assert(sizeof(native_audio_ram_mid_contexts)==40,"native_audio_ram_mid_contexts");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_midi")))
 native_audio_mid_state volatile native_audio_ram_midi;
 _Static_assert(sizeof(native_audio_ram_midi)==20,"native_audio_ram_midi");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_wav_contexts")))
-native_audio_address32 volatile native_audio_ram_wav_contexts[10];
+native_audio_address32 volatile native_audio_ram_wav_contexts[NATIVE_AUDIO_CONTEXT_COUNT];
 _Static_assert(sizeof(native_audio_ram_wav_contexts)==40,"native_audio_ram_wav_contexts");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_adp_contexts")))
-native_audio_address32 volatile native_audio_ram_adp_contexts[10];
+native_audio_address32 volatile native_audio_ram_adp_contexts[NATIVE_AUDIO_CONTEXT_COUNT];
 _Static_assert(sizeof(native_audio_ram_adp_contexts)==40,"native_audio_ram_adp_contexts");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_blm_contexts")))
-native_audio_address32 volatile native_audio_ram_blm_contexts[10];
+native_audio_address32 volatile native_audio_ram_blm_contexts[NATIVE_AUDIO_CONTEXT_COUNT];
 _Static_assert(sizeof(native_audio_ram_blm_contexts)==40,"native_audio_ram_blm_contexts");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_mix_contexts")))
-native_audio_address32 volatile native_audio_ram_mix_contexts[10];
+native_audio_address32 volatile native_audio_ram_mix_contexts[NATIVE_AUDIO_CONTEXT_COUNT];
 _Static_assert(sizeof(native_audio_ram_mix_contexts)==40,"native_audio_ram_mix_contexts");
 __attribute__((used,aligned(4),section(".bss.native_audio_ram_mixer")))
 native_audio_mixer_state volatile native_audio_ram_mixer;

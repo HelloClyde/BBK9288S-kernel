@@ -96,23 +96,23 @@ int native_gui_ial_WaitEvent(unsigned is_return)
             /* The system-notice case also returns the pointer flag. */
             return BBK_IAL_POINTER;
         }
-        if(LIFE_BYTE(((int)BBK_IO_BOARD_EVENT2))){
+        if(BBK_BOARD_AT.periodic.pending){
             native_gui_event_backend_678C8();
             unsigned mode=native_gui_BatteryState;
-            if(mode==4){LIFE_BYTE(((int)BBK_IO_BOARD_EVENT2))=0;native_gui_event_backend_680B8(1);native_launcher_backend_audio(0);return BBK_IAL_TIMEOUT;}
-            if(mode==1){LIFE_BYTE(((int)BBK_IO_BOARD_EVENT2))=0;native_gui_event_backend_680B8(2);return BBK_IAL_TIMEOUT;}
-            if(mode==2 && LIFE_BYTE(((int)BBK_IO_BOARD_EVENT2))==85)native_gui_event_backend_680B8(3);
-            LIFE_BYTE(((int)BBK_IO_BOARD_EVENT2))=0;return BBK_IAL_TIMEOUT;
+            if(mode==4){BBK_BOARD_AT.periodic.pending=0;native_gui_event_backend_680B8(1);native_launcher_backend_audio(0);return BBK_IAL_TIMEOUT;}
+            if(mode==1){BBK_BOARD_AT.periodic.pending=0;native_gui_event_backend_680B8(2);return BBK_IAL_TIMEOUT;}
+            if(mode==2 && BBK_BOARD_AT.periodic.pending==BBK_PERIODIC_AUDIO_EVENT)native_gui_event_backend_680B8(3);
+            BBK_BOARD_AT.periodic.pending=0;return BBK_IAL_TIMEOUT;
         }
-        if(BBK_RETAINED.alarm_pending && LIFE_BYTE(((int)BBK_IO_BOARD_ENABLED))){
+        if(BBK_RETAINED.alarm_pending && BBK_BOARD_AT.enabled){
             BBK_RETAINED.alarm_pending=0;native_gui_event_backend_680B8(6);return BBK_IAL_TIMEOUT;
         }
-        if(LIFE_BYTE(((int)BBK_IO_BOARD_EVENT4))){LIFE_BYTE(((int)BBK_IO_BOARD_EVENT4))=0;native_gui_event_backend_680B8(4);return BBK_IAL_TIMEOUT;}
-        if(LIFE_BYTE(((int)BBK_IO_BOARD_EVENT6))){
-            LIFE_BYTE(((int)BBK_IO_BOARD_EVENT6))=0;
-            if(LIFE_BYTE(((int)BBK_IO_BOARD_ALLOW_POWER))){native_gui_event_backend_67A02();return BBK_IAL_TIMEOUT;}
+        if(BBK_BOARD_AT.auto_power.pending){BBK_BOARD_AT.auto_power.pending=0;native_gui_event_backend_680B8(4);return BBK_IAL_TIMEOUT;}
+        if(BBK_BOARD_AT.standby.pending){
+            BBK_BOARD_AT.standby.pending=0;
+            if(BBK_BOARD_AT.allow_power){native_gui_event_backend_67A02();return BBK_IAL_TIMEOUT;}
         }
-        if(LIFE_BYTE(((int)BBK_IO_BOARD_EVENT8))){LIFE_BYTE(((int)BBK_IO_BOARD_EVENT8))=0;native_gui_event_backend_679F8();return BBK_IAL_TIMEOUT;}
+        if(BBK_BOARD_AT.backlight.pending){BBK_BOARD_AT.backlight.pending=0;native_gui_event_backend_679F8();return BBK_IAL_TIMEOUT;}
         if(timeout)return BBK_IAL_TIMEOUT;
     }
 }

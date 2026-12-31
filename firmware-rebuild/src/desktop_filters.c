@@ -16,7 +16,13 @@ void native_gui_desk_InitFilters(void)
 }
 FN(native_gui_desk_SetPreprocessor)
 u32 native_gui_desk_SetPreprocessor(u32 hook)
-{u32 previous=native_gui_desk_preprocessor;native_gui_desk_preprocessor=hook;return previous;}
+{
+    /* The original internal setter exchanges raw C33 addresses. Only this
+     * boundary converts them to or from the actual window procedure. */
+    native_proc4 previous=native_gui_desk_preprocessor;
+    native_gui_desk_preprocessor=(native_proc4)hook;
+    return (u32)previous;
+}
 FN(native_gui_desk_FindInputFilter)
 unsigned native_gui_desk_FindInputFilter(void)
 {

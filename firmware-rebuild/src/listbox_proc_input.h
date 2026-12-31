@@ -90,7 +90,7 @@ static int lb_key(unsigned window,unsigned key,unsigned style,volatile lb_contro
             if(style&BBK_STY_LB_USEICON)padding=lb_plus(padding,lb_plus(2,state->item_height));
             native_gui_listbox_max_visible_text(state);
             int width;
-            if(state->font){int h=*(volatile int*)(GUI_FONT_SIZE_ADDR(state->font));width=h/2;}
+            if(state->font){int h=((volatile struct T_GUI_LogFont *)state->font)->size;width=h/2;}
             else width=native_gui_GetSysCharWidth();
             unsigned char character_width=(unsigned char)width;
             int remaining=lb_minus(state->max_visible_text_length,state->horizontal_skip);

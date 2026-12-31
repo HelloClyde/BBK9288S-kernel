@@ -3,9 +3,10 @@
  * The absolute file cursor and the decoder-visible stream cursor are
  * different, especially while replaying the header after a seek.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_mp3_context.h"
 #include "native_audio_file_context.h"
+#include "native_audio_asf_context.h"
 #include "native_audio_codec_files.h"
 #include "native_audio_play.h"
 #include "native_runtime_integer.h"
@@ -17,9 +18,6 @@
 #define BYTE(a) (*(volatile unsigned char *)(a))
 #define FILE_AT(c) ((struct u_FAT_FILE *)WORD(c))
 #define BLMP(c) ((native_audio_blm *)((c)+68u))
-#define POSITION WORD(NATIVE_AUDIO_RAM_PROGRESS_BYTES_READ)
-#define MILLIS WORD(NATIVE_AUDIO_RAM_PROGRESS_MILLISECONDS)
-#define SLOT(a) ((a)+((unsigned)index<<2))
 #define ERROR WORD(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)
 
 INLINE sf_u64 unsigned_at(unsigned address)
@@ -32,13 +30,13 @@ INLINE sf_u64 unsigned_at(unsigned address)
 AUDIO_FN(native_audio_codec_SeekMP3)
 int native_audio_codec_SeekMP3(int index,long time)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_MP3_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_mp3_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     if (WORD(WORD(slot)+MP3_OFFSET(buffered))) return 1;
     unsigned duration=WORD(WORD(slot)+MP3_OFFSET(info.dwDuration));
     unsigned when=time<0 ? 0 : (unsigned)time;
     if (when>duration) when=duration;
-    MILLIS=when;
+    AUDIO_PROGRESS.milliseconds=when;
     unsigned start=native_audio_OffsetMP3(index,(long)when);
     unsigned offset=start,context=WORD(slot);
     unsigned reference=WORD(context+MP3_OFFSET(reference_header));
@@ -51,7 +49,7 @@ int native_audio_codec_SeekMP3(int index,long time)
         (void)native_fs_fseek(FILE_AT(WORD(slot)),-3,1);
         offset++;
     }
-    POSITION=offset;
+    AUDIO_PROGRESS.bytes_read=offset;
     WORD(WORD(slot)+MP3_OFFSET(byte_position))=offset;
     return 1;
 }
@@ -59,8 +57,8 @@ int native_audio_codec_SeekMP3(int index,long time)
 AUDIO_FN(native_audio_codec_ReadMP3)
 long native_audio_codec_ReadMP3(int index,void *out,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_MP3_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_mp3_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     if (WORD(WORD(slot)+MP3_OFFSET(buffered))) return native_audio_codec_BufferedMP3(index,out,bytes);
     unsigned context=WORD(slot);
     unsigned offset=WORD(context+MP3_OFFSET(byte_position));
@@ -77,68 +75,68 @@ long native_audio_codec_ReadMP3(int index,void *out,long bytes)
     scaled=native_soft_double_div(scaled,unsigned_at(context+MP3_OFFSET(info.dwFrameSize)));
     scaled=native_soft_double_mul(scaled,0x4072d00000000000ULL);
     scaled=native_soft_double_div(scaled,0x4072c00000000000ULL);
-    MILLIS=(unsigned)native_soft_double_to_int(scaled);
-    POSITION=WORD(WORD(slot)+MP3_OFFSET(byte_position));
+    AUDIO_PROGRESS.milliseconds=(unsigned)native_soft_double_to_int(scaled);
+    AUDIO_PROGRESS.bytes_read=WORD(WORD(slot)+MP3_OFFSET(byte_position));
     return (long)n;
 }
 
 AUDIO_FN(native_audio_codec_SeekASF)
 int native_audio_codec_SeekASF(int index,long time)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_ASF_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
-    unsigned info=WORD(slot);
-    WORD(info+88)=0;
+    unsigned slot=native_audio_context_slot(native_audio_ram_asf_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned record=WORD(slot);
+    ASF_CONTEXT(record)->position=0;
     unsigned value=(unsigned)time;
-    if (value<WORD(info+32)) return 1;
-    unsigned duration=WORD(info+8);
+    if (value<ASF_CONTEXT(record)->info.dwFrameDuration) return 1;
+    unsigned duration=ASF_CONTEXT(record)->info.dwDuration;
     if (value>duration) value=duration;
     unsigned context=WORD(slot),unit;
-    if (BYTE(context+22) && WORD(context+76)) {
-        unsigned i=native_runtime_signed_divide(value,WORD(context+84));
-        unsigned last=WORD(context+80)-1;
+    if (ASF_CONTEXT(context)->info.bIsVBR && ASF_CONTEXT(context)->index_offsets) {
+        unsigned i=native_runtime_signed_divide(value,ASF_CONTEXT(context)->index_interval_ms);
+        unsigned last=ASF_CONTEXT(context)->index_count-1;
         if (i>last) i=last;
-        value=WORD(WORD(WORD(slot)+76)+(i<<2));
-        value-=WORD(info+36);
-        unit=WORD(info+28);
-    } else unit=WORD(info+32);
+        value=WORD((unsigned)ASF_CONTEXT(WORD(slot))->index_offsets+(i<<2));
+        value-=ASF_CONTEXT(record)->info.dwFrameOffset;
+        unit=ASF_CONTEXT(record)->info.dwFrameSize;
+    } else unit=ASF_CONTEXT(record)->info.dwFrameDuration;
     unsigned packet=native_runtime_signed_divide(value,unit);
     if ((packet&15u)==2 && (int)packet>0) packet--;
-    unsigned target=packet*WORD(info+28);
-    target+=WORD(info+36);
-    WORD(WORD(slot)+72)=target;
-    HALF(WORD(slot)+68)=1;
+    unsigned target=packet*ASF_CONTEXT(record)->info.dwFrameSize;
+    target+=ASF_CONTEXT(record)->info.dwFrameOffset;
+    ASF_CONTEXT(WORD(slot))->seek_position=target;
+    ASF_CONTEXT(WORD(slot))->emit_prefix=1;
     return 1;
 }
 
 INLINE unsigned asf_part(unsigned slot,unsigned context,void *out,unsigned size)
 {
-    unsigned offset=WORD(context+88);
-    unsigned n=(unsigned)native_fs_abs_read(out,offset,size,FILE_AT(context));
-    WORD(WORD(slot)+88)+=n;
+    unsigned offset=ASF_CONTEXT(context)->position;
+    unsigned n=(unsigned)native_fs_abs_read(out,offset,size,ASF_CONTEXT(context)->file);
+    ASF_CONTEXT(WORD(slot))->position+=n;
     return n;
 }
 AUDIO_FN(native_audio_codec_ReadASF)
 long native_audio_codec_ReadASF(int index,void *out,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_ASF_CONTEXTS_BASE),size=(unsigned)bytes;
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_asf_contexts,index),size=(unsigned)bytes;
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned context=WORD(slot);
-    if (!HALF(context+68)) return (long)asf_part(slot,context,out,size);
+    if (!ASF_CONTEXT(context)->emit_prefix) return (long)asf_part(slot,context,out,size);
     context=WORD(slot);
-    unsigned prefix=WORD(context+28)<<1;
-    prefix+=WORD(context+36);
-    unsigned offset=WORD(context+88);
+    unsigned prefix=ASF_CONTEXT(context)->info.dwFrameSize<<1;
+    prefix+=ASF_CONTEXT(context)->info.dwFrameOffset;
+    unsigned offset=ASF_CONTEXT(context)->position;
     prefix-=offset;
     if (prefix>size) {
-        unsigned n=(unsigned)native_fs_abs_read(out,offset,size,FILE_AT(context));
-        WORD(WORD(slot)+88)+=n;
+        unsigned n=(unsigned)native_fs_abs_read(out,offset,size,ASF_CONTEXT(context)->file);
+        ASF_CONTEXT(WORD(slot))->position+=n;
         return (long)n;
     }
     unsigned n=asf_part(slot,WORD(slot),out,prefix);
     context=WORD(slot);
-    WORD(context+88)=WORD(context+72);
-    HALF(WORD(slot)+68)=0;
+    ASF_CONTEXT(context)->position=ASF_CONTEXT(context)->seek_position;
+    ASF_CONTEXT(WORD(slot))->emit_prefix=0;
     if (size!=prefix) n+=asf_part(slot,WORD(slot),(void *)((unsigned)out+n),size-prefix);
     return (long)n;
 }
@@ -146,8 +144,8 @@ long native_audio_codec_ReadASF(int index,void *out,long bytes)
 AUDIO_FN(native_audio_codec_SeekMID)
 int native_audio_codec_SeekMID(int index,long time)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_MID_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_mid_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned duration=WORD(WORD(slot)+MID_OFFSET(info.dwDuration));
     unsigned value=(unsigned)time;
     if (value>duration) value=duration;
@@ -164,8 +162,8 @@ int native_audio_codec_SeekMID(int index,long time)
 AUDIO_FN(native_audio_codec_ReadMID)
 long native_audio_codec_ReadMID(int index,void *out,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_MID_CONTEXTS_BASE),size=(unsigned)bytes;
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_mid_contexts,index),size=(unsigned)bytes;
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned context=WORD(slot);
     if (!WORD(context+MID_OFFSET(emit_prefix))) return (long)native_fs_fread(out,1,size,FILE_AT(context));
     unsigned at=(unsigned)native_fs_ftell(FILE_AT(WORD(slot)));
@@ -191,8 +189,8 @@ INLINE void wave_word(unsigned slot,unsigned offset,unsigned value)
 AUDIO_FN(native_audio_codec_SeekWAV)
 int native_audio_codec_SeekWAV(int index,long time)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_WAV_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_wav_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned info=WORD(slot);
     unsigned value=(unsigned)time,duration=WORD(info+WAV_OFFSET(info.dwDuration));
     if (value>duration) value=duration;
@@ -215,8 +213,8 @@ int native_audio_codec_SeekWAV(int index,long time)
 AUDIO_FN(native_audio_codec_ReadWAV)
 long native_audio_codec_ReadWAV(int index,void *out,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_WAV_CONTEXTS_BASE),size=(unsigned)bytes;
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_wav_contexts,index),size=(unsigned)bytes;
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned context=WORD(slot);
     if (!HALF(context+WAV_OFFSET(emit_header))) return (long)native_fs_fread(out,1,size,FILE_AT(context));
     context=WORD(slot);
@@ -252,8 +250,8 @@ long native_audio_TellContainer(native_audio_blm *parser,struct u_FAT_FILE *file
 AUDIO_FN(native_audio_codec_SeekBLM)
 int native_audio_codec_SeekBLM(int index,long time)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_BLM_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_blm_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned info=WORD(slot);
     unsigned value=time<0 ? 0 : (unsigned)time;
     unsigned end=WORD(info+8);
@@ -279,7 +277,7 @@ int native_audio_codec_SeekBLM(int index,long time)
         (void)native_audio_SeekContainer(BLMP(context),FILE_AT(context),-3,1);
         offset++;
     }
-    POSITION=offset;
+    AUDIO_PROGRESS.bytes_read=offset;
     unsigned context=WORD(slot);
     (void)native_audio_SeekContainer(BLMP(context),FILE_AT(context),(long)offset,0);
     return 1;
@@ -287,12 +285,12 @@ int native_audio_codec_SeekBLM(int index,long time)
 AUDIO_FN(native_audio_codec_ReadBLM)
 long native_audio_codec_ReadBLM(int index,void *out,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_BLM_CONTEXTS_BASE);
-    if (index>9) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_blm_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT) {ERROR=4;return 0;}
     unsigned context=WORD(slot);
     if (!context) {ERROR=4;return 0;}
     unsigned n=native_audio_ReadContainerBlock(BLMP(context),FILE_AT(context),out,(unsigned)bytes);
     context=WORD(slot);
-    POSITION=(unsigned)native_audio_TellContainer(BLMP(context),FILE_AT(context));
+    AUDIO_PROGRESS.bytes_read=(unsigned)native_audio_TellContainer(BLMP(context),FILE_AT(context));
     return (long)n;
 }

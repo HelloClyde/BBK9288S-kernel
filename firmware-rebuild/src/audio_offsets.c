@@ -3,7 +3,7 @@
  * Values passed to the original software arithmetic use raw binary32
  * and binary64 words. Preserve the legacy truncation and conversion order.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_mp3_context.h"
 #include "native_audio_play.h"
 #include "native_runtime_integer.h"
@@ -35,8 +35,8 @@ unsigned linear_offset(unsigned info,unsigned slot,unsigned time,unsigned durati
 AUDIO_FN(native_audio_OffsetBLM)
 unsigned native_audio_OffsetBLM(int index,long time)
 {
-    unsigned slot=NATIVE_AUDIO_RAM_BLM_CONTEXTS_BASE+((unsigned)index<<2);
-    if (index>9 || !WORD(slot)) {
+    unsigned slot=native_audio_context_slot(native_audio_ram_blm_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {
         WORD(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=4;
         return 0;
     }
@@ -50,8 +50,8 @@ unsigned native_audio_OffsetBLM(int index,long time)
 AUDIO_FN(native_audio_OffsetMP3)
 unsigned native_audio_OffsetMP3(int index,long time)
 {
-    unsigned slot=NATIVE_AUDIO_RAM_MP3_CONTEXTS_BASE+((unsigned)index<<2);
-    if (index>9 || !WORD(slot)) {
+    unsigned slot=native_audio_context_slot(native_audio_ram_mp3_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {
         WORD(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=4;
         return 0;
     }

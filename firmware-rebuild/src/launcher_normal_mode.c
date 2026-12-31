@@ -7,6 +7,6 @@
 __attribute__((used,noinline,section(".c_native_launcher_UseNormalStatusMode")))
 unsigned native_launcher_UseNormalStatusMode(void)
 {
-    PWR_DISPLAY.shell_mode=0;
+    native_status_power_display.shell_mode=0;
     return 0;
 }

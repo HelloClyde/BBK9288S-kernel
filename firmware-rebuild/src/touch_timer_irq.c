@@ -6,8 +6,7 @@
 #include "native_key_scan_ram.h"
 #include "native_touch_state.h"
 #include "native_board_registers.h"
-#include "native_boot_io.h"
-#include "native_settings_record.h"
+#include "native_board_countdown.h"
 #include "native_gui_boot.h"
 #include "physical_read_cpu.h"
 #include "gui_event_internal.h"
@@ -27,15 +26,6 @@ int native_gui_font_Abs(int);
 #define FILTERED_X TOUCH_FIXED_FilteredPoint.x
 #define FILTERED_Y TOUCH_FIXED_FilteredPoint.y
 
-static __attribute__((always_inline)) inline void restart_inactivity(void)
-{
-    BOOT_B(BBK_IO_BOARD_INTERVAL2)=native_settings_Record.auto_power;
-    BOOT_B(BBK_IO_BOARD_INTERVAL4)=native_settings_Record.auto_backlight;
-    BOOT_B(BBK_IO_BOARD_INTERVAL6)=native_settings_Record.backlight;
-    BOOT_B(BBK_IO_BOARD_EVENT4)=0;
-    BOOT_B(BBK_IO_BOARD_EVENT6)=0;
-    BOOT_B(BBK_IO_BOARD_EVENT8)=0;
-}
 
 static __attribute__((always_inline)) inline void update_position(void)
 {
@@ -50,7 +40,7 @@ static __attribute__((always_inline)) inline void update_position(void)
         Y=FILTERED_Y;
         STATE=1;
         BOOT_W(BBK_ACTIVITY_ADDR(contact))=1;
-        restart_inactivity();
+        native_board_ResetInactivity();
         if(native_settings_Record.key_tone)native_gui_power_RequestKeyTone(30);
     }else{
         if(state==3)return;
@@ -65,7 +55,7 @@ static __attribute__((always_inline)) inline void update_position(void)
         X=FILTERED_X;
         Y=FILTERED_Y;
         STATE=2;
-        restart_inactivity();
+        native_board_ResetInactivity();
     }
     (void)native_ros_iset_flg(1,1);
 }

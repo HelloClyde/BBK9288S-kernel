@@ -31,8 +31,8 @@ IFLAG = 'native_ros_iset_flg'
 # The remaining digest locks all local branches, delay slots, register
 # lifetimes, immediate addresses, stack spills and stores in the decision.
 DMA = {
-    usb.COMMIT: ('45c0df5ce4ba8d5aba987c4f98efa305f7fb116b101ddd67b06e6070fa6754ac',
-                 {62: RAW, 76: 'native_usb_halt3'}),
+    usb.COMMIT: ('8be6203e5db761f614ce16816bd249b4b2558e646c3586c8aa75c1192544b3ee',
+                 {52: RAW, 66: 'native_usb_halt3'}),
     RAW: ('71e17a25cd9419907915deab0196232381b6461da71f53c49fb9fa041ac614f0',
           {62: ADAPT}),
     ADAPT: ('1ecd139b57eff4c9b54a2c876f0f044d739e832c9989cd2da220b72866d7e515',
@@ -96,10 +96,16 @@ def dma_guards(body, ops, rows):
     require(ret.base == 'ret' and ret.delayed, 'raw return slot')
     exact(76, 0x6c04)  # LD.W R4,0 on every normal return, even an I/O error
     commit, exact, _, call = tools(usb.COMMIT)
-    call(62, RAW)
-    exact(68, 0x6804)
-    require(exact(70, 0x1806).target == commit+82, 'commit success skips HALT')
-    exact(82, 0x640)
+    # The byte mask and ACK are single C33 operations. The decision
+    # digest above also pins both volatile base reloads and offsets.
+    require(rows[hex(commit)]['bytes'] == 74, 'DMA commit extent')
+    exact(18, 0xacb3)  # BCLR [R11],3 in enable[1]
+    exact(28, 0xb0b3)  # BSET [R11],3 in flags[1]
+    call(52, RAW)
+    exact(58, 0x6804)
+    require(exact(60, 0x1806).target == commit+72, 'commit success skips HALT')
+    call(66, 'native_usb_halt3')
+    exact(72, 0x640)
     adapter, exact, _, call = tools(ADAPT)
     call(0, BLOCK)
     exact(6, 0x640)
@@ -131,7 +137,7 @@ def dma_guards(body, ops, rows):
     call(16, 'native_ros_sig_sem')
     for name, (sha, targets) in DMA.items():
         lock_calls(body, ops, rows, name, sha, targets)
-    skipped = {commit+76: 'native_usb_halt3', block+82: 'native_ros_twai_sem',
+    skipped = {commit+66: 'native_usb_halt3', block+82: 'native_ros_twai_sem',
                release+16: 'native_ros_sig_sem'}
     return skipped, dict(set_busy=hex(raw+60), adapter_call=hex(raw+62),
                          block_call=hex(adapter), wait_sample=hex(block+66),
@@ -172,6 +178,20 @@ def blocked(body, ops, rows, addr, services, physical, conservative):
     require(total == d['task_extra'] == 1172, 'guard must retain deepest storage route')
     return dict(**report, guarded=sorted(reach), excluded=sorted(previous-reach),
                 single_irq=total, synchronous_ros_service=False, external_wake_from_halt=False)
+
+
+def usb_event_dispatch(body, ops, rows):
+    """Check the single-bit device mask and timer acknowledgement and the ROS call."""
+    start, exact, literal, call = usb.instruction(body, ops, rows, 'native_usb_collect_irq')
+    require(rows[hex(start)]['bytes'] == 366, 'USB collection extent')
+    literal(52, 13, 0x1000011)
+    exact(58, 0xacd6)  # bclr [r13], 6
+    call(358, IFLAG)
+    start, exact, literal, _ = usb.instruction(body, ops, rows, 'native_usb_tick_irq_body')
+    require(rows[hex(start)]['bytes'] == 22, 'USB timer extent')
+    literal(0, 10, 0x2308c3d)
+    literal(12, 10, 0x40285)
+    exact(18, 0xb0a1)  # bset [r10], 1
 
 
 def deferred(body, ops, rows, addr, services, physical, conservative):
@@ -262,7 +282,7 @@ def deferred(body, ops, rows, addr, services, physical, conservative):
     require(u['vector'] == 'native_usb_irq' and u['body'] == 'native_usb_collect_irq'
             and u['independent_dispatch'] and u['task_extra'] == 140, 'USB event dispatch')
     usb.instruction(body, ops, rows, u['vector'])[3](8, u['body'])
-    usb.instruction(body, ops, rows, u['body'])[3](398, IFLAG)
+    usb_event_dispatch(body, ops, rows)
     return dict(peaks=peaks, vectors=result, usb_event_dispatch_excluded=True,
                 usb_event_peak=u['task_extra'], IRQ_exit_dispatch_included=True)
 

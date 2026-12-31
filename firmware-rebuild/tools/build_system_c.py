@@ -197,10 +197,9 @@ def verify_low_byte_scan(spec,memory,rebuilt,found,edges):
     if edges!=[(0x207aeca,start,0x1bfe,())]:
         raise ValueError('unexpected low-byte scanner transfer or address constructor')
     base=memory.base
-    old=memory.body[start-base:end-base]
+    old=bytes.fromhex('64240468fe1b26604006')
     compiled=bytes.fromhex('6a2426600a68fd1a4007046c')
-    if (base!=0x2000000 or memory.body[start-base-2:start-base]!=bytes.fromhex('4006') or
-            hashlib.sha256(old).hexdigest()!='083be09f67c879f1f8a0b387187f1c0f1941f1d1455358235e4a980f20ab5c0b'):
+    if base!=0x2000000 or memory.body[start-base-2:end-base]!=bytes.fromhex('4006')+old:
         raise ValueError('factory scan or previous RET changed')
     if rebuilt[start-base:end-base]!=old:
         raise ValueError('original local JRNE.d or delay slot changed')
@@ -250,11 +249,16 @@ class LegacySoftCallRetention:
     def __init__(self,spec,native,C_memory,sections,module):
         self.native,self.C_memory,self.sections,self.module=native,C_memory,sections,module
         expected={'native_soft_'+n:(a,b)for n,a,b in SOFT_LEGACY_RANGES}
-        actual={f['name']:f for f in spec['functions']if f.get('cpu_boundary',{}).get('kind')=='soft_register_frame'}
-        self.complete=set(actual)==set(expected)and all(
+        from soft_entry_audit import NEGATE,leaf_signature
+        members=[f for f in spec['functions'] if f['name'].startswith('native_soft_') or
+                 f.get('cpu_boundary',{}).get('kind')=='soft_register_frame']
+        actual={f['name']:f for f in members}
+        def correct_kind(n,f):
+            if n in NEGATE:return leaf_signature(f)
+            return f.get('cpu_boundary')==dict(kind='soft_register_frame',body=n+'_body',body_section='.c_body_'+n)
+        self.complete=len(members)==len(expected) and set(actual)==set(expected) and all(
             (int(actual[n]['start'],16),int(actual[n]['end'],16))==bounds and
-            actual[n]['cpu_boundary']['body']==n+'_body'and
-            actual[n]['cpu_boundary']['body_section']=='.c_body_'+n for n,bounds in expected.items())
+            correct_kind(n,actual[n]) for n,bounds in expected.items())
         self.by_start={int(f['start'],16):f for f in actual.values()}
         self.flows={};self.audits={}
 
@@ -269,7 +273,19 @@ class LegacySoftCallRetention:
         name=f['name']
         if name in self.audits:return self.audits[name]
         from audit_c_stack import cpu_boundary,soft_body_policy
-        entry,size=self.sections['.c_'+name];body,body_size=self.sections['.c_body_'+name]
+        from soft_entry_audit import NEGATE,verify_leaf
+        entry,size=self.sections['.c_'+name]
+        if name in NEGATE:
+            if (not self.complete or entry!=int(self.module['symbols'][name],16) or
+                '.c_body_'+name in self.sections or name+'_body' in self.module['C_bodies'] or
+                not self.C_memory.inside(entry) or not self.C_memory.inside(entry+size-2)):
+                raise ValueError('negate leaf layout '+name)
+            offset=entry-self.C_memory.base
+            digest=verify_leaf(name,self.C_memory.body[offset:offset+size])
+            self.audits[name]=dict(name=name,entry=hex(entry),entry_bytes=size,leaf_sha256=digest,
+                                   module_sha256=self.module['sha256'])
+            return self.audits[name]
+        body,body_size=self.sections['.c_body_'+name]
         if entry!=int(self.module['symbols'][name],16)or body!=int(self.module['C_bodies'][name+'_body'],16):
             raise ValueError('legacy exception C symbols disagree with actual linked sections')
         if not self.C_memory.inside(entry)or not self.C_memory.inside(body):

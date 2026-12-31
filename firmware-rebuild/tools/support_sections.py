@@ -4,7 +4,9 @@
 Retain the load order and S1C33 linker fill. The leading ADP file mode
 has alignment 4. The remaining pool contains double-aligned inputs, so
 combining the two read-only outputs would move the first literal when
-the end of the text is 4 mod 8. Do not lower any input alignment.
+the end of the text is 4 mod 8. If it is 0 mod 8, a separate prefix
+would insert a spurious four-byte gap, so keep the mode in the pool.
+Choose using actual linked addresses. Do not lower any input alignment.
 """
 from collections import Counter
 from pathlib import Path
@@ -30,6 +32,22 @@ def separate(script):
     return script.replace(OLD, SPLIT)
 
 
+def aligned_layout(elf, script):
+    """Use one R section only for an already double-aligned constant pool."""
+    with elf.open('rb') as stream:
+        linked = ELFFile(stream)
+        text, mode, data = (linked.get_section_by_name(n) for n in (TEXT, MODE, DATA))
+        require(text and mode and data, 'missing provisional section')
+        stop = text['sh_addr'] + text['sh_size']
+        require(stop % 4 == 0 and mode['sh_addr'] == stop and mode['sh_size'] == 4 and
+                data['sh_addr'] == ((stop + 4 + 7) & ~7), 'provisional alignment')
+    if stop % 8:
+        return None
+    prefix = SPLIT.splitlines(keepends=True)[1]
+    require(script.count(SPLIT) == 1 and script.count(prefix) == 1, 'provisional script')
+    return script.replace(prefix, '')
+
+
 def audit(elf, report, objects):
     """Check output permissions, map ownership, constant alignment and padding."""
     bounds, raw = {}, {}
@@ -38,7 +56,9 @@ def audit(elf, report, objects):
     with elf.open('rb') as stream:
         linked = ELFFile(stream)
         loads = [p for p in linked.iter_segments() if p['p_type'] == 'PT_LOAD']
-        for name, flags, mode in [(TEXT, 6, 5), (MODE, 2, 4), (DATA, 50, 4)]:
+        prefix = linked.get_section_by_name(MODE) is not None
+        outputs = [(TEXT, 6, 5)] + ([(MODE, 2, 4)] if prefix else []) + [(DATA, 50, 4)]
+        for name, flags, mode in outputs:
             sec = linked.get_section_by_name(name)
             require(sec and sec['sh_type'] == 'SHT_PROGBITS' and sec['sh_flags'] == flags,
                     'type or flags ' + name)
@@ -50,8 +70,11 @@ def audit(elf, report, objects):
                     hosts[0].section_in_segment(sec), 'load permissions ' + name)
             bounds[name] = (start, start + size)
             raw[name] = sec.data()
-        require(bounds[TEXT][1] == bounds[MODE][0] and
-                bounds[DATA][0] == (bounds[MODE][1] + 7) & ~7, 'layout order')
+        pool = bounds[TEXT][1]
+        require(pool % 4 == 0 and prefix == (pool % 8 == 4), 'pool choice')
+        if prefix:
+            require(bounds[MODE] == (pool, pool + 4), 'mode placement')
+        require(bounds[DATA][0] == pool + (4 if prefix else 0), 'layout order')
         for sym in linked.get_section_by_name('.symtab').iter_symbols():
             if sym['st_info']['type'] not in ('STT_FUNC', 'STT_OBJECT'):
                 continue
@@ -63,6 +86,7 @@ def audit(elf, report, objects):
                         (sym['st_info']['type'] == 'STT_FUNC') == (name == TEXT),
                         'symbol class ' + sym.name)
     spans = {k: [] for k in bounds}
+    first_mode = []
     for line in report.read_text('utf-8').splitlines():
         m = LINE.fullmatch(line)
         if not m:
@@ -79,9 +103,13 @@ def audit(elf, report, objects):
             name = TEXT
         else:
             require(tag.startswith('.rodata'), 'unexpected input section ' + tag)
-            name = MODE if Path(owner).name == 'audio_adp_open.o' and tag == '.rodata' else DATA
+            mode_input = Path(owner).name == 'audio_adp_open.o' and tag == '.rodata'
+            if mode_input:
+                first_mode.append((start, size, align))
+            name = MODE if prefix and mode_input else DATA
         spans[name].append((start, start + size))
         totals['text_bytes' if name == TEXT else 'constant_bytes'] += size
+    require(first_mode == [(pool, 3, 4)], 'first constant')
     for name, (base, end) in bounds.items():
         require(spans[name], 'no inputs ' + name)
         pos = base
@@ -94,6 +122,6 @@ def audit(elf, report, objects):
             pos = stop
     require(sum(totals.values()) == sum(map(len, raw.values())), 'accounting')
     return dict(totals, text_inputs=len(spans[TEXT]),
-                constant_inputs=len(spans[MODE]) + len(spans[DATA]),
-                text_start=hex(bounds[TEXT][0]), constants_start=hex(bounds[MODE][0]),
+                constant_inputs=len(spans.get(MODE, ())) + len(spans[DATA]),
+                text_start=hex(bounds[TEXT][0]), constants_start=hex(pool),
                 constants_end=hex(bounds[DATA][1]))

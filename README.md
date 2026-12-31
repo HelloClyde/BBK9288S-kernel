@@ -1,6 +1,6 @@
 # BBK 9288S 原厂系统 C 还原
 
-**[v0.3.0-recovery.1](docs/VALIDATION.md) · 源码构建里程碑 · 仅供模拟器验证**
+**[第 143 批](docs/VALIDATION.md) · 源码构建里程碑 · 仅供模拟器验证**
 
 本分支还原 9288S 原厂内核、桌面和内置程序。现在可以在干净目录编译两种内存布局，分别生成对照镜像和精简镜像，并核验四份产物的 SHA-256。
 
@@ -8,7 +8,7 @@
 
 ![9288S 原厂桌面，160×240](docs/desktop-recovery.png)
 
-模拟器冷启动截图。使用空白易失存储，桌面显示十个分类和底部状态栏，中间没有应用资源。[截图及镜像校验信息](docs/recovery-126.json)
+第 126 批模拟器冷启动截图。使用空白易失存储，桌面显示十个分类和底部状态栏，中间没有应用资源。[截图及镜像校验信息](docs/recovery-126.json)
 
 ## 从源码构建
 
@@ -18,7 +18,7 @@
 python -B build-recovery.py
 ```
 
-输出位于 `firmware-rebuild/build/`。对照版在 `system-linked/` 和 `system-moved/`，精简版在 `guest-reduced/` 下对应的布局目录。构建器不会下载原厂文件，也不写入设备。镜像哈希按本标签的源码锁定。
+输出位于 `firmware-rebuild/build/`。对照版在 `system-linked/` 和 `system-moved/`，精简版在 `guest-reduced/` 下对应的布局目录。构建器不会下载原厂文件，也不写入设备。镜像哈希按[第 143 批记录](docs/recovery-143.json)锁定。
 
 ## 开发入口
 

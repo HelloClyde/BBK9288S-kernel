@@ -8,7 +8,7 @@ static int divide(int a,int b){return (int)native_runtime_map_divide((unsigned)a
 LB_FN(native_gui_listbox_metrics)
 void native_gui_listbox_metrics(volatile lb_state *state,unsigned style,lb_rect client)
 {
-    int height=state->font?*(volatile int*)(GUI_FONT_SIZE_ADDR(state->font)):native_gui_GetSysCharHeight();
+    int height=state->font?((volatile struct T_GUI_LogFont *)state->font)->size:native_gui_GetSysCharHeight();
     state->item_height=height;
     if(style&BBK_STY_LB_MULTICOLUMN){
         state->column_width=64;

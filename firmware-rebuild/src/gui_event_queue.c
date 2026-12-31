@@ -4,6 +4,7 @@
 #include "native_gui_control_messages.h"
 #include "native_retained_ram.h"
 #include "native_screen_layout.h"
+#include "native_pointer_state.h"
 #include "native_service_ram.h"
 #include "native_gui_core_resources.h"
 #include "gui_event_internal.h"
@@ -96,18 +97,19 @@ save:
     native_runtime_memcpy((unsigned)cached,(unsigned)event,sizeof(*event));return 1;
 }
 
-EVENT_FN(native_gui_event_Convert)
 /* The pinned backend schedules an address ADD between CMP and JREQ here at
  * -Oz, changing CCR and ignoring Collect's zero result. Keep this function
  * locally unoptimized; the machine/CPU counterexample is retained. */
 __attribute__((optnone))
-void native_gui_event_Convert(native_addr32 queue,int flags)
+static void convert_event(native_addr32 queue,int flags,unsigned move_x)
 {
-    /* Factory event+4/+24 can contain prior stack data. Zero is an explicit
-     * deterministic C correction, including the public mouse-move wParam
-     * difference, rather than an attempt to read an uninitialized C object. */
+    /* In stock code the UpdateMouse X destination and event.buttons
+     * occupy the same stack word at SP-48 on consecutive calls. Collect
+     * preserves it only on movement. Reproduce the observed result with
+     * an explicit, initialized argument, before clamping or rotation. */
     NativeGuiInputEvent event;
     native_runtime_memset((unsigned)&event,0,sizeof(event));
+    event.buttons=move_x;
     if(!native_gui_event_Collect(flags,&event))return;
     if(event.type==BBK_EVENT_POINTER && native_gui_display_backend_active){
         int x=event.x;event.x=event.y;event.y=(int)(159u-(unsigned)x);
@@ -138,6 +140,13 @@ void native_gui_event_Convert(native_addr32 queue,int flags)
     native_gui_event_Enqueue(queue,&message);
 }
 
+EVENT_FN(native_gui_event_Convert)
+void native_gui_event_Convert(native_addr32 queue,int flags)
+{
+    /* A direct call has neither a preceding wait nor a fresh pointer. */
+    convert_event(queue,flags,0);
+}
+
 EVENT_FN(native_gui_event_PollTimer)
 unsigned native_gui_event_PollTimer(void)
 {
@@ -155,8 +164,28 @@ unsigned native_gui_event_AlarmValue(void){return native_uart_Owner;}
 EVENT_FN(native_gui_lifecycle_AcquireEvents)
 void native_gui_lifecycle_AcquireEvents(struct T_MSG_MsgQueue *queue,unsigned is_return)
 {
-    int flags=native_gui_input_driver_pointer->WaitEvent(is_return);
-    native_gui_event_PollTimer();native_gui_event_Convert((unsigned)queue,flags);
+    /* WaitEvent also returns BBK_IAL_POINTER for system notices. Only a
+     * changed native sample while the button remains down is a candidate
+     * for carrying X. A vertical drag may change only the second word. */
+    int old_x=native_input_pointer_state.last_x,old_y=native_input_pointer_state.last_y;
+    int live_x=native_gui_live_input.x,live_y=native_gui_live_input.y;
+    int (*wait)(unsigned)=native_gui_input_driver_pointer->WaitEvent;
+    int flags=wait(is_return);
+    native_gui_event_PollTimer();
+    if(flags==BBK_IAL_POINTER && wait==native_gui_ial_WaitEvent &&
+       native_gui_input_history.previous_buttons==BBK_IAL_LEFT &&
+       native_gui_live_input.buttons==BBK_IAL_LEFT){
+        int x=native_input_pointer_state.last_x;
+        /* Changing the input range can move the clamped position even
+         * if the next calibrated hardware sample repeats the same X/Y. */
+        if((unsigned)x<160 &&
+           (x!=old_x || native_input_pointer_state.last_y!=old_y ||
+            native_gui_live_input.x!=live_x || native_gui_live_input.y!=live_y)){
+            convert_event((unsigned)queue,flags,(unsigned)x);
+            return;
+        }
+    }
+    native_gui_event_Convert((unsigned)queue,flags);
 }
 
 __attribute__((used,aligned(4),section(".bss.native_gui_input_position")))

@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Complete original 0208c86a..0208c9c6, 117 owned instructions.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_wave_setup.h"
 #include "native_audio_pcm_open.h"
-#define PCM_SLOTS ((volatile unsigned *)NATIVE_AUDIO_RAM_PCM_CONTEXTS_BASE)
+#define PCM_SLOTS native_audio_ram_pcm_contexts
 #define PCM_W(a) (*(volatile unsigned *)(a))
 #define PCM_CTX ((volatile native_audio_pcm_context *)context)
 
@@ -28,8 +28,8 @@ int native_audio_codec_OpenPCM(native_audio_pcm_open_param *parameters)
         PCM_W(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=5;
         return -1;
     }
-    for(index=0;index<10u;++index) if(!PCM_SLOTS[index]) break;
-    if(index==10u) {
+    for(index=0;index<NATIVE_AUDIO_CONTEXT_COUNT;++index) if(!PCM_SLOTS[index]) break;
+    if(index==NATIVE_AUDIO_CONTEXT_COUNT) {
         PCM_W(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)=6;
         return -1;
     }

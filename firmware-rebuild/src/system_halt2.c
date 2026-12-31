@@ -3,7 +3,7 @@
  * Its control sequence and HALT tail otherwise match the original IRAM
  * image. This entry was not part of the low-address bootstrap copy.
  */
-#include "native_power_registers.h"
+#include "native_halt2.h"
 #include "native_service_ram.h"
 #include "native_gui_boot.h"
 #define STATUS BBK_DISPLAY_LINK.status
@@ -21,10 +21,7 @@ void native_system_EnterHalt2(void)
         }while(!(STATUS&0x200u));
         native_system_HaltPollCount=count;
     }
-    unsigned key=C33_REG_ADDR(C33_CLOCK_WRITE_KEY);
-    BOOT_B(key)=0x96u;
-    __asm__ volatile("sub %0, 14\nbset [%0], 3\nhalt\nnop\nnop\nnop"
-                     :"+r"(key)::"cc","memory");
+    native_request_halt2();
 }
 
 __attribute__((used,aligned(4),section(".bss.native_system_HaltPollCount")))

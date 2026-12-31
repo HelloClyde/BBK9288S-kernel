@@ -9,10 +9,8 @@
 #include "native_audio_startup.h"
 #include "native_runtime_integer.h"
 #define AUDIO_FN(n) __attribute__((used,noinline,section(".c_" #n)))
-#define WORD(a) (*(volatile unsigned *)(a))
 #define HALF(a) (*(volatile unsigned short *)(a))
 #define BYTE(a) (*(volatile unsigned char *)(a))
-#define ENABLED WORD(NATIVE_AUDIO_RAM_DRIVER_ENABLED)
 #define CONTROL BBK_IO_LATCHES[0]
 
 static inline __attribute__((always_inline)) int ready(void)
@@ -34,7 +32,7 @@ static inline __attribute__((always_inline)) void transmit(unsigned value)
 AUDIO_FN(native_audio_SendRegister)
 int native_audio_SendRegister(unsigned reg,unsigned value)
 {
-    if (!ENABLED) return 0;
+    if (!AUDIO_DRIVER_STATE.enabled) return 0;
     CONTROL&=(unsigned char)~2u;
     transmit(2);
     transmit((unsigned)(signed char)reg);
@@ -62,8 +60,8 @@ int native_audio_ResetHardware(void)
     if (!ready()) return -1;
     if (native_audio_SendRegister(3,0x83e8u)==-1) return -1;
     if (!ready()) return -1;
-    ENABLED=1;
-    unsigned volume=native_runtime_signed_divide(WORD(NATIVE_AUDIO_RAM_DRIVER_VOLUME)*AUDIO_LEVEL_STEPS,AUDIO_LEVEL_RESTORE_DIVISOR);
+    AUDIO_DRIVER_STATE.enabled=1;
+    unsigned volume=native_runtime_signed_divide(AUDIO_DRIVER_STATE.volume*AUDIO_LEVEL_STEPS,AUDIO_LEVEL_RESTORE_DIVISOR);
     (void)native_audio_SendRegister(AUDIO_LEVEL_REGISTER,native_audio_level_word(BBK_ROM_AUDIO_MIXER_VOLUME,volume));
     CONTROL&=(unsigned char)~1u;
     transmit(0);
@@ -77,11 +75,11 @@ int native_audio_ResetHardware(void)
 AUDIO_FN(native_audio_InitializeHardware)
 int native_audio_InitializeHardware(void)
 {
-    if (ENABLED) {
+    if (AUDIO_DRIVER_STATE.enabled) {
         C33_TIMERS[4].control&=(unsigned char)~1u;
         C33_CLOCKS[11]&=(unsigned char)~8u;
-        WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTDOWN_COUNT)=0;
-        WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTTING_DOWN)=0;
+        AUDIO_DRIVER_STATE.shutdown_count=0;
+        AUDIO_DRIVER_STATE.shutting_down=0;
         return 0;
     }
     BBK_IO_SELECTORS[0]&=0x3fu;

@@ -3,7 +3,7 @@
  * This translation preserves the factory prompts and allocation paths.
  * The factory assumes chdir succeeds and uses an 8-bit selection iterator.
  * Keep this candidate isolated from real storage pending runtime review. */
-#include "native_file_panel_rom.h"
+#include "file_dialog_controls.h"
 #include "file_dialog_state.h"
 #include "resource_manager_abi.h"
 #include "runtime_format_abi.h"
@@ -109,7 +109,7 @@ RM_FN(native_filedlg_RemoveSelected)
 int native_filedlg_RemoveSelected(unsigned list,const char *directory)
 {
     if(!list)return -5;
-    unsigned short count=native_gui_SendMessage(list,0xf190,0,0);
+    unsigned short count=native_gui_SendMessage(list,BBK_MSG_LB_GETSELCOUNT,0,0);
     if(!count)return 0;
     char prompt[100];
     native_runtime_memset((unsigned)prompt,0,sizeof prompt);
@@ -121,7 +121,7 @@ int native_filedlg_RemoveSelected(unsigned list,const char *directory)
     volatile unsigned *indices=(volatile unsigned *)native_runtime_malloc(bytes);
     if(!indices)return -2;
     native_runtime_memset((unsigned)indices,0,bytes);
-    native_gui_SendMessage(list,0xf191,count,(unsigned)indices);
+    native_gui_SendMessage(list,BBK_MSG_LB_GETSELITEMS,count,(unsigned)indices);
     unsigned short directories=RM_H(FD_ADDRESS(Counts.directories));
     int result=0;
     for(unsigned char i=0;i<count;i++){
@@ -129,7 +129,7 @@ int native_filedlg_RemoveSelected(unsigned list,const char *directory)
         native_runtime_memset((unsigned)path,0,sizeof path);
         native_runtime_strcpy((unsigned)path,(unsigned)directory);
         unsigned short n=native_runtime_strlen((unsigned)path);
-        native_gui_SendMessage(list,0xf189,indices[i],(unsigned)path+n);
+        native_gui_SendMessage(list,BBK_MSG_LB_GETTEXT,indices[i],(unsigned)path+n);
         if(indices[i]<directories){
             result=native_filedlg_RemoveTree(path);
             if(result==-2)break;
@@ -138,7 +138,7 @@ int native_filedlg_RemoveSelected(unsigned list,const char *directory)
             native_fs_remove(path);
             --FDLG_FILES;
         }
-        native_gui_SendMessage(list,0xf182,indices[i],0);
+        native_gui_SendMessage(list,BBK_MSG_LB_DELETESTRING,indices[i],0);
     }
     native_runtime_free((unsigned)indices);
     return result;
@@ -184,8 +184,8 @@ int native_filedlg_CreateFolder(int window,unsigned list,const char *directory)
         }
     }
     if((int)FDLG_SUFFIX>20)return folder_error(window,BBK_FD_ROM(folder_limit));
-    native_gui_SendMessage(list,0xf181,FDLG_DIRECTORIES,(unsigned)name);
-    native_gui_SendMessage(list,0xf186,FDLG_DIRECTORIES,0);
+    native_gui_SendMessage(list,BBK_MSG_LB_INSERTSTRING,FDLG_DIRECTORIES,(unsigned)name);
+    native_gui_SendMessage(list,BBK_MSG_LB_SETCURSEL,FDLG_DIRECTORIES,0);
     ++FDLG_DIRECTORIES;
     return 0;
 }

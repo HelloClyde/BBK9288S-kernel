@@ -8,8 +8,21 @@
 #define NATIVE_POWER_REGISTERS_H
 #include "native_board_registers.h"
 
-struct native_low_power_io {
-    unsigned char control, reserved[3], period, mode;
+/* Four 8-bit timers. Channel 1 serves the key scanner while awake.
+ * IRAM programs a different reload byte on that same channel before SLP.
+ * Channel 2 also supplies the baud timer used by the UART driver. */
+struct native_timer8_registers {
+    unsigned char control, reload, count, reserved;
+};
+enum {
+    C33_T8_RUN_BIT = 0,
+    C33_T8_PRESET_BIT = 1,
+    C33_T8_RUN = 1u << C33_T8_RUN_BIT,
+    C33_T8_PRESET = 1u << C33_T8_PRESET_BIT,
+    BBK_SCAN_RELOAD = 0xea,
+    BBK_SLEEP_RELOAD = 2,
+    BBK_SCAN_IRQ_BIT = 1,
+    BBK_SCAN_IRQ = 1u << BBK_SCAN_IRQ_BIT
 };
 struct native_display_link {
     unsigned short first, second, third, status, fifth;
@@ -17,7 +30,8 @@ struct native_display_link {
 };
 #define C33_CLOCK_WRITE_KEY C33_TONE_SETUP
 #define C33_CLOCK_SLEEP (*(volatile unsigned char *)0x40190u)
-#define C33_POWER_TIMER (*(volatile struct native_low_power_io *)0x40160u)
+#define C33_TIMERS8 (*(volatile struct native_timer8_registers (*)[4])0x40160u)
+#define BBK_SCAN_TIMER C33_TIMERS8[1]
 #define C33_CLOCK_CHANNELS ((volatile unsigned char *)0x40160u)
 #define C33_ADC_RESULT (*(volatile unsigned short *)0x40240u)
 #define C33_IRQ_AUXILIARY ((volatile unsigned char *)0x402a0u)
@@ -34,8 +48,11 @@ struct native_display_link {
 #define BBK_RAIL_LEVELS ((volatile unsigned char *)0x300f60u)
 #define BBK_DISPLAY_POWER ((volatile unsigned short *)0x390000u)
 #define BBK_DISPLAY_LINK (*(volatile struct native_display_link *)0x3a0200u)
-_Static_assert(__builtin_offsetof(struct native_low_power_io,period)==4 &&
-               __builtin_offsetof(struct native_low_power_io,mode)==5,"timer byte positions");
+_Static_assert(sizeof(struct native_timer8_registers)==4 &&
+               __builtin_offsetof(struct native_timer8_registers,control)==0 &&
+               __builtin_offsetof(struct native_timer8_registers,reload)==1 &&
+               __builtin_offsetof(struct native_timer8_registers,count)==2 &&
+               sizeof(C33_TIMERS8)==16,"8-bit timer channel layout");
 _Static_assert(__builtin_offsetof(struct native_display_link,status)==6 &&
                __builtin_offsetof(struct native_display_link,enable)==16,"display status and enable");
 #endif

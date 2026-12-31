@@ -26,7 +26,6 @@ int native_alarm_GetNewestAlarmInfo(void);
 typedef struct native_gui_power_keys6 {unsigned char pressed[6];} native_gui_power_keys6;
 _Static_assert(sizeof(native_gui_power_keys6)==6,"original six key bytes");
 #define POWER_FN(n) __attribute__((used,noinline,section(".c_" #n)))
-#define POWER_U8(a) (*(volatile unsigned char*)(a))
 #define POWER_U16(a) (*(volatile unsigned short*)(a))
 #define POWER_U32(a) (*(volatile unsigned*)(a))
 
@@ -96,8 +95,8 @@ void native_gui_event_backend_680B8(unsigned raw_mode)
                 if(++count>3){pending_key=0;count=0;automatic=0;native_power_wait_flags.repeat_armed=0;}
             }
             if(BBK_RETAINED.alarm_pending){BBK_RETAINED.alarm_pending=0;mode=6;break;}
-            if(POWER_U8(BBK_IO_BOARD_EVENT2)){
-                POWER_U8(BBK_IO_BOARD_EVENT2)=0;
+            if(BBK_BOARD_AT.periodic.pending){
+                BBK_BOARD_AT.periodic.pending=0;
                 native_gui_event_backend_678C8();
                 unsigned state=native_gui_BatteryState;
                 if(state==4){mode=1;break;}
@@ -105,8 +104,8 @@ void native_gui_event_backend_680B8(unsigned raw_mode)
                 if(state==2){mode=3;break;}
                 mode=0;
             }
-            if(POWER_U8(BBK_IO_BOARD_EVENT4)){POWER_U8(BBK_IO_BOARD_EVENT4)=0;mode=4;break;}
-            if(POWER_U8(BBK_IO_BOARD_EVENT6))POWER_U8(BBK_IO_BOARD_EVENT6)=0;
+            if(BBK_BOARD_AT.auto_power.pending){BBK_BOARD_AT.auto_power.pending=0;mode=4;break;}
+            if(BBK_BOARD_AT.standby.pending)BBK_BOARD_AT.standby.pending=0;
         }
         native_gui_event_AcknowledgeTouch();
         (void)native_gui_RestoreScreen();native_power_wait_flags.modal_active=0;
@@ -119,7 +118,7 @@ void native_gui_event_backend_680B8(unsigned raw_mode)
     case 3:graphic=(const unsigned char*)BBK_OPTION_GRAPHIC(power_mode3);automatic=1;break;
     case 4:graphic=(const unsigned char*)BBK_OPTION_GRAPHIC(power_mode4);automatic=1;break;
     case 6:
-        automatic=1;count=0;graphic=0;POWER_U8(BBK_IO_BOARD_EVENT2)=0;
+        automatic=1;count=0;graphic=0;BBK_BOARD_AT.periodic.pending=0;
         if((unsigned char)native_gui_power_BeginAlarm(-1)!=1){
             (void)native_alarm_GetNewestAlarmInfo();(void)native_gui_RestoreScreen();return;
         }
@@ -155,8 +154,8 @@ draw_graphic:
     }
 wait_event:
     event=(unsigned char)native_gui_event_WaitRawEvent(1);
-    if(POWER_U8(BBK_IO_BOARD_EVENT2)&&mode==6){
-        POWER_U8(BBK_IO_BOARD_EVENT2)=0;
+    if(BBK_BOARD_AT.periodic.pending&&mode==6){
+        BBK_BOARD_AT.periodic.pending=0;
         native_gui_event_backend_678C8();
         unsigned state=native_gui_BatteryState;
         if(state==4||state==1||state==2){

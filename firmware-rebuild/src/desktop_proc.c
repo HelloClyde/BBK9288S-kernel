@@ -7,11 +7,11 @@
 #include "native_recovered_calls.h"
 FN(native_gui_desktop_proc)
 int native_gui_desktop_proc(int sdk_window,int sdk_message,u32 wp,u32 lp){
-    /* SDK signed arguments enter the original unsigned algorithm as raw bits. */
-    u32 window=(u32)sdk_window; u32 message=(u32)sdk_message;
+    /* Only the desktop switch needs the unsigned message bits. */
+    u32 message=(u32)sdk_message;
 
-    DeskProc preprocessor=(DeskProc)native_gui_desk_preprocessor;
-    if(preprocessor && !preprocessor(window,message,wp,lp))return 0;
+    native_proc4 preprocessor=native_gui_desk_preprocessor;
+    if(preprocessor && !preprocessor(sdk_window,sdk_message,wp,lp))return 0;
     if(message==0x7fe){
         u32 next=native_gui_desk_FirstVisible();if(!native_gui_desk_IsExcluded(next))native_gui_PostMessage(next,message,0,0);return 0;
     }
@@ -28,12 +28,12 @@ int native_gui_desktop_proc(int sdk_window,int sdk_message,u32 wp,u32 lp){
     if(message==DESK_MSG_COMMAND)return 0;
     switch(message){
     case DESK_MSG_STARTSESSION:
-        native_gui_desk_InitBackground();if(native_gui_desk_private_dc)native_gui_DeletePrivateDC((void*)native_gui_desk_private_dc);
-        native_gui_desk_private_dc=(u32)native_gui_CreatePrivateDC(0);native_gui_desk_bitmap_payload.pixels=0;return 0;
+        native_gui_desk_InitBackground();if(native_gui_desk_private_dc)native_gui_DeletePrivateDC(native_gui_desk_private_dc);
+        native_gui_desk_private_dc=native_gui_CreatePrivateDC(0);native_gui_desk_bitmap_payload.pixels=0;return 0;
     case DESK_MSG_ENDSESSION:
         if(native_gui_z_normal.count+native_gui_z_topmost.count)return 0;
         if(native_gui_desk_bitmap_payload.pixels)native_gui_UnloadBitmap((u32)&native_gui_desk_bitmap_payload);
-        native_gui_DeletePrivateDC((void*)native_gui_desk_private_dc);native_gui_desk_private_dc=0;native_gui_PostQuitMessage(0);return 1;
+        native_gui_DeletePrivateDC(native_gui_desk_private_dc);native_gui_desk_private_dc=0;native_gui_PostQuitMessage(0);return 1;
     case DESK_MSG_PAINT:
         native_gui_desk_CloseMenu();native_gui_SendMessage(0,DESK_MSG_ERASEDESKTOP,0,0);
         for(volatile ZNode *n=native_gui_z_topmost.root;n;n=n->link){u32 other=n->window;

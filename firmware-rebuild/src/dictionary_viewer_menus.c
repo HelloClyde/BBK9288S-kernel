@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Original seven-entry viewer menu and the single-entry delete popup.
  */
+#include "native_dictionary_view_messages.h"
 #include "native_dictionary_labels_rom.h"
 #include "native_dictionary_page_ram.h"
 #include "native_dictionary_catalog_ram.h"
@@ -79,19 +80,19 @@ DICT_FN(native_dictionary_ViewerMenuProc)
 int native_dictionary_ViewerMenuProc(int window,int message,unsigned wp,unsigned lp)
 {
     switch(message){
-    case 0x60:{
+    case BBK_MSG_CREATE:{
         B(MENU)=0;
         for(unsigned i=0;i<5;++i)B(ENABLED+i)=0;
         if(W(ROW)==~0u)goto close;
         unsigned kind=DICT_KIND;
         if(kind>9)break;
         if(!(unsigned char)native_dictionary_ConfigureSource((const char *)BBK_DICT_VIEW_ADDR(current_path),kind,2))
-            native_gui_SendMessage(window,0x66,0,0);
+            native_gui_SendMessage(window,BBK_MSG_CLOSE,0,0);
         native_dictionary_ReadText((int)W(ROW),(unsigned char *)BBK_DICT_MENU_ADDR(attributes),3,1);
         break;
     }
-    case 0xb1:paint_actions((unsigned)window);break;
-    case 2:{
+    case BBK_MSG_PAINT:paint_actions((unsigned)window);break;
+    case BBK_MSG_LBUTTONUP:{
         unsigned hit=0;
         if(W(ROW)!=~0u){
             for(unsigned i=0;i<7;++i){
@@ -105,13 +106,13 @@ int native_dictionary_ViewerMenuProc(int window,int message,unsigned wp,unsigned
         B(MENU)=(unsigned char)hit;
         goto close;
     }
-    case 0x12:
-        if(wp!=1)break;
+    case BBK_MSG_KEYUP:
+        if(wp!=BBK_SCANCODE_ESCAPE)break;
     close:
-        native_gui_SendMessage(window,0x66,0,0);
+        native_gui_SendMessage(window,BBK_MSG_CLOSE,0,0);
         break;
-    case 0x31:native_gui_PostMessage(window,0x66,0,0);break;
-    case 0x66:
+    case BBK_MSG_KILLFOCUS:native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);break;
+    case BBK_MSG_CLOSE:
         release_font(VIEW_FONT);
         native_gui_DestroyMainWindow((unsigned)window);
         native_gui_PostQuitMessage((unsigned)window);
@@ -124,11 +125,11 @@ DICT_FN(native_dictionary_DeleteMenuProc)
 int native_dictionary_DeleteMenuProc(int window,int message,unsigned wp,unsigned lp)
 {
     switch(message){
-    case 0x60:
+    case BBK_MSG_CREATE:
         B(DELETE_ACTION)=0;
         native_gui_GetClientRect((unsigned)window,(unsigned *)DELETE_HIT);
         break;
-    case 0xb1:{
+    case BBK_MSG_PAINT:{
         volatile DC *dc=native_gui_BeginPaint((unsigned)window);
         release_font(DELETE_FONT);
         W(DELETE_FONT)=(unsigned)native_gui_SetHdcFont((int)dc,0);
@@ -136,17 +137,17 @@ int native_dictionary_DeleteMenuProc(int window,int message,unsigned wp,unsigned
         native_gui_EndPaint((unsigned)window,dc);
         break;
     }
-    case 2:
+    case BBK_MSG_LBUTTONUP:
         if(native_gui_PtInRect((const volatile Rect *)DELETE_HIT,(short)lp,(int)lp>>16))
             B(DELETE_ACTION)=1;
-        native_gui_SendMessage(window,0x66,0,0);
+        native_gui_SendMessage(window,BBK_MSG_CLOSE,0,0);
         break;
-    case 0x12:
-        if(wp==1)native_gui_SendMessage(window,0x66,0,0);
-        else if(wp==28)B(DELETE_ACTION)=1;
+    case BBK_MSG_KEYUP:
+        if(wp==BBK_SCANCODE_ESCAPE)native_gui_SendMessage(window,BBK_MSG_CLOSE,0,0);
+        else if(wp==BBK_SCANCODE_ENTER)B(DELETE_ACTION)=1;
         break;
-    case 0x31:native_gui_PostMessage(window,0x66,0,0);break;
-    case 0x66:
+    case BBK_MSG_KILLFOCUS:native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);break;
+    case BBK_MSG_CLOSE:
         release_font(DELETE_FONT);
         native_gui_DestroyMainWindow((unsigned)window);
         native_gui_PostQuitMessage((unsigned)window);
@@ -158,7 +159,7 @@ int native_dictionary_DeleteMenuProc(int window,int message,unsigned wp,unsigned
 DICT_FN(native_dictionary_BuildDeleteMenu)
 void native_dictionary_BuildDeleteMenu(volatile native_gui_main_create *out)
 {
-    out->style=0x08100000;
+    out->style=BBK_WS_VISIBLE|BBK_WS_THINFRAME;
     out->exstyle=0;out->caption=BBK_DICT_CONFIG_ROM(empty);
     out->menu=0;out->icon=0;
     out->callback=native_dictionary_DeleteMenuProc;

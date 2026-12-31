@@ -9,10 +9,19 @@
 #include "native_gui_listbox_options.h"
 #define LB_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 
+/* LB_GETITEMDATA/LB_SETITEMDATA expose the entire +8 word for plain
+ * lists. Icon lists pass an encoded image pointer through the SDK int
+ * field. The +12 additional-data word belongs to a separate API. */
+typedef union native_listbox_item_data {
+    unsigned value;
+    unsigned char *image;
+} lb_item_data;
+struct T_GUI_LogFont;
 typedef struct native_listbox_item {
     unsigned char *text;
     unsigned flags;
-    unsigned icon,additional_data;
+    lb_item_data data;
+    unsigned additional_data;
     struct native_listbox_item *next;
 } lb_item;
 /* Remaining names are intentionally neutral until each metrics/draw use is
@@ -20,16 +29,18 @@ typedef struct native_listbox_item {
 typedef struct native_listbox_state {
     unsigned focus_flags;
     int count,top,visible,current,item_height,columns,rows,column_width;
-    unsigned font;
+    struct T_GUI_LogFont *font;
     int item_spacing,column_spacing;
     lb_item *items;
     int pool_capacity;
     lb_item *pool,*pool_last,*free_items;
     int horizontal_skip;
     int max_visible_text_length;
-    unsigned background_bitmap;
+    unsigned char *background_bitmap;
 } lb_state;
 typedef native_gui_rectangle lb_rect;
+_Static_assert(sizeof(lb_item_data)==4 && offsetof(lb_item,data)==8 &&
+               offsetof(lb_item,additional_data)==12,"item data words");
 _Static_assert(sizeof(lb_item)==20 && offsetof(lb_item,next)==16,"original20B item");
 _Static_assert(sizeof(lb_state)==80 && offsetof(lb_state,focus_flags)==0 && offsetof(lb_state,items)==48 && offsetof(lb_state,pool_capacity)==52 && offsetof(lb_state,pool)==56 && offsetof(lb_state,pool_last)==60 && offsetof(lb_state,free_items)==64,"original80B state");
 _Static_assert(offsetof(lb_state,count)==4 && offsetof(lb_state,top)==8 && offsetof(lb_state,visible)==12 && offsetof(lb_state,current)==16 && offsetof(lb_state,item_height)==20 && offsetof(lb_state,columns)==24 && offsetof(lb_state,rows)==28 && offsetof(lb_state,column_width)==32,"viewport state fields");

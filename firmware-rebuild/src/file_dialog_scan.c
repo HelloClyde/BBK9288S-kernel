@@ -2,7 +2,7 @@
  * Original directory-first/filter-by-filter enumeration and progress updates. */
 #include "native_gui_message_calls.h"
 #include "native_gui_window_calls.h"
-#include "native_file_panel_rom.h"
+#include "file_dialog_controls.h"
 #include "native_file_windows.h"
 #include "file_dialog_state.h"
 #include "file_dialog_abi.h"
@@ -30,6 +30,7 @@ typedef union {
     } fields;
 } ScanWorkingRecord;
 _Static_assert(__builtin_offsetof(ScanWorkingRecord,fields.found)==8,"native FindData");
+_Static_assert(__builtin_offsetof(ScanWorkingRecord,fields.extension)==0x228,"native extension offset");
 _Static_assert(__builtin_offsetof(ScanWorkingRecord,fields.parent)==0x28c,"native parent text");
 _Static_assert(__builtin_offsetof(ScanWorkingRecord,fields.left)==0x68c,"native spinner rectangle");
 _Static_assert(sizeof(ScanWorkingRecord)==1728,"native scanner work object");
@@ -58,12 +59,14 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
 {
     volatile ScanWorkingRecord working;
     unsigned object=(unsigned)&working;
-    unsigned found=object+8u,extension=object+0x228u,parent=object+0x28cu;
+    unsigned found=object+__builtin_offsetof(ScanWorkingRecord,fields.found);
+    unsigned extension=object+__builtin_offsetof(ScanWorkingRecord,fields.extension);
+    unsigned parent=object+__builtin_offsetof(ScanWorkingRecord,fields.parent);
     working.fields.mode=mode;
     working.fields.selected=0;working.fields.animation=0;
-    unsigned center=WORD(FD_WINDOW_ADDR(fields[2].x))+half_toward_zero(WORD(FD_WINDOW_ADDR(fields[2].width)));
+    unsigned center=(unsigned)FD_WINDOWS.fields[2].x+half_toward_zero((unsigned)FD_WINDOWS.fields[2].width);
     working.fields.left=center-8u;working.fields.right=center+7u;
-    center=WORD(FD_WINDOW_ADDR(fields[2].y))+half_toward_zero(WORD(FD_WINDOW_ADDR(fields[2].height)));
+    center=(unsigned)FD_WINDOWS.fields[2].y+half_toward_zero((unsigned)FD_WINDOWS.fields[2].height);
     working.fields.top=center-8u;working.fields.bottom=center+7u;
     FD_RAM.Counts.directories=0;FD_RAM.Counts.files=0;
     working.fields.attributes=information->attrib;
@@ -72,8 +75,8 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
     working.fields.pattern=native_runtime_malloc(length);
     if(!working.fields.pattern)return -2;
     native_runtime_memset(working.fields.pattern,0,length);
-    working.fields.list=native_gui_GetDlgItem(window,0x67);
-    working.fields.directory_edit=native_gui_GetDlgItem(window,0x64);
+    working.fields.list=native_gui_GetDlgItem(window,FD_ID_FILES);
+    working.fields.directory_edit=native_gui_GetDlgItem(window,FD_ID_DIRECTORY);
     if(FD_WINDOWS.path_kind){
         native_runtime_strcpy(parent,BBK_FD_ROM(root));BYTE(parent+3u)=0;
     }else{
@@ -95,7 +98,7 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
     }
     native_runtime_strcpy(working.fields.pattern,(unsigned)information->defualtDir);
     native_runtime_strcat(working.fields.pattern,BBK_FD_ROM(all_files));
-    native_gui_SendMessage(working.fields.list,0xf184,0,0);
+    native_gui_SendMessage(working.fields.list,BBK_MSG_LB_RESETCONTENT,0,0);
     if(working.fields.attributes&16u){
         if(!native_fs_findfirst((const char*)working.fields.pattern,16,(struct ffblk*)found)){
             do{
@@ -103,7 +106,8 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
                 if(native_runtime_signed_divide(count,15) && !native_runtime_unsigned_remainder(count,10))
                     scan_animation(window,&working);
                 FD_RAM.Counts.directories=FD_RAM.Counts.directories+1u;
-                native_gui_SendMessage(working.fields.list,0xf180,0,found+18u);
+                native_gui_SendMessage(working.fields.list,BBK_MSG_LB_ADDSTRING,0,
+                    found+__builtin_offsetof(struct ffblk,ff_name));
             }while(!native_fs_findnext((struct ffblk*)found));
         }
         native_fs_findclose((struct ffblk*)found);
@@ -131,14 +135,16 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
                     FD_RAM.Counts.files=FD_RAM.Counts.files+1u;
                     if(native_runtime_map_divide(position,15) && !native_runtime_signed_remainder(position,10))
                         scan_animation(window,&working);
-                    if(information->fileName && !native_runtime_strcmp((unsigned)information->fileName,found+18u)){
+                    if(information->fileName && !native_runtime_strcmp((unsigned)information->fileName,
+                    found+__builtin_offsetof(struct ffblk,ff_name))){
                         working.fields.selected=position;
-                        unsigned edit=native_gui_GetDlgItem(window,0x65);
-                        native_gui_SendMessage(edit,0x134,0,(unsigned)information->fileName);
+                        unsigned edit=native_gui_GetDlgItem(window,FD_ID_FILENAME);
+                        native_gui_SendMessage(edit,BBK_MSG_SETTEXT,0,(unsigned)information->fileName);
                         information->fileName=0;
                     }
                     position=position+1u;
-                    native_gui_SendMessage(working.fields.list,0xf180,0,found+18u);
+                    native_gui_SendMessage(working.fields.list,BBK_MSG_LB_ADDSTRING,0,
+                    found+__builtin_offsetof(struct ffblk,ff_name));
                 }while(!native_fs_findnext((struct ffblk*)found));
             }
             native_fs_findclose((struct ffblk*)found);
@@ -150,9 +156,9 @@ int native_filedlg_ScanDirectory(unsigned window,FileDialogInfo *information,uns
     native_runtime_free(working.fields.pattern);
     if(information->fileName)information->fileName=0;
     if(working.fields.mode!=2){
-        native_gui_SendMessage(working.fields.list,0xf186,working.fields.selected,0);
+        native_gui_SendMessage(working.fields.list,BBK_MSG_LB_SETCURSEL,working.fields.selected,0);
         native_gui_SetFocus(working.fields.list);
     }
-    native_gui_SendMessage(working.fields.directory_edit,0x134,0,parent);
+    native_gui_SendMessage(working.fields.directory_edit,BBK_MSG_SETTEXT,0,parent);
     return 0;
 }

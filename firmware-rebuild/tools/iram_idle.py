@@ -18,10 +18,79 @@ PROFILE=dict(name=NAME,start=hex(LMA),end=hex(LMA+SIZE),source='input_iram_idle.
 PROFILE['return']='void'
 CALLERS={'native_system_IdleTask':0x20084f8,'native_input_ServiceCalibrationEvents':0x2008946}
 ORIGINAL='3afd214fd63ea6f1be73f3a33a4d9afdd0fb0429f25fb8fad848875a2af48383'
-COMPILED='1172e471a7be1c9e0d9a47aa0a6914dcb0dcc6faea21375d1c03e52019143d8a'
+COMPILED='40e157820da1e6fd02e114385bb1bd6b3a79f14fbe771457bb5cc19486505513'
 def sha(blob):return hashlib.sha256(blob).hexdigest()
 def require(test,message):
     if not test:raise ValueError('IRAM idle: '+message)
+
+COUNTER='native_boot_idle_counter'
+
+def compile_options(source):
+    # Never change the addressing ABI for any other translation unit.
+    if Path(source).name != PROFILE['source']:return ()
+    return ('-Xclang','-target-feature','-Xclang','+r8-abs')
+
+def check_counter(elf):
+    """Validate both IRAM addressing and read-only template ownership.
+
+    R8 is a caller-saved register. The address base must be established
+    locally at 0x22, after the status write and before any absolute access.
+    Pinned whole-leaf bytes also exclude intervening clobbers and branches.
+    """
+    data=Path(elf).read_bytes()
+    require(data[:6]==b'\x7fELF\x01\x01','counter ELF')
+    po,so=struct.unpack_from('<II',data,28)
+    ps,pn,ss,sn,st=struct.unpack_from('<5H',data,42)
+    require(ps==32 and ss==40,'counter ELF table sizes')
+    secs=[struct.unpack_from('<10I',data,so+i*ss) for i in range(sn)]
+    def name(table,off):
+        start=secs[table][4]+off
+        return data[start:data.index(0,start)]
+    def named(n):
+        match=[i for i,s in enumerate(secs) if name(st,s[0])==n]
+        require(len(match)==1,'counter section '+repr(n))
+        return match[0]
+    owner=named(b'.idle_initial')
+    slot=secs[owner];off=slot[4]
+    require(slot[1:4]==(1,2,0x10) and slot[5]==4 and data[off:off+4]==bytes(4),
+            'counter template')
+    loads=[]
+    for i in range(pn):
+        typ,ptr,v,l,size,mem,flags,align=struct.unpack_from('<8I',data,po+i*ps)
+        if typ==1 and ptr<=off and off+4<=ptr+size:
+            loads.append((flags,v+off-ptr,l+off-ptr))
+    require(loads==[(4,0x10,PRE)],'counter load or execution address')
+    tab=named(b'.symtab');sy=secs[tab]
+    require(sy[1]==2 and sy[9]==16 and not sy[5]%16,'counter symbol table')
+    wanted={COUNTER.encode():(0x10,0,16,0,owner), b'native_idle_initial':(0x10,4,17,0,owner)}
+    found={}
+    for i,at in enumerate(range(sy[4],sy[4]+sy[5],16)):
+        key,*entry=struct.unpack_from('<IIIBBH',data,at)
+        n=name(sy[6],key)
+        if n in wanted:
+            require(n not in found and tuple(entry)==wanted[n],'counter symbol '+repr(n))
+            found[n]=i
+    require(found.keys()==wanted.keys(),'counter symbols')
+    idx=found[COUNTER.encode()]
+    index=named(SECTION.encode());low=secs[index]
+    code=data[low[4]:low[4]+low[5]]
+    require(low[1:4]==(1,6,VMA) and low[5]==SIZE and sha(code)==COMPILED,
+            'counter uses unqualified executable')
+    require(struct.unpack_from('<H',code,0x22-VMA)==(0x6c08,),'R8 zero must be local')
+    accesses=((0x24,0x3c88),(0x3c,0x308d),(0x54,0x3c8d))
+    for pc,op in accesses:
+        require(struct.unpack_from('<3H',code,pc-VMA)==(0xc000,0xc010,op),
+                'counter addressing, width or direction')
+    refs=[q for q in secs if q[1] in (4,9) and q[7]==index]
+    require(len(refs)==1 and refs[0][1]==4 and refs[0][6]==tab and refs[0][5]==72 and
+            refs[0][9]==12,'counter relocation table')
+    r=refs[0]
+    actual=list(struct.iter_unpack('<IIi',data[r[4]:r[4]+r[5]]))
+    require(actual==[(pc+2*i,(idx<<8)|(10+i),0) for pc,_ in accesses for i in range(2)],
+            'idle requires only three R8 absolute word references')
+    return dict(name=COUNTER,template='native_idle_initial',section='.idle_initial',
+                VMA='0x10',LMA=hex(PRE),local_zero='0x22',
+                accesses=[hex(pc) for pc,_ in accesses],pairs=3)
 
 def active(spec):
     rows=[f for f in spec['functions'] if f['name']==NAME or 'fixed_iram_entry'in f]
@@ -88,9 +157,9 @@ def inspect(elf,relocations=None):
     require(load[2]+slot-load[1]==VMA and load[3]+slot-load[1]==LMA and load[6]==5,'incorrect load/file mapping')
     code=data[slot:slot+SIZE]
     require(sha(code)==COMPILED,'pinned C leaf code changed; requalify HALT and timing')
+    counter=check_counter(elf)
     funcs={};idle=[]
     for tab in sections:
-        require(not(tab[1]in (4,9)and tab[7]==index and tab[5]),'low leaf may not reference external code or data')
         if tab[1]!=2:continue
         for p in range(tab[4],tab[4]+tab[5],tab[9]):
             k,at,length,info,other,idx=struct.unpack_from('<IIIBBH',data,p)
@@ -117,7 +186,7 @@ def inspect(elf,relocations=None):
                 pc+4+displacement(op,(hi&8191,mid&8191))==VMA,'actual ELF CALL does not reach 0x14')
         sites.append(dict(caller=n,address=hex(pc),target=hex(VMA)))
     return code,dict(low_rotation=rotation.inspect(elf,relocations)[1],symbol=NAME,VMA=hex(VMA),LMA=hex(LMA),size=SIZE,sha256=COMPILED,
-                     global_section_defined_function=True,actual_linked_calls=sites)
+                     counter=counter,global_section_defined_function=True,actual_linked_calls=sites)
 
 def verify_image(elf,probe,stock,rebuilt,expected,opcodes,relocations):
     code,proof=inspect(elf,relocations)

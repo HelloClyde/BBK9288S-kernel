@@ -8,13 +8,13 @@ diagnostic HALT continuations outside typed state tables are not equivalence inp
 import collections,gzip,hashlib,json,random,struct
 from test_c_recovery import ROOT,config,STACK,STOP
 from test_system_c import RET
-from native_flow import Image,encoded_branch
+from native_flow import Image
 from build_system_c import immediate_value
 _OP=None
 FAMILY_FUNCTIONS=('native_usb_tick_reset', 'native_usb_tick_finish', 'native_usb_trace_noop', 'native_usb_clear_sense', 'native_usb_sense_length', 'native_usb_sense_opcode', 'native_usb_sense_lba', 'native_usb_sense_field', 'native_usb_sense_lun', 'native_usb_sense_parameter', 'native_usb_sense_saving', 'native_usb_sense_changed', 'native_usb_sense_reset', 'native_usb_raw_read', 'native_usb_raw_write', 'native_usb_tick_expired', 'native_usb_check', 'native_usb_test_ready', 'native_usb_request_sense', 'native_usb_inquiry', 'native_usb_read_capacity', 'native_usb_read_format_capacities', 'native_usb_mode_select', 'native_usb_prevent_allow', 'native_usb_unknown_command', 'native_usb_read10', 'native_usb_seek10', 'native_usb_start_stop', 'native_usb_verify10', 'native_usb_write10', 'native_usb_commit_mode_select', 'native_usb_compare_mode_page', 'native_usb_mode_sense', 'native_usb_find_mode_page', 'native_usb_bot_step', 'native_usb_bot_wait_cbw', 'native_usb_bot_dispatch', 'native_usb_bot_wait_data', 'native_usb_bot_wait_csw', 'native_usb_prepare_csw', 'native_usb_bot_init', 'native_usb_setup_dma', 'native_usb_stop_dma', 'native_usb_class_request', 'native_usb_bot_reset_request', 'native_usb_adsc_request', 'native_usb_send_diagnostic', 'native_usb_bulk_in', 'native_usb_bulk_in_start', 'native_usb_bulk_in_wait', 'native_usb_bulk_out', 'native_usb_bulk_out_start', 'native_usb_bulk_out_wait', 'native_usb_commit_write')
 VOID_CONTRACTS=('native_usb_tick_reset', 'native_usb_tick_finish', 'native_usb_trace_noop', 'native_usb_clear_sense', 'native_usb_sense_length', 'native_usb_sense_opcode', 'native_usb_sense_lba', 'native_usb_sense_field', 'native_usb_sense_lun', 'native_usb_sense_parameter', 'native_usb_sense_saving', 'native_usb_sense_changed', 'native_usb_sense_reset', 'native_usb_find_mode_page', 'native_usb_bot_step', 'native_usb_bot_wait_cbw', 'native_usb_bot_dispatch', 'native_usb_bot_wait_data', 'native_usb_bot_wait_csw', 'native_usb_prepare_csw', 'native_usb_bot_init', 'native_usb_setup_dma', 'native_usb_stop_dma', 'native_usb_bulk_in', 'native_usb_bulk_in_start', 'native_usb_bulk_in_wait', 'native_usb_bulk_out', 'native_usb_bulk_out_start', 'native_usb_bulk_out_wait', 'native_usb_commit_write')
 EXPECTED_COUNTS={'exercise':{'cases':962,'function_calls':962},'exercise_DMA_IRQ_ABI':{'cases':4,'function_calls':8},'exercise_state_byte_view':{'cases':5,'function_calls':5}}
-REQUIRED_C_PROVIDERS=('native_usb_ie_clear',)
+REQUIRED_C_PROVIDERS=('native_usb_ie_clear','native_fs_block_read','native_fs_block_write','native_usb_dma_irq')
 EXTRA_EXERCISES=('exercise_DMA_IRQ_ABI','exercise_state_byte_view')
 RAM=0x2308b00;RAMSIZE=0x10b00;DEV=0x2308c00;BOT=0x2318dcc;DATA=BOT+36
 REG=0x27a0000;REGSIZE=0x9000;STORAGE=0x2268200;FIFO=0x1000083
@@ -148,7 +148,21 @@ def invoke(g,address,args,handlers,observers,bus=None):
             try:assert r.command(f'z0,{pc:x},2')=='OK'
             except(ConnectionError,OSError):pass
 
+def _usb_block_targets(lookup):
+    # The C adapters call the linked FS providers. Stop at those providers,
+    # not at the original addresses left behind by the overlapping ROM.
+    keys=('native_fs_block_read','native_fs_block_write')
+    targets=[tuple(values[name]for name in keys)for values in lookup]
+    original=(0x2081e62,0x2081ec0)
+    if len(targets)!=3 or targets[0]!=original:
+        raise ValueError('USB block reference requires the original and two C layouts')
+    for pair in targets[1:]:
+        if len(set(pair))!=2 or set(pair)&set(original) or any(not x or x&1 for x in pair):
+            raise ValueError('USB block fixture requires distinct relocated C entries')
+    return targets
+
 def _exercise_core(guests,lookup,out,bus_only=False):
+    blocks=_usb_block_targets(lookup)
     rng=random.Random(9288);counts=collections.Counter();records=[]
     pages=guests[0].remote.read(0x224d86c,36)
     def one(name,args=(),fix=(),label='',reset=True,opcode=0,interface=0,host=0,length=0,flags=0,media=0,block_result=0,clock=True,busy=False,trace_bus=False,fifo_input=None,trace_dma=False):
@@ -176,7 +190,7 @@ def _exercise_core(guests,lookup,out,bus_only=False):
                     if kind=='block-write':event['input_sha256']=hashlib.sha256(r.read(a[3],size)).hexdigest()
                     return block_result,event
                 return call
-            handlers={0x2081e62:block('block-read'),0x2081ec0:block('block-write')}
+            handlers={blocks[i][0]:block('block-read'),blocks[i][1]:block('block-write')}
             def advance_clock(r,v):
                 r.write(DEV+0x3d,b'\x01')
                 if bus:bus.operations.append(['hardware-tick',1])
@@ -337,31 +351,39 @@ def exercise(guests,lookup,out,only=None):
 
 def exercise_DMA_IRQ_ABI(guests,lookup,out,only=None):
     with gzip.open(ROOT/'firmware-rebuild/build/baseline/opcode-map.json.gz','rt')as f:op=json.load(f)['entries']
-    factory=Image(config.SOURCE.read_bytes()[64:],0x2000000,0x2000e54,0x209a000,op)
-    start=0x2083956;end=0x208396e;call=factory.decode(0x208395e);scratch=0x27e0000;records=[]
-    for i,g in enumerate(guests):
-        if i:
-            raw=bytearray(factory.body[start-factory.base:end-factory.base]);new_call=scratch+call.address-start;new_pc=scratch+call.pc-start
-            words=encoded_branch(call.word,call.ext,new_pc,lookup[i]['native_usb_commit_write']);raw[new_call-scratch:new_call-scratch+call.end-call.address]=struct.pack('<'+'H'*len(words),*words)
-            g.remote.write(scratch,raw)
+    from typed_usb_vectors import audit_cpu_entry
+    blocks=_usb_block_targets(lookup)
+    if len(guests)!=len(lookup):
+        raise ValueError('USB DMA guest/layout mismatch')
+    records=[]
+    entries=[values['native_usb_dma_irq']for values in lookup]
+    if entries[0]!=0x2083956 or entries[0] in entries[1:]:
+        raise ValueError('USB DMA IRQ requires its actual linked entry')
+    for g,pc,targets in zip(guests,entries,lookup):
+        # Execute the real 24-byte provider, including its native CALL.
+        # This also works for the independently loaded C probe, which
+        # shares the stock vector table but has its own provider address.
+        code=Image(g.remote.read(pc,24),pc,pc,pc+24,op)
+        audit_cpu_entry(code,pc,pc+24,'usb_irq_register_frame',targets['native_usb_commit_write'])
     for sector,count in [(0,1),(255,2),(256,1),(0xffffffff,0)]:
             results=[]
             for i,g in enumerate(guests):
                 r=g.remote;r.write(RAM,bytes(RAMSIZE));r.write(REG,bytes(REGSIZE));r.write(STORAGE,bytes(128));r.write(DEV+0x0c,w(REG));r.write(DEV-8,w(0x31415926));r.write(STORAGE+8,w(sector)+w(count));r.write(DEV+0x1cc,bytes((k*13)&255 for k in range(4096)))
-                v=[0x13579bdf^k*0x01010101 for k in range(21)];v[15]=0;v[16]=start if i==0 else scratch;v[17]=0x10;v[18]=STACK;target_psr=0x6f
+                v=[0x13579bdf^k*0x01010101 for k in range(21)];v[15]=0;v[16]=entries[i];v[17]=0x10;v[18]=STACK;target_psr=0x6f
                 r.write(STACK,w(target_psr)+w(STOP));r.write(RET,bytes.fromhex('4006'));r.setregs(v)
-                observers={lookup[i]['native_usb_commit_write'],lookup[i]['native_usb_raw_write']};stops=observers|{0x2081ec0}
-                if i:stops|={0x2085bee,0x208206a}
+                boundary=blocks[i][1]
+                observers={lookup[i]['native_usb_commit_write'],lookup[i]['native_usb_raw_write']};stops=observers|{boundary}
+                if i:stops|={0x2085bee,0x208206a,0x2081ec0}
                 for pc in stops:assert r.command(f'Z0,{pc:x},2')=='OK'
                 active=set(stops);events=[];seen=set()
                 while True:
                     answer=r.command('c');assert answer.startswith(('T05','S05')),answer
                     got=r.regs();pc=got[16]
                     if pc==STOP:break
-                    if i:assert pc not in {0x2085bee,0x208206a},('legacy business body reached',hex(pc))
+                    if i:assert pc not in {0x2085bee,0x208206a,0x2081ec0},('legacy business body reached',hex(pc))
                     if pc in observers:
                         seen.add(pc);assert r.command(f'z0,{pc:x},2')=='OK';active.remove(pc);continue
-                    assert pc==0x2081ec0
+                    assert pc==boundary
                     args=list(got[6:10]);events.append({'kind':'block-write-boundary','args':args,'busy':struct.unpack('<I',r.read(DEV-0x20,4))[0],
                         'deliberately_clobbered':'caller-savedR4..R14,ALR,AHR and low4CCR; callee-saveR0..R3/R15/SP preserved'})
                     for index in range(4,15):got[index]=0xa5b60000+index
@@ -369,6 +391,7 @@ def exercise_DMA_IRQ_ABI(guests,lookup,out,only=None):
                     got[4]=0;got[16]=RET;r.setregs(got)
                 for pc in active:assert r.command(f'z0,{pc:x},2')=='OK'
                 assert seen==observers
+                assert len(events)==(0 if sector==0 else 1)
                 assert got[:16]==v[:16]and got[19:21]==v[19:21]and got[17]==target_psr and got[18]==STACK+8,(i,'full interrupted context',list(map(hex,got)),list(map(hex,v)))
                 results.append({'events':events,'registers_R0_R15':got[:16],'ALR_AHR':got[19:21],'target_PSR':got[17],'SP_delta':got[18]-STACK,
                     'ram':r.read(RAM,RAMSIZE).hex(),'register_fixture':r.read(REG,REGSIZE).hex(),'storage':r.read(STORAGE,128).hex()})
@@ -378,7 +401,7 @@ def exercise_DMA_IRQ_ABI(guests,lookup,out,only=None):
 
     cases=[{**row,'function':'native_usb_commit_write','label':'DMA-IRQ LBA '+row['sector']+' count '+row['count']}for row in records]
     return {'result':'PASS','cases':cases,'case_count':4,'function_calls':8,'per_function':{'native_usb_commit_write':4,'native_usb_raw_write':4},'intentional_differences':[],
-        'scope':'Only original CPU frame wrapper copied with decoded CALL relocation; actual C commit/raw-write execute; all16regs/ALR/AHR/PSR/SP+8 strict; block leaf fixture only.'}
+        'scope':'Actual DMA IRQ entry and checked CALL for each layout, through commit/raw-write; all16regs/ALR/AHR/PSR/SP+8 strict; block leaf fixture only.'}
 
 def exercise_state_byte_view(guests,lookup,out,only=None):
     records=[];counts=collections.Counter()

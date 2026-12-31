@@ -419,16 +419,27 @@ finish_div:
 }
 SF_CPU_ENTRY(native_soft_float_div,sf_u32,(sf_u32 left,sf_u32 right))
 
-SF_BODY(native_soft_double_neg)
+/* Negation flips one sign bit, including for zero and NaN payloads.
+ * The ROM also preserves every scratch register. Bind the sign mask
+ * to the word being returned so Clang does not borrow R10. The empty
+ * constraints emit no instructions. The last one keeps XOR before RET,
+ * leaving the condition flags from the high word on the double path. */
+__attribute__((used,noinline,section(".c_native_soft_double_neg")))
+sf_u64 native_soft_double_neg(sf_u64 value)
 {
-    sf_u32 high=f->r7^0x80000000u;
-    f->r4=f->r6;f->r5=high;f->psr=c33_psr_logic(f->psr,high);
+    register sf_u32 sign __asm__("r5") = 0x80000000u;
+    __asm__ volatile("" : "+r"(sign));
+    sf_u64 result = value ^ ((sf_u64)sign << 32);
+    __asm__ volatile("" :: "r"(result));
+    return result;
 }
-SF_CPU_ENTRY(native_soft_double_neg,sf_u64,(sf_u64 value))
 
-SF_BODY(native_soft_float_neg)
+__attribute__((used,noinline,section(".c_native_soft_float_neg")))
+sf_u32 native_soft_float_neg(sf_u32 value)
 {
-    sf_u32 value=f->r6^0x80000000u;
-    f->r4=value;f->psr=c33_psr_logic(f->psr,value);
+    register sf_u32 sign __asm__("r4") = 0x80000000u;
+    __asm__ volatile("" : "+r"(sign));
+    sf_u32 result = value ^ sign;
+    __asm__ volatile("" :: "r"(result));
+    return result;
 }
-SF_CPU_ENTRY(native_soft_float_neg,sf_u32,(sf_u32 value))

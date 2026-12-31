@@ -69,6 +69,11 @@ def validate_spec(image,profile,spec):
     return names
 
 def subsystem_layout(profile,spec,body,segments,c_spec=None,labels=None):
+    return subsystem_layout_for_size(profile,spec,len(body),segments,c_spec,labels)
+
+def subsystem_layout_for_size(profile,spec,body_size,segments,c_spec=None,labels=None):
+    if not isinstance(body_size,int) or body_size<=0:
+        raise ValueError('invalid native body size')
     base=int(profile["base"],16);start=int(profile["candidate_instruction_start"],16)
     layout=[f'ENTRY(native_reset)\nSECTIONS {{ . = {base:#x};',
         ' .native_prefix : { *(.native_prefix) }']
@@ -93,7 +98,7 @@ def subsystem_layout(profile,spec,body,segments,c_spec=None,labels=None):
     layout += [' .native_rodata_head : { *(.native_rodata_head) }',
         f' ASSERT(. == {table_address:#x}, "app registry moved")',
         ' .native_apps : { *(.native_apps) }',f' ASSERT(SIZEOF(.native_apps) == {n*344}, "app ABI changed")',
-        ' .native_rodata_tail : { *(.native_rodata_tail) }',f' ASSERT(. == {base+len(body):#x}, "native body size mismatch")',
+        ' .native_rodata_tail : { *(.native_rodata_tail) }',f' ASSERT(. == {base+body_size:#x}, "native body size mismatch")',
         ' /DISCARD/ : { *(.comment*) *(.note*) *(.llvm_addrsig) }','}']
     for name,value in spec['globals'].items():layout.append(f'{name} = {value};')
     if c_spec:

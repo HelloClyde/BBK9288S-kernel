@@ -2,7 +2,7 @@
  * Original double buffers: MP3 counts bytes, PCM counts signed 16-bit
  * samples. The reader and writer cursors are independently advanced.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_mp3_context.h"
 #include "native_audio_adp_context.h"
 #include "native_audio_wave_context.h"
@@ -35,7 +35,6 @@ _Static_assert(BUFFER_POSITION==BUFFER_DELTA(native_audio_mp3_context,position) 
 #define INLINE static inline __attribute__((always_inline))
 #define WORD(a) (*(volatile unsigned *)(a))
 #define HALF(a) (*(volatile unsigned short *)(a))
-#define SLOT(a) ((a)+((unsigned)index<<2))
 #define ERROR WORD(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)
 #define WAITERS WORD(NATIVE_AUDIO_RAM_TASK_STATE_WAITERS)
 
@@ -124,25 +123,25 @@ INLINE unsigned read_buffer(unsigned slot,unsigned output,unsigned left,unsigned
 AUDIO_FN(native_audio_codec_WriteMP3)
 long native_audio_codec_WriteMP3(int index,const void *data,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_MP3_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_mp3_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     return (long)write_buffer(slot,(unsigned)data,(unsigned)bytes,0);
 }
 AUDIO_FN(native_audio_codec_BufferedMP3)
 long native_audio_codec_BufferedMP3(int index,void *out,long bytes)
 {
-    return (long)read_buffer(SLOT(NATIVE_AUDIO_RAM_MP3_CONTEXTS_BASE),(unsigned)out,(unsigned)bytes,0);
+    return (long)read_buffer(native_audio_context_slot(native_audio_ram_mp3_contexts,index),(unsigned)out,(unsigned)bytes,0);
 }
 AUDIO_FN(native_audio_codec_WritePCM)
 long native_audio_codec_WritePCM(int index,const void *data,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_PCM_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_pcm_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     return (long)write_buffer(slot,(unsigned)data,(unsigned)bytes,1);
 }
 INLINE int reset_wave(int index,unsigned slot,unsigned state)
 {
-    if (index>9) {ERROR=4;return 0;}
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT) {ERROR=4;return 0;}
     unsigned context=WORD(slot);
     if (!context) {ERROR=4;return 0;}
     HALF(context+state)=1;
@@ -153,13 +152,13 @@ AUDIO_FN(native_audio_codec_SeekPCM)
 int native_audio_codec_SeekPCM(int index,long time)
 {
     (void)time;
-    return reset_wave(index,SLOT(NATIVE_AUDIO_RAM_PCM_CONTEXTS_BASE),PCM_HEADER_STATE);
+    return reset_wave(index,native_audio_context_slot(native_audio_ram_pcm_contexts,index),PCM_HEADER_STATE);
 }
 AUDIO_FN(native_audio_codec_SeekMIX)
 int native_audio_codec_SeekMIX(int index,long time)
 {
     (void)time;
-    return reset_wave(index,SLOT(NATIVE_AUDIO_RAM_MIX_CONTEXTS_BASE),MIX_HEADER_STATE);
+    return reset_wave(index,native_audio_context_slot(native_audio_ram_mix_contexts,index),MIX_HEADER_STATE);
 }
 
 /* Header emission uses the same cursor rules for PCM and MIX, with a
@@ -186,16 +185,16 @@ INLINE unsigned wave_prefix(unsigned slot,unsigned dest,unsigned size,unsigned p
 AUDIO_FN(native_audio_codec_ReadPCM)
 long native_audio_codec_ReadPCM(int index,void *out,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_PCM_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_pcm_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned prefix=wave_prefix(slot,(unsigned)out,(unsigned)bytes,1);
     return (long)(prefix+read_buffer(slot,(unsigned)out+prefix,(unsigned)bytes-prefix,1));
 }
 AUDIO_FN(native_audio_codec_ReadMIX)
 long native_audio_codec_ReadMIX(int index,void *out,long bytes)
 {
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_MIX_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_mix_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned prefix=wave_prefix(slot,(unsigned)out,(unsigned)bytes,0);
     unsigned left=(unsigned)bytes-prefix;
     if (left) {
@@ -210,8 +209,8 @@ AUDIO_FN(native_audio_codec_BlockADP)
 long native_audio_codec_BlockADP(int index,const void *data,long bytes)
 {
     (void)bytes;
-    unsigned slot=SLOT(NATIVE_AUDIO_RAM_ADP_CONTEXTS_BASE);
-    if (index>9 || !WORD(slot)) {ERROR=4;return 0;}
+    unsigned slot=native_audio_context_slot(native_audio_ram_adp_contexts,index);
+    if (index>=NATIVE_AUDIO_CONTEXT_COUNT || !WORD(slot)) {ERROR=4;return 0;}
     unsigned context=WORD(slot);
     unsigned address=(unsigned)ADP_CONTEXT(context)->payload+ADP_CONTEXT(context)->used;
     unsigned input=(unsigned)data;

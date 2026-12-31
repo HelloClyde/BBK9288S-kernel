@@ -35,23 +35,31 @@ SDKGC *native_gui_gc_Open(SDKGC *handle)
  gc->size=(int)((unsigned)gc->width*(unsigned)gc->height*(unsigned)gc->bpp)>>3;
  gc->flags=gc->bpp==16?21u:5u;
  driver=native_gui_fb2_driver_pointer;
- gc->set_palette=driver->set_palette;gc->get_palette=driver->get_palette;
- /* The native producer copies the contiguous physical methods28..84 to GC108..164. */
- gc->write_pixel=driver->write_pixel;
- gc->read_pixel=driver->read_pixel;
- gc->draw_hline=driver->draw_hline;
- gc->put_hline=driver->put_hline;
- gc->get_hline=driver->get_hline;
- gc->draw_vline=driver->draw_vline;
- gc->put_vline=driver->put_vline;
- gc->get_vline=driver->get_vline;
- gc->blit=driver->blit;
- gc->put_box=driver->put_box;
- gc->get_box=driver->get_box;
- gc->put_box_mask=driver->put_box_mask;
- gc->copy_box=driver->copy_box;
- gc->map_color=driver->map_color;
- gc->put_image_area=driver->put_image_area;
+ /* The palette pair precedes the GC memory and clipping callbacks.
+  * The following fifteen FB2 methods occupy a separate contiguous span. */
+#define INSTALL_DRIVER_FIELD(name,src,dst) \
+    _Static_assert(offsetof(PhysicalDriver,name)==(src) && offsetof(GC,name)==(dst) && \
+                   __builtin_types_compatible_p(__typeof__(driver->name),__typeof__(gc->name)), \
+                   "FB2 method " #name); \
+    gc->name=driver->name
+ INSTALL_DRIVER_FIELD(set_palette,20,80);
+ INSTALL_DRIVER_FIELD(get_palette,24,84);
+ INSTALL_DRIVER_FIELD(write_pixel,28,108);
+ INSTALL_DRIVER_FIELD(read_pixel,32,112);
+ INSTALL_DRIVER_FIELD(draw_hline,36,116);
+ INSTALL_DRIVER_FIELD(put_hline,40,120);
+ INSTALL_DRIVER_FIELD(get_hline,44,124);
+ INSTALL_DRIVER_FIELD(draw_vline,48,128);
+ INSTALL_DRIVER_FIELD(put_vline,52,132);
+ INSTALL_DRIVER_FIELD(get_vline,56,136);
+ INSTALL_DRIVER_FIELD(blit,60,140);
+ INSTALL_DRIVER_FIELD(put_box,64,144);
+ INSTALL_DRIVER_FIELD(get_box,68,148);
+ INSTALL_DRIVER_FIELD(put_box_mask,72,152);
+ INSTALL_DRIVER_FIELD(copy_box,76,156);
+ INSTALL_DRIVER_FIELD(map_color,80,160);
+ INSTALL_DRIVER_FIELD(put_image_area,84,164);
+#undef INSTALL_DRIVER_FIELD
  return (SDKGC*)gc;
 }
 FN(native_gui_gc_Close)
@@ -74,8 +82,13 @@ SDKGC *native_gui_gc_AllocateMemGC(SDKGC *handle)
 {
  volatile GC *source=(volatile GC*)handle;
  if(!(source->flags&4u))return 0;
- volatile GC *gc=(void*)native_runtime_malloc(168);if(!gc)return 0;
- native_runtime_memcpy((u32)gc,(u32)source,168);gc->flags=(gc->flags|2u)&~1u;gc->pixels=0;return (SDKGC*)gc;
+ volatile GC *gc=(void*)native_runtime_malloc(sizeof(*gc));
+ if(!gc)return 0;
+ /* Inherit all installed GC methods before detaching the pixel storage. */
+ native_runtime_memcpy((u32)gc,(u32)source,sizeof(*gc));
+ gc->flags=(gc->flags|2u)&~1u;
+ gc->pixels=0;
+ return (SDKGC*)gc;
 }
 FN(native_gui_gc_FreeMemGC)
 void native_gui_gc_FreeMemGC(SDKGC *gc){native_runtime_free((u32)gc);}
@@ -123,7 +136,7 @@ int native_gui_gal_InitOutput(void)
  /* Native signed divide-by-eight rounding after the first +7. */
  int bytes=(int)((unsigned)gc->bpp+7u);if(bytes<0)bytes=(int)((unsigned)bytes+7u);
  gal->bytes=bytes>>3;gal->bits=gc->bpp;gal->width=gc->width;gal->height=gc->height;gal->colors=gc->colors;gal->grayscale=0;
- for(unsigned n=0;n<17;++n)native_gui_system_pixels[n]=native_gui_gal_MapColor((volatile GC*)native_gui_gal_output->physical,GUI_SYSTEM_RGB+3*n);
+ for(unsigned n=0;n<sizeof(native_gui_system_pixels)/sizeof(*native_gui_system_pixels);++n)native_gui_system_pixels[n]=native_gui_gal_MapColor((volatile GC*)native_gui_gal_output->physical,GUI_SYSTEM_RGB+3*n);
  native_gui_gal_SetColorfulPalette((SDKGC*)native_gui_gal_output->physical);
  gc=native_gui_physical_gc;native_gui_gal_SetClipping((volatile GC*)native_gui_gal_output->physical,0,0,gc->width-1,gc->height-1);
  return 1;

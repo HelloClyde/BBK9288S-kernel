@@ -18,7 +18,7 @@ C33_IRQ_BODY(native_audio_PlaybackTimerIRQ)
 void native_audio_PlaybackTimerIRQ_body(void)
 {
     physical_atomic_set(C33_REG_ADDR(C33_INTERRUPT.flags[4]),2);
-    if (AUDIO_WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTTING_DOWN)) {
+    if (AUDIO_DRIVER_STATE.shutting_down) {
         native_audio_ShutdownStep();
         return;
     }

@@ -26,7 +26,7 @@ int native_ros_chg_pri_body(int id,int priority)
 {
     if(id<0 || (!id && native_cpu_lock_depth))return ROS_E_ID;
     if(id>ROS_TASK_LIMIT)return ROS_E_NOEXS;
-    unsigned index=(unsigned)priority-1;
+    unsigned index=(unsigned)priority-ROS_FIRST_PRIORITY;
     if(index>=ROS_PRIORITY_COUNT)return ROS_E_PAR;
     volatile native_ros_sync_task *task=id?native_ros_priority_root+id:native_ros_current_task;
     if(!task->entry)return ROS_E_NOEXS;
@@ -40,7 +40,7 @@ BODY(native_ros_rot_rdq)
 int native_ros_rot_rdq_body(int priority)
 {
     if((unsigned)priority>ROS_PRIORITY_COUNT)return ROS_E_PAR;
-    int index=priority?priority-1:native_ros_current_task->priority;
+    int index=priority?priority-ROS_FIRST_PRIORITY:native_ros_current_task->priority;
     volatile native_ros_link *head=&native_ros_ready_queues[index];
     native_ros_queue_move((native_ros_link*)head,head->next);
     native_ros_schedule();return 0;
@@ -89,7 +89,7 @@ int native_ros_task_query_body(volatile native_ros_task_query_output *output,int
     if(id>ROS_TASK_LIMIT)return ROS_E_NOEXS;
     volatile native_ros_sync_task *task=id?native_ros_query_task_root+id:native_ros_current_task;
     if(!task->entry)return ROS_E_NOEXS;
-    output->priority=task->priority+1;
+    output->priority=task->priority+ROS_FIRST_PRIORITY;
     output->state=task->state;
     return 0;
 }

@@ -16,6 +16,21 @@ CONSTANT=re.compile(r'\.rodata\.(cst(8|16|32)|str(1\.1|1\.4|4\.4))$')
 def check(ok,msg):
     if not ok:raise ValueError('executable map: '+msg)
 
+def aligned_float_table(directory,inventory,output,origin,stop,name,tag,size,align):
+    """The 80-byte table is aligned to 8 on the input ELF, independently of its map."""
+    from elftools.elf.elffile import ELFFile
+    check(output=='.c_support' and name=='runtime_format_float' and tag=='.rodata'
+          and align==8 and size==80,'unknown padding target')
+    check(stop-origin==4 and origin%8==4 and stop%8==0,'unexpected double alignment')
+    path=directory/inventory['inputs'][name]['object']
+    with path.open('rb')as stream:
+        elf=ELFFile(stream)
+        sec=elf.get_section_by_name(tag)
+        check(elf['e_type']=='ET_REL' and sec and sec['sh_type']=='SHT_PROGBITS' and
+              sec['sh_size']==size and sec['sh_addralign']==align and
+              sec['sh_flags']==2,'float table input alignment')
+
+
 def attribute(directory,external,inventory,report,raw,body,allocated,sections,layout):
     """Check map rows against ET_REL ownership and ELF VMA/LMA section bounds."""
     directory=Path(directory).resolve()
@@ -74,13 +89,13 @@ def attribute(directory,external,inventory,report,raw,body,allocated,sections,la
             else:
                 check(key=='.c_support' and linked.pop(label,None)==n,'unknown or repeated input '+tag)
                 kind='constant'
-        used[key].append((lma,lma+n,kind,name,tag))
+        used[key].append((lma,lma+n,kind,name,tag,int(m[4])))
     check(not expected,'missing executable input')
     totals=Counter()
     ranges=[]
     for lo,hi,vma,key in spans:
         cursor=lo
-        def emit(stop,kind,name,tag):
+        def emit(stop,kind,name,tag,following=None):
             nonlocal cursor
             check(cursor<stop<=hi,'overlap '+key)
             length=stop-cursor
@@ -90,15 +105,17 @@ def attribute(directory,external,inventory,report,raw,body,allocated,sections,la
                 if key in locations and cursor==lo:
                     check(locations.pop(key)==cursor and length==reserve,'unexpected layout gap')
                     kind='layout_reserve'
-                else:check(length<=3,'unknown padding length')
+                elif length>3:
+                    check(following is not None,'unexpected trailing padding')
+                    aligned_float_table(directory,inventory,key,cursor,stop,*following)
                 check(pad==(b'\x60\x00'*((length+1)//2))[:length],'unowned bytes '+key)
             totals[kind]+=length
             ranges.append([hex(cursor),hex(vma+cursor-lo),length,key,kind,name,tag])
             cursor=stop
         check(used[key],'empty output '+key)
-        for start,stop,kind,name,tag in sorted(used[key]):
+        for start,stop,kind,name,tag,align in sorted(used[key]):
             check(start>=cursor,'duplicate or overlapping contribution')
-            if start>cursor:emit(start,'alignment','linker','')
+            if start>cursor:emit(start,'alignment','linker','',(name,tag,stop-start,align))
             emit(stop,kind,name,tag)
         if cursor<hi:emit(hi,'alignment','linker','')
     check(not locations,'missing reservation')

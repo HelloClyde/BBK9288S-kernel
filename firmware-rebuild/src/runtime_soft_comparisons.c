@@ -25,27 +25,32 @@ static __attribute__((always_inline)) inline void compare_float(volatile sf_cpu_
     f->r6&=0x7fffffu;f->r7&=0x7fffffu;
     f->psr=negative?c33_psr_sub(f->psr,f->r7,f->r6):c33_psr_sub(f->psr,f->r6,f->r7);
 }
-static __attribute__((always_inline)) inline void wrapper_result(volatile sf_cpu_frame *f,unsigned which)
+/* The ABI exposes six labels for three distinct result conventions.
+ * The signed predicate uses N xor V, including an overflowing CMP.
+ * All variants preserve the raw comparison flags in the returned frame. */
+enum sf_compare_result { SF_UNEQUAL, SF_POSITIVE_IF_GREATER, SF_NEGATIVE_IF_LESS };
+static __attribute__((always_inline)) inline void wrapper_result(
+    volatile sf_cpu_frame *f,enum sf_compare_result convention)
 {
     sf_u32 flags=f->psr,less=c33_psr_signed_less(flags);
-    if(which<2)f->r4=(flags&C33_PSR_Z)?0:1;
-    else if(which==2||which==5)f->r4=(!less&&!(flags&C33_PSR_Z))?1:0;
+    if(convention==SF_UNEQUAL)f->r4=(flags&C33_PSR_Z)?0:1;
+    else if(convention==SF_POSITIVE_IF_GREATER)f->r4=(!less&&!(flags&C33_PSR_Z))?1:0;
     else f->r4=less?0xffffffffu:0;
 }
 SF_BODY(native_soft_double_compare_flags){compare_double(f);}
 SF_BODY(native_soft_float_compare_flags){compare_float(f);}
 SF_CPU_ENTRY(native_soft_double_compare_flags,void,(sf_u64 left,sf_u64 right))
 SF_CPU_ENTRY(native_soft_float_compare_flags,void,(sf_u32 left,sf_u32 right))
-#define WRAPPER(name,compare,index,type) SF_BODY(name){compare(f);wrapper_result(f,index);} SF_CPU_ENTRY(name,sf_i32,(type left,type right))
-WRAPPER(native_soft_double_compare_wrapper_0,compare_double,0,sf_u64)
-WRAPPER(native_soft_double_compare_wrapper_1,compare_double,1,sf_u64)
-WRAPPER(native_soft_double_compare_wrapper_2,compare_double,2,sf_u64)
-WRAPPER(native_soft_double_compare_wrapper_3,compare_double,3,sf_u64)
-WRAPPER(native_soft_double_compare_wrapper_4,compare_double,4,sf_u64)
-WRAPPER(native_soft_double_compare_wrapper_5,compare_double,5,sf_u64)
-WRAPPER(native_soft_float_compare_wrapper_0,compare_float,0,sf_u32)
-WRAPPER(native_soft_float_compare_wrapper_1,compare_float,1,sf_u32)
-WRAPPER(native_soft_float_compare_wrapper_2,compare_float,2,sf_u32)
-WRAPPER(native_soft_float_compare_wrapper_3,compare_float,3,sf_u32)
-WRAPPER(native_soft_float_compare_wrapper_4,compare_float,4,sf_u32)
-WRAPPER(native_soft_float_compare_wrapper_5,compare_float,5,sf_u32)
+#define WRAPPER(name,compare,convention,type) SF_BODY(name){compare(f);wrapper_result(f,convention);} SF_CPU_ENTRY(name,sf_i32,(type left,type right))
+WRAPPER(native_soft_double_compare_wrapper_0,compare_double,SF_UNEQUAL,sf_u64)
+WRAPPER(native_soft_double_compare_wrapper_1,compare_double,SF_UNEQUAL,sf_u64)
+WRAPPER(native_soft_double_compare_wrapper_2,compare_double,SF_POSITIVE_IF_GREATER,sf_u64)
+WRAPPER(native_soft_double_compare_wrapper_3,compare_double,SF_NEGATIVE_IF_LESS,sf_u64)
+WRAPPER(native_soft_double_compare_wrapper_4,compare_double,SF_NEGATIVE_IF_LESS,sf_u64)
+WRAPPER(native_soft_double_compare_wrapper_5,compare_double,SF_POSITIVE_IF_GREATER,sf_u64)
+WRAPPER(native_soft_float_compare_wrapper_0,compare_float,SF_UNEQUAL,sf_u32)
+WRAPPER(native_soft_float_compare_wrapper_1,compare_float,SF_UNEQUAL,sf_u32)
+WRAPPER(native_soft_float_compare_wrapper_2,compare_float,SF_POSITIVE_IF_GREATER,sf_u32)
+WRAPPER(native_soft_float_compare_wrapper_3,compare_float,SF_NEGATIVE_IF_LESS,sf_u32)
+WRAPPER(native_soft_float_compare_wrapper_4,compare_float,SF_NEGATIVE_IF_LESS,sf_u32)
+WRAPPER(native_soft_float_compare_wrapper_5,compare_float,SF_POSITIVE_IF_GREATER,sf_u32)

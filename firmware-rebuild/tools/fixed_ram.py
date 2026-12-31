@@ -44,6 +44,7 @@ SLOTS={
     'native_input_FilteredPoint':(0x2292514,4),
     'native_gui_saved_combo_background':(0x229251c,4),
     'native_gui_class_buckets':(0x2292520,104),
+    'native_gui_multiedit_erase':(0x2292588,8),
     'native_gui_static_saved_color':(0x2292590,4),
     'native_gui_static_transparent':(0x2292594,1),
     'native_gui_static_capture_first':(0x2292595,1),

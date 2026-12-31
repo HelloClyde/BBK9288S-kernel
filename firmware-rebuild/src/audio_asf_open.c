@@ -4,14 +4,14 @@
  * of most 64-bit lengths participates in the stock seek calculations.
  */
 #include "native_audio_rom.h"
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_asf_open.h"
 #include "native_runtime_integer.h"
 #define AUDIO_FN(n) __attribute__((used,noinline,section(".c_" #n)))
 #define WORD(a) (*(volatile unsigned *)(a))
 #define HALF(a) (*(volatile unsigned short *)(a))
 #define BYTE(a) (*(volatile unsigned char *)(a))
-#define SLOTS ((volatile unsigned *)NATIVE_AUDIO_RAM_ASF_CONTEXTS_BASE)
+#define SLOTS native_audio_ram_asf_contexts
 #define ERROR WORD(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)
 #define EXACT(v) (native_fs_fread(&(v),1,sizeof(v),file)==sizeof(v))
 #define SKIP(n) ((void)native_fs_fseek(file,(long)(n),1))
@@ -67,10 +67,10 @@ int native_audio_ASFStream(struct u_FAT_FILE *file,native_audio_asf_info *info)
     if (!EXACT(format) || !EXACT(channels) || !EXACT(rate) ||
         !EXACT(average) || !EXACT(alignment) || !EXACT(bits)) return -1;
     volatile native_audio_asf_info *p=info;
-    p->channels=(unsigned char)channels;
-    p->rate=rate;
-    p->bitrate=average<<3;
-    p->bits=(unsigned char)bits;
+    p->bChannels=(unsigned char)channels;
+    p->dwSampleRate=rate;
+    p->dwBitRate=average<<3;
+    p->bSampleSize=(unsigned char)bits;
     SKIP(typesize-16u+correction);
     return encrypted;
 }
@@ -213,6 +213,25 @@ int native_audio_ASFCodecs(struct u_FAT_FILE *file)
     return 0;
 }
 
+/* The GUID reader consumed the 16-byte identifier. Keep the 88 bytes
+ * following it as 32-bit words, including unused high halves. The legacy
+ * calculation uses both halves only for the play duration. */
+typedef struct { unsigned low, high; } native_asf_pair;
+typedef struct {
+    native_asf_pair object_size;
+    unsigned file_id[4];
+    native_asf_pair file_size, creation_time, packet_count;
+    native_asf_pair play_duration, send_duration, preroll;
+    unsigned flags, minimum_packet, maximum_packet, maximum_bitrate;
+} native_asf_file_properties;
+_Static_assert(sizeof(native_asf_file_properties)==88 &&
+               offsetof(native_asf_file_properties,file_size)==24 &&
+               offsetof(native_asf_file_properties,packet_count)==40 &&
+               offsetof(native_asf_file_properties,play_duration)==48 &&
+               offsetof(native_asf_file_properties,minimum_packet)==76 &&
+               offsetof(native_asf_file_properties,maximum_bitrate)==84,
+               "ASF file properties after GUID");
+
 static const char asf_mode[]="rbf";
 AUDIO_FN(native_audio_codec_OpenASF)
 int native_audio_codec_OpenASF(native_audio_open_param *parameters)
@@ -228,19 +247,19 @@ int native_audio_codec_OpenASF(native_audio_open_param *parameters)
     unsigned header[4];
     if (native_fs_fread(header,1,14,file)!=14) goto read_error;
     if (((unsigned char *)header)[13]!=2 || !header[2]) goto unsupported;
-    (void)native_runtime_memset((unsigned)&info,0,64);
+    (void)native_runtime_memset((unsigned)&info,0,sizeof(info));
     int properties=0;
     for (unsigned left=header[2];left;left--) {
         int id=native_audio_ASFGuid(file);
         if (id==-1) goto unsupported;
         if (id==6 && !properties) {
-            unsigned words[22];
-            if (!EXACT(words)) goto unsupported;
-            length=words[6];
-            duration=native_runtime_signed_divide(words[12],10000)+words[13]*429497u;
-            bitrate=words[21];
-            packets=words[10];
-            packet_size=words[19];
+            native_asf_file_properties props;
+            if (!EXACT(props)) goto unsupported;
+            length=props.file_size.low;
+            duration=native_runtime_signed_divide(props.play_duration.low,10000)+props.play_duration.high*429497u;
+            bitrate=props.maximum_bitrate;
+            packets=props.packet_count.low;
+            packet_size=props.minimum_packet;
             properties=1;
         } else if (id==7) {
             int status=native_audio_ASFStream(file,&info);
@@ -276,40 +295,41 @@ int native_audio_codec_OpenASF(native_audio_open_param *parameters)
     if (encrypted || !start) goto unsupported;
     (void)native_fs_fseek(file,0,0);
     unsigned index=0;
-    while (index<10 && SLOTS[index]) index++;
-    if (index==10) {ERROR=6;goto close;}
-    unsigned allocated=native_runtime_malloc(92);
+    while (index<NATIVE_AUDIO_CONTEXT_COUNT && SLOTS[index]) index++;
+    if (index==NATIVE_AUDIO_CONTEXT_COUNT) {ERROR=6;goto close;}
+    unsigned allocated=native_runtime_malloc(sizeof(native_audio_asf_context));
     SLOTS[index]=allocated;
     if (!allocated) {ERROR=3;goto close;}
-    (void)native_runtime_memset(SLOTS[index],0,92);
-    WORD(SLOTS[index])=(unsigned)file;
-    WORD(SLOTS[index]+88)=0;
-    WORD(SLOTS[index]+76)=table;
-    WORD(SLOTS[index]+80)=count;
-    WORD(SLOTS[index]+84)=interval;
-    (void)native_runtime_memcpy(SLOTS[index]+4,(unsigned)&info,64);
+    (void)native_runtime_memset(SLOTS[index],0,sizeof(native_audio_asf_context));
+    /* Reload the slot for each store, also after calling a supplier. */
+    ASF_CONTEXT(SLOTS[index])->file=file;
+    ASF_CONTEXT(SLOTS[index])->position=0;
+    ASF_CONTEXT(SLOTS[index])->index_offsets=(unsigned *)table;
+    ASF_CONTEXT(SLOTS[index])->index_count=count;
+    ASF_CONTEXT(SLOTS[index])->index_interval_ms=interval;
+    (void)native_runtime_memcpy(SLOTS[index]+ASF_OFFSET(info),(unsigned)&info,sizeof(info));
     if (!vbr) {
         packets--;
         duration=period*packets;
     }
-    WORD(SLOTS[index]+4)=length;
-    WORD(SLOTS[index]+8)=duration;
+    ASF_CONTEXT(SLOTS[index])->info.dwFileLength=length;
+    ASF_CONTEXT(SLOTS[index])->info.dwDuration=duration;
     unsigned record=SLOTS[index];
-    WORD(record+12)=native_runtime_signed_divide(bitrate,1000);
-    BYTE(SLOTS[index]+22)=(unsigned char)vbr;
-    BYTE(SLOTS[index]+23)=(unsigned char)encrypted;
-    WORD(SLOTS[index]+24)=packets;
-    WORD(SLOTS[index]+28)=packet_size;
-    WORD(SLOTS[index]+32)=period;
-    WORD(SLOTS[index]+36)=start;
-    WORD(SLOTS[index]+40)=0;
-    WORD(SLOTS[index]+44)=0;
-    HALF(SLOTS[index]+48)=0;
-    HALF(SLOTS[index]+50)=1;
-    WORD(SLOTS[index]+52)=0;
-    WORD(SLOTS[index]+56)=0;
-    WORD(SLOTS[index]+60)=0;
-    WORD(SLOTS[index]+64)=0;
+    ASF_CONTEXT(record)->info.dwBitRate=native_runtime_signed_divide(bitrate,1000);
+    ASF_CONTEXT(SLOTS[index])->info.bIsVBR=(unsigned char)vbr;
+    ASF_CONTEXT(SLOTS[index])->info.bIsProtected=(unsigned char)encrypted;
+    ASF_CONTEXT(SLOTS[index])->info.dwNumOfFrames=packets;
+    ASF_CONTEXT(SLOTS[index])->info.dwFrameSize=packet_size;
+    ASF_CONTEXT(SLOTS[index])->info.dwFrameDuration=period;
+    ASF_CONTEXT(SLOTS[index])->info.dwFrameOffset=start;
+    ASF_CONTEXT(SLOTS[index])->info.szArtist=0;
+    ASF_CONTEXT(SLOTS[index])->info.szAlbumTitle=0;
+    ASF_CONTEXT(SLOTS[index])->info.wYear=0;
+    ASF_CONTEXT(SLOTS[index])->info.wTrackNumber=1;
+    ASF_CONTEXT(SLOTS[index])->info.szGenre=0;
+    ASF_CONTEXT(SLOTS[index])->info.szLyrics=0;
+    ASF_CONTEXT(SLOTS[index])->info.szTitle=0;
+    ASF_CONTEXT(SLOTS[index])->info.szComments=0;
     ERROR=0;
     return (int)index;
 read_error:

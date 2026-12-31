@@ -15,19 +15,19 @@
 INLINE void remember_lyric(const native_audio_lyric_tag *tag)
 {
     volatile native_audio_record64 *record=AUDIO_CURRENT;
-    record->lyric[STREAM_LYRIC_TAG_ADDRESS]=(unsigned)tag;
-    if (tag) record->lyric[STREAM_LYRIC_TIME]=(unsigned)tag->Time;
-    else AUDIO_CURRENT->lyric[STREAM_LYRIC_TIME]=0x7fffffffu;
+    record->pending.tag=tag;
+    if (tag) record->pending.due_ms=tag->Time;
+    else AUDIO_CURRENT->pending.due_ms=AUDIO_NO_PENDING_TEXT;
 }
 
 INLINE void deliver_lyric(unsigned ending)
 {
     volatile native_audio_record64 *record=AUDIO_CURRENT;
     long now=(long)AUDIO_ELAPSED;
-    if (now<(long)record->lyric[STREAM_LYRIC_TIME]) return;
-    const native_audio_lyric_tag *tag=(const native_audio_lyric_tag *)record->lyric[STREAM_LYRIC_TAG_ADDRESS];
+    if (now<record->pending.due_ms) return;
+    const native_audio_lyric_tag *tag=record->pending.tag;
     if (tag->CurText && !ending) {
-        native_audio_lyric_proc callback=(native_audio_lyric_proc)record->lyric_callback_word;
+        native_audio_lyric_proc callback=record->lyric_changed;
         if ((unsigned)callback>0x02000000u) (void)callback(tag);
     }
     remember_lyric(native_audio_NextLyric());
@@ -46,7 +46,7 @@ short native_audio_PlaybackTick(void)
     AUDIO_TICKS=0;
     if (++AUDIO_WORD(BBK_IO_STORAGE_PLAYBACK_COUNTER)==4) {
         AUDIO_WORD(BBK_IO_STORAGE_PLAYBACK_COUNTER)=0;
-        AUDIO_BYTE(BBK_IO_BOARD_EVENT2)=0x55;
+        BBK_BOARD_AT.periodic.pending=BBK_PERIODIC_AUDIO_EVENT;
     }
     native_resource_ResetAutoPowerCountdown();
     unsigned headphone=!(BBK_RAIL_OUTPUT[6]&1u);
@@ -71,12 +71,12 @@ short native_audio_PlaybackTick(void)
         if (!AUDIO_PREROLL) {
             unsigned ending=0;
             volatile native_audio_record64 *record=AUDIO_CURRENT;
-            if ((long)record->playback[STREAM_END_TIME]>0) {
+            if (record->playback.end_ms>0) {
                 int codec=record->codec;
                 if ((codec!=STREAM_MP3 && codec!=STREAM_BLM) || (AUDIO_CURRENT->mode&STREAM_MEMORY)) {
                     record=AUDIO_CURRENT;
                     long now=(long)AUDIO_ELAPSED;
-                    if (now>=(long)record->playback[STREAM_END_TIME]) ending=1;
+                    if (now>=record->playback.end_ms) ending=1;
                 }
             }
             if (AUDIO_HAS_LYRICS) deliver_lyric(ending);
@@ -85,7 +85,7 @@ short native_audio_PlaybackTick(void)
     }
     volatile native_audio_record64 *record=AUDIO_CURRENT;
     if (record->codec==STREAM_ASF) {
-        long end=(long)record->playback[STREAM_END_TIME];
+        long end=record->playback.end_ms;
         if (end>0 && (long)AUDIO_ELAPSED>=end) return 0;
     }
     if (AUDIO_PREROLL) {
@@ -139,7 +139,7 @@ INLINE void refill(int decoder,int codec,PlaybackBuffer *storage,volatile unsign
             if (!left) {
                 long request=REFILL_BYTES;
                 volatile native_audio_record64 *record=AUDIO_CURRENT;
-                if ((long)record->playback[STREAM_END_TIME]>0) {
+                if (record->playback.end_ms>0) {
                     int type=record->codec;
                     if (type==STREAM_MP3 || type==STREAM_BLM) {
                         record=AUDIO_CURRENT;
@@ -226,12 +226,12 @@ INLINE void playback_exit(int decoder,int codec)
     if (record->state!=STREAM_STOPPED) {
         record=AUDIO_CURRENT;
         record->position=(long)AUDIO_ELAPSED;
-    } else if (record->playback[STREAM_LOOPS_REMAINING]) {
+    } else if (record->playback.loops_remaining) {
         record=AUDIO_CURRENT;
-        unsigned loops=record->playback[STREAM_LOOPS_REMAINING];
-        if (loops!=~0u) record->playback[STREAM_LOOPS_REMAINING]=loops-1;
+        unsigned loops=record->playback.loops_remaining;
+        if (loops!=AUDIO_REPEAT_FOREVER) record->playback.loops_remaining=loops-1;
         record=AUDIO_CURRENT;
-        record->position=(long)record->playback[STREAM_START_TIME];
+        record->position=record->playback.start_ms;
         record->state=STREAM_READY;
     } else {
         native_audio_finish_proc callback=record->finished;

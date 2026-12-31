@@ -18,6 +18,13 @@ INIT = (0x225270c, 0x2380000, 88440)
 # define the lower bound for RAM. No loaded payload may cross this limit.
 RAM_START = INIT[0] + INIT[2]
 FRAMES = {'gui':0x2280280,'idle':0x2283280,'audio':0x2286280,'usb':0x2292280}
+# Preserve the observed empty interval from the end of the runtime state
+# to the console cursor. A down-growing task starts at each upper endpoint.
+# These are static exclusion ranges, not runtime stack allocation sizes.
+TASK_BASE = 0x2268280
+TASK_ORDER = ('gui','idle','audio','usb')
+SAVED_FRAME = 80
+
 # Per-image load bias, first VMA and upper bound. Do not sum overlay VMAs.
 OVERLAYS = {'boot':(0x2001b88,0x10,0x15e), 'speech':(0x20014f6,0x800,0x3194),
             'power':(0x1fffa54,0x1400,0x2116)}
@@ -86,6 +93,21 @@ def sections(raw):
         yield name,kind,flags,vma,lma,n,offset
     require(owners==set(range(len(loads))),'orphan segment')
 
+def task_ranges(slots):
+    lower=slots.get('native_runtime_console_state')
+    upper=slots.get('native_console_cursor')
+    require(lower=={'address':hex(TASK_BASE-4),'bytes':4} and
+            upper=={'address':hex(FRAMES['usb']),'bytes':4},'task area anchors')
+    low=TASK_BASE
+    spans={}
+    for role in TASK_ORDER:
+        high=FRAMES[role]
+        require(low+SAVED_FRAME<=high and high%4==0,'task frame order '+role)
+        spans[role]=dict(start=hex(low),stop=hex(high),span=high-low,
+                         initial_frame_start=hex(high-SAVED_FRAME))
+        low=high
+    return spans
+
 def audit(raw,body,spec,code_start):
     """Account precisely for every loaded byte, gap and named RAM interval."""
     upper=BASE+len(body)
@@ -94,6 +116,7 @@ def audit(raw,body,spec,code_start):
     require(init_end<=code_start<upper<=HEAP[0],'image, initialized data or heap limit')
     intervals=[]
     slots=spec['fixed_RAM_objects']
+    spans=task_ranges(slots)
     ram=[]
     seen={}
     overlays={k:[]for k in OVERLAYS}
@@ -106,7 +129,8 @@ def audit(raw,body,spec,code_start):
             label=name.removeprefix('.bss.')
             require(label!=name and label in slots and slots[label]=={'address':hex(vma),'bytes':size},'RAM profile '+name)
             require(RAM_START<=vma<stop<=init_end and not vma<init_base<stop,'RAM extent '+name)
-            require(not any(vma<sp and sp-80<stop for sp in FRAMES.values()),'initial task frame '+name)
+            require(not any(vma<sp and sp-SAVED_FRAME<stop for sp in FRAMES.values()),'initial task frame '+name)
+            require(stop<=TASK_BASE or vma>=FRAMES['usb'],'static RAM in task area '+name)
             ram.append((vma,stop,label))
             continue
         require(BASE<=lma<stop<=upper,'payload extent '+name)
@@ -133,10 +157,14 @@ def audit(raw,body,spec,code_start):
     require(seen.get('.native_after_runtime')==(init_src,init_size),'startup template')
     require(totals['external']==3186 and '.c_support' in seen,'external or support section')
     if separate:
-        require({'.ro_adp_mode','.ro_support'} <= seen.keys(), 'incomplete support split')
-        require(seen['.ro_adp_mode'][0]==sum(seen['.c_support']) and
-                seen['.ro_support'][0]==((sum(seen['.ro_adp_mode'])+7)&~7),
-                'support placement')
+        pool=sum(seen['.c_support'])
+        require('.ro_support' in seen and pool%4==0, 'incomplete support split')
+        if pool%8:
+            require(seen.get('.ro_adp_mode')==(pool,4),'support prefix')
+            pool+=4
+        else:
+            require('.ro_adp_mode' not in seen,'unexpected support prefix')
+        require(seen['.ro_support'][0]==pool,'support placement')
     else:
         require(totals['mixed_support']>0,'missing mixed support')
     require(set(slots)=={name for a,b,name in ram},'missing RAM slot')
@@ -168,5 +196,6 @@ def audit(raw,body,spec,code_start):
                 startup_to_code_gap=code_start-init_end,heap_base=hex(HEAP[0]),heap_end=hex(HEAP[1]),
                 image_to_heap_gap=HEAP[0]-upper,named_ram_bytes=named,ram_objects=len(ram),
                 initialized_named_bytes=initialized,other_named_bytes=named-initialized,
-                initial_frame_bytes=80,initial_sp={k:hex(v)for k,v in FRAMES.items()},
+                task_exclusions=spans,task_capacity_proven=False,
+                initial_frame_bytes=SAVED_FRAME,initial_sp={k:hex(v)for k,v in FRAMES.items()},
                 iram=banks,whole_system_stack_bound_proven=False,overlay_lifetimes_proven=False)

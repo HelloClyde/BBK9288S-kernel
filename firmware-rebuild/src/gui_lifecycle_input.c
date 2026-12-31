@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "native_key_scan_ram.h"
-#include "native_power_registers.h"
+#include "native_key_scan_hw.h"
 #include "native_input_state.h"
 #include "gui_lifecycle_input.h"
 LIFE_FN(native_gui_lifecycle_InitInput)
@@ -59,13 +59,23 @@ void native_gui_lifecycle_InputHardwareReset(void)
     BBK_BOARD_POWER[4]|=1;C33_PORTS.select[10]&=0xfc;C33_PORTS.select[14]=15;
     C33_PORTS.select[7]&=0xf0;C33_PORTS.select[7]|=10;C33_PORTS.select[12]|=15;
     C33_PORTS.select[8]&=0xcf;C33_PORTS.select[9]|=0x30;
-    C33_INTERRUPT.enable[0]&=~16u;C33_INTERRUPT.enable[7]&=0xf3;C33_INTERRUPT.flags[7]|=12;
-    C33_INTERRUPT.flags[0]|=16;C33_INTERRUPT.priority[12]=0x66;
-    C33_INTERRUPT.priority[2]&=0xf8;C33_INTERRUPT.priority[2]|=6;C33_INTERRUPT.enable[5]&=~2u;
-    C33_POWER_TIMER.period&=~1u;C33_CLOCKS[13]&=~128u;
+    C33_INTERRUPT.enable[0]&=~BBK_WAKE_BANK0;
+    C33_INTERRUPT.enable[7]&=~BBK_WAKE_BANK7;
+    C33_INTERRUPT.flags[7]|=BBK_WAKE_BANK7;
+    C33_INTERRUPT.flags[0]|=BBK_WAKE_BANK0;
+    C33_INTERRUPT.priority[12]=0x66;
+    C33_INTERRUPT.priority[2]&=0xf8;
+    C33_INTERRUPT.priority[2]|=6;
+    C33_INTERRUPT.enable[5]&=~BBK_SCAN_IRQ;
+    BBK_SCAN_TIMER.control&=~C33_T8_RUN;
+    C33_CLOCKS[13]&=~128u;
     C33_CLOCKS[13]|=0x70;C33_CLOCKS[13]|=128;
-    C33_POWER_TIMER.mode=0xea;C33_POWER_TIMER.period|=2;
+    BBK_SCAN_TIMER.reload=BBK_SCAN_RELOAD;
+    BBK_SCAN_TIMER.control|=C33_T8_PRESET;
     C33_INTERRUPT.route[2]&=~1u;C33_INTERRUPT.priority[9]&=0xf8;C33_INTERRUPT.priority[9]|=6;
-    C33_INTERRUPT.flags[5]|=2;C33_INTERRUPT.flags[7]|=12;C33_INTERRUPT.flags[0]|=16;
-    C33_INTERRUPT.enable[0]|=16;C33_INTERRUPT.enable[7]|=12;
+    C33_INTERRUPT.flags[5]|=BBK_SCAN_IRQ;
+    C33_INTERRUPT.flags[7]|=BBK_WAKE_BANK7;
+    C33_INTERRUPT.flags[0]|=BBK_WAKE_BANK0;
+    C33_INTERRUPT.enable[0]|=BBK_WAKE_BANK0;
+    C33_INTERRUPT.enable[7]|=BBK_WAKE_BANK7;
 }

@@ -42,10 +42,20 @@ LIMIT = 0x25c8
 DEFAULT = 0x1414
 VECTORS = {7: 0x1422, 65: 0x1454, 68: 0x1430}
 OFFSET = SPEECH[0]
+FIRST_STREAM = 0x231962c
 ACTIVE = 0x23198ac
 COUNT = 0x23198d8
 SHUTTING = 0x2319a48
 SOURCE = 0x2701000
+
+
+def check_pcm_stream(name, state, descriptor):
+    # This single-word dictionary fixture opens one in-memory PCM stream.
+    # A successful decode or a handle alone does not establish playback.
+    # Read the slot before asserting, so a missed worker dispatch leaves
+    # the decoder, codec, mode and stream state in the failure report.
+    expected = (0, 4, 1 | 8, 2)
+    assert state == (0, 1) and descriptor == expected, (name, state, descriptor)
 
 
 def vectors(default_only=False):
@@ -133,11 +143,17 @@ def run(kernel, elf, out):
             shutting_down = struct.unpack('<II', r.read(SHUTTING, 8))
             assert flag == installed_flag and bool(regs[17] & 16) == enabled, (name, flag, regs[17])
             assert base == (TABLE if table else 0x2000000), (name, hex(base))
-            assert state == ((0, 1) if active else (0xffffffff, 0)), (name, state)
+            if active:
+                descriptor = struct.unpack('<4I', r.read(FIRST_STREAM, 16))
+                check_pcm_stream(name, state, descriptor)
+            else:
+                assert state == (0xffffffff, 0), (name, state)
             assert shutting_down == shutdown, (name, shutting_down)
             events.append(dict(name=name, pc=hex(addr), sp=hex(regs[18]), psr=hex(regs[17]),
                                installed=flag, vector_base=hex(base), stream_state=state,
                                driver_shutdown=shutting_down))
+            if active:
+                events[-1]['stream_descriptor'] = descriptor
             return regs
 
         assert r.regs()[16] == word(0x2000000)

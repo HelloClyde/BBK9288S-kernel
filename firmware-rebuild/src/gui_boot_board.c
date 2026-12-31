@@ -37,8 +37,8 @@ unsigned native_gui_boot_InitFlags(void)
 {
     native_gui_BootResetWord=0;
     BBK_RETAINED.dictionary_installed=0;
-    BOOT_B(BBK_IO_BOARD_ALLOW_POWER)=1;
-    BOOT_B(BBK_IO_BOARD_ENABLED)=1;
+    BBK_BOARD_AT.allow_power=1;
+    BBK_BOARD_AT.enabled=1;
     native_key_hold.audio_pending=0;
     BBK_RETAINED.restart_flag=0;
     USB_DEVICE.active=0;
@@ -115,14 +115,14 @@ unsigned native_gui_boot_SetRTCSignature(void)
 BOOT_FN(native_gui_boot_InitRTC)
 void native_gui_boot_InitRTC(void)
 {
-    BOOT_B(BBK_IO_BOARD_ARMED)=1;
-    BOOT_B(BBK_IO_BOARD_EVENT2)=0;
-    BOOT_B(BBK_IO_BOARD_INTERVAL2)=native_settings_Record.auto_power;
-    BOOT_B(BBK_IO_BOARD_EVENT4)=0;
-    BOOT_B(BBK_IO_BOARD_INTERVAL4)=native_settings_Record.auto_backlight;
-    BOOT_B(BBK_IO_BOARD_EVENT6)=0;
-    BOOT_B(BBK_IO_BOARD_INTERVAL6)=native_settings_Record.backlight;
-    BOOT_B(BBK_IO_BOARD_EVENT8)=0;
+    BBK_BOARD_AT.periodic.remaining=1;
+    BBK_BOARD_AT.periodic.pending=0;
+    BBK_BOARD_AT.auto_power.remaining=native_settings_Record.auto_power;
+    BBK_BOARD_AT.auto_power.pending=0;
+    BBK_BOARD_AT.standby.remaining=native_settings_Record.auto_backlight;
+    BBK_BOARD_AT.standby.pending=0;
+    BBK_BOARD_AT.backlight.remaining=native_settings_Record.backlight;
+    BBK_BOARD_AT.backlight.pending=0;
     if(BBK_RETAINED.boot_marker==0xaau){
         C33_RTC.counter_control=0;
         physical_atomic_clear(C33_REG_ADDR(C33_INTERRUPT.enable[7]),1);

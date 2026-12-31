@@ -1,5 +1,5 @@
 #include "native_key_scan_ram.h"
-#include "native_power_registers.h"
+#include "native_key_scan_hw.h"
 #include "native_usb_window_ram.h"
 #include "native_options_ram.h"
 #include "native_usb_message.h"
@@ -17,23 +17,23 @@
 CONNECTION_FN(native_gui_connection_EnableInputInterrupts)
 void native_gui_connection_EnableInputInterrupts(void)
 {
-    C33_INTERRUPT.flags[7]|=12;
-    C33_INTERRUPT.flags[0]|=16;
-    C33_INTERRUPT.enable[0]|=16;
-    C33_INTERRUPT.enable[7]|=12;
+    C33_INTERRUPT.flags[7]|=BBK_WAKE_BANK7;
+    C33_INTERRUPT.flags[0]|=BBK_WAKE_BANK0;
+    C33_INTERRUPT.enable[0]|=BBK_WAKE_BANK0;
+    C33_INTERRUPT.enable[7]|=BBK_WAKE_BANK7;
 }
 CONNECTION_FN(native_gui_connection_DisableInputInterrupts)
 void native_gui_connection_DisableInputInterrupts(void)
 {
     native_key_scan_started=0;native_key_scan_stable=0;
-    C33_INTERRUPT.enable[5]&=0xfd;
-    C33_POWER_TIMER.period&=0xfe;
-    C33_INTERRUPT.flags[5]|=2;
-    C33_POWER_TIMER.period|=2;
-    C33_INTERRUPT.enable[0]&=0xef;
-    C33_INTERRUPT.enable[7]&=0xf3;
-    C33_INTERRUPT.flags[7]|=12;
-    C33_INTERRUPT.flags[0]|=16;
+    C33_INTERRUPT.enable[5]&=~BBK_SCAN_IRQ;
+    BBK_SCAN_TIMER.control&=~C33_T8_RUN;
+    C33_INTERRUPT.flags[5]|=BBK_SCAN_IRQ;
+    BBK_SCAN_TIMER.control|=C33_T8_PRESET;
+    C33_INTERRUPT.enable[0]&=~BBK_WAKE_BANK0;
+    C33_INTERRUPT.enable[7]&=~BBK_WAKE_BANK7;
+    C33_INTERRUPT.flags[7]|=BBK_WAKE_BANK7;
+    C33_INTERRUPT.flags[0]|=BBK_WAKE_BANK0;
 }
 CONNECTION_FN(native_gui_connection_MaskTouchTransition)
 void native_gui_connection_MaskTouchTransition(void)

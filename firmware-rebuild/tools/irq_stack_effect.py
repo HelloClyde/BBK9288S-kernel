@@ -23,6 +23,7 @@ import usb_endpoint_stack as usb
 import ros_stack_bounds as ros
 import audit_c_stack as cpu
 from native_flow import Image
+from storage_check import nand_psr_path
 
 BASE = stack.BASE
 require = ros.require
@@ -233,12 +234,56 @@ ARITH = {
     'signed_divide': 'e8552a79faf47ecb519191cad115f3d1ba9e6ca7dc888451e525ce69bfebc0d8',
     'unsigned_remainder': 'fdaead0223b6eb53e3adce0027af66ed3b6beec467422ccc69c977ce9a2179c9',
 }
+# These signatures omit only the two verified helpers for a program
+# operation or the verified WaitReady helper for a read. The four DMA
+# providers now reuse a live zero register instead of loading it again.
 NAND = {
-    '0ProgramData': ([236,250], '12ee4347e38c439995246ae232fbf0dd01416389d397354ab7dac1d4050219c1'),
-    '1ProgramData': ([248,262], '4e2cefa06b36b9cfd5199f39c415b6d1faaf9492fa1cacb9cb62410bc8f105a6'),
-    '0ReadData': ([52], 'b1f1806b3fbfaf546e4066e61862c361a61e7bf9e344215cec0a74de06a3e724'),
-    '1ReadData': ([82], 'd3a1f5357ee850bef5e91ef54327e6628dd1bf178c64161239d2c59f6064b17f'),
+    '0ProgramData': ([234,248], '0474b7c22e11fc6fa6226010e8d84ce896d4af6118953c4d1f16e944e01c51ad'),
+    '1ProgramData': ([246,260], '8cfacdf38e336e140f58109cd85295763f31f56f58012e551206120ae570c843'),
+    '0ReadData': ([52], 'a505c2accd87888ae05f2ce3457bc27a73252a65a8a27da9ddc9983a6b7a29c5'),
+    '1ReadData': ([82], '6155894c72c4550b7aa5c3a3a02b2f30a4f0c9b9f83406b5fefab11ba31aa7a0'),
 }
+
+
+def dma_policy(tag, body, ops, rows, addr):
+    """Verify fixed CALL sites and destinations before normalizing them."""
+    offsets, expected = NAND[tag]
+    root = 'native_fs_Nand'
+    n = root+tag
+    start = addr[n]
+    row = rows[hex(start)]
+    family = int(tag[0])
+    reading = tag[1:] == 'ReadData'
+    operation = 'Read' if reading else 'Program'
+    size = ((254,288) if reading else (330,342))[family]
+    require(row['name']==n and row['bytes']==size, 'DMA provider extent '+n)
+    data = bytearray(body[start-BASE:start-BASE+size])
+    mem = Image(body, BASE, start, start+size, ops)
+    helpers = ('WaitReady',) if reading else ('WaitReady','ReadStatus')
+    items = row['calls']
+    require([int(i['at'],0)-start for i in items]==offsets and
+            len(offsets)==len(helpers), 'DMA provider calls '+n)
+    for off, target, edge in zip(offsets, helpers, items):
+        ins = mem.decode(start+off)
+        expected_target = addr[root+tag[0]+target]
+        require(ins.base=='call' and ins.relative and not ins.delayed and
+                ins.end==start+off+6 and edge['kind']=='call' and
+                ins.target==int(edge['target'],0)==expected_target,
+                'DMA transfer helper '+n+' '+target)
+        data[off:off+6] = bytes(6)
+    require(ros.sha(bytes(data))==expected, 'DMA status save and restore '+n)
+    # Decode both branches with the same PSR and zero-input provenance
+    # contract used in the storage audit. Pin the instruction slots too.
+    path = nand_psr_path(mem, addr, family, operation)
+    if reading:
+        x,y,mask = (90,196,0xa030) if not family else (118,228,0xa000)
+        slots = [(x,mask),(y,0xa0d0),(y+42,0xa0d0)]
+    else:
+        x = 124 if family else 112
+        slots = [(x,0xa0c0),(x+106,0xa0e0),(x+192,0xa0e0)]
+    require([int(p,16)-start for p in [path['mask'],*path['restore']]]==
+            [p for p,w in slots], 'DMA PSR edge offsets '+n)
+    return slots
 
 
 def sensitive(raw, address, size, ops):
@@ -296,28 +341,9 @@ def check_policy(body, ops, rows, addr, reached):
         require(ros.sha(code(prefix+'_body')) == h, 'integer IE/IPL policy '+k)
         add('int_transfer_'+prefix, [(22 if k == 'map_divide' else 20,0xa040)],
             'integer flags preserve IE and IPL')
-    for tag,(offsets,h) in NAND.items():
-        root = 'native_fs_Nand'
-        n = root+tag
-        start = addr[n]
-        data = bytearray(code(n))
-        mem = Image(body, BASE, start, start+len(data), ops)
-        items = rows[hex(start)]['calls']
-        require([int(i['at'],0)-start for i in items] == offsets, 'DMA provider calls '+n)
-        for off, target in zip(offsets, ('WaitReady', 'ReadStatus')):
-            ins = mem.decode(start+off)
-            require(ins.base == 'call' and ins.relative and not ins.delayed and
-                    ins.end == start+off+6 and ins.target == addr[root+tag[0]+target],
-                    'DMA transfer helper '+n)
-            data[off:off+6] = bytes(6)
-        require(ros.sha(bytes(data)) == h, 'DMA status save and restore '+n)
-        if 'Read' in tag:
-            x = 92 if tag.startswith('0') else 120
-            y = 198 if tag.startswith('0') else 230
-            slots = [(x,0xa0e0),(y,0xa0d0),(y+42,0xa0d0)]
-        else:
-            x = 114 if tag.startswith('0') else 126
-            slots = [(x,0xa050),(x+106,0xa0e0),(x+192,0xa0e0)]
+    for tag in NAND:
+        n = 'native_fs_Nand'+tag
+        slots = dma_policy(tag, body, ops, rows, addr)
         add(n, slots, 'zero then restore saved PSR on both branches')
     for n in sorted(reached):
         p = addr[n]
@@ -421,7 +447,9 @@ def analyze(elf, kernel, profile, opcodes):
     paths = {i: info['task_extra'] for i,info in by_vector.items()}
     normal = max(paths.values())
     other = max(v for i,v in paths.items() if i not in (25,90))
-    sources = (Path(__file__), Path(usb.__file__), Path(usb.fs.__file__),
+    import storage_check, storage_map
+    sources = (Path(__file__), Path(storage_check.__file__), Path(storage_map.__file__),
+               Path(usb.__file__), Path(usb.fs.__file__),
                Path(usb.fs.typed_fs_physical.__file__), Path(ros.__file__).with_name('typed_timer_vectors.py'),
                Path(ros.__file__).with_name('typed_uart_vectors.py'))
     return dict(result='SCOPED_INTERRUPT_STACK', kernel=linked['kernel'], ELF=linked['ELF'],

@@ -15,8 +15,8 @@ PROVIDERS=(
     (0x2082118,0x2082142,'native_fs_Nand0CheckBlank',52),
     (0x2082142,0x208217a,'native_fs_Nand0CheckBad',62),
     (0x208217a,0x208224a,'native_fs_Nand0EraseBlock',174),
-    (0x208224a,0x208235a,'native_fs_Nand0ReadData',256),
-    (0x208235a,0x20824ee,'native_fs_Nand0ProgramData',332),
+    (0x208224a,0x208235a,'native_fs_Nand0ReadData',254),
+    (0x208235a,0x20824ee,'native_fs_Nand0ProgramData',330),
     (0x20824ee,0x208255a,'native_fs_Nand0ReadSpare',96),
     (0x208255a,0x2082638,'native_fs_Nand0ProgramSpare',164),
     (0x2082638,0x2082762,'native_fs_Nand0CopyBack',222),
@@ -149,5 +149,5 @@ def check_link(elf,probe,base,image,found,immediate,proof):
     for pc,old in LIVE:
         i=image.decode(pc)
         require(not i.relative and i.base=='add' and i.end==pc+6 and immediate(i)==found[original[old]],'final constructor')
-    require(cursor-first==1442 and len(entries)==12,'provider total')
+    require(cursor-first==1438 and len(entries)==12,'provider total')
     proof.update(entries=entries,executable_bytes=cursor-first,zero_fill=STOP-START-(cursor-first))

@@ -33,7 +33,73 @@ def validate(spec, original, base, rom, destinations, patches, groups, indices, 
     return dict(former_sections=sum(z-a for a,z in SEGMENTS),old_bytes=sum(z-a for a,z,*_ in REGIONS),
                 displaced_entries=len(ENTRIES),closures=[hex(pc)for pc,word in OPCODE_PAIRS])
 
+def nand_psr_path(image, found, family, operation):
+    name = 'native_fs_Nand%d%sData' % (family, operation)
+    reading = operation == 'Read'
+    saved = '%r13' if reading else '%r14'
+    zero = ('%r3' if family == 0 else '%r0') if reading else '%r12'
+    size = ((254, 288) if reading else (330, 342))[family]
+    start = found[name]
+    end = start + size
+    ins = []
+    pos = start
+    while pos < end:
+        op = image.decode(pos)
+        ins.append(op)
+        pos = op.end
+    tail = ['ret', 'jp.d', 'ld.w'] if reading else ['add', 'popn', 'ret']
+    require(pos == end and [o.mnemonic for o in ins[-3:]] == tail, 'NAND extent ' + name)
+    sites = [i for i, op in enumerate(ins) if '%psr' in op.text]
+    require(len(sites) == 4, 'NAND status access count')
+    take, mask, first, last = sites
+    require(take+1 == mask and all(not ins[i].ext for i in sites) and
+            [ins[i].text for i in sites] == ['ld.w '+saved+', %psr', 'ld.w %psr, '+zero,
+                                             'ld.w %psr, '+saved, 'ld.w %psr, '+saved],
+            'NAND status transfer sequence')
+    init = [i for i in range(take) if not ins[i].ext and ins[i].text == 'ld.w '+zero+', 0x0']
+    require(len(init) == 1, 'NAND missing cleared status input')
+    # Check the compiler's schedule for these four functions. This is
+    # a narrow check of the current leaf and callee-save contract.
+    # Verify straight-line register provenance even when a sector address
+    # or a peripheral constant also has a zero low immediate.
+    seed = init[0]
+    for i, op in enumerate(ins[:take]):
+        if op.relative:
+            if op.base == 'call':
+                require(reading and op.target == found['native_fs_Nand%dWaitReady' % family]
+                        and zero in ('%r0', '%r3'), 'unknown NAND call before mask')
+            else:
+                require(not (ins[seed].address < op.target <= ins[mask].address),
+                        'branch bypasses clear')
+        elif op.base in ('call', 'jp'):
+            raise ValueError('indirect transfer before NAND mask')
+        if i > seed and op.text.split(' ', 1)[-1].split(',')[0] == zero:
+            raise ValueError('cleared NAND register overwritten')
+    # No calls or register definitions can interfere with the saved PSR
+    # between masking and either exit of the DMA polling loop.
+    require(ins[first+1].base == 'bclr' or not reading,
+            'missing NAND read cleanup')
+    for i in range(mask+1,first):
+        op = ins[i]
+        if op.relative:
+            require(not op.delayed and (ins[mask].end <= op.target <= ins[first].address or
+                    op.target == ins[last].address), 'unverified branch in NAND DMA')
+        require(op.base not in ('call','ret','popn','jp') and
+                op.text.split(' ', 1)[-1].split(',')[0] != saved,
+                'NAND saved status overwritten')
+    require(any(op.relative and op.target == ins[last].address for op in ins[mask+1:first]),
+            'missing NAND timeout branch')
+    for i, op in enumerate(ins):
+        if op.relative and i not in range(mask+1,first):
+            require(not ins[take].address < op.target <= ins[first].address and
+                    op.target != ins[last].address, 'unexpected NAND DMA entry')
+    return dict(symbol=name, bytes=size, zero_pc=hex(ins[seed].address),
+                mask=hex(ins[mask].address), restore=[hex(ins[i].address) for i in (first,last)])
+
+
 def check_link(elf,probe,base,image,found,immediate,report):
+    report['nand_psr'] = [nand_psr_path(image, found, family, op)
+                          for family in (0, 1) for op in ('Read', 'Program')]
     import low_provider
     data=image.body
     by_old=dict(ENTRIES)

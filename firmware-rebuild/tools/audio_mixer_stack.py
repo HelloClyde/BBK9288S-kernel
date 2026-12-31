@@ -25,7 +25,7 @@ MIX_PINS = {
     "native_audio_MClose": "cf780e40f2ad34f6de8bce0557642aad0cdb7547341e287a66af8af49dd2355e",
     "native_audio_Close": "67fd3d1ceb87d1d1afb86025eebfff6bb874efade805239e278e51ccdb78979e",
     "native_audio_Open": "f9e974f4c96ec7dd62bcf9d4e9caf545e89a86ffa43f3442cba3b04eab63785c",
-    "native_audio_codec_OpenMIX": "59490128a899f16641517a77ead46004f0568ad924fc07e06fd8bd13778b9729",
+    "native_audio_codec_OpenMIX": "87427e19b782b917d13cd2c9342cbff5689a4d1e002b7a4bc2e0f5a716295240",
 }
 
 
@@ -103,6 +103,18 @@ def mixer_signatures(elf, body, ops):
                     0,
                 ]
             )
+        if n == "native_audio_codec_OpenMIX":
+            # This slot address was a literal in the earlier C source. The
+            # C array now produces one more ABS relocation triple. Check
+            # its symbol, offset and final machine operand as well as the
+            # normalized signature, which by itself omits the resolved value.
+            require([item for item in ids if item[1] == 3] ==
+                    [[46, 3, "native_audio_ram_mix_contexts", 0],
+                     [120, 3, "mix_wave_header44", 0]],
+                    "OpenMIX context array reference")
+            slot = mem.decode(start + 46)
+            require(slot.base == "ld.w" and (slot.word & 15) == 0
+                    and fs.immediate(slot) == 0x2319C1C, "OpenMIX slot operand")
         guards[n] = hashlib.sha256(raw + json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
     return guards, addresses
 
@@ -116,7 +128,7 @@ MCLOSE = "native_audio_MClose"
 def analyze(elf, kernel, profile, opcodes):
     digest = stack.ros.digest
     require(
-        digest(Path(a.__file__)) == "5e421b46ef0efde4c68a2f4257ccb1b7ff6706ea11cc5ec2e8474a9d38559c14",
+        digest(Path(a.__file__)) == "e842c3a637131a951c04f2f26bf40ec663accf0558ad074bae38c44cfbae59a9",
         "audio stack graph changed",
     )
     data = a.stack.analyze(elf, kernel, profile, opcodes)

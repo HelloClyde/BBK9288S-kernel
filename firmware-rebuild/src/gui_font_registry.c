@@ -2,40 +2,74 @@
 #include "native_gui_font_rom.h"
 #include "native_gui_font_lifecycle.h"
 #include "native_subsystems.h"
+enum {
+    RAW_FONT_COUNT = sizeof(native_gui_font_names)/sizeof(*native_gui_font_names),
+    RAW_MBC_COUNT = 3
+};
+_Static_assert(RAW_FONT_COUNT==sizeof(native_gui_font_bitmaps)/sizeof(*native_gui_font_bitmaps)
+               && RAW_MBC_COUNT<RAW_FONT_COUNT, "parallel raw font arrays");
+_Static_assert(sizeof(((TextDevFont *)0)->name)==80 && sizeof(((TextLogFont *)0)->charset)==16,
+               "SDK font name storage");
+
 FONT_FN(native_gui_font_SetDefaultCharset)
 unsigned native_gui_font_SetDefaultCharset(const unsigned char *charset)
 {
-    int index=0;while(index<native_gui_font_count && native_gui_font_raw_records[index].charset_ops->is_this_charset(charset)!=1)++index;
+    int index=0;
+    while(index<native_gui_font_count &&
+          native_gui_font_raw_records[index].charset_ops->is_this_charset(charset)!=1)
+        ++index;
     if(index==native_gui_font_count)return 0;
     native_gui_font_system_logfont.sbc_devfont=native_gui_font_dev_records;
     if(index==0)native_gui_font_system_logfont.mbc_devfont=0;
     else native_gui_font_system_logfont.mbc_devfont=native_gui_font_dev_records+index;
-    for(int i=0;i<index;++i)if(native_gui_font_raw_records[i].height==native_gui_font_raw_records[index].height){native_gui_font_system_logfont.sbc_devfont=native_gui_font_dev_records+i;break;}
+    for(int i=0;i<index;++i){
+        if(native_gui_font_raw_records[i].height==native_gui_font_raw_records[index].height){
+            native_gui_font_system_logfont.sbc_devfont=native_gui_font_dev_records+i;
+            break;
+        }
+    }
     return 1;
 }
+
 FONT_FN(native_gui_font_InitRawFonts)
 unsigned native_gui_font_InitRawFonts(void)
 {
-    native_gui_font_count=15;
-    native_gui_font_raw_records=(TextRawFontInfo*)native_runtime_malloc((unsigned)native_gui_font_count*24u);
-    native_gui_font_dev_records=(TextDevFont*)native_runtime_malloc((unsigned)native_gui_font_count*108u);
+    native_gui_font_count=RAW_FONT_COUNT;
+    native_gui_font_raw_records=(TextRawFontInfo *)native_runtime_malloc(
+        (unsigned)native_gui_font_count*sizeof(*native_gui_font_raw_records));
+    native_gui_font_dev_records=(TextDevFont *)native_runtime_malloc(
+        (unsigned)native_gui_font_count*sizeof(*native_gui_font_dev_records));
     if(!native_gui_font_raw_records || !native_gui_font_dev_records)return 0;
-    for(int i=0;i<native_gui_font_count;++i){native_runtime_memset((unsigned)(native_gui_font_raw_records+i),0,24);native_runtime_memset((unsigned)(native_gui_font_dev_records+i),0,108);}
     for(int i=0;i<native_gui_font_count;++i){
-        signed char name[80],charset[16];native_runtime_strcpy((unsigned)name,(unsigned)native_gui_font_names[i]);
+        native_runtime_memset((unsigned)(native_gui_font_raw_records+i),0,sizeof(*native_gui_font_raw_records));
+        native_runtime_memset((unsigned)(native_gui_font_dev_records+i),0,sizeof(*native_gui_font_dev_records));
+    }
+    for(int i=0;i<native_gui_font_count;++i){
+        signed char name[sizeof(((TextDevFont *)0)->name)];
+        signed char charset[sizeof(((TextLogFont *)0)->charset)];
+        native_runtime_strcpy((unsigned)name,(unsigned)native_gui_font_names[i]);
         if(!native_gui_font_Charset(name,charset))goto fail;
         TextRawFontInfo *raw=native_gui_font_raw_records+i;
-        raw->charset_ops=native_gui_font_FindCharset((const unsigned char*)charset);if(!raw->charset_ops)goto fail;
-        raw->width=native_gui_font_NameWidth(name);if(raw->width==-1)goto fail;
-        raw->height=native_gui_font_NameHeight(name);if(raw->height==-1)goto fail;
-        raw->nr_chars=raw->charset_ops->nr_chars;raw->bitmap=native_gui_font_bitmaps[i];
+        raw->charset_ops=native_gui_font_FindCharset((const unsigned char *)charset);
+        if(!raw->charset_ops)goto fail;
+        raw->width=native_gui_font_NameWidth(name);
+        if(raw->width==-1)goto fail;
+        raw->height=native_gui_font_NameHeight(name);
+        if(raw->height==-1)goto fail;
+        raw->nr_chars=raw->charset_ops->nr_chars;
+        raw->bitmap=native_gui_font_bitmaps[i];
         raw->bitmap_bytes=(unsigned)(((raw->width+7)>>3)*(unsigned)raw->height)*(unsigned)raw->nr_chars;
         TextDevFont *dev=native_gui_font_dev_records+i;
-        native_runtime_strncpy((unsigned)dev->name,(unsigned)name,79);dev->name[79]=0;
-        dev->font_ops=&native_gui_font_raw_ops;dev->charset_ops=raw->charset_ops;dev->data=raw;
+        native_runtime_strncpy((unsigned)dev->name,(unsigned)name,sizeof(dev->name)-1);
+        dev->name[sizeof(dev->name)-1]=0;
+        dev->font_ops=&native_gui_font_raw_ops;
+        dev->charset_ops=raw->charset_ops;
+        dev->data=raw;
     }
-    for(int i=0;i<native_gui_font_count-3;++i)native_gui_font_RegisterSBC(native_gui_font_dev_records+i);
-    for(int i=native_gui_font_count-3;i<native_gui_font_count;++i)native_gui_font_RegisterMBC(native_gui_font_dev_records+i);
+    for(int i=0;i<native_gui_font_count-RAW_MBC_COUNT;++i)
+        native_gui_font_RegisterSBC(native_gui_font_dev_records+i);
+    for(int i=native_gui_font_count-RAW_MBC_COUNT;i<native_gui_font_count;++i)
+        native_gui_font_RegisterMBC(native_gui_font_dev_records+i);
     native_runtime_strcpy((unsigned)native_gui_font_system_logfont.type,BBK_FONT_NAME(rbf));
     native_runtime_strcpy((unsigned)native_gui_font_system_logfont.family,BBK_FONT_NAME(system));
     native_runtime_strcpy((unsigned)native_gui_font_system_logfont.charset,BBK_FONT_NAME(system));

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "native_boot_io.h"
-#include "native_audio_ram.h"
+#include "native_audio_lyric_records.h"
 #include "native_audio_lyric.h"
 
 #define LYRIC_FN(n) __attribute__((used,noinline,section(".c_" #n)))
@@ -20,6 +20,6 @@ const native_audio_lyric_tag *native_audio_QueryLyric(unsigned long *tag_count)
         if (tag_count) *tag_count = 0;
         return 0;
     }
-    if (tag_count) *tag_count = *(const volatile unsigned long *)NATIVE_AUDIO_RAM_LYRIC_COUNT;
-    return *(const native_audio_lyric_tag *volatile *)NATIVE_AUDIO_RAM_LYRIC_TAGS;
+    if (tag_count) *tag_count = AUDIO_LRC.count;
+    return (const native_audio_lyric_tag *)AUDIO_LRC.tags;
 }

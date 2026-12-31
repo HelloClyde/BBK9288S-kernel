@@ -21,7 +21,7 @@ static __attribute__((always_inline)) inline int program_dma(const unsigned char
 {
     physical_atomic_set(FS_REG_ADDR(FS_NAND_ECC.completion),0);
     physical_atomic_set(FS_REG_ADDR(FS_NAND_ECC.active),0);
-    unsigned saved_psr=physical_save_clear_psr();
+    unsigned saved_psr=physical_begin_nand_program();
     FS_DMA.length.word=0;
     FS_DMA.length.half=FS_NAND_SECTOR_BYTES;
     FS_DMA.length.split.mode=0x80;

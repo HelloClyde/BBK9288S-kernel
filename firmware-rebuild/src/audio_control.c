@@ -9,7 +9,7 @@
 #include "native_audio_status_buffer.h"
 #include "native_audio_registers.h"
 #include "native_boot_io.h"
-#include "native_audio_ram.h"
+#include "native_audio_lyric_records.h"
 #include "native_audio_control.h"
 #include "native_runtime.h"
 #include "native_runtime_integer.h"
@@ -33,12 +33,14 @@ void native_audio_ControlDelay(unsigned raw_units)
 FN(native_audio_ShutdownStep)
 void native_audio_ShutdownStep(void)
 {
-    unsigned count=WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTDOWN_COUNT)+1u;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTDOWN_COUNT)=count;
+    unsigned count=AUDIO_DRIVER_STATE.shutdown_count+1u;
+    AUDIO_DRIVER_STATE.shutdown_count=count;
     if((int)count<=3)return;
     C33_TIMERS[4].control&=(unsigned char)~1u;
     C33_CLOCKS[11]&=(unsigned char)~8u;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTDOWN_COUNT)=0;WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTTING_DOWN)=0;WORD(NATIVE_AUDIO_RAM_DRIVER_ENABLED)=0;
+    AUDIO_DRIVER_STATE.shutdown_count=0;
+    AUDIO_DRIVER_STATE.shutting_down=0;
+    AUDIO_DRIVER_STATE.enabled=0;
     BBK_RAIL_OUTPUT[6]&=(unsigned char)~128u;
     native_audio_ControlDelay(100);
     BBK_IO_LATCHES[2]|=16u;native_audio_ControlDelay(100);
@@ -54,10 +56,11 @@ void native_audio_ShutdownStep(void)
 FN(native_audio_ForceHardwareIdle)
 void native_audio_ForceHardwareIdle(void)
 {
-    if(!WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTTING_DOWN))return;
+    if(!AUDIO_DRIVER_STATE.shutting_down)return;
     C33_TIMERS[4].control&=(unsigned char)~1u;
     C33_CLOCKS[11]&=(unsigned char)~8u;
-    WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTDOWN_COUNT)=4;native_audio_ShutdownStep();
+    AUDIO_DRIVER_STATE.shutdown_count=4;
+    native_audio_ShutdownStep();
 }
 FN(native_audio_SetHardwareMode)
 void native_audio_SetHardwareMode(unsigned mode)
@@ -69,25 +72,36 @@ void native_audio_SetHardwareMode(unsigned mode)
         }
         BBK_RAIL_OUTPUT[6]|=128u;
     }else if(mode&2u){
-        C33_TIMERS[4].second=(unsigned short)native_runtime_map_divide(0x5a4d11u,WORD(NATIVE_AUDIO_RAM_DRIVER_RATE));
+        C33_TIMERS[4].second=(unsigned short)native_runtime_map_divide(0x5a4d11u,AUDIO_DRIVER_STATE.rate);
         C33_TIMERS[4].control|=2u;BBK_RAIL_OUTPUT[6]&=(unsigned char)~128u;
         native_audio_ControlDelay(100);BBK_IO_LATCHES[2]|=16u;native_audio_ControlDelay(100);
     }else{
         C33_TIMERS[4].second=0x2dc6u;C33_TIMERS[4].control|=2u;
-        WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTDOWN_COUNT)=0;WORD(NATIVE_AUDIO_RAM_DRIVER_SHUTTING_DOWN)=1;
+        AUDIO_DRIVER_STATE.shutdown_count=0;
+        AUDIO_DRIVER_STATE.shutting_down=1;
         C33_CLOCKS[11]|=8u;C33_TIMERS[4].control|=1u;
+    }
+}
+/* Preserve the separate volatile reads before the call: first the
+ * presence test, then the argument, followed by clearing that field. */
+static inline __attribute__((always_inline))
+void release_lyric_field(volatile native_audio_address32 *field)
+{
+    if (*field) {
+        native_runtime_free(*field);
+        *field=0;
     }
 }
 FN(native_audio_ReleaseScratchBuffers)
 void native_audio_ReleaseScratchBuffers(void)
 {
     if(!WORD(BBK_IO_STORAGE_LYRIC_LOADED))return;
-    if(WORD(NATIVE_AUDIO_RAM_LYRIC_TEXT)){native_runtime_free(WORD(NATIVE_AUDIO_RAM_LYRIC_TEXT));WORD(NATIVE_AUDIO_RAM_LYRIC_TEXT)=0;}
-    if(WORD(NATIVE_AUDIO_RAM_LYRIC_TAGS)){native_runtime_free(WORD(NATIVE_AUDIO_RAM_LYRIC_TAGS));WORD(NATIVE_AUDIO_RAM_LYRIC_TAGS)=0;}
-    if(WORD(NATIVE_AUDIO_RAM_LYRIC_ARTIST)){native_runtime_free(WORD(NATIVE_AUDIO_RAM_LYRIC_ARTIST));WORD(NATIVE_AUDIO_RAM_LYRIC_ARTIST)=0;}
-    if(WORD(NATIVE_AUDIO_RAM_LYRIC_TITLE)){native_runtime_free(WORD(NATIVE_AUDIO_RAM_LYRIC_TITLE));WORD(NATIVE_AUDIO_RAM_LYRIC_TITLE)=0;}
-    if(WORD(NATIVE_AUDIO_RAM_LYRIC_ALBUM)){native_runtime_free(WORD(NATIVE_AUDIO_RAM_LYRIC_ALBUM));WORD(NATIVE_AUDIO_RAM_LYRIC_ALBUM)=0;}
-    if(WORD(NATIVE_AUDIO_RAM_LYRIC_AUTHOR)){native_runtime_free(WORD(NATIVE_AUDIO_RAM_LYRIC_AUTHOR));WORD(NATIVE_AUDIO_RAM_LYRIC_AUTHOR)=0;}
+    release_lyric_field(&AUDIO_LRC.text);
+    release_lyric_field(&AUDIO_LRC.tags);
+    release_lyric_field(&AUDIO_LRC.artist);
+    release_lyric_field(&AUDIO_LRC.title);
+    release_lyric_field(&AUDIO_LRC.album);
+    release_lyric_field(&AUDIO_LRC.author);
     WORD(BBK_IO_STORAGE_LYRIC_LOADED)=0;
 }
 FN(native_audio_GetStatus)

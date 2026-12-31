@@ -2,6 +2,7 @@
 #ifndef NATIVE_BUTTON_DRAWING_H
 #define NATIVE_BUTTON_DRAWING_H
 #include "native_button_progress_protocol.h"
+#include "native_draw_text_format.h"
 
 enum NativeButtonDrawingStyle {
     BBK_STY_BTN_TEXT=0,
@@ -15,15 +16,6 @@ enum NativeButtonDrawingStyle {
     BBK_STY_BTN_ALIGNMASK=0x0f00,
     BBK_STY_BTN_PUSHLIKE=0x1000,
     BBK_STY_BTN_MULTLINE=0x2000
-};
-enum NativeButtonTextFormat {
-    BBK_DT_CENTER=0x01,
-    BBK_DT_RIGHT=0x02,
-    BBK_DT_VCENTER=0x04,
-    BBK_DT_BOTTOM=0x08,
-    BBK_DT_WORDBREAK=0x10,
-    BBK_DT_SINGLELINE=0x20,
-    BBK_DT_CALCRECT=0x0400
 };
 
 /* Measurement and painting use the same flags. Preserve the stock comparison

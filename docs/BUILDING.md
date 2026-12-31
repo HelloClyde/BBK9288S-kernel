@@ -1,6 +1,6 @@
 # 构建原厂系统还原版
 
-本页适用于 v0.3.0-recovery.1。运行环境为 Windows，验证时使用 Python 3.11.5、pyelftools 0.33、定制的 S1C33 native ABI 编译器和 QEMU。处理截图的工具另需 Pillow。依赖身份以[固定清单](../dependencies.lock.json)为准。常规 LLVM 和 QEMU 可能缺少本机型支持，未证明能从公开的上游源码逐字节复现全部依赖。
+本页适用于 第 143 批。运行环境为 Windows，验证时使用 Python 3.11.5、pyelftools 0.33、定制的 S1C33 native ABI 编译器和 QEMU。处理截图的工具另需 Pillow。依赖身份以[固定清单](../dependencies.lock.json)为准。常规 LLVM 和 QEMU 可能缺少本机型支持，未证明能从公开的上游源码逐字节复现全部依赖。
 
 ## 一次构建两种布局
 
@@ -18,7 +18,7 @@ python -B build-recovery.py
 
 编译器根目录下应有 bin 子目录，含 clang.exe、ld.lld.exe、llvm-objcopy.exe、llvm-readelf.exe 等。构建入口校验原厂输入、编译器和 QEMU 摘要，使用 SDK 头文件执行接口检查。脚本会保留失败日志和已有构建目录。复测请使用新的检出目录。
 
-日志在 firmware-rebuild/build/recovery-logs 下。两套布局分别使用 system-linked 和 system-moved。各布局的 kernel-system-C.bin 是对照镜像。精简镜像位于 guest-reduced 下对应布局的 guest-only.knl。脚本对四份文件核对[版本摘要](recovery-126.json)。不包含实机测试，也不会自动运行记录在案的所有模拟器专项。
+日志在 firmware-rebuild/build/recovery-logs 下。两套布局分别使用 system-linked 和 system-moved。各布局的 kernel-system-C.bin 是对照镜像。精简镜像位于 guest-reduced 下对应布局的 guest-only.knl。脚本对四份文件核对[版本摘要](recovery-143.json)。不包含实机测试，也不会自动运行记录在案的所有模拟器专项。
 
 ## 修改源码
 

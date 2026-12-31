@@ -5,7 +5,7 @@ BASE,FIRST,RAM=0x2000000,0x225270c,0x2380000
 STOP,END=0x118f8,0x15978
 PIN='767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b'
 SOURCE='boot_initial_records.c'
-DIGEST='df60b46777013809dd7ce2a50ac631cbcd8f900058ebc4f435c5ef296765babe'
+DIGEST='aacb3f4e466abc28c9aacad86190ce8f965e52a075c05f5a725a6b28dc73709b'
 SHELL_LAYOUT_HASH='5057844445ef65433a42bc16a639cf57e7d7aeb55d5e53d8244cc879cdf8f8d0'
 DICTIONARY_HISTORY_HASH='16b5b53eb1300c8db5e3dc3d144249dd8a5c84698f8da63053f7fb260f5ad2f2'
 DICTIONARY_CACHE_HASH='9ebed70c9640358c3de91d98e9cebae8d37133f30ced41f6d6aa4a17c6929582'
@@ -23,9 +23,9 @@ SCREEN_LAYOUT_HASH='2694bc2835476e37777075ba113784dc1e43a71bbcb659c1b75cc194f9d2
 IME_STATE_HASH='cdf0f77fe349b17d512e6b27bf7813ae47a0d8bfef9b4c0110e1daa81814598d'
 INPUT_STATE_HASH='986885ab1dd43ef4df231c1d30c8739292c9409facf15d38291dafaf34b933bd'
 PLAYER_ROM_HASH='6a39df3b0569859cb619c32eaab6869d122e7ae76e0b9471c016bf45bb62b330'
-OPTIONS_HEADER_HASH='683ffa04f66cf63d7839d8d41bfd5850046f253a19ee9a18b455c4504b0e4ebf'
+OPTIONS_HEADER_HASH='482f637cab3b7dcfca8f5eb6c4c102256ee192872645b2eb28cc8060fb072db0'
 IO_HEADER='native_boot_io.h'
-IO_HEADER_HASH='d05268cc075dd7fe09dcb57a17bca8f76befb5af9884464d4c7522ff91954056'
+IO_HEADER_HASH='a318352c3df3ef9d9fb7f9ad56c23cdd26fcda7ddd5041f815efd5d0ff239a3b'
 PLAYER_HEADER='native_mp3_boot.h'
 PLAYER_HEADER_HASH='3d93054e2b9fbba59fea27d59e44390116f0bd6578e091b1a4b3c1d8172b9690'
 RECORDS=(
@@ -81,6 +81,12 @@ def compile_data(original,src,out,clang,extra=None):
     root=Path(src)if extra is None else Path(extra)
     text=(root/SOURCE).read_text('ascii')
     require(sha(text.encode('ascii'))==DIGEST,'unexpected source')
+    require(sha((Path(src)/'native_fs_usb_rom.h').read_text('ascii').encode())=='3db7461797a9fbceff7d09949e6786797cd5cf90f49bdcd1c83104cea2c950b3','boot USB descriptor layout')
+    require(sha((Path(src)/'native_dictionary_backdrops.h').read_bytes())=='3a05136634e9392e35cfafb542ed894270253fa7d25beb0e6538698b453075fa','native_dictionary_backdrops.h catalog layout')
+    require(sha((Path(src)/'native_dictionary_labels_rom.h').read_bytes())=='d8787ba50cec167f8f5994578c96b0c7a278ff92277135abd5e572bf47b4d2c5','native_dictionary_labels_rom.h catalog layout')
+    require(sha((Path(src)/'native_file_panel_rom.h').read_bytes())=='02c07533dff62843a34ad87f59c001840cb82395768798f3b475e7f38821a6dc','native_file_panel_rom.h catalog layout')
+    require(sha((Path(src)/'native_gui_locale.h').read_bytes())=='5224e40f41488b3c318374b525077cff0155ab459d94effa2c73a2f8fcd81946','native_gui_locale.h startup layout')
+    require(sha((Path(src)/'native_font_file_slot.h').read_bytes())=='f6067df868532b398bf251199f05922f195e801dc2611a60ed13ad1618e0e49a','native_font_file_slot.h startup layout')
     require(sha((Path(src)/'native_shell_resources.h').read_text('ascii').encode())==SHELL_LAYOUT_HASH,'launcher shell layout')
     require(sha((Path(src)/'native_gui_font_rom.h').read_text('ascii').encode())=='e4e1cf820a1c7b481da2fc3c29afaf64a61d5df1635c463bb6cb7fd7c306d7f9','native_gui_font_rom.h startup layout')
     require(sha((Path(src)/'native_gui_rom_data.h').read_text('ascii').encode())=='4680d6ef560fce3421a7dc98a9817e38d978317457783b5a522f203cb201d116','native_gui_rom_data.h startup layout')

@@ -3,7 +3,7 @@
  * Count first, materialize on the second pass, then sort and pack.
  */
 #include "native_boot_io.h"
-#include "native_audio_ram.h"
+#include "native_audio_lyric_records.h"
 #include "native_audio_lyric_load.h"
 #include "native_runtime_integer.h"
 #define AUDIO_FN(n) __attribute__((used,noinline,section(".c_" #n)))
@@ -11,33 +11,15 @@
 #define WORD(a) (*(volatile unsigned *)(a))
 #define BYTE(a) (*(volatile unsigned char *)(a))
 #define CHAR(a) (*(volatile signed char *)(a))
-#define INPUT ((struct u_FAT_FILE *)WORD(NATIVE_AUDIO_RAM_LYRIC_INPUT))
-#define BUFFER WORD(NATIVE_AUDIO_RAM_LYRIC_BUFFER)
-#define POS WORD(NATIVE_AUDIO_RAM_LYRIC_POSITION)
-#define END_POS WORD(NATIVE_AUDIO_RAM_LYRIC_END_POSITION)
-#define LINE WORD(NATIVE_AUDIO_RAM_LYRIC_LINE)
-#define TIMES WORD(NATIVE_AUDIO_RAM_LYRIC_TIMES)
-#define TAGS WORD(NATIVE_AUDIO_RAM_LYRIC_TAGS)
-#define TEXT WORD(NATIVE_AUDIO_RAM_LYRIC_TEXT)
-#define BYTES WORD(NATIVE_AUDIO_RAM_LYRIC_BYTES)
-#define COUNT WORD(NATIVE_AUDIO_RAM_LYRIC_COUNT)
-#define CURRENT WORD(NATIVE_AUDIO_RAM_LYRIC_CURRENT)
-#define ARTIST WORD(NATIVE_AUDIO_RAM_LYRIC_ARTIST)
-#define TITLE WORD(NATIVE_AUDIO_RAM_LYRIC_TITLE)
-#define ALBUM WORD(NATIVE_AUDIO_RAM_LYRIC_ALBUM)
-#define AUTHOR WORD(NATIVE_AUDIO_RAM_LYRIC_AUTHOR)
-#define OFFSET WORD(NATIVE_AUDIO_RAM_LYRIC_OFFSET)
-#define MEMORY WORD(NATIVE_AUDIO_RAM_LYRIC_MEMORY)
-#define CURSOR WORD(NATIVE_AUDIO_RAM_LYRIC_CURSOR)
-#define START WORD(NATIVE_AUDIO_RAM_LYRIC_START)
+#define INPUT ((struct u_FAT_FILE *)AUDIO_LRC.input)
 #define LOADED WORD(BBK_IO_STORAGE_LYRIC_LOADED)
-/* Read each field as a raw C33 word, including signed time bits and
- * pointer fields. Use the SDK layout for both temporary and joined tags. */
-#define TAG(i) (TAGS+(i)*sizeof(native_audio_lyric_tag))
-#define TAG_WORD(at,field) WORD((at)+offsetof(native_audio_lyric_tag,field))
-_Static_assert(offsetof(native_audio_lyric_tag,Time)==0 &&
-               offsetof(native_audio_lyric_tag,AllText)==8 &&
-               offsetof(native_audio_lyric_tag,Offset)==12,"tag state layout");
+/* Keep unsigned address arithmetic and a single volatile transfer per
+ * field. In particular CurText and AllText are pointers, not unsigned
+ * aliases. Each TAG reads the current table again after runtime calls. */
+#define TAG_FIELD(address,member) (*(volatile __typeof__(((native_audio_lyric_tag *)0)->member) *) \
+    ((native_audio_address32)(address)+offsetof(native_audio_lyric_tag,member)))
+#define MARK(i) WORD(AUDIO_LRC.times+(i)*sizeof(unsigned))
+#define TAG(i) native_lyric_record_address(AUDIO_LRC.tags,(i))
 
 AUDIO_FN(native_runtime_tolower)
 int native_runtime_tolower(int c)
@@ -89,61 +71,61 @@ void native_runtime_qsort(void *base,unsigned n,unsigned width,native_runtime_co
 AUDIO_FN(native_audio_LyricCompare)
 int native_audio_LyricCompare(const void *a,const void *b)
 {
-    unsigned left=TAG_WORD((unsigned)a,Time);
-    return (int)(left-TAG_WORD((unsigned)b,Time));
+    unsigned left=(unsigned)TAG_FIELD(a,Time);
+    return (int)(left-(unsigned)TAG_FIELD(b,Time));
 }
 
 AUDIO_FN(native_audio_SortLyrics)
 void native_audio_SortLyrics(void)
 {
-    unsigned base=TAGS;
-    native_runtime_qsort((void *)base,COUNT,sizeof(native_audio_lyric_tag),native_audio_LyricCompare);
+    unsigned base=AUDIO_LRC.tags;
+    native_runtime_qsort((void *)base,AUDIO_LRC.count,sizeof(native_audio_lyric_tag),native_audio_LyricCompare);
 }
 
 AUDIO_FN(native_audio_JoinLyrics)
 void native_audio_JoinLyrics(void)
 {
-    unsigned cursor=TEXT;
-    for (unsigned i=0;(int)i<(int)COUNT;i++) {
+    unsigned cursor=AUDIO_LRC.text;
+    for (unsigned i=0;(int)i<(int)AUDIO_LRC.count;i++) {
         unsigned record=TAG(i);
-        TAG_WORD(record,AllText)=TEXT;
-        unsigned line=TAG_WORD(record,CurText);
+        TAG_FIELD(record,AllText)=(const char *)AUDIO_LRC.text;
+        unsigned line=(unsigned)TAG_FIELD(record,CurText);
         if (line) {
             (void)native_runtime_strcpy(cursor,line);
-            line=TAG_WORD(TAG(i),CurText);
+            line=(unsigned)TAG_FIELD(TAG(i),CurText);
             if (line) {
                 native_runtime_free(line);
-                TAG_WORD(TAG(i),CurText)=0;
+                TAG_FIELD(TAG(i),CurText)=0;
             }
         } else BYTE(cursor)=0;
         record=TAG(i);
-        TAG_WORD(record,Offset)=cursor-TEXT;
-        TAG_WORD(record,CurText)=cursor;
-        cursor+=TAG_WORD(record,Length);
+        TAG_FIELD(record,Offset)=(long)(cursor-AUDIO_LRC.text);
+        TAG_FIELD(record,CurText)=(const char *)cursor;
+        cursor+=(unsigned)TAG_FIELD(record,Length);
     }
 }
 
 AUDIO_FN(native_audio_LyricChar)
 int native_audio_LyricChar(void)
 {
-    if (MEMORY) {
-        unsigned pos=CURSOR;
+    if (AUDIO_LRC.memory) {
+        unsigned pos=AUDIO_LRC.cursor;
         int value=CHAR(pos);
         if (!value) return -1;
-        CURSOR=pos+1;
+        AUDIO_LRC.cursor=pos+1;
         return value;
     }
-    unsigned pos=POS;
-    if (pos==END_POS) {
-        unsigned address=BUFFER;
-        unsigned bytes=native_fs_fread((void *)address,1,512,INPUT);
-        END_POS=bytes;
-        POS=0;
+    unsigned pos=AUDIO_LRC.position;
+    if (pos==AUDIO_LRC.end_position) {
+        unsigned address=AUDIO_LRC.buffer;
+        unsigned bytes=native_fs_fread((void *)address,1,LRC_REFILL_BYTES,INPUT);
+        AUDIO_LRC.end_position=bytes;
+        AUDIO_LRC.position=0;
         if (!bytes) return -1;
-        pos=POS;
+        pos=AUDIO_LRC.position;
     }
-    int value=CHAR(BUFFER+pos);
-    POS=pos+1;
+    int value=CHAR(AUDIO_LRC.buffer+pos);
+    AUDIO_LRC.position=pos+1;
     return value;
 }
 
@@ -189,13 +171,13 @@ INLINE void metadata(unsigned p)
         BYTE(name+name_len)=0;
         (void)native_runtime_strncpy(value,start,len);
         BYTE(value+len)=0;
-        if (!native_audio_LyricKey((unsigned)"ar",name)) ARTIST=value;
-        else if (!native_audio_LyricKey((unsigned)"ti",name)) TITLE=value;
-        else if (!native_audio_LyricKey((unsigned)"al",name)) ALBUM=value;
-        else if (!native_audio_LyricKey((unsigned)"by",name)) AUTHOR=value;
+        if (!native_audio_LyricKey((unsigned)"ar",name)) AUDIO_LRC.artist=value;
+        else if (!native_audio_LyricKey((unsigned)"ti",name)) AUDIO_LRC.title=value;
+        else if (!native_audio_LyricKey((unsigned)"al",name)) AUDIO_LRC.album=value;
+        else if (!native_audio_LyricKey((unsigned)"by",name)) AUDIO_LRC.author=value;
         else {
             if (!native_audio_LyricKey((unsigned)"offset",name))
-                OFFSET=(unsigned)native_gui_font_Atoi((const signed char *)value);
+                AUDIO_LRC.offset=(unsigned)native_gui_font_Atoi((const signed char *)value);
             native_runtime_free(value);
         }
     }
@@ -205,25 +187,25 @@ INLINE void metadata(unsigned p)
 INLINE void continuation(unsigned count,unsigned measure)
 {
     if (!count) return;
-    unsigned length=native_runtime_strlen(LINE);
+    unsigned length=native_runtime_strlen(AUDIO_LRC.line);
     if (measure) {
-        BYTES+=length;
+        AUDIO_LRC.bytes+=length;
         return;
     }
     unsigned previous=count-1;
-    length+=TAG_WORD(TAG(previous),Length);
+    length+=(unsigned)TAG_FIELD(TAG(previous),Length);
     unsigned text=native_runtime_malloc(length+1);
     if (!text) return;
-    (void)native_runtime_strcpy(text,TAG_WORD(TAG(previous),CurText));
-    (void)native_runtime_strcat(text,LINE);
+    (void)native_runtime_strcpy(text,(unsigned)TAG_FIELD(TAG(previous),CurText));
+    (void)native_runtime_strcat(text,AUDIO_LRC.line);
     unsigned at=TAG(previous);
-    TAG_WORD(at,Length)=length;
-    unsigned prior=TAG_WORD(at,CurText);
+    TAG_FIELD(at,Length)=(long)length;
+    unsigned prior=(unsigned)TAG_FIELD(at,CurText);
     if (prior) {
         native_runtime_free(prior);
-        TAG_WORD(TAG(previous),CurText)=0;
+        TAG_FIELD(TAG(previous),CurText)=0;
     }
-    TAG_WORD(TAG(previous),CurText)=text;
+    TAG_FIELD(TAG(previous),CurText)=(const char *)text;
 }
 
 INLINE int digit(unsigned p)
@@ -245,13 +227,13 @@ AUDIO_FN(native_audio_ParseLyrics)
 unsigned native_audio_ParseLyrics(unsigned measure)
 {
     unsigned count=0;
-    POS=0;
-    END_POS=0;
-    if (MEMORY) CURSOR=START;
+    AUDIO_LRC.position=0;
+    AUDIO_LRC.end_position=0;
+    if (AUDIO_LRC.memory) AUDIO_LRC.cursor=AUDIO_LRC.start;
     else (void)native_fs_fseek(INPUT,0,0);
-    while (native_audio_LyricLine(LINE,1024)) {
-        unsigned open=native_runtime_strchr(LINE,'[');
-        unsigned scan=LINE;
+    while (native_audio_LyricLine(AUDIO_LRC.line,LRC_LINE_BYTES)) {
+        unsigned open=native_runtime_strchr(AUDIO_LRC.line,'[');
+        unsigned scan=AUDIO_LRC.line;
         while (scan!=open) {
             int c=CHAR(scan);
             if (c!=' ' && c!='\t') break;
@@ -282,8 +264,8 @@ unsigned native_audio_ParseLyrics(unsigned measure)
                 }
             }
             if (CHAR(p)!=']') goto next_line;
-            if (marks<204) {
-                WORD(TIMES+(marks<<2))=(minutes*60u+seconds)*1000u+fraction;
+            if (marks<LRC_MARKS_PER_LINE) {
+                MARK(marks)=(minutes*60u+seconds)*1000u+fraction;
                 marks++;
             }
             p++;
@@ -294,16 +276,16 @@ unsigned native_audio_ParseLyrics(unsigned measure)
         if (!len) continue;
         if (measure) {
             count+=marks;
-            BYTES+=len*marks;
+            AUDIO_LRC.bytes+=len*marks;
         } else {
             for (unsigned i=0;i<marks;i++) {
                 unsigned text=native_runtime_malloc(len+1);
                 if (text) (void)native_runtime_strcpy(text,p);
                 unsigned tag=TAG(count);
-                unsigned time=WORD(TIMES+(i<<2));
-                TAG_WORD(tag,Time)=time-OFFSET;
-                TAG_WORD(tag,CurText)=text;
-                TAG_WORD(tag,Length)=len;
+                unsigned time=MARK(i);
+                TAG_FIELD(tag,Time)=(long)(time-AUDIO_LRC.offset);
+                TAG_FIELD(tag,CurText)=(const char *)text;
+                TAG_FIELD(tag,Length)=(long)len;
                 count++;
             }
         }
@@ -313,80 +295,80 @@ next_line:
     return count;
 }
 
-INLINE void release(unsigned address)
+INLINE void release(volatile native_audio_address32 *field)
 {
-    unsigned value=WORD(address);
+    unsigned value=*field;
     if (value) {
         native_runtime_free(value);
-        WORD(address)=0;
+        *field=0;
     }
 }
 
 AUDIO_FN(native_audio_LoadLyrics)
 unsigned native_audio_LoadLyrics(unsigned source,unsigned memory)
 {
-    BYTES=0;
+    AUDIO_LRC.bytes=0;
     if (LOADED) return 0;
-    MEMORY=memory;
+    AUDIO_LRC.memory=memory;
     if (memory) {
-        START=source;
-        CURSOR=source;
-        BUFFER=0;
+        AUDIO_LRC.start=source;
+        AUDIO_LRC.cursor=source;
+        AUDIO_LRC.buffer=0;
     } else {
         struct u_FAT_FILE *file=native_fs_fopen((const char *)source,"rb");
-        WORD(NATIVE_AUDIO_RAM_LYRIC_INPUT)=(unsigned)file;
+        AUDIO_LRC.input=(unsigned)file;
         if (!file) return 0;
-        unsigned input=native_runtime_malloc(512);
-        BUFFER=input;
+        unsigned input=native_runtime_malloc(LRC_REFILL_BYTES);
+        AUDIO_LRC.buffer=input;
         if (!input) {
             (void)native_fs_fclose(INPUT);
             return 0;
         }
     }
-    unsigned line=native_runtime_malloc(1024);
-    LINE=line;
+    unsigned line=native_runtime_malloc(LRC_LINE_BYTES);
+    AUDIO_LRC.line=line;
     if (!line) {
         if (!memory) (void)native_fs_fclose(INPUT);
-        release(NATIVE_AUDIO_RAM_LYRIC_BUFFER);
+        release(&AUDIO_LRC.buffer);
         return 0;
     }
-    unsigned times=native_runtime_malloc(816);
-    TIMES=times;
+    unsigned times=native_runtime_malloc(sizeof(native_audio_lyric_marks));
+    AUDIO_LRC.times=times;
     if (!times) {
         if (!memory) (void)native_fs_fclose(INPUT);
-        release(NATIVE_AUDIO_RAM_LYRIC_BUFFER);
-        release(NATIVE_AUDIO_RAM_LYRIC_LINE);
+        release(&AUDIO_LRC.buffer);
+        release(&AUDIO_LRC.line);
         return 0;
     }
-    ARTIST=0;
-    TITLE=0;
-    ALBUM=0;
-    AUTHOR=0;
-    OFFSET=0;
-    CURRENT=0;
-    COUNT=native_audio_ParseLyrics(1);
+    AUDIO_LRC.artist=0;
+    AUDIO_LRC.title=0;
+    AUDIO_LRC.album=0;
+    AUDIO_LRC.author=0;
+    AUDIO_LRC.offset=0;
+    AUDIO_LRC.current=0;
+    AUDIO_LRC.count=native_audio_ParseLyrics(1);
     int accepted=0;
-    if (BYTES) {
-        unsigned text=native_runtime_malloc(BYTES+1);
-        TEXT=text;
+    if (AUDIO_LRC.bytes) {
+        unsigned text=native_runtime_malloc(AUDIO_LRC.bytes+1);
+        AUDIO_LRC.text=text;
         if (text) {
             accepted=1;
-            unsigned n=COUNT;
+            unsigned n=AUDIO_LRC.count;
             if (n) {
                 unsigned table=native_runtime_malloc(n*sizeof(native_audio_lyric_tag));
-                TAGS=table;
+                AUDIO_LRC.tags=table;
                 if (table) {
                     (void)native_audio_ParseLyrics(0);
                     native_audio_SortLyrics();
                     native_audio_JoinLyrics();
                     LOADED=1;
-                } else COUNT=0;
+                } else AUDIO_LRC.count=0;
             }
         }
     }
     if (!memory) (void)native_fs_fclose(INPUT);
-    release(NATIVE_AUDIO_RAM_LYRIC_BUFFER);
-    release(NATIVE_AUDIO_RAM_LYRIC_LINE);
-    release(NATIVE_AUDIO_RAM_LYRIC_TIMES);
-    return accepted ? COUNT : 0;
+    release(&AUDIO_LRC.buffer);
+    release(&AUDIO_LRC.line);
+    release(&AUDIO_LRC.times);
+    return accepted ? AUDIO_LRC.count : 0;
 }

@@ -3,7 +3,7 @@
  * This is the original two-pass, single-track policy. The in-memory
  * parser cursor, division, tempo and seek table are firmware data.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_file_context.h"
 #include "native_audio_mid_open.h"
 #include "native_runtime_integer.h"
@@ -13,7 +13,7 @@
 #define HALF(a) (*(volatile unsigned short *)(a))
 #define BYTE(a) (*(volatile unsigned char *)(a))
 #define ERROR_CODE WORD(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)
-#define SLOTS ((volatile unsigned *)NATIVE_AUDIO_RAM_MID_CONTEXTS_BASE)
+#define SLOTS native_audio_ram_mid_contexts
 #define DIVISION HALF(NATIVE_AUDIO_RAM_MIDI_DIVISION)
 #define TEMPO WORD(NATIVE_AUDIO_RAM_MIDI_TEMPO)
 #define TRACK WORD(NATIVE_AUDIO_RAM_MIDI_TRACK)
@@ -209,8 +209,8 @@ int native_audio_codec_OpenMID(native_audio_open_param *parameters)
     /* Both late failures leave the seek table allocated in the stock
      * implementation. The file is retained on success only. */
     unsigned index=0;
-    while (index<10 && SLOTS[index]) index++;
-    if (index==10) {error=6;goto fail;}
+    while (index<NATIVE_AUDIO_CONTEXT_COUNT && SLOTS[index]) index++;
+    if (index==NATIVE_AUDIO_CONTEXT_COUNT) {error=6;goto fail;}
     allocated=native_runtime_malloc(sizeof(native_audio_mid_context));
     SLOTS[index]=allocated;
     if (!allocated) {error=3;goto fail;}

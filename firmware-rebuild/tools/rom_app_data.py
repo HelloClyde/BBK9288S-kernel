@@ -243,6 +243,17 @@ def components(name,r,a):
                 require(struct.unpack_from('<HHI',r.source,addr-a+8)==(7,12,24),'slider dimensions')
                 fields=fields.replace(key,member)
                 values=values.replace(key,member)
+        if name=='dictionary_images':
+            members=('longman_contemporary search modern_chinese new_words english_chinese '
+                     'idiom phrase chinese_english longman_100k longman_bilingual classic external').split()
+            require(IMAGE_COUNTS[name]==len(members) and r.pos==9616*len(members),'dictionary bitmap bank')
+            for index,member in enumerate(members):
+                offset=index*9616
+                require(struct.unpack_from('<HH',r.source,offset+8)==(160,240),'dictionary screen dimensions')
+                key='image_'+format(a+offset,'x')
+                require(values.count('.'+key+'=')==1,'dictionary image placement')
+                fields=fields.replace(key,member)
+                values=values.replace(key,member)
         if name in ('power_images','playlist_image'):
             icon_names=('contemporary bilingual vocabulary new_words modern_chinese english_chinese '
                     'idioms chinese_english phrases classical search downloads format').split()
@@ -545,6 +556,7 @@ def translation(body,*,omit_jump_tables=False):
     lines=['#include "native_gui_rom_data.h"','#include "native_launcher_resources.h"']
     lines.append('#include "native_mp3_rom.h"')
     lines.append('#include "native_dictionary_resource_rom.h"')
+    lines.append('#include "native_dictionary_backdrops.h"')
     lines.append('#include "native_dictionary_labels_rom.h"')
     lines.append('#include "native_diagnostic_rom.h"')
     lines.append('#include "native_file_panel_rom.h"')
@@ -578,7 +590,7 @@ def translation(body,*,omit_jump_tables=False):
                         'GuiBank_preferences_images','GuiBank_preferences_labels','GuiBank_account_window',
                         'GuiBank_alarm_format_images',
                         'GuiBank_dictionary_marker','GuiBank_dictionary_speech',
-                        'GuiBank_dictionary_files','GuiBank_dictionary_search',
+                        'GuiBank_dictionary_images','GuiBank_dictionary_files','GuiBank_dictionary_search',
                         'GuiBank_dictionary_configuration','GuiBank_dictionary_errors',
                         'GuiBank_dictionary_text','GuiBank_dictionary_download',
                         'GuiBank_dictionary_icon','GuiBank_dictionary_samples',

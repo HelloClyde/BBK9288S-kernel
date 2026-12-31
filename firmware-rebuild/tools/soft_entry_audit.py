@@ -1,6 +1,6 @@
 """Reject any change to the split arithmetic register bridge.
 
-The public symbol really is four bytes. Its only legal continuation is a
+For entries with a register bridge, the public symbol is four bytes. Its only legal continuation is a
 local 36- or 38-byte register transfer in the same section. Neither is an ordinary
 C ABI function. Keep the existing instruction and stack
 proofs and check the producer of each instruction independently.
@@ -18,25 +18,79 @@ INTEGER=SIGNED|UNSIGNED
 def part(name):
     return ('int_transfer_' if name in INTEGER else 'sf_transfer_')+name
 
+# Ordinary C negations use R4 or R4:R5 as their only scratch words.
+# The hashes pin code emitted by the target compiler. Logical XOR must
+# set the flags at return. No save frame or out-of-line helper is allowed.
+NEGATE={
+    'native_soft_double_neg':('sf_u64',12,'63848b57f6e6ce85b4449c94eae7b688b2f4d1891ea84d9541d19c9aa5e05743'),
+    'native_soft_float_neg':('sf_u32',10,'b436ab7725084a68e33f6d05008f8dafb21d274190c74dff874322ec2a00a5fe')}
+
+def leaf_signature(f):
+    kind=NEGATE[f['name']][0]
+    return ('cpu_boundary' not in f and f['source']=='runtime_soft_arithmetic.c'
+            and f['C_entry_return_type']==kind and f['C_entry_parameters']=='('+kind+' value)'
+            and f['return']==('unsigned' if kind=='sf_u32' else 'unsigned long long'))
+
+def verify_leaf(name,code):
+    _,size,digest=NEGATE[name]
+    need(len(code)==size and hashlib.sha256(code).hexdigest()==digest,'negate leaf instructions '+name)
+    return digest
+
+def verify_leaf_sections(leaves,path):
+    from elftools.elf.elffile import ELFFile
+    with open(path,'rb')as stream:
+        elf=ELFFile(stream)
+        for f in leaves:
+            name=f['name']
+            need(leaf_signature(f),'negate leaf ABI '+name)
+            section=elf.get_section_by_name('.c_'+name)
+            need(section is not None and elf.get_section_by_name('.c_body_'+name) is None,
+                 'negate leaf extent '+name)
+            verify_leaf(name,section.data())
+
+def verify_leaf_source(f,tree,asm):
+    name=f['name'];kind=NEGATE[name][0]
+    defs=[d for d in tree['declarations'] if d['definition'] and d['name'] in (name,name+'_body',part(name))]
+    need(leaf_signature(f) and len(defs)==1 and defs[0]['name']==name,'negate declaration '+name)
+    d=defs[0]
+    need(d['attributes']==['NoInlineAttr','SectionAttr','UsedAttr'] and d['storage']=='external'
+         and d['contains_inline_assembly'] and not d['noreturn'] and d['raw_type']==kind+' ('+kind+')'
+         and not any(r['caller']==name for r in tree['function_references']),'negate compiler ABI '+name)
+    body=asm.split('\n'+name+':')
+    need(len(body)==2,'negate definition '+name)
+    lines=body[1].split('.Lfunc_end')[0].splitlines()
+    ops=[' '.join(line.split()) for line in lines if line.strip() and
+         (not line.lstrip().startswith(';') or line.strip() in (';APP',';NO_APP'))]
+    barrier=[';APP',';NO_APP']
+    double=kind=='sf_u64'
+    expected=['ext 4096','ext 0']+(['ld.w %r5, 0','ld.w %r4, %r6'] if double else ['ld.w %r4, 0'])
+    expected+=barrier+['xor %r5, %r7' if double else 'xor %r4, %r6']+barrier+['ret']
+    need(ops==expected,'negate compiler-only instructions '+name)
+
 def frames(spec):
     return [f for f in spec['functions']if f.get('cpu_boundary',{}).get('kind') in
             ('soft_register_frame','integer_divmod_signed_registers','integer_divmod_unsigned_registers')]
 
 def verify_link(spec,elf,tools):
     expected=frames(spec)
-    if not expected:return {}
+    leaves=[f for f in spec['functions'] if f['name'] in NEGATE]
+    if not expected and not leaves:return {}
+    if leaves:verify_leaf_sections(leaves,elf)
     text=subprocess.check_output([tools/'llvm-readelf.exe','--wide','--sections','--symbols','--relocations',elf],text=True)
-    return inspect_link(expected,text)
+    return inspect_link(expected,text,leaves)
 
-def inspect_link(expected,text):
+def inspect_link(expected,text,leaves=()):
     # Read the linked symbol and section tables, including all relocations.
     sections={};symbols={};relocs={};section=None
     targets={'.rela.c_'+f['name']for f in expected}
     names={n for f in expected for n in (f['name'],f['name']+'_body',part(f['name']))}
+    leaf_relocs={'.rela.c_'+f['name'] for f in leaves}
+    names.update(f['name'] for f in leaves)
     for line in text.splitlines():
         if line.startswith('Relocation section '):
             section=line.split("'")[1]
             continue
+        need(section not in leaf_relocs or 'R_S1C33_' not in line,'unexpected relocation in negate leaf')
         if section and section in targets and 'R_S1C33_' in line:
             need('native_soft_' in line or 'native_runtime_' in line,'foreign target inside bridge')
         if 'native_soft_' not in line and 'native_runtime_' not in line:continue
@@ -55,6 +109,12 @@ def inspect_link(expected,text):
             elif any(word.removeprefix('.c_') in names for word in line.split()):
                 need('.c_native_' not in line and line.rstrip().endswith(' + 0'),
                      'direct relocation to interior of register bridge')
+    for f in leaves:
+        name=f['name']
+        need('.c_'+name in sections and '.c_body_'+name not in sections,'negate leaf section '+name)
+        idx,pc,size=sections['.c_'+name]
+        need(not pc%2 and size==NEGATE[name][1] and symbols.get(name)==(idx,pc,size,'GLOBAL')
+             and name+'_body' not in symbols and part(name) not in symbols,'negate leaf symbol '+name)
     rows={}
     for f in expected:
         name=f['name'];body=name+'_body';helper=part(name)
@@ -171,13 +231,16 @@ def verify_sources(spec,src,out,tools):
     from c_type_introspection import parse_one
     out.mkdir(parents=True,exist_ok=True)
     parsed={};rows={}
-    for f in frames(spec):
+    for f in frames(spec)+[v for v in spec['functions'] if v['name'] in NEGATE]:
         path=(src/f['source']).resolve()
         if path not in parsed:
             asm=subprocess.check_output([tools/'clang.exe','--target=s1c33-none-elf','-Oz','-ffreestanding','-fno-builtin',
                 '-fno-stack-protector','-Werror','-I',str(src),'-S',str(path),'-o','-'],text=True)
             parsed[path]=parse_one(path,out,False),asm
         tree,asm=parsed[path]
+        if f['name'] in NEGATE:
+            verify_leaf_source(f,tree,asm)
+            continue
         name=f['name'];helper=part(name);body=name+'_body'
         def check(symbol,attr,storage,inline):
             defs=[d for d in tree['declarations'] if d['name']==symbol and d['definition']]

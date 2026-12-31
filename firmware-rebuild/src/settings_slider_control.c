@@ -2,6 +2,7 @@
  * SLIDERCTRL registration, painting and keyboard/capture notification flow. */
 #include "native_settings_resources.h"
 #include "settings_slider_abi.h"
+#include "native_gui_control_messages.h"
 #include "basic_controls_abi.h"
 #include "native_gui_window_lifecycle_api.h"
 #include "native_gui_hook_calls.h"
@@ -10,10 +11,12 @@
 #include "native_gui_frames.h"
 static unsigned half(unsigned a){return (unsigned)((int)(a+(a>>31))>>1);}
 static void invalidate(unsigned w){native_gui_InvalidateRect(w,0,1);}
-static void notify(unsigned window,unsigned a,unsigned code)
+/* The parent receives MSG_HSCROLL. The low word is an SB_* request,
+ * the high word is the resulting position. Neither is a raw scan code. */
+static void notify(unsigned window,unsigned a,enum NativeGuiScrollRequest request)
 {
     unsigned parent=native_gui_GetParent(window);
-    native_gui_SendMessage(parent,0x42,(SW(a,m_nPos)<<16)|code,SW(a,m_nID));
+    native_gui_SendMessage(parent,BBK_MSG_HSCROLL,(SW(a,m_nPos)<<16)|(unsigned)request,SW(a,m_nID));
 }
 static void position_thumb(unsigned a,unsigned value)
 {
@@ -33,7 +36,7 @@ void native_settings_SliderPaint(unsigned window,unsigned dc)
     }else{
         unsigned r[4];native_gui_GetClientRect(window,r);
         native_gui_SetBrushColor(dc,native_gui_GetSysPixelIndex(8));
-        native_gui_FillBox((int)(dc),(int)((int)r[0]),(int)((int)r[1]),(int)((int)r[2]),(int)((int)r[3]));
+        native_gui_FillBox((int)dc,(int)r[0],(int)r[1],(int)r[2],(int)r[3]);
         native_gui_Draw3DDownFrame(dc,(int)SW(a,m_rtChannel.left),(int)SW(a,m_rtChannel.top),
             (int)SW(a,m_rtChannel.right),(int)SW(a,m_rtChannel.bottom),-1);
     }
@@ -47,21 +50,22 @@ void native_settings_SliderPaint(unsigned window,unsigned dc)
 FN(native_settings_SliderKey)
 void native_settings_SliderKey(unsigned window,unsigned key)
 {
-    unsigned a=native_gui_GetWindowAdditionalData(window),changed=0,code=0;
-    if(key==0x6a){
+    unsigned a=native_gui_GetWindowAdditionalData(window),changed=0;
+    enum NativeGuiScrollRequest request;
+    if(key==BBK_SCANCODE_CURSORBLOCKRIGHT){
         unsigned old=SW(a,m_nPos),value=old+SW(a,m_nLineSize);SW(a,m_nPos)=value;
         unsigned maximum=SW(a,m_nRangeMax);if((int)value>(int)maximum)SW(a,m_nPos)=maximum;
-        changed=SW(a,m_nPos)!=old;code=4;
-    }else if(key==0x69){
+        changed=SW(a,m_nPos)!=old;request=BBK_SB_LINERIGHT;
+    }else if(key==BBK_SCANCODE_CURSORBLOCKLEFT){
         unsigned old=SW(a,m_nPos),value=old-SW(a,m_nLineSize);SW(a,m_nPos)=value;
         unsigned minimum=SW(a,m_nRangeMin);if((int)value<(int)minimum)SW(a,m_nPos)=minimum;
-        changed=SW(a,m_nPos)!=old;code=3;
-    }
+        changed=SW(a,m_nPos)!=old;request=BBK_SB_LINELEFT;
+    }else return;
     if(!changed)return;
     unsigned oldleft=SW(a,m_rtThumb.left),width=SW(a,m_rtThumb.right)-oldleft;
     unsigned position=native_runtime_map_divide((SW(a,m_nPos)-SW(a,m_nRangeMin))*SW(a,m_nChannelWidth),SW(a,m_nRangeDelta));
     SW(a,m_rtThumb.left)=position+4;SW(a,m_rtThumb.right)=position+width+4;
-    notify(window,a,code);
+    notify(window,a,request);
     if(oldleft!=SW(a,m_rtThumb.left))invalidate(window);
 }
 
@@ -69,7 +73,7 @@ FN(native_settings_SliderDown)
 void native_settings_SliderDown(unsigned window,unsigned x,unsigned y)
 {
     unsigned a=native_gui_GetWindowAdditionalData(window);
-    if(native_gui_PtInRect((const volatile Rect *)&SW(a,m_rtThumb.left),(int)x,(int)y)){
+    if(native_gui_PtInRect((const volatile Rect *)&SL(a)->m_rtThumb,(int)x,(int)y)){
         native_gui_SetCapture(window);SW(a,m_nThumbState)=1;invalidate(window);return;
     }
     if(!SW(a,m_bEnable))return;
@@ -80,7 +84,7 @@ void native_settings_SliderDown(unsigned window,unsigned x,unsigned y)
     unsigned minimum=SW(a,m_nRangeMin);if((int)value<(int)minimum)value=minimum;
     if(value==SW(a,m_nPos))return;
     unsigned oldleft=SW(a,m_rtThumb.left);position_thumb(a,value);
-    notify(window,a,11);
+    notify(window,a,BBK_SB_ENDSCROLL);
     if(oldleft!=SW(a,m_rtThumb.left))invalidate(window);
 }
 
@@ -96,7 +100,7 @@ void native_settings_SliderMove(unsigned window,unsigned x,unsigned y)
     unsigned minimum=SW(a,m_nRangeMin);
     if((int)value>(int)SW(a,m_nRangeMax)||(int)value<(int)minimum||value==SW(a,m_nPos))return;
     unsigned oldleft=SW(a,m_rtThumb.left);position_thumb(a,value);
-    notify(window,a,10);
+    notify(window,a,BBK_SB_THUMBTRACK);
     if(oldleft!=SW(a,m_rtThumb.left))invalidate(window);
 }
 
@@ -107,38 +111,39 @@ void native_settings_SliderUp(unsigned window,unsigned x,unsigned y)
     unsigned a=native_gui_GetWindowAdditionalData(window);
     if(SW(a,m_nThumbState)){
         SW(a,m_nThumbState)=0;native_gui_ReleaseCapture();
-        if(SW(a,m_bEnable)==1)notify(window,a,9);
+        if(SW(a,m_bEnable)==1)notify(window,a,BBK_SB_THUMBPOSITION);
         invalidate(window);
     }
 }
 
 FN(native_settings_SliderProc)
 int native_settings_SliderProc(int sdk_window,int sdk_message,unsigned wp,unsigned lp){
-    /* SDK signed arguments enter the original unsigned algorithm as raw bits. */
-    unsigned window=(unsigned)sdk_window; unsigned message=(unsigned)sdk_message;
+    unsigned window=(unsigned)sdk_window;
+    /* Client input uses two unsigned 16-bit coordinates. When captured,
+     * SliderMove performs the original conversion to client space. */
 
-    switch(message){
-    case 0x31:invalidate(window);break;
-    case 0x10:{
+    switch(sdk_message){
+    case BBK_MSG_KILLFOCUS:invalidate(window);break;
+    case BBK_MSG_KEYDOWN:{
         unsigned a=native_gui_GetWindowAdditionalData(window);
         if(SW(a,m_bEnable))native_settings_SliderKey(window,wp);
         break;
     }
-    case 1:native_settings_SliderDown(window,(unsigned short)lp,lp>>16);break;
-    case 4:{
+    case BBK_MSG_LBUTTONDOWN:native_settings_SliderDown(window,(unsigned short)lp,lp>>16);break;
+    case BBK_MSG_MOUSEMOVE:{
         unsigned a=native_gui_GetWindowAdditionalData(window);
         if(SW(a,m_bEnable))native_settings_SliderMove(window,(unsigned short)lp,lp>>16);
         break;
     }
-    case 2:native_settings_SliderUp(window,(unsigned short)lp,lp>>16);break;
-    case 0xb0:return 0;
-    case 0xb1:{
+    case BBK_MSG_LBUTTONUP:native_settings_SliderUp(window,(unsigned short)lp,lp>>16);break;
+    case BBK_MSG_ERASEBKGND:return 0;
+    case BBK_MSG_PAINT:{
         volatile DC *dc=native_gui_BeginPaint(window);
         native_settings_SliderPaint(window,(unsigned)dc);native_gui_EndPaint(window,dc);
         break;
     }
     }
-    return (unsigned)native_gui_DefaultControlProc(window,message,wp,lp);
+    return native_gui_DefaultControlProc(sdk_window,sdk_message,wp,lp);
 }
 
 FN(native_settings_RegisterSlider)

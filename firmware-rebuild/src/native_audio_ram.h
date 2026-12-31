@@ -29,7 +29,13 @@ typedef struct {
     native_audio_register_entry slots[16];
 } native_audio_register_queue;
 typedef struct {unsigned milliseconds,bytes_read;} native_audio_progress;
-typedef struct {native_audio_address32 milliseconds,first,second;} native_audio_fav;
+/* The GetFavParam descriptor consists of a live timer word address
+ * and two immutable font addresses. Only the timer is in RAM. */
+typedef struct {
+    volatile unsigned *milliseconds;
+    const unsigned char *narrow_8x16;
+    const unsigned char *gbk_glyphs;
+} native_audio_fav;
 typedef struct {
     unsigned short division;
     unsigned tempo;
@@ -171,10 +177,10 @@ _Static_assert(NATIVE_AUDIO_RAM_PROGRESS_BYTES_READ==0x2319b04u,"progress.bytes_
 #define NATIVE_AUDIO_RAM_FAVORITES_BASE 0x2319b08u
 #define NATIVE_AUDIO_RAM_FAVORITES_MILLISECONDS (NATIVE_AUDIO_RAM_FAVORITES_BASE+(unsigned)__builtin_offsetof(native_audio_fav,milliseconds))
 _Static_assert(NATIVE_AUDIO_RAM_FAVORITES_MILLISECONDS==0x2319b08u,"favorites.milliseconds");
-#define NATIVE_AUDIO_RAM_FAVORITES_FIRST (NATIVE_AUDIO_RAM_FAVORITES_BASE+(unsigned)__builtin_offsetof(native_audio_fav,first))
-_Static_assert(NATIVE_AUDIO_RAM_FAVORITES_FIRST==0x2319b0cu,"favorites.first");
-#define NATIVE_AUDIO_RAM_FAVORITES_SECOND (NATIVE_AUDIO_RAM_FAVORITES_BASE+(unsigned)__builtin_offsetof(native_audio_fav,second))
-_Static_assert(NATIVE_AUDIO_RAM_FAVORITES_SECOND==0x2319b10u,"favorites.second");
+#define NATIVE_AUDIO_RAM_FAVORITES_NARROW_8X16 (NATIVE_AUDIO_RAM_FAVORITES_BASE+(unsigned)__builtin_offsetof(native_audio_fav,narrow_8x16))
+_Static_assert(NATIVE_AUDIO_RAM_FAVORITES_NARROW_8X16==0x2319b0cu,"favorites.narrow_8x16");
+#define NATIVE_AUDIO_RAM_FAVORITES_GBK_GLYPHS (NATIVE_AUDIO_RAM_FAVORITES_BASE+(unsigned)__builtin_offsetof(native_audio_fav,gbk_glyphs))
+_Static_assert(NATIVE_AUDIO_RAM_FAVORITES_GBK_GLYPHS==0x2319b10u,"favorites.gbk_glyphs");
 
 #define NATIVE_AUDIO_RAM_PCM_CONTEXTS_BASE 0x2319b14u
 
@@ -211,6 +217,21 @@ _Static_assert(NATIVE_AUDIO_RAM_MIXER_OPEN==0x2319c48u,"mixer.open");
 _Static_assert(NATIVE_AUDIO_RAM_MIXER_RUNNING==0x2319c4au,"mixer.running");
 #define NATIVE_AUDIO_RAM_MIXER_BUFFER_SIZE (NATIVE_AUDIO_RAM_MIXER_BASE+(unsigned)__builtin_offsetof(native_audio_mixer_state,buffer_size))
 _Static_assert(NATIVE_AUDIO_RAM_MIXER_BUFFER_SIZE==0x2319c4cu,"mixer.buffer_size");
+
+/* Fixed-address aliases of the four C objects in audio_worker.c.
+ * Keep these volatile: foreground changes and timer completion use
+ * the same state, and ring indices are observed at each access. */
+#define AUDIO_DRIVER_STATE (*(volatile native_audio_driver_state *)NATIVE_AUDIO_RAM_DRIVER_BASE)
+#define AUDIO_REGISTER_FIFO (*(volatile native_audio_register_queue *)NATIVE_AUDIO_RAM_REGISTERS_BASE)
+#define AUDIO_PROGRESS (*(volatile native_audio_progress *)NATIVE_AUDIO_RAM_PROGRESS_BASE)
+#define AUDIO_FAVORITES (*(volatile native_audio_fav *)NATIVE_AUDIO_RAM_FAVORITES_BASE)
+_Static_assert(sizeof(native_audio_driver_state)==28 && sizeof(native_audio_register_queue)==136 &&
+               NATIVE_AUDIO_RAM_DRIVER_BASE+sizeof(native_audio_driver_state)==NATIVE_AUDIO_RAM_REGISTERS_BASE,
+               "codec control and register queue");
+_Static_assert(sizeof(native_audio_progress)==8 && sizeof(native_audio_fav)==12 &&
+               NATIVE_AUDIO_RAM_PROGRESS_BASE+sizeof(native_audio_progress)==NATIVE_AUDIO_RAM_FAVORITES_BASE &&
+               NATIVE_AUDIO_RAM_FAVORITES_BASE+sizeof(native_audio_fav)==NATIVE_AUDIO_RAM_PCM_CONTEXTS_BASE,
+               "progress and GetFavParam descriptor");
 
 #define NATIVE_AUDIO_RAM_CHANNELS_BASE 0x2319c50u
 

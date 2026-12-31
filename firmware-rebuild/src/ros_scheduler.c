@@ -26,7 +26,6 @@ void native_ros_schedule_save_context_body(native_addr32 sp)
  * Use a C33 bus address for the cursor and an alias-safe volatile word
  * load, just as for the other linker-defined memory interfaces. */
 typedef native_addr32 ros_queue_word __attribute__((may_alias));
-extern volatile int native_ros_ready_sentinel;
 _Static_assert(sizeof(native_ros_ready_queues)==64,"ready ring extent");
 _Static_assert(offsetof(native_ros_link,next)==0,"first queue word");
 _Static_assert(sizeof(ros_queue_word)==sizeof(native_ros_ready_sentinel),"stop word width");
@@ -41,7 +40,7 @@ native_addr32 native_ros_schedule_select_body(void)
             native_addr32 cursor=(native_addr32)head+sizeof(native_ros_link);
             head=(volatile native_ros_link *)cursor;
             node=(native_ros_link *)*(volatile const ros_queue_word *)cursor;
-            if((native_addr32)node==~0u){native_ros_current_task=0;return 0;}
+            if((native_addr32)node==(native_addr32)ROS_READY_STOP){native_ros_current_task=0;return 0;}
             continue;
         }
         volatile native_ros_sync_task *task=(void*)node;

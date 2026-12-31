@@ -134,7 +134,7 @@ def validate_physical_C_types(spec,source_root,out,toolchain):
     # Exact producer source is independently sealed complete ordinary C. Its
     # typed IOPS assignments and the canonical header cannot be replaced by a
     # numeric callback store or a thin old-body wrapper without invalidation.
-    if SHA((source_root/'native_boot_io.h').read_bytes())!='d05268cc075dd7fe09dcb57a17bca8f76befb5af9884464d4c7522ff91954056':raise ValueError('shared I/O layout differs')
+    if SHA((source_root/'native_boot_io.h').read_bytes())!='a318352c3df3ef9d9fb7f9ad56c23cdd26fcda7ddd5041f815efd5d0ff239a3b':raise ValueError('shared I/O layout differs')
     if SHA((source_root/'native_fs_block_maps.h').read_bytes())!='fb822931e8846cf203bac3f7b6e83c8ad3638a65fdbade7bfdb6d3478e060fff':raise ValueError('physical block maps layout changed')
     from fixed_ram import SLOTS
     projected=storage_owners(spec,SLOTS)

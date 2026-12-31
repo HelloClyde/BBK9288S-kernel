@@ -35,10 +35,10 @@ int native_gui_listbox_proc(int sdk_window,int sdk_message,unsigned wp,unsigned 
             lb_rect rectangle;native_gui_GetClientRect(window,(unsigned*)&rectangle);
             state->focus_flags&=~(unsigned)NATIVE_LIST_FOCUS_GUARD;lb_notice(window,control,BBK_SIG_LB_KILLFOCUS);return 0;
         }
-        case BBK_MSG_GETFONT:return state->font?state->font:(unsigned)native_gui_GetSystemFont();
+        case BBK_MSG_GETFONT:return (unsigned)(state->font?state->font:native_gui_GetSystemFont());
         case BBK_MSG_SETFONT:
-            if(state->font==lp)break;
-            state->font=lp;native_gui_listbox_metrics(state,style,client);lb_refresh_scroll(window,state);break;
+            if(state->font==(struct T_GUI_LogFont *)lp)break;
+            state->font=(struct T_GUI_LogFont *)lp;native_gui_listbox_metrics(state,style,client);lb_refresh_scroll(window,state);break;
         case BBK_MSG_PAINT:{
             volatile DC *dc=native_gui_BeginPaint(window);
             native_gui_listbox_paint((unsigned)dc,style,state,client);native_gui_EndPaint(window,dc);break;
@@ -51,14 +51,14 @@ int native_gui_listbox_proc(int sdk_window,int sdk_message,unsigned wp,unsigned 
             lb_rect rectangle;native_gui_GetClientRect(window,(unsigned*)&rectangle);
             int width=lb_plus(lb_minus(rectangle.right,rectangle.left),1);
             int height=lb_plus(lb_minus(rectangle.bottom,rectangle.top),1);
-            if(!native_gui_image_CheckFormat(state->background_bitmap,width,height,2))break;
+            if(!native_gui_image_CheckFormat((unsigned)state->background_bitmap,width,height,2))break;
             volatile struct native_gui_device_context *dc=native_gui_GetClientDC(window);
             if(lp){
                 volatile lb_rect *part=(volatile lb_rect*)lp;
                 int x=part->left,y=part->top;
                 native_gui_PutSubImageArea((int)(unsigned)dc,x,y,lb_plus(lb_minus(part->right,x),1),
-                    lb_plus(lb_minus(part->bottom,y),1),(unsigned char*)state->background_bitmap,x,y);
-            }else native_gui_PutImageArea((int)(unsigned)dc,0,0,width,height,(unsigned char*)state->background_bitmap);
+                    lb_plus(lb_minus(part->bottom,y),1),state->background_bitmap,x,y);
+            }else native_gui_PutImageArea((int)(unsigned)dc,0,0,width,height,state->background_bitmap);
             native_gui_ReleaseDC(dc);return 0;
         }
         default:break;

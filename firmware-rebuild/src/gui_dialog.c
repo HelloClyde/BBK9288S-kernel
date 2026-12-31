@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Direct/indirect dialog construction and the native modal message loop. */
 #include "native_gui_message_calls.h"
+#include "native_gui_hook_calls.h"
 #include "native_gui_control_messages.h"
 #include "native_gui_window_style.h"
 #include "native_gui_dialog.h"
@@ -8,7 +9,6 @@
 #define FN(n) __attribute__((section(".c_" #n)))
 #define T(a) ((volatile native_gui_dialog_template*)(a))
 #define D(a) ((volatile native_gui_control_data*)(a))
-extern void (*volatile native_gui_idle_proc)(void);
 extern volatile unsigned native_gui_fb_shadow_enabled;
 extern native_addr32 native_gui_CreateWindowEx(native_addr32,native_addr32,unsigned,unsigned,unsigned,int,int,int,int,native_addr32,unsigned);
 
@@ -65,7 +65,10 @@ int native_gui_DialogBoxIndirectParam(native_addr32 data,native_addr32 owner,nat
     native_message message;
     while(native_gui_GetMessage(&message,window)){
         native_gui_TranslateMessage(&message);native_gui_DispatchMessage(&message);
-        if(message.message==BBK_MSG_TIMEOUT){void(*idle)(void)=native_gui_idle_proc;if(idle)idle();}
+        if(message.message==BBK_MSG_TIMEOUT){
+            native_gui_dialog_idle idle=native_gui_idle_proc;
+            if(idle)idle();
+        }
     }
     unsigned old=native_gui_fb_shadow_enabled;native_gui_fb_shadow_enabled=0;
     native_gui_DestroyAllControls(window);native_gui_DestroyMainWindow(window);
@@ -75,7 +78,7 @@ int native_gui_DialogBoxIndirectParam(native_addr32 data,native_addr32 owner,nat
     return result;
 }
 
-/* Existing GUI initialization owns all writes, including cold startup. */
+/* Desktop startup clears this slot. Modal registration owns subsequent changes. */
 __attribute__((used,aligned(4),section(".bss.native_gui_idle_proc")))
 __typeof__(native_gui_idle_proc) native_gui_idle_proc;
 _Static_assert(sizeof(native_gui_idle_proc)==4,"native_gui_idle_proc RAM extent");

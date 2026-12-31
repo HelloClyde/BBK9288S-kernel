@@ -33,6 +33,11 @@ def layout(text,whole):
     for n,sec,v,a,size in REGIONS:
         require(sec not in text and n+' ='not in text,'duplicate owner '+n)
         rule=f' {sec} {v:#x} : AT({a:#x}) {{ KEEP(*({sec})) }}'
+        if sec=='.idle_initial':
+            # Keep the ROM template read-only. Its reset copy is ordinary
+            # writable IRAM, not an ELF-loader mapping or a second object.
+            rule=f' {sec} {v:#x} : AT({a:#x}) {{ native_boot_idle_counter = .; KEEP(*({sec})) }}'
+            rule+='\n ASSERT(native_boot_idle_counter==0x10, "idle RAM word")'
         if v==0x1400:
             # The speech overlay reuses this VMA later, at a different LMA.
             rule=f' OVERLAY {v:#x} : AT({a:#x}) {{ {sec} {{ KEEP(*({sec})) }} }}'

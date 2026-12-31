@@ -14,10 +14,20 @@ unsigned char native_resource_HasPermission(void)
 }
 RM_FN(native_resource_ResetAutoPowerCountdown)
 void native_resource_ResetAutoPowerCountdown(void)
-{RM_B(BBK_IO_BOARD_INTERVAL2)=native_settings_Record.auto_power;RM_B(BBK_IO_BOARD_EVENT4)=0;}
+{
+    BBK_BOARD_AT.auto_power.remaining=native_settings_Record.auto_power;
+    BBK_BOARD_AT.auto_power.pending=0;
+}
 RM_FN(native_resource_ResetBacklightCountdown)
 void native_resource_ResetBacklightCountdown(void)
-{RM_B(BBK_IO_BOARD_INTERVAL6)=native_settings_Record.backlight;RM_B(BBK_IO_BOARD_EVENT8)=0;}
+{
+    BBK_BOARD_AT.backlight.remaining=native_settings_Record.backlight;
+    BBK_BOARD_AT.backlight.pending=0;
+}
 RM_FN(native_resource_SetStandbyEnabled)
 void native_resource_SetStandbyEnabled(unsigned char mode)
-{RM_B(BBK_IO_BOARD_ALLOW_POWER)=mode;RM_B(BBK_IO_BOARD_EVENT6)=0;RM_B(BBK_IO_BOARD_INTERVAL4)=native_settings_Record.auto_backlight;}
+{
+    BBK_BOARD_AT.allow_power=mode;
+    BBK_BOARD_AT.standby.pending=0;
+    BBK_BOARD_AT.standby.remaining=native_settings_Record.auto_backlight;
+}

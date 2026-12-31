@@ -131,10 +131,18 @@ def validate_types(slots,src,out,include_dirs=()):
         owners={n+'_body'}
         if n==TOUCH:owners.add('update_position')
         refs=[x['callee']for x in ast['function_references']if x['caller'] in owners]
-        permitted={'physical_atomic_set','physical_atomic_clear','read_keys','start_timer','reset_inactivity','resume_wake','countdown'}
+        permitted={'physical_atomic_set','physical_atomic_clear','read_keys','start_timer','resume_wake'}
         if n==TOUCH:
             check(refs.count('update_position')==1,'missing touch position logic')
-            permitted.update(('update_position','restart_inactivity'))
+            permitted.add('update_position')
+        if n in (TOUCH,SCAN,MINUTE):
+            helper='countdown' if n==MINUTE else 'native_board_ResetInactivity'
+            owner='update_position' if n==TOUCH else n+'_body'
+            expected=3 if n==MINUTE else 2
+            calls=[x['caller']for x in ast['function_references']if x['callee']==helper]
+            check(calls==[owner]*expected,'timer helper call sites '+n)
+            check(not any(x['caller']==helper for x in ast['function_references']),'timer helper calls '+n)
+            permitted.add(helper)
         check(sorted(k for k in refs if k not in permitted)==sorted(CAT[n][8].values()),'unexpected body dependencies')
         proof.append(dict(interrupt_provider=n,body_provider=n+'_body',signature=sig,naked=False,C_ROS_entry=ros,C_IRQ_call=not ros,ordinary_CALL_ABI=False,
             vector_number=row['vector_number'],source_sha256=ast['source_sha256']))

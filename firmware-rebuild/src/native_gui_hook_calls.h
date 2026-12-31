@@ -14,6 +14,18 @@ _Static_assert(offsetof(native_gui_hook,owner)==0 && sizeof(native_gui_hook)==8 
                offsetof(native_gui_hook,callback)==4,
                "desktop hook ABI");
 
+/* The desktop preprocessor accepts the same four arguments as a window
+ * procedure. The independent modal timeout hook takes no arguments. Each
+ * global is a separate 32-bit volatile slot cleared at desktop startup. */
+typedef void (*native_gui_dialog_idle)(void);
+extern native_proc4 volatile native_gui_desk_preprocessor;
+extern native_gui_dialog_idle volatile native_gui_idle_proc;
+_Static_assert(sizeof(native_gui_desk_preprocessor)==4 &&
+               sizeof(native_gui_idle_proc)==4,"desktop callback slots");
+native_addr32 native_gui_desk_SetPreprocessor(native_addr32 hook);
+int native_gui_RegisterDialogFunc(native_gui_dialog_idle callback);
+void native_gui_UnRegisterDialogFunc(void);
+
 /* Two disjoint owner/procedure banks. A desktop handle names a slot
  * across both banks. The selected byte is local to the input bank. */
 enum {

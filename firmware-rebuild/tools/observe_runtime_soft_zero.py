@@ -1,4 +1,4 @@
-"""Separate bounded zero-loop observation, never an ordinary equality batch."""
+"""Separate the bounded internal diagnostic from a complete zero-input call."""
 from soft_oracle_common import *
 from native_flow import Image
 
@@ -67,3 +67,49 @@ def observe(guests,lookup,out):
             'accelerated_state_change_not_ordinary_input_equality':True,'NAND_opened':False,'GUI_run':False}}
     (out/'zero-boundary-observation.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
+
+
+def complete_zero(guests, lookup, psr=0x71f):
+    """Run from entry through RET with no intervention in the loop.
+
+    Each guest is already loaded and owns its own transport. Only the
+    factory may enter the original arithmetic routines. Independent sockets
+    allow the long counter wrap to execute concurrently.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    symbol='native_soft_normalize64'
+    assert len(guests)==len(lookup) and len(guests)>=2
+    assert lookup[0][symbol]==0x2098edc and all(row[symbol] not in OLD_SOFT for row in lookup[1:])
+    assert len({id(g.remote)for g in guests})==len(guests)
+    values=[0x12345678+i for i in range(21)]
+    values[12]=values[13]=0
+    values[17]=psr
+    expected=values.copy()
+    expected[13]=40
+    expected[15:19]=[0,STOP,psr&~15,STACK+4]
+    def run(index):
+        guest=guests[index]
+        remote=guest.remote
+        deadline=remote.sock.gettimeout()
+        try:
+            if deadline is not None:remote.sock.settimeout(max(300.0,deadline))
+            # No break at the native entry for the factory. The other
+            # guests keep the fallback traps installed by the outer guard.
+            row=invoke(guest,lookup[index][symbol],values,guard_normalizer=False)
+            assert not row['normalizer_zero_path_intercepted_not_claimed_returned']
+            assert row['after']==expected,(index,row['after'],expected)
+            active=remote.read(STACK,256)
+            assert active==struct.pack('<I',STOP)+bytes([0xa5])*252
+            return dict(registers=row['after'],active_caller_stack=active.hex())
+        finally:
+            remote.sock.settimeout(deadline)
+    with old_soft_entry_guards(guests):
+        with ThreadPoolExecutor(max_workers=len(guests)) as pool:
+            rows=list(pool.map(run,range(len(guests))))
+    assert all(row==rows[0] for row in rows)
+    return dict(function=symbol,label='normalizer-zero-natural-return',
+                digest=hashlib.sha256(json.dumps(rows[0],sort_keys=True).encode()).hexdigest(),
+                inputs=[0,0],initial_psr=psr,registers=rows[0]['registers'],
+                implementations=len(rows),derived_iterations=1<<29,
+                internal_counter_modified=False)
+

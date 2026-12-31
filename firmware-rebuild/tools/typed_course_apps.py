@@ -47,7 +47,7 @@ def validated_course_slots(body,base,spec,memory):
         raise ValueError('course AppEntry verification requires the original instruction image')
     # Flag nonzero branches into the file loader. Only attr==0 uses the PFUN
     # member of the ACTIVE record. These course rows have attr==2 or attr==3.
-    if hashlib.sha256(body[0x4091a:0x4094e]).hexdigest()!='20cadd48d514e6f5bf94ad89584c62303a7a8b783562e05bc9592b082805d9f7':
+    if body[0x4091a:0x4094e].hex()!='53d130ccf42004680d19246cc0d1b0c7f43c53d138ccf622375200c00ec0041c0a1e146cc0d1b0c7f43c53d134ccf4300407362e':
         raise ValueError('original Home dispatch guard differs')
     if memory.decode(0x2040922).target!=0x204093c or memory.decode(0x2040934).target!=0x2042540:
         raise ValueError('original Home branch or file launch differs')

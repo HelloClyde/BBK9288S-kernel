@@ -3,8 +3,9 @@
  * close dispatch dependent on the ACTUAL inherited stack word. Neither
  * a stream codec nor a fixed ADP index can substitute for this input.
  *
- * The one word-load CPU primitive avoids evaluating an uninitialized
- * C scalar. It observes target RAM in the same way as 02089d56.
+ * The legacy worker supplies RAM contents at entry SP - 32. Give the
+ * compiler the address, then read that physical word through volatile C.
+ * The address constraint emits no instruction and carries no selector.
  * Recheck the emitted machine frame when changing compiler/options.
  * The check rejects a changed address, overlap, or spill into this slot.
  * A bad inherited value remains a factory defect. This is recovery,
@@ -31,11 +32,11 @@ typedef struct {
     /* Preserve byte offsets within the stack window. The compiler owns
      * the actual decoder, rate, tone and divisor as distinct C locals. */
     unsigned decoder_space;
-    unsigned inherited_space;
+    unsigned close_selector_slot;
     unsigned trailing_space[3];
 } recording_frame;
 _Static_assert(offsetof(recording_frame,events)==256 &&
-               offsetof(recording_frame,inherited_space)==264 &&
+               offsetof(recording_frame,close_selector_slot)==264 &&
                sizeof(recording_frame)==280,"audio stack window");
 
 __attribute__((used,noinline,section(".c_native_audio_RunRecording")))
@@ -52,7 +53,7 @@ void native_audio_RunRecording(void)
     AUDIO_ELAPSED=(unsigned)start;
     AUDIO_PREVIOUS=0;
     AUDIO_HAS_LYRICS=record->owns_scratch;
-    unsigned rate=record->playback[STREAM_REQUESTED_RATE],blocks=0,feed=0;
+    unsigned rate=record->playback.requested_rate,blocks=0,feed=0;
     AUDIO_STALLED=0;
     AUDIO_TICKS=0;
     native_audio_SetInputRate(rate);
@@ -84,7 +85,7 @@ void native_audio_RunRecording(void)
                 native_resource_ResetAutoPowerCountdown();
                 if (++feed==65) {
                     feed=0;
-                    AUDIO_BYTE(BBK_IO_BOARD_EVENT2)=0x55;
+                    BBK_BOARD_AT.periodic.pending=BBK_PERIODIC_AUDIO_EVENT;
                 }
             }
             if (AUDIO_CURRENT->state!=STREAM_STOPPED && (unsigned short)native_audio_ReadRegister(3)!=0x83e8)
@@ -100,7 +101,7 @@ void native_audio_RunRecording(void)
             if (elapsed!=AUDIO_PREVIOUS && (long)elapsed>0) {
                 AUDIO_PREVIOUS=elapsed;
                 record=AUDIO_CURRENT;
-                long end=(long)record->playback[STREAM_END_TIME];
+                long end=record->playback.end_ms;
                 if (end>0 && (long)elapsed>=end) {
                     record->state=STREAM_STOPPED;
                     break;
@@ -125,8 +126,12 @@ void native_audio_RunRecording(void)
             /* Original SP at 02089d56 is entry_SP - 4*4 - 0x47*4.
              * SP+0x10c therefore selects entry_SP-32. Check this as a
              * machine-level property, not an assumption about sizeof. */
-            unsigned input;
-            __asm__ volatile("ld.w %0, [%1]" : "=r"(input) : "r"(&work.inherited_space) : "memory");
+            /* RAM here is supplied by the machine, not by a C assignment
+             * to work. Cross an opaque address boundary before the load.
+             * The memory clobber preserves ordering after scratch cleanup. */
+            const volatile unsigned *slot=&work.close_selector_slot;
+            __asm__ volatile("" : "+r"(slot) : : "memory");
+            unsigned input=*slot;
             /* Preserve the 32-bit shift/add before typed dispatch. */
             unsigned at=NATIVE_AUDIO_RAM_CLOSERS_BASE+(input<<2);
             native_codec_close_proc close=*(native_codec_close_proc volatile *)at;

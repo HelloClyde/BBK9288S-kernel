@@ -117,8 +117,37 @@ def table_source(name,source,src):
     keywords={} if name in ('native_media_rom','speech_iram_data') else {'omit_jump_tables':True}
     return module.declaration_source(source,src,**keywords)
 
-def compile_table(name,folder,src,cc,out,target,unit,generated=False):
+# Earlier developer kits contain the same twelve backgrounds with anonymous
+# record types and address-named fields. Convert only this exact generator
+# transition, keeping strict build inputs and the frozen resource tree intact.
+def named_dictionary_sheets(text, unit, generator):
+    need(unit['source_sha256']=='1c84e4da0698a4dff748bbf0d9200331c77b06882fe0e79c453692e3f2148807'
+         and generator=='02aee93595fb1fef710ddbb2cdb934c3ee5fcc87f3a39639992e8185a0891aa9',
+         'unexpected dictionary generator transition')
+    need(unit['sha256']=='69126a784338398d208de8dd6ab81492f32132a1e11f8109649e69352cae144d'
+         and digest(text)=='308612fa97a580bcb975b359fce16b6cdadef25cfb9838f7517e2f43f1603fd7',
+         'unexpected dictionary declarations')
+    include=b'#include "native_dictionary_resource_rom.h"'
+    start=text.index(b'struct GuiBank_dictionary_images {')
+    stop=text.index(b'_Static_assert(offsetof(struct GuiBank_dictionary_images',start)
+    text=text[:start]+text[stop:]
+    text=text.replace(include,include+b'\n#include "native_dictionary_backdrops.h"')
+    names=('longman_contemporary search modern_chinese new_words english_chinese '
+           'idiom phrase chinese_english longman_100k longman_bilingual classic external').split()
+    for index, field in enumerate(names):
+        tag=('image_%x' % (0x21e8fc4+9616*index)).encode('ascii')
+        need(text.count(tag)==3,'dictionary initializer and offset')
+        text=text.replace(tag,field.encode('ascii'))
+    need(digest(text)=='396a09ab9f53e0c763ff3ff1e0444752542ced64fa0d2e70db275d34f14d5fc2',
+         'dictionary declarations differ from new generator')
+    return text
+
+
+def compile_table(name,folder,src,cc,out,target,unit,generated=False,transition=None):
     text=existing(folder,'data/'+name+'.c').read_bytes()
+    if transition is not None:
+        need(name=='native_app_rom_data','unexpected dictionary input')
+        text=named_dictionary_sheets(text,unit,transition)
     if generated and name==NLS_UNIT:
         need(digest(text)==NLS_REMAINDER,'USB and volume declarations')
         text=generated_nls()+text
@@ -298,36 +327,52 @@ def compile_units(folder,out,tc,doc,jobs,*,editable=False,bda_table=None):
     src=FW/'src'
     out.mkdir(parents=True,exist_ok=False)
     (out/'C').mkdir()
-    if bda_table is not None:
-        need(editable, 'direct table requested for strict replay')
+    need(editable == (bda_table is not None), 'development table required only for editable links')
+    if editable:
+        need(GENERATED_C=={'abi_checks','native_registry','native_course_registry','native_api_tables'},
+             'development generated units')
         table = out/'native_api_tables.c'
         with table.open('x', encoding='ascii', newline='\n') as target:
             target.write(bda_table)
     cc=existing(tc,'clang.exe')
+    from iram_idle import compile_options as idle_options
     def compile_one(name):
         need(re.fullmatch('[A-Za-z0-9_]+',name),'input name')
         row=doc['objects'][name]
         target=out/row['object']
         need(row['object'] in ('C/'+name+'.o',name+'.o'),'output name')
         if name in DATA_GENERATORS:
-            need(pin(existing(FW,'tools/'+DATA_GENERATORS[name]+'.py'))==row['source_sha256'],'generator '+name)
+            generator=pin(existing(FW,'tools/'+DATA_GENERATORS[name]+'.py'))
+            if editable and typed and name=='native_app_rom_data' and generator!=row['source_sha256']:
+                return compile_table(name,folder,src,cc,out,target,row,transition=generator)
+            need(generator==row['source_sha256'],'generator '+name)
             if typed:
                 return compile_table(name,folder,src,cc,out,target,row,doc.get('resource_format')==NLS_MODE)
             asset=folder/'data'/(name+'.o')
             need(pin(asset)==row['sha256'],'data identity '+name)
             return asset
-        source=existing(folder,'tables/'+name+'.c') if name in GENERATED_C else existing(src,name+'.c')
-        editable_unit=editable and row['kind']=='project_c' and source.parent==src
-        if not editable_unit:need(pin(source)==row['source_sha256'],'unverified source '+name)
-        direct = name == 'native_api_tables' and bda_table is not None
+        # Development consumes only source-owned declarations, including
+        # the two launcher tables. Strict offline replay uses the earlier
+        # generated objects and checks their original source identities.
+        generated = name in GENERATED_C
+        direct = editable and name=='native_api_tables'
+        if generated:
+            need(row['kind']=='generated_c', 'registry origin '+name)
+        else:
+            need(row['kind']=='project_c', 'project origin '+name)
         if direct:
-            need(name in GENERATED_C and not editable_unit,'unexpected API unit')
             source = table
+        elif generated and not editable:
+            source = existing(folder,'tables/'+name+'.c')
+        else:
+            source = existing(src,name+'.c')
+        if not editable:
+            need(pin(source)==row['source_sha256'],'unverified source '+name)
         oz=row['object'].startswith('C/') or name in [RECORD,'ros_roots','native_callbacks','boot_callback_tables']
         options=[cc,'--target=s1c33-none-elf','-Oz' if oz else '-O0','-ffreestanding','-fno-builtin']
         if oz or name in ['prefix_storage','native_registry','native_api_tables','abi_checks']:
             options.append('-fno-stack-protector')
-        options+=['-I',src,'-Werror=incompatible-function-pointer-types']
+        options+=[*idle_options(source),'-I',src,'-Werror=incompatible-function-pointer-types']
         if direct:
             options += ['-I',FW/'abi','-Werror']
         data=None
@@ -336,9 +381,10 @@ def compile_units(folder,out,tc,doc,jobs,*,editable=False,bda_table=None):
             data=startup_source(folder if typed else folder/'data'/target.name,src,typed)
         else:options.append(source)
         subprocess.run([*options,'-c','-o',target],input=data,cwd=out,check=True)
-        # The editable table has different ELF relocation names. Its 557
-        # installed words and every relocation are checked in both layouts.
-        if not editable_unit and not direct:need(pin(target)==row['sha256'],'object differs '+name)
+        # Two development tables use new relocation names. Recheck the
+        # linked table bytes and exact destinations in both layouts.
+        if not editable or name in {'abi_checks','native_course_registry'}:
+            need(pin(target)==row['sha256'],'object differs '+name)
         return target
     with ThreadPoolExecutor(max_workers=jobs)as pool:
         objects=list(pool.map(compile_one,doc['order']))
@@ -368,6 +414,8 @@ def build(args):
         run_linker(tc/'ld.lld.exe',['--emit-relocs','-T',specdir/'direct.ld','-Map='+str(d/'output.map'),
                    *objects,specdir/'external.o','-o',elf],d/'link.rsp')
         fixes=repair(elf)
+        from iram_idle import check_counter
+        check_counter(elf)
         raw=d/'image.raw'
         subprocess.run([tc/'llvm-objcopy.exe','-O','binary',elf,raw],check=True)
         body=raw.read_bytes()

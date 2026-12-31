@@ -81,9 +81,23 @@ unsigned native_gui_font_ISOMatches(const unsigned char *s)
 FONT_FN(native_gui_font_GBKMatches)
 unsigned native_gui_font_GBKMatches(const unsigned char *s)
 {signed char name[17];upper_charset(s,name);return native_runtime_strstr((unsigned)name,BBK_SYSTEM_NAME(gbk))?1u:0u;}
+typedef __typeof__(((TextCharsetOps *)0)->is_this_charset) CharsetMatch;
+_Static_assert(offsetof(TextCharsetOps,is_this_charset)==32 &&
+               __builtin_types_compatible_p(CharsetMatch,__typeof__(&native_gui_font_ISOMatches)) &&
+               __builtin_types_compatible_p(CharsetMatch,__typeof__(&native_gui_font_GBKMatches)),
+               "registered charset predicate ABI");
+
 FONT_FN(native_gui_font_FindCharset)
 TextCharsetOps *native_gui_font_FindCharset(const unsigned char *s)
-{for(unsigned i=0;i<2;++i)if(native_gui_font_charsets[i]->is_this_charset(s)==1)return native_gui_font_charsets[i];return 0;}
+{
+    /* Boot publishes ISO and GBK here. GB2312 has a table of its own,
+     * but is not a third entry in the name lookup array. */
+    for(unsigned i=0;i<sizeof(native_gui_font_charsets)/sizeof(*native_gui_font_charsets);++i){
+        if(native_gui_font_charsets[i]->is_this_charset(s)==1)
+            return native_gui_font_charsets[i];
+    }
+    return 0;
+}
 
 /* Runtime font fields. Startup copies the existing data records and 11
  * relocated callbacks. The 15 bitmap and 15 name slots end at 0x2380504.

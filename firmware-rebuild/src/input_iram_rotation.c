@@ -5,6 +5,7 @@
  */
 #include "native_lcd_pixels.h"
 #include "native_input_iram.h"
+#include "native_cpu_ie.h"
 
 /* The same entry code runs in IRAM and at its linked address. Only the
  * CPU can mask and restore PSR around the saved R0 through R14.
@@ -14,7 +15,8 @@ void native_input_BootRotate_body(void);
     __attribute__((used,noinline,section(section_name))) void entry(void) \
     { \
         __asm__ volatile("pushn %%r14\nld.w %%r0, %%psr\npushn %%r0\n" \
-                         "ld.w %%r0, 0\nld.w %%psr, %%r0" ::: "memory"); \
+                         "ld.w %%r0, %0\nld.w %%psr, %%r0" \
+                         :: "i"(C33_PSR_CLEARED) : "memory","cc"); \
         body(); \
         __asm__ volatile("popn %%r0\nld.w %%psr, %%r0\npopn %%r14" ::: "memory"); \
     }

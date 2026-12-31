@@ -3,6 +3,8 @@
  * the original hand-off to RunTextModal. The word preview uses a hosted
  * window, not the main text window's scroll or font state.
  */
+#include "native_dictionary_view_scroll.h"
+#include "native_ime_modes.h"
 #include "native_dictionary_labels_rom.h"
 #include "native_dictionary_resource_rom.h"
 #include "native_dictionary_event_ram.h"
@@ -11,6 +13,8 @@
 #include "native_dictionary_panel_ram.h"
 #include "native_dictionary_textview.h"
 #include "native_recovered_calls.h"
+
+void native_dictionary_LayoutTextView_body(int,int,int *,int *,unsigned);
 
 enum {
     DOWN_X=BBK_DICT_TEXT_PEN(pen.down_x), DOWN_Y=BBK_DICT_TEXT_PEN(pen.down_y), UP_X=BBK_DICT_TEXT_PEN(pen.up_x), UP_Y=BBK_DICT_TEXT_PEN(pen.up_y),
@@ -43,9 +47,9 @@ static void reverse(int window,unsigned state,unsigned i)
 
 static void remember(int message,unsigned wp,unsigned lp)
 {
-    TV_W(TV_ACTION)=message;
-    TV_W(TV_ACTION+4)=wp;
-    TV_W(TV_ACTION+8)=lp;
+    TV_W(BBK_DICT_MODAL(message))=message;
+    TV_W(BBK_DICT_MODAL(wp))=wp;
+    TV_W(BBK_DICT_MODAL(lp))=lp;
 }
 
 static void copy_state(unsigned state)
@@ -133,16 +137,10 @@ static void paint_text(int window)
     volatile DC *dc=native_gui_BeginPaint(window);
     primary_font((int)dc);
     native_dictionary_PaintTextView(window,(int)dc);
-    T_GUI_ScrollInfo info; /* cbSize and nTrackPos are not written or used */
-    info.fMask=7;
-    info.nMax=TV_H(BBK_DICT_PAGE_AT(state,total_lines));
-    info.nMin=0;
-    unsigned page=TV_H(BBK_DICT_PAGE_AT(state,page_lines)),total=TV_H(BBK_DICT_PAGE_AT(state,total_lines));
-    info.nPage=page<total ? page : total;
-    info.nPos=TV_H(BBK_DICT_PAGE_AT(state,first_line));
-    if(TV_H(BBK_DICT_PAGE_AT(state,total_lines))<=1){info.nMax=1;info.nPage=2;}
-    native_gui_EnableScrollBar(window,2,TV_H(BBK_DICT_PAGE_AT(state,page_lines))<TV_H(BBK_DICT_PAGE_AT(state,total_lines)));
-    native_gui_SetScrollInfo(window,2,&info,1);
+    T_GUI_ScrollInfo info;
+    dictionary_scroll_info(&info,state);
+    native_gui_EnableScrollBar(window,BBK_SB_VERT,TV_H(BBK_DICT_PAGE_AT(state,page_lines))<TV_H(BBK_DICT_PAGE_AT(state,total_lines)));
+    native_gui_SetScrollInfo(window,BBK_SB_VERT,&info,1);
     native_gui_EndPaint(window,dc);
 }
 
@@ -159,12 +157,15 @@ static void attach_text(int window,unsigned text)
     if(TV_B(SKIP_PAINT)==1)TV_B(SKIP_PAINT)=0;
     else if(!TV_H(BBK_DICT_PAGE_AT(state,first_line))){
         native_dictionary_PaintTextView(window,(int)dc);
-        native_gui_ShowScrollBar(window,2,0);
+        native_gui_ShowScrollBar(window,BBK_SB_VERT,0);
         native_gui_MemToScreen(0,0,0,0);
-        native_gui_ShowScrollBar(window,2,1);
+        native_gui_ShowScrollBar(window,BBK_SB_VERT,1);
     }
-    int lines,unused;
-    native_dictionary_LayoutTextView(window,(int)dc,&lines,&unused);
+    /* Only lines escapes this scope. The legacy extra output depends on a
+     * private incoming stack word. Give its local sink a defined seed
+     * without reading storage below the current stack pointer. */
+    int lines,extra;
+    native_dictionary_LayoutTextView_body(window,(int)dc,&lines,&extra,0u);
     native_dictionary_OpenTextIme(window);
     TV_H(BBK_DICT_PAGE_AT(state,total_lines))=(unsigned short)lines;
     native_gui_ReleaseDC(dc);
@@ -174,26 +175,8 @@ static int scroll(int window,unsigned code,int requested)
 {
     unsigned state=native_gui_GetWindowAdditionalData(window);
     drop_preview(window,1);
-    if(native_gui_GetCurIme()!=0x100)native_gui_SetCurIme(0x100);
-    switch(code){
-    case 1:case 2:
-        native_dictionary_DictViewScroll(window,(int)code,1);
-        break;
-    case 5:case 6:
-        native_dictionary_DictViewScroll(window,(int)code-4,TV_H(BBK_DICT_PAGE_AT(state,page_lines)));
-        break;
-    case 10:{
-        int current;
-        native_gui_GetScrollPos(window,2,&current);
-        int limit=TV_H(BBK_DICT_PAGE_AT(state,total_lines))-TV_H(BBK_DICT_PAGE_AT(state,page_lines));
-        int target=limit>requested ? requested : limit;
-        if(current>target)native_dictionary_DictViewScroll(window,1,(unsigned)current-target);
-        else native_dictionary_DictViewScroll(window,2,(unsigned)target-current);
-        break;
-    }
-    case 11:return 1;
-    }
-    return 0;
+    if(native_gui_GetCurIme()!=BIM_IME_GUAN)native_gui_SetCurIme(BIM_IME_GUAN);
+    return dictionary_scroll_request(window,state,code,requested);
 }
 
 static int letter(unsigned c){return c-'a'<=25 || c-'A'<=25;}
@@ -234,39 +217,39 @@ static void finish(int window,int message,unsigned wp,unsigned lp,unsigned state
     copy_state(state);
     remember(message,wp,lp);
     TV_B(MODAL_DONE)=1;
-    native_gui_PostMessage(window,0x66,0,0);
+    native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);
 }
 
 static void key_down(int window,unsigned wp,unsigned lp)
 {
     unsigned key=(unsigned short)wp;
-    if(key==14)return;
-    if(key!=0x69 && key!=0x6a)drop_preview(window,1);
+    if(key==BBK_SCANCODE_BACKSPACE)return;
+    if(key!=BBK_SCANCODE_CURSORBLOCKLEFT && key!=BBK_SCANCODE_CURSORBLOCKRIGHT)drop_preview(window,1);
     int ime=native_gui_GetCurIme();
     unsigned state;
     switch(key){
-    case 0x67:case 0x6c:
+    case BBK_SCANCODE_CURSORBLOCKUP:case BBK_SCANCODE_CURSORBLOCKDOWN:
         state=native_gui_GetWindowAdditionalData(window);
-        if(ime!=0x100)native_gui_SetCurIme(0x100);
-        if(key==0x6c || TV_H(BBK_DICT_PAGE_AT(state,first_line)))native_dictionary_DictViewScroll(window,key==0x67 ? 1 : 2,1);
+        if(ime!=BIM_IME_GUAN)native_gui_SetCurIme(BIM_IME_GUAN);
+        if(key==BBK_SCANCODE_CURSORBLOCKDOWN || TV_H(BBK_DICT_PAGE_AT(state,first_line)))native_dictionary_DictViewScroll(window,key==BBK_SCANCODE_CURSORBLOCKUP ? BBK_SB_LINEUP : BBK_SB_LINEDOWN,1);
         break;
-    case 0x68:case 0x6d:
+    case BBK_SCANCODE_PAGEUP:case BBK_SCANCODE_PAGEDOWN:
         state=native_gui_GetWindowAdditionalData(window);
-        native_dictionary_DictViewScroll(window,key==0x68 ? 1 : 2,TV_H(BBK_DICT_PAGE_AT(state,page_lines)));
+        native_dictionary_DictViewScroll(window,key==BBK_SCANCODE_PAGEUP ? BBK_SB_LINEUP : BBK_SB_LINEDOWN,TV_H(BBK_DICT_PAGE_AT(state,page_lines)));
         break;
-    case 0x69:case 0x6a:
+    case BBK_SCANCODE_CURSORBLOCKLEFT:case BBK_SCANCODE_CURSORBLOCKRIGHT:
         state=native_gui_GetWindowAdditionalData(window);
-        if(TV_H(BBK_DICT_PAGE_AT(state,page_lines))==1)native_dictionary_DictViewScroll(window,key==0x69 ? 1 : 2,1);
+        if(TV_H(BBK_DICT_PAGE_AT(state,page_lines))==1)native_dictionary_DictViewScroll(window,key==BBK_SCANCODE_CURSORBLOCKLEFT ? BBK_SB_LINEUP : BBK_SB_LINEDOWN,1);
         else{
-            remember(16,wp,lp);
+            remember(BBK_MSG_KEYDOWN,wp,lp);
             TV_B(MODAL_DONE)=1;
             if(!TV_W(TV_POPUP))capture();
             copy_state(state);
-            native_gui_PostMessage(window,0x66,0,0);
+            native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);
         }
         drop_preview(window,0);
         break;
-    case 1:
+    case BBK_SCANCODE_ESCAPE:
         if(TV_W(ACTIVE) && TV_B(SELECTED)){
             if(!TV_W(START_HIT))adjust_anchor();
             undo(window);
@@ -275,23 +258,23 @@ static void key_down(int window,unsigned wp,unsigned lp)
         }
         state=native_gui_GetWindowAdditionalData(window);
         capture();
-        remember(16,wp,lp);
+        remember(BBK_MSG_KEYDOWN,wp,lp);
         copy_state(state);
-        native_gui_PostMessage(window,0x66,0,0);
+        native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);
         break;
-    case 28:
+    case BBK_SCANCODE_ENTER:
         if(TV_B(ENTER_READY) && TV_W(ACTIVE) && TV_B(SELECTED)){
             state=native_gui_GetWindowAdditionalData(window);
             trim_selection(state);
-            finish(window,16,wp,lp,state);
+            finish(window,BBK_MSG_KEYDOWN,wp,lp,state);
         }
         break;
     default:
         state=native_gui_GetWindowAdditionalData(window);
-        remember(16,wp,lp);
+        remember(BBK_MSG_KEYDOWN,wp,lp);
         copy_state(state);
         TV_B(MODAL_DONE)=1;
-        native_gui_PostMessage(window,0x66,0,0);
+        native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);
     }
 }
 
@@ -312,11 +295,11 @@ static int pen_down(int window,unsigned wp,unsigned lp)
     if(!TV_B(BBK_DICT_PAGE_AT(state,selection_enabled)))return 0;
     drop_preview(window,0);
     int x=(short)lp,y=(short)(lp>>16);
-    if(native_gui_GetCurIme()!=0x100){
+    if(native_gui_GetCurIme()!=BIM_IME_GUAN){
         Rect ime;
         native_gui_SetRect(&ime,0,180,159,220);
         if(!native_gui_PtInRect(&ime,x,y)){
-            native_gui_SetCurIme(0x100);
+            native_gui_SetCurIme(BIM_IME_GUAN);
             return 0;
         }
     }
@@ -327,13 +310,13 @@ static int pen_down(int window,unsigned wp,unsigned lp)
             clear_selection();
             TV_B(ACCEPTED)=1;
             trim_selection(state);
-            finish(window,1,wp,lp,state);
+            finish(window,BBK_MSG_LBUTTONDOWN,wp,lp,state);
             return 1;
         }
     }
     if(selected || TV_W(START_HIT)){
         undo(window);
-        native_gui_SendMessage(window,0xb1,0,0);
+        native_gui_SendMessage(window,BBK_MSG_PAINT,0,0);
         TV_W(BBK_DICT_PAGE_AT(state,selected_bytes))=0;
         reset_range();
         if(selected){TV_B(SELECTED)=0;TV_B(ACCEPTED)=0;}
@@ -558,7 +541,7 @@ static void close_text(int window,unsigned lp)
         native_gui_UpdateWindow(window,1);
         return;
     }else{
-        remember(16,1,lp);
+        remember(BBK_MSG_KEYDOWN,BBK_SCANCODE_ESCAPE,lp);
         release_snapshot();
     }
     drop_preview(window,0);
@@ -574,26 +557,26 @@ int native_dictionary_TextViewProc(int window,int message,unsigned wp,unsigned l
 {
     unsigned state;
     switch(message){
-    case 0x60:
+    case BBK_MSG_CREATE:
         native_dictionary_DictViewAllocate(window);
         break;
-    case 0x7fa:case 0x7fc:
+    case BBK_MSG_SPEAK:case BBK_MSG_SETTING:
         TV_W(TV_SAVED_IME)=native_gui_GetCurIme();
         TV_B(TV_RESTORE_IME)=1;
         TV_B(SKIP_PAINT)=1;
         /* fall through */
-    case 0x7fe:
+    case BBK_MSG_HOTKEY:
         state=native_gui_GetWindowAdditionalData(window);
         capture();
         finish(window,message,wp,lp,state);
         break;
-    case 0x43:
+    case BBK_MSG_VSCROLL:
         if(scroll(window,wp,(int)lp))return 0;
         break;
-    case 0xb1:
+    case BBK_MSG_PAINT:
         paint_text(window);
         break;
-    case 0x11:{
+    case BBK_MSG_CHAR:{
         state=native_gui_GetWindowAdditionalData(window);
         if(wp==32 || wp==27 || wp==10 || wp==8)break;
         unsigned language=TV_B(TV_LANGUAGE);
@@ -602,15 +585,15 @@ int native_dictionary_TextViewProc(int window,int message,unsigned wp,unsigned l
         finish(window,message,wp,lp,state);
         return 0;
     }
-    case 0x80a:
+    case BBK_MSG_DV_SETTEXT:
         attach_text(window,lp);
         break;
-    case 0x7f7:
+    case BBK_MSG_IMECHANGE:
         native_gui_GetCurIme();
         drop_preview(window,0);
         native_gui_UpdateWindow(window,1);
         break;
-    case 0x31:{
+    case BBK_MSG_KILLFOCUS:{
         unsigned focus=native_gui_GetFocus();
         if(TV_W(TV_POPUP)==focus)break;
         if(!TV_W(START_HIT) && TV_W(FIRST))adjust_anchor();
@@ -618,28 +601,28 @@ int native_dictionary_TextViewProc(int window,int message,unsigned wp,unsigned l
         clear_selection();
         break;
     }
-    case 0x10:
+    case BBK_MSG_KEYDOWN:
         key_down(window,wp,lp);
         break;
-    case 1:
+    case BBK_MSG_LBUTTONDOWN:
         if(pen_down(window,wp,lp))return 0;
         break;
-    case 4:
+    case BBK_MSG_MOUSEMOVE:
         if(pen_move(window,lp))return 0;
         break;
-    case 2:
+    case BBK_MSG_LBUTTONUP:
         if(pen_up(window,lp))return 0;
         break;
-    case 0x50:
+    case BBK_MSG_MOUSEMOVEIN:
         if(!wp){
             TV_B(ENTER_READY)=1;
             if(!TV_W(TV_POPUP))capture();
         }
         return 0;
-    case 0x7fd:
+    case BBK_MSG_HELP:
         native_gui_Help(window,(unsigned char *)TV_W(BBK_DICT_HELP_TEXT));
         break;
-    case 0x66:
+    case BBK_MSG_CLOSE:
         close_text(window,lp);
         return 0;
     }

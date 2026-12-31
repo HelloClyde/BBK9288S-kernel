@@ -39,7 +39,8 @@ int native_audio_Open(native_audio_open_param *parameters)
     native_audio_open_work work;
     volatile native_audio_open_param *live=parameters;
     volatile native_audio_record64 *record;
-    unsigned index,value,cursor;
+    unsigned index,value;
+    const native_audio_lyric_tag *cursor;
     int type,decoder;
 
     /* 7cdc..7cf8: a low-voltage rejection updates only caller ErrCode.
@@ -110,8 +111,8 @@ int native_audio_Open(native_audio_open_param *parameters)
     }
     /* 7ef4..7f4c: preserve volatile field write order and fresh parameters. */
     record->owns_scratch=0;
-    record->playback[STREAM_REQUESTED_RATE]=(unsigned)live->SamplingRate;
-    record->lyric_callback_word=(unsigned)live->LyricProc;
+    record->playback.requested_rate=(unsigned)live->SamplingRate;
+    record->lyric_changed=live->LyricProc;
     record->finished=live->FinishedProc;
     record->codec=type;
     record->decoder=(void *)(unsigned)decoder;
@@ -153,19 +154,19 @@ int native_audio_Open(native_audio_open_param *parameters)
         }
     }
     if (record->owns_scratch) {
-        cursor=(unsigned)native_audio_GetLyricCursor(0);
-        record->lyric[STREAM_LYRIC_TAG_ADDRESS]=cursor;
-        if (cursor) record->lyric[STREAM_LYRIC_TIME]=OPEN_WORD(cursor);
-        else record->lyric[STREAM_LYRIC_TIME]=0x7fffffffu;
+        cursor=native_audio_GetLyricCursor(0);
+        record->pending.tag=cursor;
+        if (cursor) record->pending.due_ms=((const volatile native_audio_lyric_tag *)cursor)->Time;
+        else record->pending.due_ms=AUDIO_NO_PENDING_TEXT;
     }
     if (((unsigned)live->Mode&STREAM_MEMORY) || type==STREAM_MIX) {
-        record->playback[STREAM_START_TIME]=0;
+        record->playback.start_ms=0;
         record->position=0;
-        record->playback[STREAM_END_TIME]=0;
-        record->playback[STREAM_LOOPS_REMAINING]=0;
+        record->playback.end_ms=0;
+        record->playback.loops_remaining=0;
         record->state=STREAM_READY;
-        value=record->playback[STREAM_LOOPS_REMAINING]; /* reload after zero; worker may intervene */
-        if ((int)value>0) record->playback[STREAM_LOOPS_REMAINING]=value-1u;
+        value=record->playback.loops_remaining; /* reload after zero; worker may intervene */
+        if ((int)value>0) record->playback.loops_remaining=value-1u;
         /* Open branches to the inactive case last. Preserve this ordering
          * for the register assignment at the end of its large stack frame. */
         unsigned active=OPEN_WORD(NATIVE_AUDIO_RAM_TASK_STATE_ACTIVE);

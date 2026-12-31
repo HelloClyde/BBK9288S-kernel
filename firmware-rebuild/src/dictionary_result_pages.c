@@ -27,7 +27,7 @@ unsigned native_gui_MoveWindow(int,int,int,int,int,unsigned);
 #define H(a) (*(volatile unsigned short *)(unsigned)(a))
 enum { BOTTOM=BBK_DICT_LIST(result_client.bottom), LOADED=BBK_DICT_LIST(loaded), EDIT=BBK_DICT_LIST(edit), LIST=BBK_DICT_LIST(list), VIEW=BBK_DICT_LIST(result_view),
        INITIAL=BBK_DICT_LIST(initial), FIRST_MATCH=BBK_DICT_LIST(first_match), LAST=BBK_DICT_LIST(last), SELECTED=BBK_DICT_LIST(selected),
-       START=BBK_DICT_LIST(start), ROWS=BBK_DICT_LIST(rows), MESSAGE=BBK_DICT_MODAL(message), BUFFERED=BBK_DICT_ROWS_ADDR(buffered),
+       START=BBK_DICT_LIST(start), ROWS=BBK_DICT_LIST(rows), BUFFERED=BBK_DICT_ROWS_ADDR(buffered),
        IME=BBK_DICT_RESULTS_RAM(ime), EMPTY=BBK_DICT_RESULTS_RAM(empty), PREVIOUS_EMPTY=BBK_DICT_RESULTS_RAM(previous_empty), PAGE=BBK_DICT_RESULTS_RAM(page_size),
        LIST_DELETE=BBK_DICT_RESULTS_RAM(list_delete), PENDING=BBK_DICT_RESULTS_RAM(pending), OVERFLOW=BBK_DICT_RESULTS_RAM(overflow),
        FONT=BBK_DICT_RESULTS_RAM(font), ACCEPTED=BBK_DICT_RESULTS_RAM(accepted), REJECTED=BBK_DICT_RESULTS_RAM(rejected) };
@@ -282,9 +282,9 @@ void native_dictionary_RefreshResults(int window,int direction,int step)
  * prefix. +128 carries a signed last index, +132 the saved row map. */
 static void save_message(int message,unsigned wp,unsigned lp)
 {
-    W(MESSAGE)=message;
-    W(MESSAGE+4)=wp;
-    W(MESSAGE+8)=lp;
+    W(BBK_DICT_MODAL(message))=message;
+    W(BBK_DICT_MODAL(wp))=wp;
+    W(BBK_DICT_MODAL(lp))=lp;
 }
 
 static void resize_list(unsigned margin)

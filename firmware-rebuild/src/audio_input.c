@@ -6,6 +6,7 @@
 #include "native_pointer_state.h"
 #include "native_settings_record.h"
 #include "native_audio_input.h"
+#include "native_key_scan_hw.h"
 #include "native_gui_power_key_tone.h"
 #include "physical_read_cpu.h"
 #define FN(n) __attribute__((used,noinline,section(".c_" #n)))
@@ -13,8 +14,7 @@
 FN(native_audio_SampleInputBits)
 unsigned native_audio_SampleInputBits(void)
 {
-    unsigned low=C33_PORTS.select[1]&0x0fu;
-    return low|(C33_PORTS.pins[1]&0x30u);
+    return read_keys();
 }
 
 FN(native_gui_power_StopKeyTone)

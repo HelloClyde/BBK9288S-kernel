@@ -2,7 +2,7 @@
  * Original BLM reader and audio slot factory. Retain the complete format
  * and version check, firmware table lookups and original file semantics.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_blm_open.h"
 #include "native_runtime_integer.h"
 #include "native_runtime_soft.h"
@@ -10,7 +10,7 @@
 #define WORD(a) (*(volatile unsigned *)(a))
 #define HALF(a) (*(volatile unsigned short *)(a))
 #define BYTE(a) (*(volatile unsigned char *)(a))
-#define SLOTS ((volatile unsigned *)NATIVE_AUDIO_RAM_BLM_CONTEXTS_BASE)
+#define SLOTS native_audio_ram_blm_contexts
 #define ERROR WORD(NATIVE_AUDIO_RAM_TASK_STATE_ERROR)
 #define WIDTH(i) BYTE(0x023958f8u+(i))
 #define POSITION(i) BYTE(0x023918f8u+(i))
@@ -257,8 +257,8 @@ int native_audio_codec_OpenBLM(native_audio_open_param *parameters)
     sf_u64 total=native_soft_double_mul(count,native_soft_float_to_double(frame_duration));
     unsigned duration=(unsigned)native_soft_double_to_int(total);
     unsigned index=0;
-    while (index<10 && SLOTS[index]) index++;
-    if (index==10) {error=6;goto fail;}
+    while (index<NATIVE_AUDIO_CONTEXT_COUNT && SLOTS[index]) index++;
+    if (index==NATIVE_AUDIO_CONTEXT_COUNT) {error=6;goto fail;}
     unsigned allocated=native_runtime_malloc(176);
     SLOTS[index]=allocated;
     if (!allocated) {error=3;goto fail;}

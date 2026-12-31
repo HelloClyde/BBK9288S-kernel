@@ -7,8 +7,36 @@
 #include "native_usb_command_result.h"
 #include "native_usb_dma_registers.h"
 #include "usb_transport_abi.h"
+#include "physical_read_cpu.h"
+
+/* DMA branch only. The controller changes each direction bit separately
+ * before the pipe reset, then samples the count before issuing GO. The
+ * stock firmware uses a single C33 byte bit instruction at each site. */
+enum {
+    USB_DMA_IN_BIT = 0,
+    USB_DMA_OUT_BIT = 1,
+    USB_DMA_EP_HOLD_BIT = 1,
+    USB_DMA_TAIL_MODE_BIT = 6,
+    USB_DMA_GO_BIT = 0
+};
+_Static_assert((1u<<USB_DMA_IN_BIT)==USB_PIPE_BULK_IN_BIT &&
+               (1u<<USB_DMA_OUT_BIT)==USB_PIPE_BULK_OUT_BIT &&
+               (1u<<USB_DMA_EP_HOLD_BIT)==USB_EP_HOLD,
+               "DMA endpoint bit positions");
+/* Stock bulk IN at 02084648 and OUT at 0208495e both reload the
+ * low byte with LD.UB after three port writes. The earlier LD.W
+ * supplies only the high three bytes. C33 stores the low byte at
+ * offset zero. Keep the volatile byte read separate from the word. */
+_Static_assert(sizeof(BOT.transfer_bytes)==4 &&
+               offsetof(UsbBot,transfer_bytes)==24, "BOT DMA count field");
 static void count_to_dma_ports(void)
-{u32 count=BOT.transfer_bytes;USB_IO(dma_count[0])=count>>24;USB_IO(dma_count[1])=count>>16;USB_IO(dma_count[2])=count>>8;USB_IO(dma_count[3])=(u8)BOT.transfer_bytes;}
+{
+    const u32 count=BOT.transfer_bytes;
+    USB_IO(dma_count[0])=(u8)(count>>24);
+    USB_IO(dma_count[1])=(u8)(count>>16);
+    USB_IO(dma_count[2])=(u8)(count>>8);
+    USB_IO(dma_count[3])=*(const volatile u8 *)&BOT.transfer_bytes;
+}
 static void send_bytes(u32 count)
 {
     if((int)count<=0)return;
@@ -19,9 +47,15 @@ void native_usb_bulk_in_start(void)
 {
     u8 value=USB_IO(irq.data[1]);USB_IO(irq.data[1])=value;value=USB_IO(irq.data[2]);USB_IO(irq.data[2])=value;
     if(BOT.io_flags&USB_BOT_USE_DMA){
-        USB_IO(dma_direction)&=0xfd;USB_IO(dma_direction)|=1;USB_IO(pipe_reset) |= USB_PIPE_BULK_IN_BIT;USB_IO(endpoint_control[0]) &= USB_CLEAR_BITS8(USB_EP_HOLD);
-        if(((u32)USB_DEVICE.ep_length[0]-1)&BOT.transfer_bytes)USB_IO(dma_mode)|=0x40;
-        count_to_dma_ports();USB_IO(dma_control)|=1;BOT.transfer_bytes=0;
+        physical_atomic_clear(C33_REG_ADDR(USB_IO(dma_direction)),USB_DMA_OUT_BIT);
+        physical_atomic_set(C33_REG_ADDR(USB_IO(dma_direction)),USB_DMA_IN_BIT);
+        physical_atomic_set(C33_REG_ADDR(USB_IO(pipe_reset)),USB_DMA_IN_BIT);
+        physical_atomic_clear(C33_REG_ADDR(USB_IO(endpoint_control[0])),USB_DMA_EP_HOLD_BIT);
+        if(((u32)USB_DEVICE.ep_length[0]-1)&BOT.transfer_bytes)
+            physical_atomic_set(C33_REG_ADDR(USB_IO(dma_mode)),USB_DMA_TAIL_MODE_BIT);
+        count_to_dma_ports();
+        physical_atomic_set(C33_REG_ADDR(USB_IO(dma_control)),USB_DMA_GO_BIT);
+        BOT.transfer_bytes=0;
     }else{
         value=USB_IO(irq.data[0]);USB_IO(irq.data[0])=value;USB_IO(mask.data[0]) |= USB_IRQ_IN_COMPLETE;USB_IO(dma_mode)&=0xbf;USB_IO(endpoint_control[0]) |= USB_EP_HOLD;
         if(BOT.transfer_bytes>=USB_DEVICE.ep_length[0]){
@@ -65,7 +99,15 @@ void native_usb_bulk_out_start(void)
 {
     USB_DEVICE.event_code.bulk_out=USB_EVENT_NONE;u8 value=USB_IO(irq.data[0]);USB_IO(irq.data[0])=value;value=USB_IO(irq.data[2]);USB_IO(irq.data[2])=value;
     if(BOT.io_flags&USB_BOT_USE_DMA){
-        USB_IO(dma_direction)&=0xfe;USB_IO(dma_direction)|=2;USB_IO(pipe_reset) |= USB_PIPE_BULK_OUT_BIT;USB_IO(endpoint_control[1]) &= USB_CLEAR_BITS8(USB_EP_HOLD);count_to_dma_ports();USB_IO(dma_control)|=1;BOT.transfer_bytes=0;USB_DEVICE.ep_out=USB_PIPE_WAIT;return;
+        physical_atomic_clear(C33_REG_ADDR(USB_IO(dma_direction)),USB_DMA_IN_BIT);
+        physical_atomic_set(C33_REG_ADDR(USB_IO(dma_direction)),USB_DMA_OUT_BIT);
+        physical_atomic_set(C33_REG_ADDR(USB_IO(pipe_reset)),USB_DMA_OUT_BIT);
+        physical_atomic_clear(C33_REG_ADDR(USB_IO(endpoint_control[1])),USB_DMA_EP_HOLD_BIT);
+        count_to_dma_ports();
+        physical_atomic_set(C33_REG_ADDR(USB_IO(dma_control)),USB_DMA_GO_BIT);
+        BOT.transfer_bytes=0;
+        USB_DEVICE.ep_out=USB_PIPE_WAIT;
+        return;
     }
     USB_IO(fifo_address_high) |= USB_PIPE_BULK_OUT_BIT;value=USB_IO(line_status);(void)value;u32 count=(u32)USB_IO(fifo_count_high)<<8;count|=USB_IO(fifo_count_low);USB_IO(fifo_address_high) &= USB_CLEAR_BITS8(USB_PIPE_BULK_OUT_BIT);
     if(!count){
@@ -92,7 +134,13 @@ finished:
 FN(native_usb_commit_write)
 void native_usb_commit_write(void)
 {
-    u32 p=USB_DEVICE.controller_base;USB_IRQ_BYTE(p,enable[1])&=0xf7;p=USB_DEVICE.controller_base;USB_IRQ_BYTE(p,flags[1])|=8;
+    /* A single byte bit operation on each bank, with a fresh base
+     * read before acknowledgment. The other interrupt lanes are live. */
+    enum { USB_DMA_IRQ_BIT = 3 };
+    u32 base=USB_DEVICE.controller_base;
+    physical_atomic_clear(C33_REG_ADDR(USB_IRQ_BYTE(base,enable[1])),USB_DMA_IRQ_BIT);
+    base=USB_DEVICE.controller_base;
+    physical_atomic_set(C33_REG_ADDR(USB_IRQ_BYTE(base,flags[1])),USB_DMA_IRQ_BIT);
     if(native_usb_raw_write(native_usb_storage_device,USB_SESSION.write_lba,USB_SESSION.write_count,(u32)&USB_DEVICE.dma_window[0]))native_usb_halt3(0x2a);
 }
 FN(native_usb_bulk_out_wait)

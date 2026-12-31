@@ -12,7 +12,6 @@
 #include "physical_read_cpu.h"
 
 #define POWER_FN(n) __attribute__((used,noinline,section(".c_" #n)))
-#define POWER_B(a) (*(volatile unsigned char *)(unsigned)(a))
 
 POWER_FN(native_gui_power_StartAdc)
 void native_gui_power_StartAdc(void)
@@ -50,8 +49,8 @@ unsigned native_gui_power_RefreshBattery(void)
 POWER_FN(native_resource_ResetStandbyCountdown)
 void native_resource_ResetStandbyCountdown(void)
 {
-    POWER_B(BBK_IO_BOARD_INTERVAL4)=native_settings_Record.auto_backlight;
-    POWER_B(BBK_IO_BOARD_EVENT6)=0;
+    BBK_BOARD_AT.standby.remaining=native_settings_Record.auto_backlight;
+    BBK_BOARD_AT.standby.pending=0;
 }
 
 POWER_FN(native_gui_power_CountOccupiedSlots)

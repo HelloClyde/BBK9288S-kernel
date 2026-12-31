@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Full owned original0208e64e..0208eaf0,426 logical instructions.
  */
-#include "native_audio_ram.h"
+#include "native_audio_codec_contexts.h"
 #include "native_audio_file_context.h"
 #include "native_audio_wav_open.h"
-#define WAV_SLOTS ((volatile unsigned *)NATIVE_AUDIO_RAM_WAV_CONTEXTS_BASE)
 #define WAV_W(a) (*(volatile unsigned *)(a))
 #define WAV_H(a) (*(volatile unsigned short *)(a))
 #define WAV_B(a) (*(volatile unsigned char *)(a))
@@ -105,14 +104,14 @@ skip_chunk:
     }
     if(!prefix_bytes) {error=2;goto fail;}
     if(prefix_bytes>512u || work.bit_rate>800000u) {error=5;goto fail;}
-    for(work.index=0;work.index<10u;++work.index) if(!WAV_SLOTS[work.index]) break;
-    if(work.index==10u) {error=6;goto fail;}
+    for(work.index=0;work.index<NATIVE_AUDIO_CONTEXT_COUNT;++work.index) if(!native_audio_ram_wav_contexts[work.index]) break;
+    if(work.index==NATIVE_AUDIO_CONTEXT_COUNT) {error=6;goto fail;}
     allocated=native_runtime_malloc(sizeof(native_audio_wav_context));
-    WAV_SLOTS[work.index]=allocated;
+    native_audio_ram_wav_contexts[work.index]=allocated;
     if(!allocated) {error=3;goto fail;}
     /* Original R1 caches the slot ADDRESS across the following calls;
      * its pointer value is still freshly loaded for every field access. */
-    volatile unsigned *slot=WAV_SLOTS+work.index;
+    volatile native_audio_address32 *slot=&native_audio_ram_wav_contexts[work.index];
     context=*slot;
     (void)native_runtime_memset(context,0,sizeof(native_audio_wav_context));
     context=*slot;WAV_W(context+WAV_OFFSET(file))=(unsigned)file;

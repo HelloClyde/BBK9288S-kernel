@@ -37,7 +37,7 @@ __attribute__((used,aligned(4),section(".bss.native_ros_timer_queue")))
 volatile native_ros_link native_ros_timer_queue;
 _Static_assert(sizeof(native_ros_timer_queue)==8,"ros_timer_queue ABI");
 __attribute__((used,aligned(4),section(".bss.native_ros_ready_queues")))
-volatile native_ros_link native_ros_ready_queues[8];
+volatile native_ros_link native_ros_ready_queues[ROS_PRIORITY_COUNT];
 _Static_assert(sizeof(native_ros_ready_queues)==64,"ros_ready_queues ABI");
 __attribute__((used,aligned(4),section(".bss.native_ros_ready_sentinel")))
 volatile int native_ros_ready_sentinel;
@@ -67,7 +67,7 @@ __attribute__((used,aligned(4),section(".bss.native_ros_init_pool_b")))
 volatile ros_pool native_ros_init_pool_b[8];
 _Static_assert(sizeof(native_ros_init_pool_b)==256,"ros_init_pool_b ABI");
 __attribute__((used,aligned(4),section(".bss.native_ros_first_task")))
-volatile native_ros_sync_task native_ros_first_task[8];
+volatile native_ros_sync_task native_ros_first_task[ROS_TASK_LIMIT];
 _Static_assert(sizeof(native_ros_first_task)==576,"ros_first_task ABI");
 __attribute__((used,aligned(4),section(".bss.native_ros_init_cyclic")))
 volatile native_ros_callback native_ros_init_cyclic[8];
@@ -126,7 +126,7 @@ void native_ros_sys_ini(void)
     native_ros_loc_cpu();
     native_ros_link_init(&native_ros_timer_queue);
     for(unsigned i=0;i<ROS_PRIORITY_COUNT;++i)native_ros_link_init(&native_ros_ready_queues[i]);
-    native_ros_ready_sentinel=-1;
+    native_ros_ready_sentinel=ROS_READY_STOP;
     native_ros_link_init(&native_ros_callback_queue);
     native_ros_link_init(&native_ros_pending_callbacks);
     for(unsigned i=0;i<ROS_ELEMENT_COUNT(native_ros_semaphores);++i) {

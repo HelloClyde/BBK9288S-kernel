@@ -27,7 +27,15 @@ RECORD(gal_slot,GraphicsSlot,4)={0};
 struct GraphicsContext {unsigned fields[18];};
 RECORD(gc,GraphicsContext,72)={0};
 RECORD(gc_slots,InputSlots,8)={0};
-struct Charset {unsigned count,min_bytes,max_bytes;addr32 name;unsigned fallback;};
+/* The first twenty bytes of each TextCharsetOps are data. The following
+ * seven callback slots come from the separately relocated boot tables. */
+struct Charset {
+    int nr_chars, bytes_per_char, bytes_maxlen_char;
+    const signed char *name;
+    signed char def_char[4];
+};
+FIELD(Charset,name,12);
+FIELD(Charset,def_char,16);
 struct GraphicsDefaults {
     unsigned gc_state[15],message_box,window_state[9],gray[4],reserved[3];
     int metrics[31];
@@ -45,29 +53,87 @@ RECORD(graphics,GraphicsDefaults,416)={
         BBK_SYSTEM_NAME(colors[3]),BBK_SYSTEM_NAME(colors[2]),BBK_SYSTEM_NAME(colors[5]),BBK_SYSTEM_NAME(colors[4]),BBK_SYSTEM_NAME(colors[0]),BBK_SYSTEM_NAME(colors[1]),BBK_SYSTEM_NAME(colors[5]),BBK_SYSTEM_NAME(colors[1]),
         BBK_SYSTEM_NAME(colors[5]),BBK_SYSTEM_NAME(colors[2]),BBK_SYSTEM_NAME(colors[4]),BBK_SYSTEM_NAME(colors[2]),BBK_SYSTEM_NAME(colors[4]),BBK_SYSTEM_NAME(colors[2]),BBK_SYSTEM_NAME(colors[2]),BBK_SYSTEM_NAME(colors[5]),
         BBK_SYSTEM_NAME(colors[5]),BBK_SYSTEM_NAME(colors[4]),BBK_SYSTEM_NAME(colors[1]),BBK_SYSTEM_NAME(colors[5])},
-    .iso={256,1,1,BBK_SYSTEM_NAME(iso8859),32}
+    .iso={256,1,1,(const signed char *)BBK_SYSTEM_NAME(iso8859),{32}}
 };
-RECORD(gb2312,Charset,20)={8836,2,2,BBK_SYSTEM_NAME(gb2312),0xa1a1};
-RECORD(gbk,Charset,20)={21008,2,2,BBK_SYSTEM_NAME(gbk),0xa1b0};
-struct CharsetList {addr32 entries[6];};
-RECORD(charsets,CharsetList,24)={{0x2380394,0x23803f4}};
+RECORD(gb2312,Charset,20)={8836,2,2,(const signed char *)BBK_SYSTEM_NAME(gb2312),{(signed char)0xa1,(signed char)0xa1}};
+RECORD(gbk,Charset,20)={21008,2,2,(const signed char *)BBK_SYSTEM_NAME(gbk),{(signed char)0xb0,(signed char)0xa1}};
+
+/* GB2312 is present in RAM, but FindCharset only sees ISO and GBK.
+ * The next four words are the font lists and their counts. */
+struct CharsetList {
+    struct T_GUI_CharsetOps *active[2];
+    struct T_GUI_DevFont *sbc_head,*mbc_head;
+    int sbc_count,mbc_count;
+};
+FIELD(CharsetList,sbc_head,8);
+FIELD(CharsetList,mbc_head,12);
+FIELD(CharsetList,sbc_count,16);
+FIELD(CharsetList,mbc_count,20);
+enum { CHARSET_ISO = 0x208 + __builtin_offsetof(struct GraphicsDefaults,iso),
+       CHARSET_BYTES = sizeof(struct Charset) + 7 * sizeof(void (*)(void)),
+       CHARSET_GBK = CHARSET_ISO + 2 * CHARSET_BYTES };
+_Static_assert(CHARSET_ISO==0x394 && CHARSET_GBK==0x3f4,"charset RAM offsets");
+RECORD(charsets,CharsetList,24)={.active={
+    (struct T_GUI_CharsetOps *)(BBK_INITIAL_RAM + CHARSET_ISO),
+    (struct T_GUI_CharsetOps *)(BBK_INITIAL_RAM + CHARSET_GBK)}};
+
+#include "native_gui_locale.h"
+#include "native_font_file_slot.h"
+/* The raw font table starts in the preceding callback fragment. Six
+ * optional methods are null. Three file-backed bitmaps start unloaded.
+ * The active locale points at one of the two 21-entry label tables. */
 struct Fonts {
-    unsigned raw_state[6],text_state[3];
-    addr32 bitmap[4][3],reserved[3],font_names[20],menu[5],buttons[10],unused,messages[21];
+    void (*raw_optional[6])(void);
+    addr32 raw_records;
+    struct T_GUI_DevFont *dev_records;
+    struct u_FAT_FILE *font_file;
+    const unsigned char *bitmap[15];
+    const signed char *font_names[15];
+    NativeGuiLabel english[NATIVE_GUI_LABEL_SLOTS];
+    NativeGuiLabel gb[NATIVE_GUI_LABEL_SLOTS];
 };
+FIELD(Fonts,raw_records,24);
+FIELD(Fonts,dev_records,28);
+FIELD(Fonts,font_file,32);
+FIELD(Fonts,bitmap,36);
+FIELD(Fonts,font_names,96);
+FIELD(Fonts,english,156);
+FIELD(Fonts,gb,240);
+#define START_LABEL(key) ((NativeGuiLabel)BBK_DIALOG_TEXT(key))
+#define START_FONT(key) ((const signed char *)BBK_FONT_NAME(key))
+#define START_BITMAP(key) ((const unsigned char *)BBK_RAW_FONT(key))
 RECORD(fonts,Fonts,324)={
-    .bitmap={{BBK_RAW_FONT(narrow_8x16),BBK_RAW_FONT(narrow_12x24),BBK_RAW_FONT(narrow_6x12)},{BBK_RAW_FONT(alternate_8x16),BBK_RAW_FONT(alternate_12x24),BBK_RAW_FONT(alternate_6x12)},
-             {BBK_RAW_FONT(alternate_8x16),BBK_RAW_FONT(alternate_12x24),BBK_RAW_FONT(alternate_6x12)},{BBK_RAW_FONT(alternate_8x16),BBK_RAW_FONT(alternate_12x24),BBK_RAW_FONT(alternate_6x12)}},
-    .font_names={BBK_FONT_NAME(regular8),BBK_FONT_NAME(regular12),BBK_FONT_NAME(regular6),BBK_FONT_NAME(b8),BBK_FONT_NAME(b12),BBK_FONT_NAME(b6),
-        BBK_FONT_NAME(i8),BBK_FONT_NAME(i12),BBK_FONT_NAME(i6),BBK_FONT_NAME(ib8),BBK_FONT_NAME(ib12),BBK_FONT_NAME(ib6),BBK_FONT_NAME(gbk16),
-        BBK_FONT_NAME(gbk24),BBK_FONT_NAME(gbk12),BBK_DIALOG_TEXT(en_windows),BBK_DIALOG_TEXT(en_start),BBK_DIALOG_TEXT(en_refresh),BBK_DIALOG_TEXT(en_close_all),BBK_DIALOG_TEXT(en_end_session)},
-    .menu={BBK_DIALOG_TEXT(en_operations),BBK_DIALOG_TEXT(en_minimize),BBK_DIALOG_TEXT(en_maximize),BBK_DIALOG_TEXT(en_restore),BBK_DIALOG_TEXT(en_close)},
-    .buttons={BBK_DIALOG_TEXT(en_ok),BBK_DIALOG_TEXT(en_next),BBK_DIALOG_TEXT(en_cancel),BBK_DIALOG_TEXT(en_previous),BBK_DIALOG_TEXT(en_yes),BBK_DIALOG_TEXT(en_no),
-        BBK_DIALOG_TEXT(en_abort),BBK_DIALOG_TEXT(en_retry),BBK_DIALOG_TEXT(en_ignore),BBK_DIALOG_TEXT(en_about)},
-    .messages={BBK_DIALOG_TEXT(gb_windows),BBK_DIALOG_TEXT(gb_start),BBK_DIALOG_TEXT(gb_refresh),BBK_DIALOG_TEXT(gb_close_all),BBK_DIALOG_TEXT(gb_end_session),
-        BBK_DIALOG_TEXT(gb_operations),BBK_DIALOG_TEXT(gb_minimize),BBK_DIALOG_TEXT(gb_maximize),BBK_DIALOG_TEXT(gb_restore),BBK_DIALOG_TEXT(gb_close),BBK_DIALOG_TEXT(gb_ok),BBK_DIALOG_TEXT(gb_next),
-        BBK_DIALOG_TEXT(gb_cancel),BBK_DIALOG_TEXT(gb_previous),BBK_DIALOG_TEXT(gb_yes),BBK_DIALOG_TEXT(gb_no),BBK_DIALOG_TEXT(gb_abort),BBK_DIALOG_TEXT(gb_retry),BBK_DIALOG_TEXT(gb_ignore),BBK_DIALOG_TEXT(gb_ignore),BBK_DIALOG_TEXT(gb_about)}
+    .bitmap={
+        START_BITMAP(narrow_8x16), START_BITMAP(narrow_12x24), START_BITMAP(narrow_6x12),
+        START_BITMAP(alternate_8x16), START_BITMAP(alternate_12x24), START_BITMAP(alternate_6x12),
+        START_BITMAP(alternate_8x16), START_BITMAP(alternate_12x24), START_BITMAP(alternate_6x12),
+        START_BITMAP(alternate_8x16), START_BITMAP(alternate_12x24), START_BITMAP(alternate_6x12)},
+    .font_names={
+        START_FONT(regular8), START_FONT(regular12), START_FONT(regular6),
+        START_FONT(b8), START_FONT(b12), START_FONT(b6),
+        START_FONT(i8), START_FONT(i12), START_FONT(i6),
+        START_FONT(ib8), START_FONT(ib12), START_FONT(ib6),
+        START_FONT(gbk16), START_FONT(gbk24), START_FONT(gbk12)},
+    .english={
+        START_LABEL(en_windows), START_LABEL(en_start), START_LABEL(en_refresh),
+        START_LABEL(en_close_all), START_LABEL(en_end_session), START_LABEL(en_operations),
+        START_LABEL(en_minimize), START_LABEL(en_maximize), START_LABEL(en_restore),
+        START_LABEL(en_close), START_LABEL(en_ok), START_LABEL(en_next),
+        START_LABEL(en_cancel), START_LABEL(en_previous), START_LABEL(en_yes),
+        START_LABEL(en_no), START_LABEL(en_abort), START_LABEL(en_retry),
+        START_LABEL(en_ignore), START_LABEL(en_about)},
+    .gb={
+        START_LABEL(gb_windows), START_LABEL(gb_start), START_LABEL(gb_refresh),
+        START_LABEL(gb_close_all), START_LABEL(gb_end_session), START_LABEL(gb_operations),
+        START_LABEL(gb_minimize), START_LABEL(gb_maximize), START_LABEL(gb_restore),
+        START_LABEL(gb_close), START_LABEL(gb_ok), START_LABEL(gb_next),
+        START_LABEL(gb_cancel), START_LABEL(gb_previous), START_LABEL(gb_yes),
+        START_LABEL(gb_no), START_LABEL(gb_abort), START_LABEL(gb_retry),
+        START_LABEL(gb_ignore), START_LABEL(gb_ignore), START_LABEL(gb_about)}
 };
+#undef START_BITMAP
+#undef START_FONT
+#undef START_LABEL
 /* DrawIcon consumes the AND plane first, then the XOR plane. The
  * first 256 bytes of each 16x16 record are the mask, the second 256
  * bytes are the expanded pixels. Use the consumer's four-word type. */
@@ -137,6 +203,9 @@ RECORD(popup,NativeDictionaryPopupRam,20484)={0};
 #include "native_dictionary_source_ram.h"
 #include "native_dictionary_navigation_ram.h"
 #include "native_dictionary_catalog_ram.h"
+#include "native_dictionary_backdrops.h"
+#include "native_dictionary_labels_rom.h"
+#include "native_file_panel_rom.h"
 #include "native_dictionary_panel_ram.h"
 #include "native_download_display.h"
 struct DictionaryView {
@@ -171,22 +240,53 @@ FIELD(DictionaryView,catalog,0x7b3c-0x68f8);
 FIELD(DictionaryView,menu_state,0x7b98-0x68f8);
 FIELD(DictionaryView,names,0x7be8-0x68f8);
 FIELD(DictionaryView,source_names,0x7c18-0x68f8);
+FIELD(DictionaryView,source_names.source_labels,0x7e20-0x68f8);
+FIELD(DictionaryView,catalog.source_paths,0x7b70-0x68f8);
 FIELD(DictionaryView,dialog,0x7e50-0x68f8);
 FIELD(DictionaryView,results,0x7e5c-0x68f8);
 FIELD(DictionaryView,voice,0x7e70-0x68f8);
 FIELD(DictionaryView,text_window,0x7e80-0x68f8);
 FIELD(DictionaryView,download,0x7eb0-0x68f8);
 RECORD(dictionary,DictionaryView,0x15fc)={
-    .options={.images={0x21e8fc4,0x21fe1d4,0x21fbc44,0x21f2604,0x21edae4,0x21f4b94,0x21f7124,0x21f0074,
-             0x21f96b4,0x2200764,0x21eb554,0x2202cf4},
+    /* The last two choices are search and downloads. They have labels
+     * and backdrops, but do not occupy a built-in file path slot. */
+    .options={.images={
+        BBK_DICT_BACKDROP(longman_contemporary),BBK_DICT_BACKDROP(longman_bilingual),
+        BBK_DICT_BACKDROP(longman_100k),BBK_DICT_BACKDROP(english_chinese),
+        BBK_DICT_BACKDROP(modern_chinese),BBK_DICT_BACKDROP(idiom),
+        BBK_DICT_BACKDROP(phrase),BBK_DICT_BACKDROP(new_words),
+        BBK_DICT_BACKDROP(chinese_english),BBK_DICT_BACKDROP(classic),
+        BBK_DICT_BACKDROP(search),BBK_DICT_BACKDROP(external)},
               .ime=1},.default_label=BOOT_TEXT_0,.rows={.open_result=1},
-    .catalog={.captions={0x2205558,0x2205550,0x2205548,0x2205540,0x2205538,0x2205530,0x2205528,
-             0x2205520,0x2205518,0x2205510,0x2205508,0x2205500,0x22054f8},
-              .source_paths={0x2205654,0x2205638,0x220561c,0x2205604,0x22055e8,0x22055cc,0x22055b0,0x2205594,0x2205578,0x2205560}},
-    .names={.expected={0x220665c,0x2206650,0x2206644,0x220663c,0x2206630,0x2206624,0x2206618,
-            0x220660c,0x2206600,0x22065f8,0x22065ec,0x22065e0}},
-    .source_names={.source_labels={0x22067ac,0x22067a0,0x2206794,0x2206788,0x220677c,0x2206770,
-            0x2206764,0x2206758,0x220674c,0x2206740,0x2206734,0x2206728}},
+    .catalog={.captions={
+        BBK_DICT_CONFIG_ROM(explanation),BBK_DICT_CONFIG_ROM(evidence),
+        BBK_DICT_CONFIG_ROM(examples),BBK_DICT_CONFIG_ROM(phrases),
+        BBK_DICT_CONFIG_ROM(antonyms),BBK_DICT_CONFIG_ROM(usage),
+        BBK_DICT_CONFIG_ROM(patterns),BBK_DICT_CONFIG_ROM(compounds),
+        BBK_DICT_CONFIG_ROM(derivations),BBK_DICT_CONFIG_ROM(synonyms),
+        BBK_DICT_CONFIG_ROM(multiple_readings),BBK_DICT_CONFIG_ROM(history),
+        BBK_DICT_CONFIG_ROM(saved)},
+              .source_paths={
+        BBK_DICT_CONFIG_ROM(longman_contemporary_path),BBK_DICT_CONFIG_ROM(longman_bilingual_path),
+        BBK_DICT_CONFIG_ROM(longman_100k_path),BBK_DICT_CONFIG_ROM(english_chinese_path),
+        BBK_DICT_CONFIG_ROM(modern_chinese_path),BBK_DICT_CONFIG_ROM(idiom_path),
+        BBK_DICT_CONFIG_ROM(phrase_path),BBK_DICT_CONFIG_ROM(new_words_path),
+        BBK_DICT_CONFIG_ROM(chinese_english_path),BBK_DICT_CONFIG_ROM(classic_path)}},
+    .names={.expected={
+        BBK_DICT_ERRORS_ROM(longman_contemporary_name),BBK_DICT_ERRORS_ROM(longman_bilingual_name),
+        BBK_DICT_ERRORS_ROM(longman_100k_name),BBK_DICT_ERRORS_ROM(english_chinese_name),
+        BBK_DICT_ERRORS_ROM(modern_chinese_name),BBK_DICT_ERRORS_ROM(idiom_name),
+        BBK_DICT_ERRORS_ROM(phrase_name),BBK_DICT_ERRORS_ROM(new_words_name),
+        BBK_DICT_ERRORS_ROM(chinese_english_name),BBK_DICT_ERRORS_ROM(classic_name),
+        BBK_DICT_ERRORS_ROM(search_caption),BBK_DICT_ERRORS_ROM(external_caption)}},
+    /* The original menu starts with the last label slot. */
+    .source_names={.source_labels={
+        BBK_DICT_WINDOW_ROM(source_labels[11]),BBK_DICT_WINDOW_ROM(source_labels[10]),
+        BBK_DICT_WINDOW_ROM(source_labels[9]),BBK_DICT_WINDOW_ROM(source_labels[8]),
+        BBK_DICT_WINDOW_ROM(source_labels[7]),BBK_DICT_WINDOW_ROM(source_labels[6]),
+        BBK_DICT_WINDOW_ROM(source_labels[5]),BBK_DICT_WINDOW_ROM(source_labels[4]),
+        BBK_DICT_WINDOW_ROM(source_labels[3]),BBK_DICT_WINDOW_ROM(source_labels[2]),
+        BBK_DICT_WINDOW_ROM(source_labels[1]),BBK_DICT_WINDOW_ROM(source_labels[0])}},
     .dialog={.rows_per_page=11},.results={.ime=256,.page_size=10},
     .voice={.status=1},.text_window={.face=1,.previous_face=1,.saved_ime=256}
 };
@@ -207,22 +307,22 @@ _Static_assert(sizeof(struct DialogTemplate)==48 && sizeof(struct DialogControl)
 FIELD(FileWindows,open,0x2c);
 FIELD(FileWindows,other,0x144);
 RECORD(files,FileWindows,0x218)={
-    .diagnostic=80,.scan_names={0x220efac,0x220effc,0x220f04c,0x220f09c},
-    .path_kind=1,.parent_enabled=1,.open=DIALOG(0x220fd24,3),
+    .diagnostic=80,.scan_names={BBK_FD_IMAGE(icon0),BBK_FD_IMAGE(icon1),BBK_FD_IMAGE(icon2),BBK_FD_IMAGE(icon3)},
+    .path_kind=1,.parent_enabled=1,.open=DIALOG(BBK_FD_ROM(empty),3),
     .fields={
-        CONTROL(0x220fd30,0x48000002,5,4,126,19,100,0x220fd24),
-        CONTROL(0x220fd30,0x48000002,5,158,148,19,101,0x220fd24),
-        CONTROL(0x220fd28,0x48088001,3,27,152,127,103,0x220fd24)},
+        CONTROL(BBK_FD_ROM(sledit),0x48000002,5,4,126,19,100,BBK_FD_ROM(empty)),
+        CONTROL(BBK_FD_ROM(sledit),0x48000002,5,158,148,19,101,BBK_FD_ROM(empty)),
+        CONTROL(BBK_FD_ROM(listbox),0x48088001,3,27,152,127,103,BBK_FD_ROM(empty))},
     .upper={136,6,154,22},
     .alternatives={
-        CONTROL(0x220fd30,0x48400000,4,180,128,24,101,0x220fd24),
-        CONTROL(0x220fd30,0x48400000,4,185,114,24,101,0x220fd24)},
-    .lower={131,78,150,121},.other=DIALOG(0x220fdc8,4),
+        CONTROL(BBK_FD_ROM(sledit),0x48400000,4,180,128,24,101,BBK_FD_ROM(empty)),
+        CONTROL(BBK_FD_ROM(sledit),0x48400000,4,185,114,24,101,BBK_FD_ROM(empty))},
+    .lower={131,78,150,121},.other=DIALOG(BBK_FD_ROM(enter_name),4),
     .other_fields={
-        CONTROL(0x220fd30,0x48400000,5,20,144,22,102,0x220fd24),
-        CONTROL(0x220fde4,0x48000000,5,2,120,18,104,0x220fddc),
-        CONTROL(0x220fde4,0x48000000,5,48,120,18,106,0x220fdd4),
-        CONTROL(0x220fd28,0x48488000,5,68,144,36,107,0x220fd24)}
+        CONTROL(BBK_FD_ROM(sledit),0x48400000,5,20,144,22,102,BBK_FD_ROM(empty)),
+        CONTROL(BBK_FD_ROM(static_class),0x48000000,5,2,120,18,104,BBK_FD_ROM(name)),
+        CONTROL(BBK_FD_ROM(static_class),0x48000000,5,48,120,18,106,BBK_FD_ROM(extension)),
+        CONTROL(BBK_FD_ROM(listbox),0x48488000,5,68,144,36,107,BBK_FD_ROM(empty))}
 };
 #include "native_options_ram.h"
 #include <native_preferences_rom.h>
@@ -326,10 +426,21 @@ RECORD(source1,SourceCache,4088)={0};
 RECORD(source9,SourceCache,4088)={0};
 FIELD(StorageState,logical_map,0x54);
 FIELD(StorageState,descriptor,0x64);
+/* The boot copy contains fixed ROM addresses, also read directly by EP0.
+ * Derive them from the same padded string records as the USB data builder.
+ * The controller sends each length byte, not the entire padded field. */
+#include "native_fs_usb_rom.h"
+enum { BOOT_USB_STRING_ROM = 0x224d8c8u };
+#define BOOT_USB_STRING(member) (BOOT_USB_STRING_ROM + __builtin_offsetof(struct NativeUsbStrings,member))
+_Static_assert(BOOT_USB_STRING(manufacturer)==BOOT_USB_STRING(language)+4,"language descriptor");
+_Static_assert(BOOT_USB_STRING(product)==BOOT_USB_STRING(manufacturer)+20,"manufacturer descriptor");
+_Static_assert(BOOT_USB_STRING(revision)==BOOT_USB_STRING(product)+84,"product descriptor");
 FIELD(StorageState,read_capacity,0x74);
 FIELD(StorageState,playback_counter,0x78);
 RECORD(storage,StorageState,128)={
     .end_marker={[1]=0xfff,[4]=0xffff,[6]=0xffff,[14]=0xffff},
     .bad_marker={[1]=0xff7,[4]=0xfff7,[6]=0xfff7,[14]=0xfff7},
-    .descriptor={0x224d8c8,0x224d8cc,0x224d8e0,0x224d934}
+    .descriptor={BOOT_USB_STRING(language),BOOT_USB_STRING(manufacturer),
+                 BOOT_USB_STRING(product),BOOT_USB_STRING(revision)}
 };
+#undef BOOT_USB_STRING

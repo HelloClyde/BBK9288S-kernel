@@ -10,6 +10,7 @@
 #define ROS_ELEMENT_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 enum {
     ROS_TASK_LIMIT = ROS_ELEMENT_COUNT(native_ros_first_task),
+    ROS_FIRST_PRIORITY = 1,
     ROS_PRIORITY_COUNT = ROS_ELEMENT_COUNT(native_ros_ready_queues)
 };
 _Static_assert(ROS_TASK_LIMIT == 8 && ROS_PRIORITY_COUNT == 8,
@@ -17,6 +18,12 @@ _Static_assert(ROS_TASK_LIMIT == 8 && ROS_PRIORITY_COUNT == 8,
 _Static_assert(offsetof(native_ros_sync_task,ready_or_wait) == 0 &&
                offsetof(native_ros_sync_task,timer) == sizeof(native_ros_link),
                "two distinct links per task");
+
+/* The word following the ready rings is a separate linker object.
+ * Startup writes a signed int. The scheduler scans C33 address words. */
+extern volatile int native_ros_ready_sentinel;
+enum { ROS_READY_STOP = -1 };
+_Static_assert((native_addr32)ROS_READY_STOP == ~0u, "ready scan stop word");
 
 /* Signed service result and timeout constants from ros33/itron.h.
  * E_RLWAI goes to the saved R4 word. TMO_FEVR skips timer insertion. */

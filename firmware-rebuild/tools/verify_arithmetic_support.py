@@ -1,7 +1,7 @@
 """Separate compiler-expression proof and bounded zero-normalizer observation.
 
 The augmented expression modules are test artifacts, never firmware providers.
-The zero observation does not claim completed all-zero normalizer equivalence.
+Report the internal-state diagnostic and the complete entry-to-return test separately.
 """
 from pathlib import Path
 import argparse,gzip,hashlib,json
@@ -10,7 +10,7 @@ from test_system_c import OracleGuest,validate_candidate
 from link_c_module import build as link_C
 from build_integer_builtin_probes import prepare_modules
 from test_integer_builtin_expressions import exercise as expression_cases
-from observe_runtime_soft_zero import observe
+from observe_runtime_soft_zero import observe,complete_zero
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -51,13 +51,15 @@ def main():
             OracleGuest(config.SOURCE,out,'zero-moved')]
         guests[2].remote.write(int(moved['address'],16),(out/'moved/C-probe.bin').read_bytes())
         zero=observe(guests,lookup,out/'zero-observation')
+        natural=complete_zero(guests,lookup)
     finally:
         for guest in guests:guest.close()
     assert inputs()==initial,'arithmetic verification inputs changed'
     result={'result':'PASS_SCOPED_ARITHMETIC_SUPPORT','kernel_sha256':initial['kernel'],'source_inputs':initial,
         'compiler_expression_cases':678,'compiler_expression_modules_are_augmented_not_firmware':True,
         'compiler_expression_scope':expressions['scope'],'normalizer_zero_observation':zero,
-        'normalizer_zero_ordinary_completed_equality_cases':0,'ordinary_firmware_case_count_increase':0,
+        'normalizer_zero_natural_return':natural,'normalizer_zero_ordinary_completed_equality_cases':1,
+        'ordinary_firmware_case_count_increase':1,
         'NAND_opened':False,'physical_device':False}
     (out/'arithmetic-support-validation.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({k:v for k,v in result.items()if k not in('source_inputs','normalizer_zero_observation')},indent=2))

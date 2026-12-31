@@ -74,14 +74,15 @@ unsigned native_fs_dma_copy(unsigned destination,unsigned source,unsigned size)
     return d;
 }
 
-/* Preserve the complete PSR, including the prior interrupt setting. The
- * original three-instruction transition uses R5 as scratch. Make this
- * clobber explicit so the caller and the result register remain valid. */
+/* Save the complete PSR in the return register. Reserve R5 across the
+ * read so that the C zero load cannot move ahead of the snapshot. The
+ * write consumes both register values and keeps the snapshot live. */
 static __attribute__((noinline,used)) u32 fs_dma_psr_enter(void)
 {
     unsigned saved;
-    __asm__ volatile("ld.w %0, %%psr\n\tld.w %%r5, 0\n\tld.w %%psr, %%r5"
-                     : "=&r"(saved) :: "r5","cc","memory");
+    __asm__ volatile("ld.w %0, %%psr" : "=r"(saved) :: "r5","memory");
+    register unsigned masked __asm__("r5")=C33_PSR_CLEARED;
+    __asm__ volatile("ld.w %%psr, %0" :: "r"(masked), "r"(saved) : "cc","memory");
     return saved;
 }
 

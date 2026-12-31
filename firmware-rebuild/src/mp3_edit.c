@@ -4,6 +4,7 @@
 #include "native_screen_layout.h"
 #include "native_mp3_rom.h"
 #include "native_mp3_menus.h"
+#include "native_mp3_dialog_images.h"
 
 #define EDIT_TITLE BBK_MP3_EDIT_TITLE_BASE
 #define EDIT_LIST RM_W(BBK_MP3_EDIT_LIST_BASE)
@@ -104,19 +105,44 @@ error:
     native_gui_SendMessage(window,0x66,0xff,0);
 }
 
-static void edit_image(int dc,unsigned mode,int button,int pressed)
+/* Both buttons share the two-state resource pairs. A touch release
+ * selects the same resource as WM_PAINT, via a different machine ABI. */
+enum edit_feedback { EDIT_UP=0, EDIT_DOWN=1 };
+
+static __attribute__((always_inline)) inline enum mp3_dialog_image edit_icon(unsigned mode,int button,
+                                              enum mp3_dialog_image preview)
+{
+    return mode ? (button==1 ? MP3_DIALOG_ACCEPT : MP3_DIALOG_CANCEL) : preview;
+}
+
+static __attribute__((always_inline)) inline int edit_button_left(int button)
+{
+    unsigned index=(unsigned)(button-1);
+    return RM_W(MP3_PANEL(buttons[0].left)+sizeof(struct Box)*index);
+}
+
+/* Only touches still use the public ABI with its inherited arguments. */
+static __attribute__((noinline)) void edit_contact(int dc,unsigned mode,int button,
+                                                   enum edit_feedback feedback)
+{
+    enum mp3_dialog_image preview=button==1 ? MP3_LIST_VIEW_FIRST : MP3_LIST_VIEW_SECOND;
+    int x=edit_button_left(button);
+    native_gui_DrawSkinImage(dc,x,EDIT_TOP,0,0,edit_icon(mode,button,preview)+feedback);
+}
+
+static void edit_repaint(int dc,unsigned mode,int button,enum mp3_dialog_image preview)
 {
     if(mode>2)return;
-    unsigned image=mode ? (button==1 ? 30u : 28u) : (button==1 ? 26u : 32u);
-    int x=RM_W(button==1 ? MP3_PANEL(buttons[0].left) : MP3_PANEL(buttons[1].left));
-    native_gui_DrawSkinImage(dc,x,EDIT_TOP,0,0,image+pressed);
+    int x=edit_button_left(button);
+    mp3_paint_dialog_image(dc,x,EDIT_TOP,edit_icon(mode,button,preview));
 }
+
 static void paint_editor(int window)
 {
     volatile struct native_gui_device_context *dc=native_gui_BeginPaint(window);
     unsigned mode=EDIT_KIND;
-    edit_image((int)dc,mode,1,0);
-    edit_image((int)dc,mode,2,0);
+    edit_repaint((int)dc,mode,1,MP3_LIST_VIEW_FIRST);
+    edit_repaint((int)dc,mode,2,MP3_LIST_VIEW_SECOND);
     if(EDIT_KIND!=2)native_gui_TextOutLen((int)dc,0,0,(const signed char *)EDIT_TITLE,-1);
     native_gui_EndPaint(window,dc);
     native_gui_UpdateWindow(EDIT_LIST,1);
@@ -124,8 +150,8 @@ static void paint_editor(int window)
 static int edit_button(int x,int y)
 {
     for(int i=0;i<2;i++){
-        unsigned rect=MP3_PANEL(buttons[0].left)+i*16u;
-        if(x>=(int)RM_W(rect) && x<(int)RM_W(rect+8) && y>=(int)EDIT_TOP && y<=(int)EDIT_BOTTOM)
+        unsigned rect=MP3_PANEL(buttons[0].left)+i*sizeof(struct Box);
+        if(x>=(int)RM_W(rect) && x<(int)RM_W(rect+offsetof(struct Box,right)) && y>=(int)EDIT_TOP && y<=(int)EDIT_BOTTOM)
             return i+1;
     }
     return 0;
@@ -141,7 +167,7 @@ static void edit_touch(int window,int message,unsigned lp)
     unsigned mode=EDIT_KIND;
     int button=edit_button(EDIT_X,EDIT_Y);
     if(button && mode<=2){
-        edit_image((int)dc,mode,button,message==1);
+        edit_contact((int)dc,mode,button,message==1 ? EDIT_DOWN : EDIT_UP);
         if(message==2 && button==edit_button((unsigned short)lp,lp>>16)){
             native_gui_PostMessage(window,0x66,button,0);
             if(button==1)MP3_EDIT_AGAIN=1;

@@ -4,6 +4,9 @@
 #include "native_gui_window_calls.h"
 #include "native_file_panel_rom.h"
 #include "native_mp3_actions.h"
+#include "native_gui_listbox_options.h"
+
+enum { MP3_POPUP_LIST_ID=100, MP3_POPUP_ROW_BYTES=20, MP3_POPUP_ROW_HEIGHT=12 };
 
 typedef struct {
     unsigned count,items,x,y,direction,style,exstyle,selected;
@@ -17,85 +20,93 @@ _Static_assert(offsetof(mp3_menu,style)==offsetof(struct PlayerMenu,style),"play
 _Static_assert(offsetof(mp3_menu,exstyle)==offsetof(struct PlayerMenu,flags),"player menu exstyle");
 _Static_assert(offsetof(mp3_menu,selected)==offsetof(struct PlayerMenu,extra[0]),"player menu selected");
 _Static_assert(sizeof(mp3_menu)==32 && offsetof(mp3_menu,selected)==28,"menu used prefix");
-/* The popup initializes these two words on creation. They are not in
- * the startup copy. The fixed access form retains the verified opcodes. */
+/* The two NOLOAD objects are shared across successive menus. Creation
+ * clears both before list allocation. Closing destroys the handles and
+ * leaves both words in place until another window is created. */
 __attribute__((used,aligned(4),section(".bss.native_mp3_ram_popup_list")))
 unsigned volatile native_mp3_ram_popup_list;
 __attribute__((used,aligned(4),section(".bss.native_mp3_ram_popup_font")))
 TextLogFont *volatile native_mp3_ram_popup_font;
 _Static_assert(sizeof(native_mp3_ram_popup_list)==4 && sizeof(native_mp3_ram_popup_font)==4,"popup ABI");
-struct PlayerPopupHandles {
-    __typeof__(native_mp3_ram_popup_list) list;
-    __typeof__(native_mp3_ram_popup_font) font;
-};
-#define MP3_POPUP (*(volatile struct PlayerPopupHandles *)0x22f8040u)
-#define MENU_LIST MP3_POPUP.list
-#define MENU_FONT MP3_POPUP.font
-_Static_assert(sizeof(struct PlayerPopupHandles)==8 && offsetof(struct PlayerPopupHandles,font)==4,"popup RAM pair");
-
 
 RM_FN(native_mp3_CreateMenuList)
 unsigned native_mp3_CreateMenuList(int window,const volatile mp3_menu *menu,TextLogFont *volatile *out)
 {
     unsigned rect[4];
     native_gui_GetClientRect(window,rect);
-    unsigned list=native_gui_CreateWindowEx(BBK_FD_ROM(listbox),BBK_FD_ROM(listbox),0x08128001u,0,100,
+    unsigned list=native_gui_CreateWindowEx(BBK_FD_ROM(listbox),BBK_FD_ROM(listbox),0x08128001u,0,MP3_POPUP_LIST_ID,
         rect[0],rect[1],rect[2]-rect[0]+1u,rect[3]-rect[1]+1u,window,0);
     if(list==~0u)return list;
     TextLogFont *font=native_gui_CreateLogFont(0,(const signed char *)BBK_FD_ROM(song),
-        (const signed char *)BBK_FD_ROM(gbk),'r','r','n','c','n','n',12,0);
+        (const signed char *)BBK_FD_ROM(gbk),'r','r','n','c','n','n',MP3_POPUP_ROW_HEIGHT,0);
     *out=font;
-    native_gui_SendMessage(list,0x131,0,(unsigned)font);
-    native_gui_SendMessage(list,0xf1a0,0,12);
+    native_gui_SendMessage(list,BBK_MSG_SETFONT,0,(unsigned)font);
+    native_gui_SendMessage(list,BBK_MSG_LB_SETITEMHEIGHT,0,MP3_POPUP_ROW_HEIGHT);
     for(unsigned i=0;i<menu->count;i++)
-        native_gui_SendMessage(list,0xf180,0,menu->items+20u*i);
-    native_gui_SendMessage(list,0xf186,menu->selected,0);
+        native_gui_SendMessage(list,BBK_MSG_LB_ADDSTRING,0,menu->items+MP3_POPUP_ROW_BYTES*i);
+    native_gui_SendMessage(list,BBK_MSG_LB_SETCURSEL,menu->selected,0);
     return list;
+}
+
+static void create_popup_list(int window)
+{
+    native_mp3_ram_popup_list=0;
+    native_mp3_ram_popup_font=0;
+    const volatile mp3_menu *menu=(const volatile mp3_menu *)native_gui_GetWindowAdditionalData(window);
+    unsigned list=native_mp3_CreateMenuList(window,menu,&native_mp3_ram_popup_font);
+    native_mp3_ram_popup_list=list;
+    if(list==~0u){
+        native_mp3_ram_popup_list=0;
+        native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);
+    }else native_gui_SetFocus(native_mp3_ram_popup_list);
+}
+
+/* SelectMenu installs its signed result slot before dispatching.
+ * A focus loss posts CLOSE without overwriting the current selection. */
+static inline volatile int *popup_selection(int window)
+{
+    return (volatile int *)native_gui_GetWindowAdditionalData2(window);
 }
 
 RM_FN(native_mp3_MenuProc)
 int native_mp3_MenuProc(int window,int message,unsigned wp,unsigned lp)
 {
-    switch(message){
-    case 0x60:{
-        MENU_LIST=0;
-        MENU_FONT=0;
-        const volatile mp3_menu *menu=(const volatile mp3_menu *)native_gui_GetWindowAdditionalData(window);
-        unsigned list=native_mp3_CreateMenuList(window,menu,&MENU_FONT);
-        MENU_LIST=list;
-        if(list==~0u){
-            MENU_LIST=0;
-            native_gui_PostMessage(window,0x66,0,0);
-        }else native_gui_SetFocus(MENU_LIST);
-        break;
+    if(message==BBK_MSG_CREATE){
+        create_popup_list(window);
+        return native_gui_DefaultMainWinProc(window,message,wp,lp);
     }
-    case 0xb1:native_gui_UpdateWindow(MENU_LIST,1);break;
-    case 0x66:{
-        if(wp==0xff)RM_W(native_gui_GetWindowAdditionalData2(window))=(unsigned)-2;
-        unsigned list=MENU_LIST;
+    switch(message){
+    case BBK_MSG_PAINT:
+        native_gui_UpdateWindow(native_mp3_ram_popup_list,1);
+        break;
+    case BBK_MSG_CLOSE:{
+        if(wp==0xff)*popup_selection(window)=-2;
+        unsigned list=native_mp3_ram_popup_list;
         if(list)native_gui_DestroyControl(list);
-        TextLogFont *font=MENU_FONT;
+        TextLogFont *font=native_mp3_ram_popup_font;
         if(font)native_gui_DestroyLogFont(font);
         native_gui_DestroyMainWindow(window);
         native_gui_PostQuitMessage(window);
         native_gui_ThrowAwayMessages(window);
         return 0;
     }
-    case 0x120:
-        if((unsigned short)wp==100 && (wp>>16)==7){
-            int selection=native_gui_SendMessage(MENU_LIST,0xf188,0,0);
+    case BBK_MSG_COMMAND:
+        if((unsigned short)wp==MP3_POPUP_LIST_ID && (wp>>16)==BBK_SIG_LB_CLICKED){
+            int selection=native_gui_SendMessage(native_mp3_ram_popup_list,BBK_MSG_LB_GETCURSEL,0,0);
             if(selection!=-1){
                 native_gui_GetWindowAdditionalData(window);
-                RM_W(native_gui_GetWindowAdditionalData2(window))=selection;
-                native_gui_PostMessage(window,0x66,0,0);
+                *popup_selection(window)=selection;
+                native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);
             }
         }
         break;
-    case 0x10:
-        if(wp!=1)break;
-        RM_W(native_gui_GetWindowAdditionalData2(window))=(unsigned)-2;
+    case BBK_MSG_KEYDOWN:
+        if(wp!=BBK_SCANCODE_ESCAPE)break;
+        *popup_selection(window)=-2;
         /* fall through */
-    case 0x31:native_gui_PostMessage(window,0x66,0,0);break;
+    case BBK_MSG_KILLFOCUS:
+        native_gui_PostMessage(window,BBK_MSG_CLOSE,0,0);
+        break;
     }
     return native_gui_DefaultMainWinProc(window,message,wp,lp);
 }
@@ -115,10 +126,12 @@ int native_mp3_SelectMenu(unsigned address,volatile unsigned *live,int parent)
     if(!menu->items)return -1;
     unsigned longest=0;
     for(unsigned i=0;i<menu->count;i++){
-        if(longest<=native_runtime_strlen(menu->items+20u*i))
-            longest=native_runtime_strlen(menu->items+20u*i);
+        if(longest<=native_runtime_strlen(menu->items+MP3_POPUP_ROW_BYTES*i))
+            longest=native_runtime_strlen(menu->items+MP3_POPUP_ROW_BYTES*i);
     }
-    unsigned w=6u*longest+8u,h=12u*menu->count+12u,rect[4];
+    unsigned w=6u*longest+8u;
+    unsigned h=MP3_POPUP_ROW_HEIGHT*menu->count+12u;
+    unsigned rect[4];
     native_gui_GetClientRect(parent,rect);
     unsigned direction=menu->direction;
     if(!direction){

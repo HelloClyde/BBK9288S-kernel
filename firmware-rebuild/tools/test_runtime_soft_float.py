@@ -1,4 +1,4 @@
-"""Complete soft FP31: 20497 strict full21 primitive equality cases.
+"""Complete soft FP31: 20498 strict full21 primitive equality cases.
 
 Entry ABI is captured directly through remote registers, including PSR/ALR/AHR.
 Caller supplies three stopped guests and per-guest symbol addresses. No NAND,
@@ -8,7 +8,7 @@ from soft_oracle_common import *
 FAMILY_FUNCTIONS=tuple('native_soft_'+name for name,start,end in ROWS)
 VOID_CONTRACTS=('native_soft_normalize64',)
 EXTRA_EXERCISES=()
-EXPECTED_COUNTS={'exercise':{'cases':20497,'function_calls':20497}}
+EXPECTED_COUNTS={'exercise':{'cases':20498,'function_calls':20498}}
 def inputs(name,rng,random_cases):
     cases=[]
     def make(args=(),normal=None,label=''):
@@ -79,6 +79,12 @@ def exercise(guests,lookup,out):
     assert len(guests)==len(lookup)==3
     with old_soft_entry_guards(guests):
         result=_exercise(guests,lookup,out,set(name for name,start,end in ROWS),512)
-    return finish(result,20497,{'caller_owns_guests_loading_and_transport':True,
+    from observe_runtime_soft_zero import complete_zero
+    assert not result['uncompleted_zero_normalizer_boundaries']
+    case=complete_zero(guests,lookup)
+    result['cases'].append(case)
+    result['per_function'][case['function']]+=1
+    result['scope']['normalizer_all_zero_not_a_completed_equivalence_input']=False
+    return finish(result,20498,{'caller_owns_guests_loading_and_transport':True,
         'all_21_registers_and_PSR_ALR_AHR_exact':True,'C_body_original_entry_fallback_rejected':True,
-        'normalizer_zero_not_a_completed_equivalence_case':True})
+        'normalizer_zero_natural_return':True})

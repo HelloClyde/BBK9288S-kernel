@@ -5,7 +5,11 @@
  * A full PSR write restores the original condition flags after the bit update. */
 #ifndef NATIVE_CPU_IE_H
 #define NATIVE_CPU_IE_H
+/* Some transfers replace the whole PSR and clear its condition flags.
+ * An interrupt-enable update alone must preserve the remaining bits. */
+#define C33_PSR_CLEARED 0u
 #define C33_PSR_IE (1u<<4)
+_Static_assert(C33_PSR_CLEARED==0u && C33_PSR_IE==0x10u,"C33 status values");
 #define C33_IE_LEAF(name,enable) \
     __attribute__((noinline,section(".c_" #name))) void name(void) { \
         register unsigned psr __asm__("r0"); \

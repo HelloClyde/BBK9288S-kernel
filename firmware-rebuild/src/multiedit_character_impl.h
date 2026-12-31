@@ -10,6 +10,8 @@ static int row_y(volatile NativeMultiEditState *state)
 {return add32(me_mul(sub32(ME_I(state,ME_ROW),ME_I(state,ME_TOP)),ME_I(state,ME_LINE_HEIGHT)),ME_I(state,ME_TOP_MARGIN));}
 static void expand_dirty_up(Rect *dirty,volatile NativeMultiEditState *state)
 {if(dirty->top>=add32(ME_I(state,ME_LINE_HEIGHT),ME_I(state,ME_TOP_MARGIN)))dirty->top=sub32(dirty->top,ME_I(state,ME_LINE_HEIGHT));}
+/* Keep the next entry in the shared ROM code block word-aligned. */
+__attribute__((aligned(4)))
 int native_gui_multiedit_OnCharacter(int window,unsigned style,unsigned character,unsigned modifiers)
 {
     if(style&ME_READONLY)return 0;

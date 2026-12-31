@@ -86,7 +86,7 @@ int native_gui_GetLandscape(void)
 FN(native_gui_GetBacklightStatus)
 unsigned native_gui_GetBacklightStatus(void)
 {
-    return (int)PWR_LIGHT.backlight.word;
+    return (int)native_status_lighting.backlight.word;
 }
 
 FN(native_gui_ClrScr)

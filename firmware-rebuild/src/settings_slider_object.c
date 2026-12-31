@@ -3,6 +3,7 @@
  * original low-word multiplication, signed comparisons and native division. */
 #include "native_settings_resources.h"
 #include "settings_slider_abi.h"
+#include "native_gui_window_style.h"
 static void redraw(unsigned a){native_gui_InvalidateRect(SW(a,m_hwnd),0,1);}
 static unsigned half(unsigned a){return (unsigned)((int)(a+(a>>31))>>1);}
 FN(native_settings_SliderEnable) void native_settings_SliderEnable(SettingsSlider *self){SW((unsigned)self,m_bEnable)=1;}
@@ -56,16 +57,19 @@ FN(native_settings_CreateSlider)
 SettingsSlider *native_settings_CreateSlider(unsigned style,const SettingsRectangle *rectangle_input,const unsigned char *background,
     const SettingsRectangle *thumb_input,const unsigned char *normal,const unsigned char *down,int parent,unsigned id)
 {
-    unsigned rectangle=(unsigned)rectangle_input,background_pointer=(unsigned)background;
-    unsigned thumb=(unsigned)thumb_input,bitmap=(unsigned)normal,pressed_bitmap=(unsigned)down;
-    unsigned a=native_runtime_malloc(228);
-    unsigned width=U32(rectangle+8)-U32(rectangle);
-    unsigned bottom=U32(rectangle+12),height=bottom-U32(rectangle+4);
+    /* Read SDK coordinates as signed words, then use unsigned C33
+     * subtraction throughout. The second left/top reads are intentional. */
+    const volatile SettingsRectangle *rectangle=rectangle_input,*thumb=thumb_input;
+    unsigned background_pointer=(unsigned)background;
+    unsigned bitmap=(unsigned)normal,pressed_bitmap=(unsigned)down;
+    unsigned a=native_runtime_malloc(sizeof(SettingsSlider));
+    unsigned width=(unsigned)rectangle->right-(unsigned)rectangle->left;
+    unsigned bottom=(unsigned)rectangle->bottom,height=bottom-(unsigned)rectangle->top;
     if(!a)return 0;
-    unsigned control_style=(style&0x00400000)?0x08400000:0x08000000;
+    unsigned control_style=(style&BBK_WS_BORDER)?(BBK_WS_VISIBLE|BBK_WS_BORDER):BBK_WS_VISIBLE;
     SW(a,m_pBgPic)=background_pointer;SW(a,m_pThumbPicNormal)=bitmap;SW(a,m_pThumbPicDown)=pressed_bitmap;
     unsigned window=native_gui_CreateWindowEx(BBK_SLIDER_NAME,0,control_style,0,id,
-        (int)U32(rectangle),(int)U32(rectangle+4),(int)width,(int)height,parent,a);
+        rectangle->left,rectangle->top,(int)width,(int)height,parent,a);
     SW(a,m_nID)=id;SW(a,m_hwnd)=window;SW(a,m_dwStyle)=style;
     SW(a,m_nPos)=0;SW(a,m_nLineSize)=1;SW(a,m_nPageSize)=20;SW(a,m_nRangeMax)=100;SW(a,m_nRangeMin)=0;
     SW(a,m_nSelStart)=0;SW(a,m_nSelEnd)=0;SW(a,m_dwNumTics)=0;SW(a,m_pTicArray)=0;SW(a,m_nRangeDelta)=100;
@@ -81,32 +85,57 @@ SettingsSlider *native_settings_CreateSlider(unsigned style,const SettingsRectan
         if(background_pointer){unsigned mid=half(height);SW(a,m_rtThumb.top)=mid-6;SW(a,m_rtThumb.bottom)=mid+6;}
         else{unsigned track_top=SW(a,m_rtChannel.top);SW(a,m_rtThumb.top)=track_top-3;SW(a,m_rtThumb.bottom)=track_top+9;}
     }else if(background_pointer){
-        SW(a,m_rtThumb.left)=U32(thumb);SW(a,m_rtThumb.top)=U32(thumb+4);
-        SW(a,m_rtThumb.right)=U32(thumb+8);SW(a,m_rtThumb.bottom)=U32(thumb+12);
+        SW(a,m_rtThumb.left)=(unsigned)thumb->left;SW(a,m_rtThumb.top)=(unsigned)thumb->top;
+        SW(a,m_rtThumb.right)=(unsigned)thumb->right;SW(a,m_rtThumb.bottom)=(unsigned)thumb->bottom;
     }else{
-        SW(a,m_rtThumb.left)=4;unsigned b=U32(thumb+12),t=U32(thumb+4);
+        SW(a,m_rtThumb.left)=4;unsigned b=(unsigned)thumb->bottom,t=(unsigned)thumb->top;
         SW(a,m_rtThumb.top)=half(height-(b-t));
-        SW(a,m_rtThumb.right)=U32(thumb+8)-(U32(thumb)-4);
+        SW(a,m_rtThumb.right)=(unsigned)thumb->right-((unsigned)thumb->left-4);
         /* Factory uses the track top here, even when the thumb is taller. */
         SW(a,m_rtThumb.bottom)=SW(a,m_rtChannel.top)+b-t;
     }
     SW(a,m_nChannelWidth)=width-(SW(a,m_rtThumb.right)-SW(a,m_rtThumb.left)+8);
-    SL(a)->Destroy=native_settings_SliderDispose;
-    SL(a)->GetLineSize=native_settings_SliderGetLineSize;SL(a)->SetLineSize=native_settings_SliderSetLineSize;
-    SL(a)->GetPageSize=native_settings_SliderGetPageSize;SL(a)->SetPageSize=native_settings_SliderSetPageSize;
-    SL(a)->GetRangeMax=native_settings_SliderGetRangeMax;SL(a)->GetRangeMin=native_settings_SliderGetRangeMin;
-    SL(a)->GetRange=native_settings_SliderGetRange;SL(a)->SetRangeMin=native_settings_SliderSetRangeMin;
-    SL(a)->SetRangeMax=native_settings_SliderSetRangeMax;SL(a)->SetRange=native_settings_SliderSetRange;
-    SL(a)->GetSelection=native_settings_SliderGetSelection;SL(a)->SetSelection=native_settings_SliderSetSelection;
-    SL(a)->GetChannelRect=native_settings_SliderGetChannelRect;SL(a)->GetThumbRect=native_settings_SliderGetThumbRect;
-    SL(a)->GetPos=native_settings_SliderGetPos;SL(a)->SetPos=native_settings_SliderSetPos;
-    SL(a)->GetNumTics=native_settings_SliderGetNumTics;SL(a)->GetTicArray=native_settings_SliderGetTicArray;
-    SL(a)->GetTic=native_settings_SliderGetTic;SL(a)->GetTicPos=native_settings_SliderGetTicPos;
-    SL(a)->SetTic=native_settings_SliderSetTic;SL(a)->SetTicFreq=native_settings_SliderSetTicFreq;
-    SL(a)->GetBuddy=native_settings_SliderGetBuddy;SL(a)->SetBuddy=native_settings_SliderSetBuddy;
-    SL(a)->ClearSel=native_settings_SliderClearSelection;SL(a)->VerifyPos=native_settings_SliderVerifyPos;
-    SL(a)->ClearTics=native_settings_SliderClearTics;
-    SL(a)->Enable=native_settings_SliderEnable;SL(a)->Disable=native_settings_SliderDisable;
+    /* Install every SDK slot with one volatile word store in factory order.
+     * The same assertions apply to the standalone and SDK declarations. */
+    volatile SettingsSlider *slider=SP(a);
+#define INSTALL_SLIDER_METHOD(offset,member,method) \
+    _Static_assert(offsetof(SettingsSlider,member)==(offset) && \
+                   sizeof(slider->member)==4 && \
+                   __builtin_types_compatible_p(__typeof__(slider->member), \
+                                                __typeof__(&native_settings_Slider##method)), \
+                   "SDK slider " #member " binding"); \
+    slider->member=native_settings_Slider##method
+    INSTALL_SLIDER_METHOD(108,Destroy,Dispose);
+    INSTALL_SLIDER_METHOD(112,GetLineSize,GetLineSize);
+    INSTALL_SLIDER_METHOD(116,SetLineSize,SetLineSize);
+    INSTALL_SLIDER_METHOD(120,GetPageSize,GetPageSize);
+    INSTALL_SLIDER_METHOD(124,SetPageSize,SetPageSize);
+    INSTALL_SLIDER_METHOD(128,GetRangeMax,GetRangeMax);
+    INSTALL_SLIDER_METHOD(132,GetRangeMin,GetRangeMin);
+    INSTALL_SLIDER_METHOD(136,GetRange,GetRange);
+    INSTALL_SLIDER_METHOD(140,SetRangeMin,SetRangeMin);
+    INSTALL_SLIDER_METHOD(144,SetRangeMax,SetRangeMax);
+    INSTALL_SLIDER_METHOD(148,SetRange,SetRange);
+    INSTALL_SLIDER_METHOD(152,GetSelection,GetSelection);
+    INSTALL_SLIDER_METHOD(156,SetSelection,SetSelection);
+    INSTALL_SLIDER_METHOD(160,GetChannelRect,GetChannelRect);
+    INSTALL_SLIDER_METHOD(164,GetThumbRect,GetThumbRect);
+    INSTALL_SLIDER_METHOD(168,GetPos,GetPos);
+    INSTALL_SLIDER_METHOD(172,SetPos,SetPos);
+    INSTALL_SLIDER_METHOD(176,GetNumTics,GetNumTics);
+    INSTALL_SLIDER_METHOD(180,GetTicArray,GetTicArray);
+    INSTALL_SLIDER_METHOD(184,GetTic,GetTic);
+    INSTALL_SLIDER_METHOD(188,GetTicPos,GetTicPos);
+    INSTALL_SLIDER_METHOD(192,SetTic,SetTic);
+    INSTALL_SLIDER_METHOD(196,SetTicFreq,SetTicFreq);
+    INSTALL_SLIDER_METHOD(200,GetBuddy,GetBuddy);
+    INSTALL_SLIDER_METHOD(204,SetBuddy,SetBuddy);
+    INSTALL_SLIDER_METHOD(208,ClearSel,ClearSelection);
+    INSTALL_SLIDER_METHOD(212,VerifyPos,VerifyPos);
+    INSTALL_SLIDER_METHOD(216,ClearTics,ClearTics);
+    INSTALL_SLIDER_METHOD(220,Enable,Enable);
+    INSTALL_SLIDER_METHOD(224,Disable,Disable);
+#undef INSTALL_SLIDER_METHOD
     return SP(a);
 }
 

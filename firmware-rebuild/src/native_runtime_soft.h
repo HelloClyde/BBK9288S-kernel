@@ -150,25 +150,36 @@ static __attribute__((always_inline)) inline sf_u32 sf_lsl32(sf_u32 value,unsign
 static __attribute__((always_inline)) inline sf_u32 sf_lsr32(sf_u32 value,unsigned count)
 { return value>>sf_cpu_shift_count(count); }
 
+enum {
+    SF_SCAN_BITS = 8,
+    SF_WORD_BITS = 32,
+    SF_LAST_BYTE = SF_WORD_BITS - SF_SCAN_BITS
+};
+
+/* SCAN1 examines one byte. For two zero words, the original counter
+ * starts at 32, compares the current offset with 24, and still adds 8
+ * in the exit delay slot. The first match needs 2^29 iterations with
+ * unsigned wrap. The final scan contributes 8 more, yielding 40.
+ * Retain the volatile counter and the order of accesses. */
 typedef struct {sf_u32 word,count;} sf_normalized_words;
 static __attribute__((always_inline)) inline sf_normalized_words
 sf_normalize_words(sf_u32 high,sf_u32 low)
 {
     sf_normalized_words result;
     sf_u32 word=high?high:low;
-    sf_u32 offset=high?0u:32u;
+    sf_u32 offset=high?0u:(sf_u32)SF_WORD_BITS;
     if(!word){
-        /* Compatibility with the actual zero path, not clz64(0). Native
-         * offset starts at 32, compares 24 before its unconditional delayed
-         * +8, and wraps modulo 2^32. Keep the huge loop observable to the
-         * compiler through ordinary volatile C scratch. Full zero completion
-         * is NOT an oracle-tested input; bounded nonreturn evidence is kept.
-         */
-        volatile sf_u32 zero_offset=32;
-        for(;;){sf_u32 before=zero_offset;zero_offset=before+8;if(before==24)break;}
-        result.word=0;result.count=zero_offset+8;return result;
+        volatile sf_u32 zero_offset=SF_WORD_BITS;
+        for(;;){
+            sf_u32 before=zero_offset;
+            zero_offset=before+SF_SCAN_BITS;
+            if(before==SF_LAST_BYTE)break;
+        }
+        result.word=0;
+        result.count=zero_offset+SF_SCAN_BITS;
+        return result;
     }
-    while(!(word&0xff000000u)){word<<=8;offset+=8;}
+    while(!(word&0xff000000u)){word<<=SF_SCAN_BITS;offset+=SF_SCAN_BITS;}
     result.word=word;result.count=offset+sf_scan8(word);return result;
 }
 

@@ -20,8 +20,11 @@ __attribute__((noreturn)) void native_usb_task(void);
 __attribute__((noreturn)) void native_runtime_StopForever(void);
 
 /* Preserve the incoming R0 and disable interrupts before changing SP.
- * The compiler supplies PUSHN R0. The terminal CPU block restores that
- * register and abandons the incoming stack. Linker assertions require
+ * The compiler supplies PUSHN R0. Reserve R15 until the IE mask is
+ * installed and R0 is restored. Without that clobber the stack constant
+ * may be loaded with interrupts still enabled. Both constants are C
+ * values. The two final EXT words and R15 clear stay together to preserve
+ * the original reset sequence. Linker assertions require
  * the adjacent C body to begin immediately after the final R15 write.
  * The exact linked sequence is checked before either image can pass. */
 #include "native_cpu_ie.h"
@@ -32,11 +35,12 @@ void native_system_ResetEntry(void)
     register unsigned psr __asm__("r0");
     __asm__ volatile("ld.w %0, %%psr" : "=r"(psr) :: "memory");
     psr&=~C33_PSR_IE;
-    __asm__ volatile(
-        "ld.w %%psr, %0\npopn %%r0\n"
-        "ext %1\nld.w %%r15, %2\nld.w %%sp, %%r15\nld.w %%r15, 0\nld.w %%psr, %%r15\n"
-        "ext 0\next 0\nld.w %%r15, 0\n" :: "r"(psr),
-        "i"(BBK_IRAM_SYSTEM_SP>>6), "i"(BBK_IRAM_SYSTEM_SP&63u) : "memory", "cc");
+    __asm__ volatile("ld.w %%psr, %0\npopn %%r0" :: "r"(psr) : "r15","memory","cc");
+    register unsigned stack_top __asm__("r15")=BBK_IRAM_SYSTEM_SP;
+    __asm__ volatile("ld.w %%sp, %0" :: "r"(stack_top) : "memory");
+    register unsigned reset_status __asm__("r15")=0;
+    __asm__ volatile("ld.w %%psr, %0\next 0\next 0\nld.w %%r15, 0"
+                     :: "r"(reset_status) : "memory","cc");
     __builtin_unreachable();
 }
 

@@ -12,10 +12,11 @@ extern volatile GuiTimer *volatile native_gui_desk_timers[QUEUE_TIMER_SLOTS];
 extern volatile u8 native_gui_desk_timer_gate;
 extern volatile u8 native_gui_desk_timer_enabled;
 extern volatile u32 native_gui_desk_excluded[3];
-extern volatile u32 native_gui_desk_preprocessor,native_gui_desk_hover,native_gui_desk_host_root;
+extern volatile u32 native_gui_desk_hover,native_gui_desk_host_root;
 #include "native_gui_locale.h"
 extern volatile u32 native_gui_desk_tick_previous,native_gui_desk_tick_accum,native_gui_desk_tick_last,native_gui_desk_tick_now;
-extern volatile u32 native_gui_desk_help_window,native_gui_desk_help_timeout,native_gui_desk_private_dc;
+extern volatile u32 native_gui_desk_help_window,native_gui_desk_help_timeout;
+extern volatile DC *volatile native_gui_desk_private_dc;
 typedef struct {
     u32 hover_window;
     u32 pressed_window; /* UINT32_MAX after reset, zero after pressing the desktop. */
@@ -34,7 +35,6 @@ struct NativeDesktopBitmapPrefix {
 _Static_assert(__builtin_offsetof(struct NativeDesktopBitmapPrefix,pixels)==20,"desktop pixels");
 extern volatile struct NativeDesktopBitmapPrefix native_gui_desk_bitmap_payload;
 #include "native_gui_hook_calls.h"
-typedef native_proc4 DeskProc;
 
 #define RAW16(a) (*(volatile unsigned short*)(a))
 #define RAW8(a) (*(volatile u8*)(a))
