@@ -52,7 +52,7 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def require(ok,reason):
     if not ok:raise ValueError('startup records: '+reason)
 MEDIA_HEADER='native_private_media_storage.h'
-MEDIA_HEADER_HASH='226b7b76ee3b0b54de54bccb5e587274a552959acd7fa8db0584e95666e526f8'
+MEDIA_HEADER_HASH='3e3a8e53fdc7d07fcd85b8ab9a7d1e1c925e1d57f5d0dc3d8d5c200a816b0184'
 MEDIA_HASH='3ea6fed41666f796b9446ab30378789ee45ddc7676a0c9e964cdafec28d08e9c'
 MEDIA_NAME='native_boot_private_media'
 def media_initializer(raw,src):

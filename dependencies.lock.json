@@ -3,6 +3,19 @@
   "branch": "original-firmware-c",
   "commit": "8b01f2085ce0114da0a03ad0a41d2155c5fecef4",
   "baseline": "R8",
+  "build_assets": {
+    "release": "build-deps-20261130",
+    "toolchain": {
+      "asset": "s1c33-9288-native-windows-x64.zip",
+      "bytes": 53737263,
+      "sha256": "f878214b4c968e82a4a7228720e8a6c33132bc98cf055c55797e2696ec300d78"
+    },
+    "resources": {
+      "asset": "kernel-resources-v1.4.zip",
+      "bytes": 1617775,
+      "sha256": "248a09a46a106105014d9dffea4534f7d433a3e78b06ef9ae8943197ff093341"
+    }
+  },
   "resources": "dcea005a4538ccea6be14e599c1fd61dd35d00d8c93628794f8a321761657c7e",
   "toolchain": {
     ".archive-sha256": "af8f4489c4f45c9e13b97579b030f17e4423bb6a59988a17ebd9cb451bd414be",

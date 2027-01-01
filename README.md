@@ -13,6 +13,16 @@ python -B build.py --verify-baseline
 
 默认输出 build/system-linked/kernel.bin 和 build/system-moved/kernel.bin，同时保留 ELF、链接映射和 BUILD-RESULT.json。移址布局用于检查重定位，两种布局均面向 9288S。默认 build 已存在时自动创建带时间的 build-* 目录。也可通过 --out 指定新目录。修改源码后使用 python -B build.py --out build-dev，不加 --verify-baseline，便可允许固件字节改变。
 
+## CI 与自动发布
+
+[build-release.yml](.github/workflows/build-release.yml) 在 Windows runner 上运行。CI 先由 tools/bootstrap.py 下载并校验 dependencies.lock.json 锁定的 C33 工具链和私有资源包，再执行带 --verify-baseline 的全量编译，最后打包并发布。
+
+- 推送到 v1.4 分支或手动运行 workflow：自动创建 v1.4-build-<运行编号> 预发布，并附上本轮的 kernel.bin、移址布局镜像、ZIP 包、校验和与构建凭据。
+- 推送 v1.4 的版本标签（v*）：以该标签创建正式 Release 并上传同一组产物。
+- Pull request：只构建和校验，不发布 Release。
+
+编译、打包和发布在同一个 Windows job 内完成，不占用 Actions artifact 存储。Release 中的 kernel.bin 是主布局 build/system-linked/kernel.bin，kernel-system-moved.bin 是移址布局 build/system-moved/kernel.bin。两者均逐字节匹配锁定的 R8 基线。CI 不依赖本机路径，资源包只从 GitHub Release 下载。
+
 | 目录 | 用途 |
 | --- | --- |
 | [src/](src/README.md) | 分模块的可修改系统实现与头文件 |
