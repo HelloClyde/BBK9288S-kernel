@@ -80,15 +80,19 @@ def main():
             test.result()
         moved.result()
     run("reduced", "link_reduced", "--out", str(BUILD / "guest-reduced"))
-    report = json.loads((ROOT / "docs/recovery-143.json").read_bytes())
+    report = json.loads((ROOT / "docs/recovery-r8.json").read_bytes())
     for name, item in report["layouts"].items():
         for file, key in [(BUILD / name / "kernel-system-C.bin", "reference_sha256"),
                           (BUILD / "guest-reduced" / name / "guest-only.knl", "reduced_sha256")]:
             value = digest(file)
+            raw = file.read_bytes()
+            if (len(raw) != item['bytes'] or
+                    sha256(raw[64+0x99080:64+0x99100]).hexdigest() != report['clock_data_sha256']):
+                raise SystemExit(f"Clock and pixel data mismatch in {file}")
             if item[key] != value:
                 raise SystemExit(f"Baseline mismatch {file} {value}")
             print(value, file.relative_to(ROOT))
-    print("Both layouts match the recovery milestone. Emulator only. Do not flash.")
+    print("Both layouts match the R8 public recovery build. Emulator only. Do not flash.")
 
 
 if __name__ == "__main__":

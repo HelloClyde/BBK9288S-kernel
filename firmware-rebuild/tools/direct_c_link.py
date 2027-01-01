@@ -27,7 +27,7 @@ from link_reduced import sha, load, require, allocated, BASE
 
 FW=config.ROOT/'firmware-rebuild'
 TC=config.TOOLCHAIN
-MANIFEST='9f7f5f12797e8fdc6d124a683896d17678b2c9b0fae531d15fe8e384e37a9ebb'
+MANIFEST='e294e613c5aa1707b5509cfebbd98236dc3867982ef92d96b174262895a3b19b'
 
 def inputs(layout,external,reference,reference_sha256):
     path=FW/'profiles/direct-layout-9288s.json'

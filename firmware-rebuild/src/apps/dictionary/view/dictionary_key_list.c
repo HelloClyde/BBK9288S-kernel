@@ -157,7 +157,10 @@ void native_dictionary_PopulateList(unsigned unused_window,int position,int scro
             if(rows>0 && scroll>difference32(rows,1))scroll=difference32(rows,1);
         }
     }
-    for(int i=0;i<rows;){
+    /* Keep the signed row bound explicit. A C33 frame ADD can otherwise
+     * overwrite the flags used to skip an empty or shortened page. */
+    volatile int limit=rows;
+    for(int i=0;i<limit;){
         unsigned row=*(unsigned*)((unsigned)frame.rows+((unsigned)position+(unsigned)i)*4u);
         frame.source[0]=0;
         ++i; /* Original increment is the CALL.D delay slot. */

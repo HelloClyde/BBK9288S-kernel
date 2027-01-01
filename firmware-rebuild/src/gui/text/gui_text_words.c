@@ -7,8 +7,8 @@ _Static_assert(offsetof(TextDevFont,charset_ops)==92 &&
 _Static_assert(sizeof(T_GUI_WordInfo)==12 && offsetof(T_GUI_WordInfo,delimiter)==4 &&
                offsetof(T_GUI_WordInfo,nr_delimiters)==8,"WordInfo layout");
 
-/* The charset callback fills only the three fields. Copy all twelve
- * bytes, leaving bytes 5..7 of the local record untouched as in the ROM.
+/* The charset callback sets the three named fields. Avoid copying
+ * transient stack data in the three padding bytes of the SDK record.
  * A nonempty segment must consume bytes for the native loop to progress. */
 TEXT_FN(native_gui_GetTextWordInfo)
 int native_gui_GetTextWordInfo(TextLogFont *font,const signed char *input,int length,
@@ -23,6 +23,7 @@ int native_gui_GetTextWordInfo(TextLogFont *font,const signed char *input,int le
         TextDevFont *single,*multi;
     } frame;
     _Static_assert(sizeof frame==28,"original word scan frame");
+    __builtin_memset(&frame.word,0,sizeof frame.word);
     frame.length=length;
     frame.positions=positions;
     frame.single=font->sbc_devfont;
@@ -34,15 +35,16 @@ int native_gui_GetTextWordInfo(TextLogFont *font,const signed char *input,int le
         TextDevFont *device=frame.single;
         if(frame.multi){
             int offset=frame.multi->charset_ops->pos_first_char(cursor,(int)remaining);
-            if(!offset){
+            if(offset>0)run=(unsigned)offset;
+            else if(!offset){
                 device=frame.multi;
                 run=(unsigned)frame.multi->charset_ops->len_first_substr(cursor,(int)remaining);
-            }else if(offset>0)run=(unsigned)offset;
+            }
         }
         while(run){
             device->charset_ops->get_next_word(cursor,(int)run,&frame.word);
             if(frame.positions)frame.positions[count]=(int)((unsigned)frame.length-remaining);
-            if(output)native_runtime_memcpy((unsigned)&output[count],(unsigned)&frame.word,sizeof frame.word);
+            if(output)__builtin_memcpy(&output[count],&frame.word,sizeof frame.word);
             ++count;
             unsigned step=(unsigned)frame.word.len+(unsigned)frame.word.nr_delimiters;
             run-=step;remaining-=step;cursor+=step;

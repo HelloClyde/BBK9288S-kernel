@@ -14,14 +14,16 @@ const unsigned char *native_gui_text_ISONextWord(const unsigned char *text,int b
 {
     if(!bytes)return 0;
     word->len=0;word->delimiter=0;word->nr_delimiters=0;
+    /* At 02031bf0 the ROM skips length growth after the first
+     * delimiter. It still scans ahead for another equal delimiter
+     * until the byte limit or a different separator is reached. */
     for(int at=0;at<bytes;at=add32(at,1)){
         unsigned char character=text[at];
         if(character==9 || character==10 || character==13 || character==32){
-            if(!word->delimiter)word->delimiter=character;
-            else if(word->delimiter!=character)break;
+            if(word->delimiter && word->delimiter!=character)break;
+            word->delimiter=character;
             word->nr_delimiters=add32(word->nr_delimiters,1);
-        }else if(word->delimiter)break;
-        else word->len=add32(word->len,1);
+        }else if(!word->delimiter)word->len=add32(at,1);
     }
     return text+add32(word->len,word->nr_delimiters);
 }

@@ -18,7 +18,7 @@ PROFILE=dict(name=NAME,start=hex(LMA),end=hex(END),source='launcher_iram_power.c
 PROFILE['return']='void'
 ORIGINAL='bbbd80e80a153ccb147c503ea86c7b19caf058c6a39521836302e46707507e0e'
 PREFIX='689b0c6458b3515bd8ebb91f967b3ffb2b7d98f4f1470b9319979f685a149eff'
-NORMAL='054c68afd483a49f7a4dc25cb2f99faeb5e521dcfc05fd33c1866dd1beb032bd'
+NORMAL='5e0b637d78d2aebe623f340e836b530911be0856f7cfd1965b50e3e628fa2ea0'
 REGIONS=[(NAME,0x1584,0x17e4,28),('shutdown_peripherals',0x17e4,0x1e62,76),
          ('await_wake',0x1e62,0x1ffa,68),('restart_peripherals',0x1ffa,0x2116,4)]
 def sha(blob):return hashlib.sha256(blob).hexdigest()
@@ -72,6 +72,10 @@ def layout(text,whole):
 
 def check_code(code,audio,*,isolated=False):
     require(len(code)==SIZE and sha(code[:14]+bytes(6)+code[20:])==NORMAL,'code changed outside the verified audio CALL')
+    # The final three instructions derive R12, clear PSR from R0, and
+    # enter the boot reader at R4, independent of the NAND ID decision.
+    require(struct.unpack_from('<HHH',code,0x17d8-VMA)==(0x601c,0xa000,0x0604),
+            'IRAM rail calculation, PSR restore or boot transfer changed')
     # A full profile may also be linked into emulator scratch RAM.
     # Normal image and stack checks must still reject this entire range.
     lower,upper=(0x2700000,0x27e0000) if isolated else (0x2000000,0x2400000)

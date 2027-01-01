@@ -37,6 +37,10 @@ AUDIO_FN(native_audio_Open)
 int native_audio_Open(native_audio_open_param *parameters)
 {
     native_audio_open_work work;
+    /* Form the default-record address before CheckBattery. In the C33
+     * backend a late frame ADD can replace the flags tested by the
+     * low-voltage branch. No field of the record is accessed here. */
+    native_audio_open_param *volatile defaults=&work.defaults;
     volatile native_audio_open_param *live=parameters;
     volatile native_audio_record64 *record;
     unsigned index,value;
@@ -53,7 +57,7 @@ int native_audio_Open(native_audio_open_param *parameters)
         /* Original 7cfe..7d04 initializes only these four fields. Other
          * fallback bytes retain the caller's stack contents; factory ABI
          * and this partially initialized legacy path remain review items. */
-        live=&work.defaults;
+        live=defaults;
         live->Type=0;
         live->Mode=STREAM_PLAYBACK|STREAM_MEMORY;
         live->LyricProc=0;

@@ -1,0 +1,20 @@
+{
+  "version": "R8",
+  "scope": "original-firmware-c",
+  "hardware_verified": false,
+  "external_bytes": 3186,
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "clock_data_sha256": "8689af48e6cb734eef29092545adabaa7b4f6cc97a3353d26753a732214918c3",
+  "layouts": {
+    "system-linked": {
+      "reference_sha256": "a18bd7adca76f9d44c59121ec1ea921988a33aa0ffe4f9084386c1495b9eb265",
+      "reduced_sha256": "3de8e259f121dea3bbbcdd160ce1539e927fae3b2019d9e0099fe76ec71059a1",
+      "bytes": 4163476
+    },
+    "system-moved": {
+      "reference_sha256": "cea1d5aaade07dd65a3439b34148f8115e268da36a85690ba05ed3fdf692171c",
+      "reduced_sha256": "b93dad2b4ed20fc7e4ee59f1feebc8d3b117fc60534bcbae8fd3b21cf1378f15",
+      "bytes": 4167572
+    }
+  }
+}

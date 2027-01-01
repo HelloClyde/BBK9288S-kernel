@@ -71,7 +71,8 @@ def removal_plan(sections):
         omit.append((hex(first),hex(last),name))
     tables={**rom_app_data.GAPS,**rom_tail.GAPS,**gui_rom_data.GAPS,**audio_rom.GAPS,**format_rom.GAPS,
             '.rom_old_usb_bot':(0x224e9d4,0x224eb40)}
-    require(len(tables)==46,'retired branch table count')
+    require(len(tables)==45 and rom_tail.CLOCK_REGION not in tables,'retired branch table count')
+    require(sections[rom_tail.CLOCK_REGION]==(0x2099080,0x2099100,1,2),'clock/pixel data must be read-only')
     for name,(first,last) in tables.items():
         require(sections[name]==(first,last,1,2),'unexpected retired table '+name)
         omit.append((hex(first),hex(last),name))

@@ -1,10 +1,10 @@
 # 构建原厂系统还原版
 
-本页适用于 v0.3.0-recovery.2（第 143 批模块化源码）。运行环境为 Windows，验证时使用 Python 3.11.5、pyelftools 0.33、定制的 S1C33 native ABI 编译器和 QEMU。处理截图的工具另需 Pillow。依赖身份以[固定清单](../dependencies.lock.json)为准。常规 LLVM 和 QEMU 可能缺少本机型支持，未证明能从公开的上游源码逐字节复现全部依赖。
+本页适用于 `original-firmware-c` 分支的 R8 公开源码。运行环境为 Windows，验证时使用 Python 3.11.5、pyelftools 0.33、定制的 S1C33 native ABI 编译器和 QEMU。处理截图的工具另需 Pillow。依赖身份以[固定清单](../dependencies.lock.json)为准。常规 LLVM 和 QEMU 可能缺少本机型支持，未证明能从公开的上游源码逐字节复现全部依赖。
 
 ## 检查源码目录
 
-克隆后切换到 `original-firmware-c` 分支，或检出 `v0.3.0-recovery.2` 标签。以下命令无需 SDK 和原厂输入。
+克隆后切换到 `original-firmware-c` 分支。历史标签 `v0.3.0-recovery.2` 对应此前的模块化版本。以下命令无需 SDK 和原厂输入。
 
 ```powershell
 python -B firmware-rebuild/tools/modules.py --check
@@ -25,19 +25,23 @@ $env:BBK9288S_TOOLCHAIN = Join-Path $inputs 'toolchain'
 $env:BBK9288S_QEMU = Join-Path $inputs 'qemu\qemu-system-s1c33.exe'
 $env:BBK9288S_SDK_INCLUDE = Join-Path $inputs 'Down_Include'
 python -B build-recovery.py
+python -B firmware-rebuild/tests/test_r8_images.py
+python -B firmware-rebuild/tests/test_r8_branches.py
 ```
 
 编译器根目录下应有 bin 子目录，含 clang.exe、ld.lld.exe、llvm-objcopy.exe、llvm-readelf.exe 等。构建入口校验原厂输入、编译器和 QEMU 摘要，使用 SDK 头文件执行接口检查。脚本会保留失败日志和已有构建目录。复测请使用新的检出目录。
 
-日志在 firmware-rebuild/build/recovery-logs 下。两套布局分别使用 system-linked 和 system-moved。各布局的 kernel-system-C.bin 是对照镜像。精简镜像位于 guest-reduced 下对应布局的 guest-only.knl。脚本对四份文件核对[版本摘要](recovery-143.json)。不包含实机测试，也不会自动运行记录在案的所有模拟器专项。
+日志在 firmware-rebuild/build/recovery-logs 下。两套布局分别使用 system-linked 和 system-moved。各布局的 kernel-system-C.bin 是对照镜像。精简镜像位于 guest-reduced 下对应布局的 guest-only.knl。脚本按 [R8 公开版清单](recovery-r8.json)核对四份文件的长度、SHA-256 以及日历和绘图共用的 128 字节只读数据。不包含实机测试，也不会自动运行记录在案的所有模拟器专项。
+
+第二条命令从每个 ELF 的有效区段重建镜像主体，并逐字节比对文件。它同时检查日历和绘图数据的地址、长度及只读属性。第三条命令检查 C33 编译后比较指令与条件跳转之间的标志位。后两条命令都需要已生成的 `guest-reduced` 目录。如果显示 `skipped`，请先检查构建结果。
 
 ## 修改源码
 
-标签核验脚本用于还原固定版本。需要改动实现或布局时，可按[独立链接](../DIRECT-C.md)、[离线重编](../firmware-rebuild/RESOURCE-BUILD.md)和[开发构建](../firmware-rebuild/PORTABLE-BUILD.md)准备自己的输入。不要将原厂文件或私有资源目录加入 Git。
+构建入口用于复现固定版本。需要改动实现或布局时，可按[独立链接](../DIRECT-C.md)、[离线重编](../firmware-rebuild/RESOURCE-BUILD.md)和[开发构建](../firmware-rebuild/PORTABLE-BUILD.md)准备自己的输入。不要将原厂文件或私有资源目录加入 Git。
 
 ## C1741 历史命令
 
-下面的旧验证及输入示例只针对 C1741。最新结果见[本版记录](VALIDATION.md)。
+下面的旧验证及输入示例只针对 C1741。最新结果见 [R8 记录](VALIDATION-R8.md)。
 
 从仓库根目录运行。需要 Python 3.11+、具有本项目 native ABI 的 S1C33 工具链、固定 QEMU；截图工具另需 Pillow。具体身份见根目录 `dependencies.lock.json`。原厂内核由使用者自行提供，本分支不自动下载或分发。
 

@@ -52,6 +52,16 @@ void native_gui_packed2_OperationRow(volatile u8 *pixels,int x,int y,int width,c
             }
         }
         unsigned after=native_gui_packed2_ApplyByteOperation(packed,before,operation);
+        /* At 0200659a and 0200660c the factory driver processes both
+         * partial edges, even when they share the same byte. The tail
+         * reads the staged leading edge, not the raw source. Inversion
+         * therefore also affects lanes before x on these short rows. */
+        if(first_byte==last_byte && (first_lane||phase) && last_lane!=3u){
+            unsigned lead=255u>>(2*first_lane);
+            unsigned staged=(after&lead)|(before&~lead);
+            after=native_gui_packed2_ApplyByteOperation(staged,before,operation);
+            mask=(255u<<(2*(3-last_lane)))&255u;
+        }
         *(volatile u8*)((u32)pixels+(u32)offset)=(u8)((before&~mask)|(after&mask));
     }
 }

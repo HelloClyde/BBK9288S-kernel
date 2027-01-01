@@ -230,10 +230,16 @@ INLINE void transfer_boot_stage(unsigned large)
     register unsigned r9 __asm__("r9")=C33_REG_ADDR(FS_NAND_IO);
     register unsigned r10 __asm__("r10")=C33_REG_ADDR(BBK_RAIL_LEVELS[0]);
     register unsigned r11 __asm__("r11")=C33_REG_ADDR(BBK_RAIL_OUTPUT[0]);
-    register unsigned r12 __asm__("r12")=C33_REG_ADDR(BBK_RAIL_OUTPUT[1]);
+    _Static_assert(C33_REG_ADDR(BBK_RAIL_OUTPUT[1])==C33_REG_ADDR(BBK_RAIL_OUTPUT[0])+1,
+                   "adjacent boot rail registers");
+    register unsigned r12 __asm__("r12")=r11;
     register unsigned r13 __asm__("r13")=C33_REG_ADDR(C33_INTERRUPT.enable[0]);
     register unsigned r14 __asm__("r14")=C33_REG_ADDR(BBK_IO_SELECTORS[4]);
-    __asm__ volatile("call %%r4"
+    /* The original hands off with PSR=0 for either NAND geometry.
+     * Choosing R3 above can leave the small-page comparison flags set.
+     * Derive the adjacent rail from R11 so the explicit status restore
+     * fits in the same IRAM slot and preserves the saved return PC. */
+    __asm__ volatile("add %%r12, 1\n\tld.w %%psr, %%r0\n\tcall %%r4"
         : "+r"(r0),"+r"(r1),"+r"(r2),"+r"(r3),"+r"(r4),"+r"(r5),"+r"(r6),
           "+r"(r7),"+r"(r8),"+r"(r9),"+r"(r10),"+r"(r11),"+r"(r12),"+r"(r13),"+r"(r14)
         :: "cc", "memory");

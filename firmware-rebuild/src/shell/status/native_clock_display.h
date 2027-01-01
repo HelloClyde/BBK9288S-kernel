@@ -13,9 +13,10 @@ _Static_assert(sizeof(native_rom_clock_display.month_lengths[0])==26 &&
                sizeof(native_rom_clock_display.expand_nibble)==16,
                "Clock and display lookup sizes");
 
-/* Signed x remainders may select bytes beyond clear_pixel[3]. Derive
- * the base from RomClockDisplay and preserve the physical addition.
- * Upper slots still observe the next physical region in each layout. */
+/* For x < 0 the stock raster API can select slots 4..6. The physical
+ * bytes at 0x02099080 are shared with the raw RTC month lookup. The
+ * reduced and full builds retain this read-only region from the local
+ * factory input. Its historical entries are never called. */
 static inline unsigned char bbk_packed_pixel_mask(unsigned slot)
 {
     return *(const volatile unsigned char *)((unsigned)&native_rom_clock_display.clear_pixel[0]+slot);

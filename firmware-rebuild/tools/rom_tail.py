@@ -18,7 +18,11 @@ REGIONS=(
 (605,'rom_tree_names','RomTreeNames',0x2099aa8,0x2099abc,'3006655b5614a1e4e9284ba557085d80808577237087ded510d08ff86709ae08'),
 (607,'old_pixel_paths','OldPixelBranches',0x2099b28,0x2099c28,'e9060e16dbff8817deafd070e73b3ac1f20d026fe87f60ca5fae858e1289619c'),
 (607,'rom_drawing_resources','RomDrawingResources',0x2099c28,0x209a000,'d4fb36d9ec42e582cad82c13e87c5005f150cfa9221991ecca608b1776f81993'))
-GAPS={'.'+n:(a,b)for _,n,_,a,b,_ in REGIONS if n.startswith('old_')}
+# The calendar and negative-x pixel masks still read these 128 bytes.
+# Keep the typed read-only object in both layouts, without enabling any calls.
+HISTORIC={'.'+n:(a,b)for _,n,_,a,b,_ in REGIONS if n.startswith('old_')}
+CLOCK_REGION='.old_map_color'
+GAPS={k:v for k,v in HISTORIC.items() if k!=CLOCK_REGION}
 GROUPS={k:tuple(q for q in REGIONS if q[0]==k)for k in (599,601,603,605,607)}
 # Nested tuples mirror the C aggregates. Integer lengths are byte arrays.
 IMAGE=tuple('HHBBHHHI')
@@ -56,10 +60,11 @@ def validate_data(raw):
         for owner,n,kind,a,b,digest in rows:
             block=body[a-BASE:b-BASE]
             require(a==pos and a<b and sha(block)==digest,'layout or digest '+n)
-            if '.'+n in GAPS:
+            if '.'+n in HISTORIC:
                 require(all(0x2000e54<=x<0x2099016 and not x&1 for x, in struct.iter_unpack('<I',block)),'unaligned old branch')
             pos=b
-    require(len(GAPS)==4 and sum(b-a for a,b in GAPS.values())==604,'retired span')
+    require(HISTORIC[CLOCK_REGION]==(0x2099080,0x2099100),'clock data moved')
+    require(len(GAPS)==3 and sum(b-a for a,b in GAPS.values())==476,'retired span')
     require(body[0x99c28:0x99d50]==body[0x99d50:0x99e78],'bitmap tables differ')
     require(all(abs(x-math.sin(math.radians(i)))<1e-6 for i,x in enumerate(struct.unpack_from('<91d',body,0x99e78))),'sine continuation')
     for p,w in [(0x99568,16),(0x995f8,32)]:
@@ -153,6 +158,6 @@ def verify(elf,source,rebuilt,reduced=False):
             elif info&15 in (1,2):
                 require(idx not in indices and not(0x2099016<=a<0x209a000),'unexpected data symbol '+name)
     require(seen==active.keys(),'incomplete objects')
-    require(sum(x['size']for x in entries if not x['obsolete'])==2582,'active byte count')
-    return dict(header_sha256=HEADER,sections=entries,immutable_bytes=2582,retired_branch_bytes=604,
-                excluded_branch_bytes=604 if reduced else 0,resource_input_sha256=SOURCE,functions_added=0)
+    require(sum(x['size']for x in entries if not x['obsolete'])==2710,'active byte count')
+    return dict(header_sha256=HEADER,sections=entries,immutable_bytes=2710,retired_branch_bytes=476,
+                excluded_branch_bytes=476 if reduced else 0,resource_input_sha256=SOURCE,functions_added=0)

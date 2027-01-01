@@ -1,0 +1,55 @@
+{
+  "version": "R8",
+  "scope": "public recovery build, emulation only",
+  "hardware_verified": false,
+  "images_sha256": {
+    "original": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+    "system-linked": "3de8e259f121dea3bbbcdd160ce1539e927fae3b2019d9e0099fe76ec71059a1",
+    "system-moved": "b93dad2b4ed20fc7e4ee59f1feebc8d3b117fc60534bcbae8fd3b21cf1378f15"
+  },
+  "clean_rebuild_matches": true,
+  "probes": {
+    "group_sizes": {
+      "battery": 28,
+      "list": 27,
+      "slider": 39,
+      "audio": 67
+    },
+    "models": {
+      "release": "b6fba0350f667b15147bdd2f7a5c7f17c3b22213abc15f45658d3744c6a8071c",
+      "precise": "e1683cbb34e61515ff2190f555f0ac2ba82399bcd83e5f65ca5b6ff19527a6bb",
+      "auto": "1c3f8c1c3d27c5566a8fd06d9e13fd0459d8780bbda61bce4f1edbd76f1a6c9b",
+      "rate": "15a93421e71f03800f25a36639e6a3018feea2a00c0f6c80f0315446a8ad5f51",
+      "frame": "14c321fb1fd4df8ccced3c10fee6f988271f2697bd208f410a69456465504783"
+    },
+    "observations": 805,
+    "mismatches": 0
+  },
+  "branch_check_per_layout": {
+    "global": 2615,
+    "halfwords": 253386,
+    "conditional_branches": 15906,
+    "local": 475,
+    "findings": 0
+  },
+  "boot": {
+    "qemu_sha256": "03007744b2d43ed32a2f92bff7137cc48ccfe0b6b0465f6103fc9c63b406c684",
+    "frames": 24,
+    "pages_per_frame": 2,
+    "mismatches": 0
+  },
+  "journey": {
+    "qemu_sha256": "03007744b2d43ed32a2f92bff7137cc48ccfe0b6b0465f6103fc9c63b406c684",
+    "frames": 17,
+    "pages_per_frame": 2,
+    "mismatches": 0,
+    "routes": [
+      "time",
+      "resources",
+      "settings",
+      "usb-1",
+      "usb-2"
+    ],
+    "physical_usb": false
+  }
+}

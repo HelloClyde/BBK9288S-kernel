@@ -131,7 +131,12 @@ INLINE void wait_events(volatile unsigned *events,unsigned bits)
 
 INLINE void refill(int decoder,int codec,PlaybackBuffer *storage,volatile unsigned *events)
 {
-    unsigned char *buffer=(unsigned char *)storage;
+    /* Materialize the buffer address before the refill test. The C33
+     * backend can otherwise insert a frame-address ADD between the
+     * EOF comparison and its branch. ADD replaces the condition flags,
+     * so even a nonempty first read can be discarded. Keep the cursor
+     * nonvolatile on the per-byte path. */
+    unsigned char *volatile buffer=(unsigned char *)storage;
     unsigned left=0;
     unsigned char *cursor=buffer;
     for (;;) {

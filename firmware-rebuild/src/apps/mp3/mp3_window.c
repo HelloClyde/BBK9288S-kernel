@@ -236,11 +236,16 @@ static void player_release(int window,unsigned lp)
 
 static void player_feedback(int window,unsigned value,int seek)
 {
+    /* Keep the text address calculation ahead of the skin option test.
+     * Otherwise C33 may put a stack ADD after CMP and draw feedback
+     * even when this skin disables it. Only the pointer is volatile. */
+    char storage[52];
+    char *volatile buffer=storage;
     if(!MP3_OPTION(((int)BBK_MP3_SKIN_OFF(options[2]))))return;
     native_gui_SetInstantPaint(1);
     volatile struct native_gui_device_context *dc=native_gui_GetClientDC(window);
     TextLogFont *font=native_gui_SetHdcFont((int)dc,0);
-    char text[52];
+    char *text=buffer;
     if(seek){
         int hours=(int)native_runtime_map_divide(value,3600);
         unsigned rest=native_runtime_signed_remainder(value,3600);
