@@ -1,0 +1,175 @@
+{
+  "id": "9288s-200608021118",
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "base": "0x2000000",
+  "candidate_instruction_start": "0x02000e54",
+  "candidate_instruction_end": "0x0209a000",
+  "candidate_instruction_scope": "fixed-address instruction view; not proof that every word is code or safe to relocate",
+  "registry": {
+    "address": "0x21e75e0",
+    "stride": 344,
+    "entry_offset": 4,
+    "caption_offset": 308,
+    "records": [
+      {
+        "index": 0,
+        "symbol": "native_longman_contemporary",
+        "entry": "0x20477e6",
+        "caption": "朗文当代"
+      },
+      {
+        "index": 1,
+        "symbol": "native_longman_bilingual",
+        "entry": "0x20477fe",
+        "caption": "朗文双解"
+      },
+      {
+        "index": 2,
+        "symbol": "native_longman_100k",
+        "entry": "0x2047816",
+        "caption": "朗文十万"
+      },
+      {
+        "index": 3,
+        "symbol": "native_new_english_chinese",
+        "entry": "0x204782e",
+        "caption": "新 英 汉"
+      },
+      {
+        "index": 4,
+        "symbol": "native_modern_chinese",
+        "entry": "0x2047846",
+        "caption": "现代汉语"
+      },
+      {
+        "index": 5,
+        "symbol": "native_idiom_dictionary",
+        "entry": "0x204785e",
+        "caption": "成语词典"
+      },
+      {
+        "index": 6,
+        "symbol": "native_phrase_dictionary",
+        "entry": "0x2047876",
+        "caption": "短语词典"
+      },
+      {
+        "index": 7,
+        "symbol": "native_new_words",
+        "entry": "0x204788e",
+        "caption": "新词新义"
+      },
+      {
+        "index": 8,
+        "symbol": "native_modern_chinese_english",
+        "entry": "0x20478a6",
+        "caption": "现代汉英"
+      },
+      {
+        "index": 9,
+        "symbol": "native_classical_chinese",
+        "entry": "0x20478be",
+        "caption": "古汉语"
+      },
+      {
+        "index": 10,
+        "symbol": "native_search_engine",
+        "entry": "0x20477d6",
+        "caption": "搜索引擎"
+      },
+      {
+        "index": 11,
+        "symbol": "native_download_dictionary",
+        "entry": "0x2057ac4",
+        "caption": "下载词典"
+      },
+      {
+        "index": 12,
+        "symbol": "native_mp3",
+        "entry": "0x206ff54",
+        "caption": "MP3"
+      },
+      {
+        "index": 13,
+        "symbol": "native_system_settings",
+        "entry": "0x205fae6",
+        "caption": "系统设置"
+      },
+      {
+        "index": 14,
+        "symbol": "native_user_manager",
+        "entry": "0x2063f92",
+        "caption": "用户管理"
+      },
+      {
+        "index": 15,
+        "symbol": "native_resource_manager",
+        "entry": "0x206e018",
+        "caption": "资源管理"
+      },
+      {
+        "index": 16,
+        "symbol": "native_time_setup",
+        "entry": "0x206b0fa",
+        "caption": "时间设置"
+      },
+      {
+        "index": 17,
+        "symbol": "native_usb_disk",
+        "entry": "0x2043408",
+        "caption": "USB"
+      },
+      {
+        "index": 18,
+        "symbol": "native_format",
+        "entry": "0x2042904",
+        "caption": "格式化"
+      }
+    ]
+  },
+  "symbols": {
+    "native_reset": "0x0200468a",
+    "native_backlight_init": "0x02008412",
+    "native_backlight_set": "0x02008428",
+    "native_backlight_get": "0x0200844a",
+    "native_home_proc": "0x02040102",
+    "native_category_select": "0x0203f908",
+    "native_tools_menu": "0x0203f9b0",
+    "native_app_list_refresh": "0x0204006c",
+    "native_time_setup_proc": "0x0206aca8",
+    "native_backlight_display": "0x0204380e",
+    "native_backlight_toggle": "0x0203f8b2"
+  },
+  "pointer_slots": [
+    {
+      "address": "0x02000000",
+      "symbol": "native_reset"
+    },
+    {
+      "address": "0x02000a50",
+      "symbol": "native_backlight_set"
+    },
+    {
+      "address": "0x02000a54",
+      "symbol": "native_backlight_display"
+    },
+    {
+      "address": "0x02000a58",
+      "symbol": "native_backlight_toggle"
+    },
+    {
+      "address": "0x02000a5c",
+      "symbol": "native_time_setup"
+    }
+  ],
+  "embedded_sram_template": {
+    "stored_address": "0x02000e54",
+    "runtime_address": "0x00001400",
+    "bytes": 3396
+  },
+  "runtime_heap": {
+    "original_first": "0x2400000",
+    "original_last": "0x26fffff",
+    "status": "not changed by the zero-modification baseline"
+  }
+}

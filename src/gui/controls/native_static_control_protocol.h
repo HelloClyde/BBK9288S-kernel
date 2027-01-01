@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NATIVE_STATIC_CONTROL_PROTOCOL_H
+#define NATIVE_STATIC_CONTROL_PROTOCOL_H
+#include "native_gui_selection_messages.h"
+#include "native_draw_text_format.h"
+
+/* Window style bits are independent of control IDs and message IDs. */
+enum NativeStaticStyle {
+    BBK_STY_STATIC_LEFT=0, BBK_STY_STATIC_CENTER=1, BBK_STY_STATIC_RIGHT=2,
+    BBK_STY_STATIC_ICON=3, BBK_STY_STATIC_GRAYRECT=5, BBK_STY_STATIC_GRAYFRAME=8,
+    BBK_STY_STATIC_GROUPBOX=10, BBK_STY_STATIC_SIMPLE=11,
+    BBK_STY_STATIC_LEFTNOWORDWRAP=12, BBK_STY_STATIC_BITMAP=14,
+    BBK_STY_STATIC_TYPEMASK=0x0f, BBK_STY_STATIC_BKTRANSPARENT=0x20,
+    BBK_STY_STATIC_NOPREFIX=0x80, BBK_STY_STATIC_NOTIFY=0x100
+};
+enum NativeStaticRequest {
+    BBK_MSG_STATIC_SETIMAGE=0xf172, BBK_MSG_STATIC_GETIMAGE=0xf173
+};
+enum NativeStaticNotification {
+    BBK_SIG_STATIC_DBLCLK=1, BBK_SIG_STATIC_CLICKED=4,
+    BBK_SIG_STATIC_SETFOCUS=5, BBK_SIG_STATIC_KILLFOCUS=6
+};
+enum NativeStaticHit {
+    BBK_HT_OUT=1, BBK_HT_TRANSPARENT=3, BBK_HT_CLIENT=12
+};
+enum NativeStaticBackground {
+    BBK_BM_OPAQUE=0, BBK_BM_TRANSPARENT=1
+};
+/* GetSysPixelIndex selectors, not literal LCD shades. */
+enum NativeStaticPixelIndex {
+    BBK_PIXEL_DARKGRAY=7, BBK_PIXEL_LIGHTGRAY=8, BBK_PIXEL_BLUE=9,
+    BBK_PIXEL_LIGHTWHITE=15, BBK_PIXEL_BLACK=16
+};
+#endif

@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#ifndef NATIVE_RUNTIME_H
+#define NATIVE_RUNTIME_H
+#include "native_subsystems.h"
+void native_runtime_initialize_data(void);
+typedef struct {native_addr32 data;unsigned size_flags;} native_heap_record;
+_Static_assert(sizeof(native_heap_record)==8,"heap metadata stride");
+native_addr32 native_runtime_malloc(unsigned);
+native_addr32 native_runtime_calloc(unsigned,unsigned);
+native_addr32 native_runtime_realloc(native_addr32,unsigned);
+void native_runtime_free(native_addr32);
+int native_heap_init(native_addr32,native_addr32);
+native_addr32 native_heap_allocate(unsigned);
+void native_heap_release(native_addr32);
+unsigned native_heap_block_size(native_addr32);
+unsigned native_heap_shift_lower(native_addr32,unsigned);
+unsigned native_heap_shift_higher(native_addr32,unsigned);
+#include "native_runtime_bytes.h"
+#endif

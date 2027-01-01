@@ -1,0 +1,30 @@
+# BBK 9288S C 固件项目
+
+以已验证 R8 版本为基础的本地独立工程。系统代码位于 src/，按 12 个一级模块组织，共 599 个 C 文件和 488 个头文件。底层 CPU、中断和硬件操作保留必要的内联汇编。
+
+本工程使用 C 源码、资源数据的 C 声明和内联汇编全量编译，生成带 KNL 头的 kernel.bin。构建不需要原厂 BIN、原 NAND、模拟器、外部 SDK 或预编译 .o。资源数据和 Windows 工具链已放在本地目录内。
+
+```powershell
+# Windows，安装 Python 3.11 或更高版本后，在项目根目录运行
+python -B build.py --verify-baseline
+# 也可使用 PowerShell
+.\build.ps1 -VerifyBaseline
+```
+
+默认输出 build/system-linked/kernel.bin 和 build/system-moved/kernel.bin，同时保留 ELF、链接映射和 BUILD-RESULT.json。移址布局用于检查重定位，两种布局均面向 9288S。默认 build 已存在时自动创建带时间的 build-* 目录。也可通过 --out 指定新目录。修改源码后使用 python -B build.py --out build-dev，不加 --verify-baseline，便可允许固件字节改变。
+
+| 目录 | 用途 |
+| --- | --- |
+| [src/](src/README.md) | 分模块的可修改系统实现与头文件 |
+| profiles/、abi/ | 原厂地址、接口和类型约定 |
+| tools/ | 编译、链接、数据声明检查和源码索引 |
+| resources/ | 8 个数据 C 单元、声明表、链接布局及固件头等必要输入 |
+| vendor/ | 固定 C33 工具链及 pyelftools，支持离线编译 |
+| docs/ | 本地构建验证、源码来源和已知差异 |
+| build/ | 本目录实际编译得到的两种固件及构建记录 |
+
+共编译 608 个 C 单元，包括 599 个项目单元、8 个数据单元和 1 个生成单元。所有目标文件在本次构建中重新生成。构建脚本本身使用 Python，编译产物为 S1C33 原生固件。
+
+[完整源码仓库](https://github.com/HelloClyde/BBK9288S-kernel/tree/original-firmware-c) · [源码来源与本地差异](docs/SOURCE.md) · [构建验证](docs/BUILD.md) · [已知差异](docs/DIFFERENCES.csv)
+
+本地工程的原版对照共 256 组，244 组通过、12 组有记录差异。本轮仅有模拟器验收，尚无真机刷写验收。此前 XP 界面、USB Debug 和 V600 适配扩展不包含在本工程中。资源与第三方依赖的许可范围见 [NOTICE.md](NOTICE.md)。

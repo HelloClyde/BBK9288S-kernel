@@ -1,0 +1,29 @@
+{
+  "result": "PASS",
+  "builds": 3,
+  "same_images": true,
+  "fresh_C_units": 608,
+  "precompiled_object_inputs": 0,
+  "source_C_files": 599,
+  "headers": 488,
+  "images": {
+    "system-linked": {
+      "file": "system-linked/kernel.bin",
+      "bytes": 4164348,
+      "sha256": "bc509d180e8af93506b31edc1959488ffb36b74ceec12abeb77b9577a363ba70",
+      "matches_r8": true
+    },
+    "system-moved": {
+      "file": "system-moved/kernel.bin",
+      "bytes": 4168444,
+      "sha256": "b5bb023b2569c1213391b40162f0bf25d04247d6cd05c555b1b646793123ae25",
+      "matches_r8": true
+    }
+  },
+  "isolated_python": true,
+  "factory_bin_required": false,
+  "external_sdk_required": false,
+  "emulator_required": false,
+  "relocated_path_with_spaces": true,
+  "hardware_verified": false
+}

@@ -1,0 +1,7 @@
+/build/
+/build-*/
+*.log
+__pycache__/
+*.pyc
+/vendor/toolchain/
+/resources/

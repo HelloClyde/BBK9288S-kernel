@@ -1,0 +1,52 @@
+{
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "functions": [
+    {
+      "name": "native_backlight_set",
+      "start": "0x02008428",
+      "end": "0x0200844a",
+      "source": "backlight.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_backlight_get",
+      "start": "0x0200844a",
+      "end": "0x0200845a",
+      "source": "backlight.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_usb_decode_cbw",
+      "start": "0x020857ec",
+      "end": "0x020858d0",
+      "source": "usb_protocol.c",
+      "return": "unsigned"
+    },
+    {
+      "name": "native_usb_get_max_lun",
+      "start": "0x02086c20",
+      "end": "0x02086ccc",
+      "source": "usb_protocol.c",
+      "return": "unsigned"
+    }
+  ],
+  "bindings": {
+    "native_backlight_port": "0x000402d9",
+    "native_usb_setup_bytes": "0x01000030",
+    "native_usb_configuration": "0x02308c54",
+    "native_usb_interface": "0x02308c69",
+    "native_usb_control_reply": "0x02308c7c",
+    "native_usb_control_count": "0x02308c74",
+    "native_usb_control_remaining": "0x02308c72",
+    "native_usb_control_pointer": "0x02308c6c",
+    "native_usb_cbw_bytes": "0x02308d8c",
+    "native_usb_cdb_bytes": "0x02308dbc",
+    "native_usb_host_transfer_bytes": "0x02318ddc",
+    "native_usb_direction_state": "0x02318dec",
+    "native_usb_command_flags": "0x02308c38",
+    "native_usb_ep_in_state": "0x02308c32",
+    "native_usb_ep_out_state": "0x02308c33",
+    "native_usb_bot_state": "0x02308c36",
+    "native_usb_stall_register": "0x01000025"
+  }
+}

@@ -1,0 +1,537 @@
+{
+  "schema": 1,
+  "source_sha256": "767d4ac9f9c80a6c007014bbdfa6969bb3e12274b6a893da409982490265df9b",
+  "body_sha256": "391e92469c273c6bf602179714e607baa5c18092db27595dc413a450b0f337e0",
+  "SDK": {
+    "files": {
+      "Down_Include/RT_table/RT_Dict.h": "f197452a01faebb9d44a3895b7c9ef2b05fe928c55e0563c37dec259630a8190",
+      "Down_Include/RT_table/RelocationTable.h": "21a57f16e9977687e868475b6ff1232b68bbddee4d76eea6c63601f32146bbcc",
+      "original/Down_Common/Down_Ctr0.c": "9a0b269a609bde5836ec9c3bc07c4ac6da26651ba16a580a72937f1b3218e8d2"
+    },
+    "sdk_probe_sha256": "e081079b7d594db2ff2503ef86242edc3d5c84861577182fe9633d6166d63ec2",
+    "root_position": "T_GeneralRelocationTable.Dict_RelocationAddress",
+    "root_address": "0x2000214",
+    "signature_limit": "RT_Dict.h supplies nine dummy declarations only. No business signature is taken from that header."
+  },
+  "root_words_sha256": "27844439e4300a02e94e9e335954246e02876ea1b5e969c9b3b3563f0ab6da1b",
+  "primary": "0x2000b60",
+  "mirror": "0x220ff7c",
+  "nonzero": 28,
+  "zero_suffix": 11,
+  "table_bytes": 156,
+  "table_sha256": "59bcd1aebe1fbcbb16d3c5365f0fcb6a4ee39bcec638fc0a516f9d17c7a0daa9",
+  "evidence": "One SDK-rooted dictionary table, plus its unique byte-identical 156-byte ROM copy. No separate live consumer of the copy is claimed.",
+  "entries": [
+    {
+      "index": 0,
+      "provider": "native_dictionary_ResetViewState",
+      "source": "dictionary_state_services.c",
+      "original_target": "0x204632a",
+      "provider_end": "0x2046352",
+      "provider_bytes_sha256": "74722cc4312e83bd18a639ba7c8cfb62308bd6e728da1ca72628fa4791ea65b4",
+      "C_signature": {
+        "return": "void",
+        "parameters": [],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 1,
+      "provider": "native_dictionary_LoadConfiguration",
+      "source": "dictionary_configuration.c",
+      "original_target": "0x204566a",
+      "provider_end": "0x20462b0",
+      "provider_bytes_sha256": "480c07b0a176415b0c3ff6a5e5b31fa468caf53227cf6b718fb6e01c12d7dffa",
+      "C_signature": {
+        "return": "unsigned int",
+        "parameters": [
+          "const char *",
+          "struct native_dictionary_source_record *",
+          "unsigned int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 2,
+      "provider": "native_dictionary_ReleaseBuffers",
+      "source": "dictionary_state_services.c",
+      "original_target": "0x20462b0",
+      "provider_end": "0x204632a",
+      "provider_bytes_sha256": "5e1a2d5f1ab5479eb044539b65824816ecb51e1ca3bae7321bed914633357e66",
+      "C_signature": {
+        "return": "int",
+        "parameters": [],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 3,
+      "provider": "native_dictionary_ActivateSource",
+      "source": "dictionary_configuration.c",
+      "original_target": "0x2046352",
+      "provider_end": "0x204643e",
+      "provider_bytes_sha256": "ff2f19b09d6a0125fbb5e9ccb3e93f57fe5beba000c08991a7e53d345e3b86bc",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "const struct native_dictionary_source_record *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 4,
+      "provider": "native_dictionary_ReleaseView",
+      "source": "dictionary_state_services.c",
+      "original_target": "0x204643e",
+      "provider_end": "0x204646e",
+      "provider_bytes_sha256": "b25ff6b008bb05b4a50b0433e07c543bc940c0dd1f6408e5be51003134d462ef",
+      "C_signature": {
+        "return": "void",
+        "parameters": [],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 5,
+      "provider": "native_dictionary_SearchWord",
+      "source": "dictionary_word_match.c",
+      "original_target": "0x204646e",
+      "provider_end": "0x20465f4",
+      "provider_bytes_sha256": "8d6e4ecfc597e57ac83f66033c06df7cdb14366792b201e34bff957614cae923",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "const char *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 6,
+      "provider": "native_dictionary_ReadText",
+      "source": "dictionary_query_text.c",
+      "original_target": "0x20467d4",
+      "provider_end": "0x2046868",
+      "provider_bytes_sha256": "ee925895564d8c24266b62e57f1ab80c5dc52b139717f071f1a1aebf1c7b00f8",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "int",
+          "unsigned char *",
+          "int",
+          "int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 7,
+      "provider": "native_dictionary_ActivateBufferedSource",
+      "source": "dictionary_configuration.c",
+      "original_target": "0x2046f62",
+      "provider_end": "0x2047144",
+      "provider_bytes_sha256": "ed28cea94b8b76670af4f7aa5cee113f17b8a1632a793df12e87a7a7d0fb2f7d",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "const struct native_dictionary_source_record *",
+          "unsigned int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 8,
+      "provider": "native_dictionary_SearchBufferedWord",
+      "source": "dictionary_word_match.c",
+      "original_target": "0x20471f8",
+      "provider_end": "0x204738c",
+      "provider_bytes_sha256": "3a3b1e293ce9ded58c391d4e6b8cd69e6456ce1ae60f97d49189d5581498f15c",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "const char *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 9,
+      "provider": "native_dictionary_SearchSource",
+      "source": "dictionary_source_helpers.c",
+      "original_target": "0x204bc14",
+      "provider_end": "0x204bc6c",
+      "provider_bytes_sha256": "1ec139010803f7cb3184158f1ce600216f4360a2b00ce243f79135908f2a70d4",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "unsigned int",
+          "const char *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 10,
+      "provider": "native_dictionary_ReadSourceDetail",
+      "source": "dictionary_source_helpers.c",
+      "original_target": "0x204bf38",
+      "provider_end": "0x204bfa2",
+      "provider_bytes_sha256": "9df238c555a2cfcc0d04afa9ab8debf123f0bf5d1cc1a9ab10a9493835a8fda4",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "unsigned int",
+          "int",
+          "unsigned char *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 11,
+      "provider": "native_dictionary_ReadSourceHeading",
+      "source": "dictionary_source_helpers.c",
+      "original_target": "0x204bea2",
+      "provider_end": "0x204bf38",
+      "provider_bytes_sha256": "dd8b0aaf7e893fe4d19fdd8fa6d0563c6c9f8f38166508ff1eb2ce326af4fef8",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "unsigned int",
+          "int",
+          "unsigned char *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 12,
+      "provider": "native_dictionary_LookupExactText",
+      "source": "dictionary_text_preview.c",
+      "original_target": "0x204bfa2",
+      "provider_end": "0x204c05e",
+      "provider_bytes_sha256": "b7e49c1f6a0f38e49e05a260ba9eb24d320b3977186bb44bcfc8474c707ab554",
+      "C_signature": {
+        "return": "unsigned int",
+        "parameters": [
+          "const char *",
+          "const char *",
+          "unsigned char *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 13,
+      "provider": "native_dictionary_PlayBankEntry",
+      "source": "dictionary_viewer_pronunciation.c",
+      "original_target": "0x204f6ae",
+      "provider_end": "0x204f72e",
+      "provider_bytes_sha256": "ae8f353d92b1581524e2fd95c8d603ca85028c3daf4cd81d2e67bcc356b7e59d",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "unsigned int",
+          "unsigned int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 14,
+      "provider": "native_dictionary_HasPronunciation",
+      "source": "dictionary_source_helpers.c",
+      "original_target": "0x204a084",
+      "provider_end": "0x204a12a",
+      "provider_bytes_sha256": "58a03869f12bae2ce9d772aac7fb47866582c61946a4722f9b352dd2b8077f98",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "unsigned int",
+          "unsigned int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 15,
+      "provider": "native_dictionary_PlayPronunciation",
+      "source": "dictionary_viewer_pronunciation.c",
+      "original_target": "0x204a12a",
+      "provider_end": "0x204a25e",
+      "provider_bytes_sha256": "d54bef5b4a39d9cb6108d41ae9a2c4aec593e2e55025414dd8072a67c4de2b55",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "unsigned int",
+          "unsigned int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 16,
+      "provider": "native_dictionary_ReadConfig",
+      "source": "dictionary_state_services.c",
+      "original_target": "0x2049cea",
+      "provider_end": "0x2049d9c",
+      "provider_bytes_sha256": "a9e5b9eca8cf3744d5c98a2d69be9f0a4f2082137ef15758054f02549f14717c",
+      "C_signature": {
+        "return": "void",
+        "parameters": [
+          "int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 17,
+      "provider": "native_dictionary_CloseConfig",
+      "source": "dictionary_state_services.c",
+      "original_target": "0x2049d9c",
+      "provider_end": "0x2049db6",
+      "provider_bytes_sha256": "fbc65ea7e129aa187bd57b1cad668d8cd02778b871036cda0328eb0e23cf547d",
+      "C_signature": {
+        "return": "void",
+        "parameters": [],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 18,
+      "provider": "native_gui_boot_RegisterDictView",
+      "source": "dictionary_view_control.c",
+      "original_target": "0x20571a2",
+      "provider_end": "0x20571d0",
+      "provider_bytes_sha256": "659d5bcdd4eaf68477766fce716b838572ad55b8e0605dcd2b113ee8c68c59d6",
+      "C_signature": {
+        "return": "unsigned int",
+        "parameters": [],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 19,
+      "provider": "native_dictionary_UnregisterDictView",
+      "source": "dictionary_view_control.c",
+      "original_target": "0x20571d0",
+      "provider_end": "0x20571de",
+      "provider_bytes_sha256": "a198b7351826bf7fc582accff56f6bb282a74a42d1444e4565e7d02b0363aee8",
+      "C_signature": {
+        "return": "unsigned int",
+        "parameters": [],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 20,
+      "provider": "native_dictionary_RunTextModal",
+      "source": "dictionary_modal_windows.c",
+      "original_target": "0x204f980",
+      "provider_end": "0x204fa82",
+      "provider_bytes_sha256": "277a18cf0dc5256807e0b0c94a1b203cc1c3ec2d76e3ab461a03a517081809e4",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "int",
+          "volatile void *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 21,
+      "provider": "native_dictionary_RunLookupView",
+      "source": "dictionary_dialog.c",
+      "original_target": "0x204d7b8",
+      "provider_end": "0x204d86a",
+      "provider_bytes_sha256": "4c428b0b721510879fff4012ddf91d765188ebc2b57fc4dcbd592a59ed54ec67",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "struct native_dictionary_lookup_view *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 22,
+      "provider": "dictionary_query_SelectResult",
+      "source": "dictionary_modal_windows.c",
+      "original_target": "0x204efa8",
+      "provider_end": "0x204f02c",
+      "provider_bytes_sha256": "d0b60fb9ee8199c59e027c03183d44ee042f2310cef75da15fb7df1a9bce7369",
+      "C_signature": {
+        "return": "unsigned int",
+        "parameters": [
+          "int",
+          "struct native_dictionary_result_view *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 23,
+      "provider": "native_dictionary_OpenDownloaded",
+      "source": "dictionary_application.c",
+      "original_target": "0x20478d6",
+      "provider_end": "0x20479bc",
+      "provider_bytes_sha256": "5c941af142b41233e9aff2f5644617a59ec4b4603ef6707092da499996549ae7",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "const char *",
+          "unsigned int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 24,
+      "provider": "native_dictionary_PlayCompressedWord",
+      "source": "dictionary_compressed.c",
+      "original_target": "0x205ea3e",
+      "provider_end": "0x205ebd0",
+      "provider_bytes_sha256": "f7f20c1b42f2397ff12f4d981ad7dd462902ebcb510ce4ce3c28d8961748e517",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "const unsigned char *",
+          "unsigned int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 25,
+      "provider": "native_dictionary_OpenDictSelection",
+      "source": "dictionary_dict_selection.c",
+      "original_target": "0x204b85a",
+      "provider_end": "0x204bc14",
+      "provider_bytes_sha256": "efb0c06bd9741cc0e5955497f5b99c2e0c082bd493f1cd149b4b256a49b6522f",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "int",
+          "const char *",
+          "unsigned int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      },
+      "cpu_boundary": {
+        "kind": "dict_selection_saved_kind",
+        "body": "native_dictionary_OpenDictSelection_body",
+        "body_section": ".c_body_native_dictionary_OpenDictSelection"
+      },
+      "implicit_register_input_contract": {
+        "R1": "initial_saved_kind"
+      }
+    },
+    {
+      "index": 26,
+      "provider": "native_dictionary_CreatePreview",
+      "source": "dictionary_text_preview.c",
+      "original_target": "0x20441a6",
+      "provider_end": "0x20441fa",
+      "provider_bytes_sha256": "bc7292da93dfc8514bb1a2f96a59a9e7eb1db9f1c797f024ecade1f4f957db20",
+      "C_signature": {
+        "return": "int",
+        "parameters": [
+          "int"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    },
+    {
+      "index": 27,
+      "provider": "native_dictionary_LookupPreview",
+      "source": "dictionary_text_preview.c",
+      "original_target": "0x2044420",
+      "provider_end": "0x20444c2",
+      "provider_bytes_sha256": "a13fa9307633c88ce40ece42c77eb3fedec5bf631ade2b91d49ea8b59fb0d7b5",
+      "C_signature": {
+        "return": "void",
+        "parameters": [
+          "int",
+          "int",
+          "int",
+          "const char *"
+        ],
+        "variadic": false,
+        "unspecified_parameters": false
+      }
+    }
+  ],
+  "glyph_proofs": {
+    "0x20dc668": {
+      "GBK_hex": "86b7",
+      "glyph_index": 1068,
+      "byte_offset": 24,
+      "glyph_address": "0x20dc650",
+      "word": "0x202fa02",
+      "glyph_sha256": "7d2b4d8946fd55031d7a3eb7b2ee3ab28b78392cdd14373a401f27543d9e0d02",
+      "glyph_buffer": "0x22680a0",
+      "coincidental_symbol": "native_gui_default_120_13f"
+    },
+    "0x20dcae8": {
+      "GBK_hex": "86db",
+      "glyph_index": 1104,
+      "byte_offset": 24,
+      "glyph_address": "0x20dcad0",
+      "word": "0x202fa02",
+      "glyph_sha256": "43dc2a86c73062f441e2d4d0e57c457d0767b2186ce6fc0323e5cc697b3a6074",
+      "glyph_buffer": "0x22680a0",
+      "coincidental_symbol": "native_gui_default_120_13f"
+    },
+    "0x217c90c": {
+      "GBK_hex": "f2a4",
+      "glyph_index": 21569,
+      "byte_offset": 28,
+      "glyph_address": "0x217c8f0",
+      "word": "0x20384c0",
+      "glyph_sha256": "5e9fa2fed0adb531906734f4a1f8c6191295c88abf2d85236237db4c5cbe78a2",
+      "glyph_buffer": "0x22680a0",
+      "coincidental_symbol": "native_gui_KillTimer"
+    },
+    "0x21879e4": {
+      "GBK_hex": "f9f9",
+      "glyph_index": 22984,
+      "byte_offset": 20,
+      "glyph_address": "0x21879d0",
+      "word": "0x202fa02",
+      "glyph_sha256": "ee8cb1c3e0c791f8b696e2aeb9bf045dc52bc6a07e5d8cae11e80e75d9cc86ee",
+      "glyph_buffer": "0x22680a0",
+      "coincidental_symbol": "native_gui_default_120_13f"
+    }
+  }
+}
