@@ -1,0 +1,56 @@
+[
+  {
+    "file": "tools.png",
+    "title": "系统工具",
+    "width": 160,
+    "height": 240,
+    "source": "R8 QEMU system-linked, timed-tools",
+    "framebuffer_sha256": "f53f396c690a02ae82e69e711e8c479c205e169e3af84e4bca1db54be1d9593d",
+    "png_sha256": "361b59a3ce328f2343966ebfb57a1a21477baf443f70e1bd2cc2cad727f28142"
+  },
+  {
+    "file": "inside-resources.png",
+    "title": "资源管理",
+    "width": 160,
+    "height": 240,
+    "source": "R8 QEMU system-linked, timed-tools",
+    "framebuffer_sha256": "f66b6460a2c639d1c172a25854b3a191392fab97ae9353f28a0f0cda2864234f",
+    "png_sha256": "18dbb70f8000395be4381e86160816120328b8be187325e0e3e2838f1a11185b"
+  },
+  {
+    "file": "inside-time.png",
+    "title": "时间设置",
+    "width": 160,
+    "height": 240,
+    "source": "R8 QEMU system-linked, timed-tools",
+    "framebuffer_sha256": "6e06917d952496b9a525aad2fe49dc9cfd4967f8abc8bf1c778a986cdf46a282",
+    "png_sha256": "beb487bb6c6a6ff9aab8bf9c4ea89aac8d5b56b61b5b71c472691f7b519ca66c"
+  },
+  {
+    "file": "inside-settings.png",
+    "title": "系统设置",
+    "width": 160,
+    "height": 240,
+    "source": "R8 QEMU system-linked, timed-tools",
+    "framebuffer_sha256": "16188829f800163b301c24219500c74fff585dd5d3bd1491ef9838aa2006abe1",
+    "png_sha256": "18a4b0ba0284b254f614f1ac02bd46b91e34af2c9b726fe0e0731639b3b78bff"
+  },
+  {
+    "file": "inside-usb-1.png",
+    "title": "USB 磁盘模式",
+    "width": 160,
+    "height": 240,
+    "source": "R8 QEMU system-linked, timed-tools",
+    "framebuffer_sha256": "1891b0ca4ed9b73ab8b7bb1979cf348282faf391d9510715bb69ad38e107fe7e",
+    "png_sha256": "becf78dedf5f14b102cd3515804d92b802737b2110f74b5facaf3ebab5f3c04a"
+  },
+  {
+    "file": "home.png",
+    "title": "桌面分类",
+    "width": 160,
+    "height": 240,
+    "source": "R8 QEMU system-linked, timed-tools",
+    "framebuffer_sha256": "da4134842ab556f7a27558ca159374da64f5fd5ddcca27958af04cde55111a40",
+    "png_sha256": "ed53e788da807ae32f5a619622d0951041d41325b09c591c84d85d863eb33541"
+  }
+]

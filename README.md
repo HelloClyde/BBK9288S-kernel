@@ -4,6 +4,18 @@
 
 本工程使用 C 源码、资源数据的 C 声明和内联汇编全量编译，生成带 KNL 头的 kernel.bin。构建不需要原厂 BIN、原 NAND、模拟器、外部 SDK 或预编译 .o。资源数据和 Windows 工具链已放在本地目录内。
 
+## 系统截图
+
+以下为 R8 C 版在模拟器中的实际运行截图，原始分辨率为 160 × 240。[截图来源](docs/screenshots/SOURCE.md)
+
+| 系统工具 | 资源管理 | 时间设置 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/tools.png" alt="系统工具，模拟器截图" width="160" height="240"> | <img src="docs/screenshots/inside-resources.png" alt="资源管理，模拟器截图" width="160" height="240"> | <img src="docs/screenshots/inside-time.png" alt="时间设置，模拟器截图" width="160" height="240"> |
+
+| 系统设置 | USB 磁盘模式 | 桌面分类 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/inside-settings.png" alt="系统设置，模拟器截图" width="160" height="240"> | <img src="docs/screenshots/inside-usb-1.png" alt="USB 磁盘模式，模拟器截图" width="160" height="240"> | <img src="docs/screenshots/home.png" alt="桌面分类，模拟器截图" width="160" height="240"> |
+
 ```powershell
 # Windows，安装 Python 3.11 或更高版本后，在项目根目录运行
 python -B build.py --verify-baseline
